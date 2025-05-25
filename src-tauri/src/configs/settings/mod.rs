@@ -1,4 +1,4 @@
-pub use structure::*;
+pub use structs::*;
 
-pub mod implement;
-pub mod structure;
+pub mod impls;
+pub mod structs;
