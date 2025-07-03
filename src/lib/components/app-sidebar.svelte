@@ -9,17 +9,17 @@
 	const mainItems = [
 		{
 			title: 'Install',
-			url: '#',
+			url: '/install',
 			icon: MonitorDown
 		},
 		{
 			title: 'Library',
-			url: '#',
+			url: '/library',
 			icon: LibraryBig
 		},
 		{
 			title: 'Updates',
-			url: '#',
+			url: '/updates',
 			icon: Download
 		}
 	];
@@ -27,12 +27,12 @@
 	const secondaryItems = [
 		{
 			title: 'Settings',
-			url: '#',
+			url: '/settings',
 			icon: Settings
 		},
 		{
 			title: 'About',
-			url: '#',
+			url: '/about',
 			icon: Info
 		}
 	];
