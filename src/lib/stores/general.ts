@@ -47,20 +47,6 @@ export const generalStore = writable<General>(initialState);
 
 export const general = {
 	subscribe: generalStore.subscribe,
-
-	async setInitialSettings() {
-		const { settings } = await import('./settings');
-		let currentSettings: Settings;
-		settings.subscribe((value) => {
-			currentSettings = value;
-		})();
-
-		generalStore.update((state) => ({
-			...state,
-			initialSettings: currentSettings
-		}));
-	},
-
 	update: generalStore.update,
 	set: generalStore.set
 };
