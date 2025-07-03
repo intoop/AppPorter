@@ -12,7 +12,7 @@ const initialState: Library = {
 	urls: []
 };
 
-const libraryStore = writable<Library>(initialState);
+export const libraryStore = writable<Library>(initialState);
 
 export const library = {
 	subscribe: libraryStore.subscribe,

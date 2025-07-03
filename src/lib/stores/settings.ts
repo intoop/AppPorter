@@ -34,7 +34,7 @@ const initialState: Settings = {
 	}
 };
 
-const settingsStore = writable<Settings>(initialState);
+export const settingsStore = writable<Settings>(initialState);
 
 export const settings = {
 	subscribe: settingsStore.subscribe,

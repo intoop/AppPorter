@@ -68,7 +68,7 @@ const initialState: InstallConfig = {
 	}
 };
 
-const installConfigStore = writable<InstallConfig>(initialState);
+export const installConfigStore = writable<InstallConfig>(initialState);
 
 export const installConfig = {
 	subscribe: installConfigStore.subscribe,

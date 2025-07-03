@@ -43,7 +43,7 @@ const initialState: General = {
 			: false
 };
 
-const generalStore = writable<General>(initialState);
+export const generalStore = writable<General>(initialState);
 
 export const general = {
 	subscribe: generalStore.subscribe,
