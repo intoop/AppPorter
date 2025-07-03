@@ -31,13 +31,13 @@
 			class="flex h-8 w-12 items-center justify-center hover:bg-[#e9e9e9] dark:hover:bg-[#2d2d2d]"
 			onclick={handleMinimize}
 		>
-			<Minus class="h-4 w-4" />
+			<Minus class="size-4" />
 		</button>
 		<button
 			class="group flex h-8 w-12 items-center justify-center hover:bg-[#c42b1c]"
 			onclick={handleClose}
 		>
-			<X class="h-4 w-4 group-hover:text-white" />
+			<X class="size-4 group-hover:text-white" />
 		</button>
 	</div>
 
@@ -45,7 +45,7 @@
 		<Sidebar.Provider>
 			<AppSidebar />
 			<main>
-				<Sidebar.Trigger />
+				<Sidebar.Trigger class="size-8" />
 				{@render children?.()}
 			</main>
 		</Sidebar.Provider>
