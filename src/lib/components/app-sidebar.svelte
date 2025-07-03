@@ -1,25 +1,26 @@
 <script lang="ts">
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
-	import CalendarIcon from '@lucide/svelte/icons/calendar';
-	import HouseIcon from '@lucide/svelte/icons/house';
-	import InboxIcon from '@lucide/svelte/icons/inbox';
-	import SettingsIcon from '@lucide/svelte/icons/settings';
+	import Download from '@lucide/svelte/icons/download';
+	import Info from '@lucide/svelte/icons/info';
+	import LibraryBig from '@lucide/svelte/icons/library-big';
+	import MonitorDown from '@lucide/svelte/icons/monitor-down';
+	import Settings from '@lucide/svelte/icons/settings';
 
 	const mainItems = [
 		{
 			title: 'Install',
 			url: '#',
-			icon: HouseIcon
+			icon: MonitorDown
 		},
 		{
 			title: 'Library',
 			url: '#',
-			icon: InboxIcon
+			icon: LibraryBig
 		},
 		{
 			title: 'Updates',
 			url: '#',
-			icon: CalendarIcon
+			icon: Download
 		}
 	];
 
@@ -27,12 +28,12 @@
 		{
 			title: 'Settings',
 			url: '#',
-			icon: SettingsIcon
+			icon: Settings
 		},
 		{
 			title: 'About',
 			url: '#',
-			icon: SettingsIcon
+			icon: Info
 		}
 	];
 </script>
