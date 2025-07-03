@@ -39,6 +39,24 @@
 </script>
 
 <Sidebar.Root collapsible="icon">
+	<Sidebar.Header>
+		<Sidebar.Menu>
+			<Sidebar.MenuItem>
+				<Sidebar.MenuButton size="lg">
+					<div class="flex aspect-square size-8 items-center justify-center rounded-lg">
+						<img
+							src="/appporter.svg"
+							class="size-6 group-data-[collapsible=icon]:size-4"
+							alt="AppPorter"
+						/>
+					</div>
+					<div class="grid flex-1 text-left text-sm leading-tight">
+						<span class="truncate font-semibold">AppPorter</span>
+					</div>
+				</Sidebar.MenuButton>
+			</Sidebar.MenuItem>
+		</Sidebar.Menu>
+	</Sidebar.Header>
 	<Sidebar.Content>
 		<Sidebar.Group>
 			<Sidebar.GroupContent>
