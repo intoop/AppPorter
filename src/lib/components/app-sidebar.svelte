@@ -38,7 +38,10 @@
 	];
 </script>
 
-<Sidebar.Root collapsible="icon" class="top-10">
+<Sidebar.Root
+	collapsible="icon"
+	class="top-[var(--header-height)] h-[calc(100svh-var(--header-height))]"
+>
 	<Sidebar.Content>
 		<Sidebar.Group>
 			<Sidebar.GroupContent>

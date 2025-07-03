@@ -7,7 +7,7 @@
 	let { children } = $props();
 </script>
 
-<div class="h-screen overflow-hidden">
+<div class="h-screen overflow-hidden [--header-height:2.5rem]">
 	<Sidebar.Provider class="flex h-full flex-col">
 		<SiteHeader />
 		<div class="flex flex-1 overflow-hidden">
