@@ -1,10 +1,33 @@
 <script lang="ts">
+	import { page } from '$app/stores';
 	import SiteHeader from '$lib/components/app-header.svelte';
 	import AppSidebar from '$lib/components/app-sidebar.svelte';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import '../app.css';
 
 	let { children } = $props();
+
+	const getPageTitle = (pathname: string): string => {
+		const routeTitleMap: Record<string, string> = {
+			'/about': 'About',
+			'/settings': 'Settings',
+			'/library': 'Library',
+			'/updates': 'Updates',
+			'/install': 'Install',
+			'/install/home': 'Install',
+			'/install/preview': 'Preview',
+			'/install/config/app': 'App Config',
+			'/install/config/tool': 'Tool Config'
+		};
+
+		if (routeTitleMap[pathname]) {
+			return routeTitleMap[pathname];
+		}
+
+		return 'AppPorter';
+	};
+
+	const currentTitle = $derived(getPageTitle($page.url.pathname));
 </script>
 
 <div class="h-screen overflow-hidden [--header-height:2.5rem]">
@@ -13,9 +36,14 @@
 		<div class="flex flex-1 overflow-hidden">
 			<AppSidebar />
 			<Sidebar.Inset class="flex-1 overflow-hidden">
-				<main class="h-full overflow-y-auto">
-					{@render children?.()}
-				</main>
+				<div class="flex h-full flex-col">
+					<div class="bg-background/95 border-b p-4">
+						<h1 class="text-xl font-semibold">{currentTitle}</h1>
+					</div>
+					<main class="flex-1 overflow-y-auto">
+						{@render children?.()}
+					</main>
+				</div>
 			</Sidebar.Inset>
 		</div>
 	</Sidebar.Provider>
