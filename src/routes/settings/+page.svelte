@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';
@@ -355,21 +354,6 @@
 							onCheckedChange={updateSettings}
 						/>
 					</div>
-				</div>
-			</Card.Content>
-		</Card.Root>
-
-		<Card.Root class="border-muted mt-4 border shadow-none">
-			<Card.Content>
-				<div class="flex flex-col items-center gap-2 py-4">
-					<div class="text-2xl font-bold tracking-tight">AP</div>
-					<h1 class="text-xl font-semibold">AppPorter</h1>
-					<p class="text-muted-foreground">v0.2.0</p>
-					<a href="https://github.com/AppPorter/AppPorter" target="_blank">
-						<Badge class="px-3 py-1 text-base">
-							<span>GitHub</span>
-						</Badge>
-					</a>
 				</div>
 			</Card.Content>
 		</Card.Root>
