@@ -5,8 +5,7 @@
 	import InboxIcon from '@lucide/svelte/icons/inbox';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 
-	// Menu items.
-	const items = [
+	const mainItems = [
 		{
 			title: 'Install',
 			url: '#',
@@ -21,7 +20,10 @@
 			title: 'Updates',
 			url: '#',
 			icon: CalendarIcon
-		},
+		}
+	];
+
+	const secondaryItems = [
 		{
 			title: 'Settings',
 			url: '#',
@@ -40,7 +42,25 @@
 		<Sidebar.Group>
 			<Sidebar.GroupContent>
 				<Sidebar.Menu>
-					{#each items as item (item.title)}
+					{#each mainItems as item (item.title)}
+						<Sidebar.MenuItem>
+							<Sidebar.MenuButton>
+								{#snippet child({ props })}
+									<a href={item.url} {...props}>
+										<item.icon />
+										<span>{item.title}</span>
+									</a>
+								{/snippet}
+							</Sidebar.MenuButton>
+						</Sidebar.MenuItem>
+					{/each}
+				</Sidebar.Menu>
+			</Sidebar.GroupContent>
+		</Sidebar.Group>
+		<Sidebar.Group class="mt-auto">
+			<Sidebar.GroupContent>
+				<Sidebar.Menu>
+					{#each secondaryItems as item (item.title)}
 						<Sidebar.MenuItem>
 							<Sidebar.MenuButton>
 								{#snippet child({ props })}
