@@ -137,7 +137,7 @@
 
 <div class="mx-auto flex max-w-5xl flex-col gap-8 p-6">
 	<div class="flex flex-col gap-8">
-		<Card.Root class="shadow-md">
+		<Card.Root>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2 text-lg font-semibold">
 					<Settings class="mr-2 size-4" />
@@ -199,7 +199,7 @@
 			</Card.Content>
 		</Card.Root>
 
-		<Card.Root class="shadow-md">
+		<Card.Root>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2 text-lg font-semibold">
 					<MonitorDown class="mr-2 size-4" />
@@ -327,7 +327,7 @@
 			</Card.Content>
 		</Card.Root>
 
-		<Card.Root class="shadow-md">
+		<Card.Root>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2 text-lg font-semibold">
 					<Wrench class="mr-2 size-4" />
