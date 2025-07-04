@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/stores';
-	import SiteHeader from '$lib/components/app-header.svelte';
+	import AppHeader from '$lib/components/app-header.svelte';
 	import AppSidebar from '$lib/components/app-sidebar.svelte';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import { ModeWatcher } from 'mode-watcher';
@@ -31,10 +31,9 @@
 	const currentTitle = $derived(getPageTitle($page.url.pathname));
 </script>
 
-<ModeWatcher />
 <div class="h-screen overflow-hidden [--header-height:2.5rem]">
 	<Sidebar.Provider class="flex h-full flex-col">
-		<SiteHeader />
+		<AppHeader />
 		<div class="flex flex-1 overflow-hidden">
 			<AppSidebar />
 			<Sidebar.Inset class="flex-1 overflow-hidden">
@@ -50,3 +49,6 @@
 		</div>
 	</Sidebar.Provider>
 </div>
+
+<svelte:window on:contextmenu|preventDefault />
+<ModeWatcher />
