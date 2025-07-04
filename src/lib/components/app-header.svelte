@@ -46,18 +46,24 @@
 </script>
 
 <header
-	class="bg-background sticky top-0 z-50 flex h-10 w-full items-center border-b"
+	class="bg-background sticky top-0 flex h-10 w-full items-center border-b"
 	style="-webkit-app-region: drag"
 >
 	<div class="flex h-full w-full items-center gap-2 px-4">
-		<Button class="fixed top-1 left-2 size-8" variant="ghost" size="icon" onclick={sidebar.toggle}>
+		<Button
+			class="fixed top-1 left-2 size-8"
+			variant="ghost"
+			size="icon"
+			onclick={sidebar.toggle}
+			style="-webkit-app-region: no-drag"
+		>
 			<SidebarIcon />
 		</Button>
 		<div class="fixed left-14 flex items-center gap-2">
 			<img src="/appporter.svg" class="size-6" alt="AppPorter" />
 			<span class="font-semibold">AppPorter</span>
 		</div>
-		<div class="fixed top-0 right-0 flex h-10">
+		<div class="fixed top-0 right-0 flex h-7" style="-webkit-app-region: no-drag">
 			<Button
 				class="flex h-7 w-11 items-center justify-center rounded-none hover:bg-[#e9e9e9] dark:hover:bg-[#2d2d2d]"
 				variant="ghost"
