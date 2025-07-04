@@ -91,7 +91,7 @@
 				{/if}
 			</Button>
 			<Button
-				class="group flex h-7 w-11 items-center justify-center rounded-none hover:bg-[#c42b1c]"
+				class="group flex h-7 w-11 items-center justify-center rounded-none hover:bg-[#c42b1c] dark:hover:bg-[#c42b1c]"
 				variant="ghost"
 				size="icon"
 				onclick={handleClose}
