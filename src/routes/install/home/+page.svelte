@@ -4,8 +4,8 @@
 	import { Input } from '$lib/components/ui/input';
 	import { exec } from '$lib/utils/exec';
 	import Archive from '@lucide/svelte/icons/archive';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
-	import Play from '@lucide/svelte/icons/play';
 	import { invoke } from '@tauri-apps/api/core';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { writable } from 'svelte/store';
@@ -55,7 +55,7 @@
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2 text-lg font-semibold">
 					<Archive class="mr-2 size-4" />
-					Install Portable App
+					Enter archive path or URL
 				</Card.Title>
 			</Card.Header>
 			<Card.Content>
@@ -79,7 +79,7 @@
 							class="h-9 px-6"
 							variant="default"
 						>
-							<Play class="mr-2 size-4" />
+							<ChevronRight class="mr-2 size-4" />
 							Continue
 						</Button>
 					</div>
