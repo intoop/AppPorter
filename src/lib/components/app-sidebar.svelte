@@ -40,6 +40,7 @@
 
 <Sidebar.Root
 	collapsible="icon"
+	variant="inset"
 	class="top-[var(--header-height)] h-[calc(100svh-var(--header-height))]"
 >
 	<Sidebar.Content>
