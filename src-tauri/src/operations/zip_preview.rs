@@ -89,22 +89,26 @@ pub async fn build_file_tree(path: &str, password: Option<&str>) -> Result<Vec<F
             });
         }
     }
+
     let mut root_nodes = Vec::new();
-    let mut nodes = all_nodes;
-    let mut sorted_keys: Vec<_> = nodes.keys().cloned().collect();
-    sorted_keys.sort();
+    let mut nodes_map = all_nodes;
+
+    let mut sorted_keys: Vec<_> = nodes_map.keys().cloned().collect();
+    sorted_keys.sort_by_key(|b| std::cmp::Reverse(b.matches('\\').count()));
+
     for key in sorted_keys {
-        let node = nodes.remove(&key).unwrap();
-        let parent = key.rsplit_once('\\').map(|x| x.0);
-        if let Some(parent_key) = parent {
-            if let Some(parent_node) = nodes.get_mut(parent_key) {
-                if let Some(children) = &mut parent_node.children {
-                    children.push(node);
-                    continue;
+        if let Some(node) = nodes_map.remove(&key) {
+            let parent_key = key.rsplit_once('\\').map(|x| x.0);
+            if let Some(parent_key) = parent_key {
+                if let Some(parent_node) = nodes_map.get_mut(parent_key) {
+                    if let Some(children) = &mut parent_node.children {
+                        children.push(node);
+                        continue;
+                    }
                 }
             }
+            root_nodes.push(node);
         }
-        root_nodes.push(node);
     }
     fn set_has_children(nodes: &mut [FileTreeNode]) {
         for n in nodes.iter_mut() {
@@ -148,7 +152,7 @@ pub fn toggle_node_expansion(
 }
 
 pub fn flatten_tree(nodes: &[FileTreeNode]) -> Result<Vec<FileTreeNode>> {
-    fn flat(nodes: &[FileTreeNode], level: u32) -> Vec<FileTreeNode> {
+    fn flat(nodes: &[FileTreeNode]) -> Vec<FileTreeNode> {
         let mut res = Vec::new();
         let exts = [".exe", ".bat", ".cmd", ".ps1", ".sh", ".jar"];
         let mut sorted = nodes.to_vec();
@@ -174,17 +178,15 @@ pub fn flatten_tree(nodes: &[FileTreeNode]) -> Result<Vec<FileTreeNode>> {
             }
         });
         for n in sorted {
-            let mut f = n.clone();
-            f.level = level;
-            res.push(f.clone());
+            res.push(n.clone());
             if n.node_type == "directory" && n.expanded {
                 if let Some(c) = &n.children {
-                    res.extend(flat(c, level + 1));
+                    res.extend(flat(c));
                 }
             }
         }
         res
     }
 
-    Ok(flat(nodes, 0))
+    Ok(flat(nodes))
 }
