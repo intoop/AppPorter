@@ -124,6 +124,7 @@ dependencies = [
  "image",
  "lazy_static",
  "mslnk",
+ "once_cell",
  "rand 0.9.1",
  "reqwest",
  "serde",
@@ -141,6 +142,7 @@ dependencies = [
  "toml",
  "ts-rs",
  "uuid",
+ "windows 0.61.3",
  "windows-registry",
 ]
 
@@ -5135,9 +5137,9 @@ dependencies = [
 
 [[package]]
 name = "tokio"
-version = "1.46.0"
+version = "1.46.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1140bb80481756a8cbe10541f37433b459c5aa1e727b4c020fbfebdc25bf3ec4"
+checksum = "0cc3a2344dafbe23a245241fe8b09735b521110d30fcefbbd5feb1797ca35d17"
 dependencies = [
  "backtrace",
  "bytes",

@@ -18,8 +18,6 @@ pub enum Command<'a> {
     SaveSettings {
         settings: Settings,
     },
-    StartThemeMonitoring,
-    StopThemeMonitoring,
     LoadLibrary,
     SaveLibrary {
         library: Library,
@@ -58,6 +56,7 @@ pub enum Command<'a> {
     },
     SetStartup,
     RemoveStartup,
+    GetAccentColor,
 
     PreviewUrl {
         url: &'a str,
@@ -151,8 +150,6 @@ impl<'a> Command<'a> {
             LoadEnv => json!(Env::read().await?),
             LoadSettings => json!(Settings::read().await?),
             SaveSettings { settings } => json!(settings.save().await?),
-            StartThemeMonitoring => json!(start_theme_monitoring(app)?),
-            StopThemeMonitoring => json!(stop_theme_monitoring()?),
             LoadLibrary => json!(Library::load().await?),
             SaveLibrary { library } => json!(library.save().await?),
 
@@ -198,6 +195,9 @@ impl<'a> Command<'a> {
             Exit { code } => json!(exit(code).await?),
             SetStartup => json!(set_startup()?),
             RemoveStartup => json!(remove_startup()?),
+            GetAccentColor => {
+                json!(get_accent_color()?)
+            }
 
             PreviewUrl { url } => json!(preview_url(&app, url).await?),
             InstallApp { config } => {

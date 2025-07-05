@@ -5,6 +5,7 @@
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import { Toaster } from '$lib/components/ui/sonner/index.js';
 	import { showError } from '$lib/utils/error';
+	import { exec } from '$lib/utils/exec';
 	import { ModeWatcher } from 'mode-watcher';
 	import { onMount } from 'svelte';
 	import '../app.css';
@@ -42,6 +43,8 @@
 			showError(event.reason);
 		});
 	});
+
+	exec('GetAccentColor');
 </script>
 
 <div class="h-screen overflow-hidden [--header-height:2.5rem]">

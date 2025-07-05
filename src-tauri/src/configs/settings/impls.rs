@@ -1,6 +1,6 @@
 use super::{AppInstall, InstallSettings, LanguageType, Settings, ThemeType, ToolInstall};
 use crate::configs::{ConfigFile, env::Env};
-use crate::core::{context_menu, startup, theme};
+use crate::core::{context_menu, startup};
 use anyhow::{Result, anyhow};
 use std::path::PathBuf;
 
@@ -64,7 +64,6 @@ impl Settings {
         let env = Env::read().await?;
 
         settings.run_as_admin = settings.check_run_as_admin(&env.user_sid)?;
-        settings.color = theme::get_system_accent_color().unwrap_or("ff8c00".to_owned());
         settings.update_install_paths(&env.system_drive_letter, &env.username)?;
         settings.context_menu = context_menu::check_and_fix_context_menu()?;
         settings.auto_startup = startup::check_and_fix_startup()?;
