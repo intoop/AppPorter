@@ -49,16 +49,14 @@
 		<AppHeader />
 		<div class="flex flex-1 overflow-hidden">
 			<AppSidebar />
-			<Sidebar.Inset class="flex-1 overflow-hidden">
-				<div class="flex h-full flex-col">
-					<div class="bg-background/95 border-b p-4">
-						<h1 class="text-xl font-semibold">{currentTitle}</h1>
-					</div>
-					<main class="flex-1 overflow-y-auto">
-						{@render children?.()}
-					</main>
+			<div class="bg-background flex size-full flex-col rounded-tl-lg border-t border-l">
+				<div class="border-b p-4">
+					<h1 class="text-xl font-semibold">{currentTitle}</h1>
 				</div>
-			</Sidebar.Inset>
+				<main class="flex-1 overflow-y-auto">
+					{@render children?.()}
+				</main>
+			</div>
 		</div>
 	</Sidebar.Provider>
 </div>
