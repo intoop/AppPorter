@@ -51,7 +51,7 @@
 >
 	<div class="flex h-full w-full items-center gap-2 px-4">
 		<Button
-			class="fixed top-1 left-2 size-8"
+			class="fixed top-1 left-4 size-8"
 			variant="ghost"
 			size="icon"
 			onclick={sidebar.toggle}
@@ -59,7 +59,7 @@
 		>
 			<SidebarIcon />
 		</Button>
-		<div class="fixed left-14 flex items-center gap-2">
+		<div class="fixed left-16 flex items-center gap-2">
 			<img src="/appporter.svg" class="size-6" alt="AppPorter" />
 			<span class="font-semibold">AppPorter</span>
 		</div>
