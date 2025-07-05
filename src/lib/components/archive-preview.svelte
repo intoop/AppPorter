@@ -1,0 +1,165 @@
+<script lang="ts">
+	import type { FileTreeNode } from '#/FileTreeNode';
+	import { Button } from '$lib/components/ui/button';
+	import * as Card from '$lib/components/ui/card/index.js';
+	import { cn } from '$lib/utils';
+	import { showError } from '$lib/utils/error';
+	import { exec } from '$lib/utils/exec';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Folder from '@lucide/svelte/icons/folder';
+	import FolderOpen from '@lucide/svelte/icons/folder-open';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import X from '@lucide/svelte/icons/x';
+
+	interface Props {
+		archivePath: string;
+		filterFunction?: (node: FileTreeNode) => boolean;
+	}
+
+	let { archivePath, filterFunction }: Props = $props();
+
+	let status = $state<'ready' | 'loading' | 'error'>('loading');
+	let fileTree = $state<FileTreeNode[]>([]);
+	let flattenedTree = $state<FileTreeNode[]>([]);
+	let selectedPath = $state<string>('');
+
+	async function loadFileTree() {
+		status = 'loading';
+		try {
+			const result = await exec('BuildFileTree', { path: archivePath, password: '' });
+			fileTree = result as FileTreeNode[];
+			status = 'ready';
+		} catch (err) {
+			status = 'error';
+			fileTree = [];
+			showError(err);
+		}
+	}
+
+	async function updateFlattenedTree() {
+		if (!fileTree || fileTree.length === 0) {
+			flattenedTree = [];
+			return;
+		}
+		try {
+			const result = await exec('FlattenTree', { nodes: fileTree });
+			flattenedTree = result as FileTreeNode[];
+		} catch (err) {
+			flattenedTree = [];
+			showError(err);
+		}
+	}
+
+	$effect(() => {
+		loadFileTree();
+	});
+
+	$effect(() => {
+		updateFlattenedTree();
+	});
+
+	const hasData = $derived(fileTree?.length > 0);
+	const isEmpty = $derived(status === 'ready' && (!fileTree || fileTree.length === 0));
+
+	function handleToggleNode(node: FileTreeNode) {
+		async function toggleNodeExpansion() {
+			try {
+				const result = await exec('ToggleNodeExpansion', {
+					tree: fileTree,
+					target_key: node.key
+				});
+				fileTree = result as FileTreeNode[];
+			} catch (err) {
+				showError(err);
+			}
+		}
+		toggleNodeExpansion();
+	}
+
+	function handleSelectNode(node: FileTreeNode) {
+		selectedPath = node.path;
+		if (node.node_type === 'directory') {
+			handleToggleNode(node);
+		}
+	}
+</script>
+
+<Card.Root class="flex h-full min-h-0 flex-col">
+	<Card.Content class="relative min-h-0 flex-1 overflow-hidden p-0">
+		{#if hasData && !isEmpty}
+			<div class="h-full overflow-auto px-3 py-2">
+				{#each flattenedTree as node (node.key)}
+					{#if !filterFunction || filterFunction(node)}
+						<div class="w-full">
+							<Button
+								variant="ghost"
+								size="sm"
+								class={cn(
+									'flex h-8 w-full items-center justify-start rounded px-2 text-left transition-colors duration-150',
+									'hover:bg-muted cursor-pointer',
+									selectedPath === node.path ? 'bg-muted' : ''
+								)}
+								style="padding-left: {node.level * 16 + 4}px"
+								onclick={() => handleSelectNode(node)}
+							>
+								{#if node.node_type === 'directory' && node.has_children}
+									<span class="mr-2 flex h-4 w-4 items-center justify-center">
+										{#if node.expanded}
+											<ChevronDown class="h-4 w-4" />
+										{:else}
+											<ChevronRight class="h-4 w-4" />
+										{/if}
+									</span>
+								{:else}
+									<span class="mr-2 h-4 w-4"></span>
+								{/if}
+
+								<span class="mr-2 flex h-4 w-4 items-center justify-center">
+									{#if node.node_type === 'directory'}
+										{#if node.expanded}
+											<FolderOpen class={cn('h-4 w-4', 'text-amber-500')} />
+										{:else}
+											<Folder class={cn('h-4 w-4', 'text-amber-500')} />
+										{/if}
+									{:else}
+										<span class="h-4 w-4"></span>
+									{/if}
+								</span>
+
+								<span class="flex-1 truncate text-sm">{node.name}</span>
+							</Button>
+						</div>
+					{/if}
+				{/each}
+			</div>
+		{/if}
+
+		{#if status === 'loading'}
+			<div class="absolute inset-0 flex items-center justify-center">
+				<div class="flex items-center gap-2">
+					<Loader2 class="h-4 w-4 animate-spin" />
+					<span class="text-sm">Loading...</span>
+				</div>
+			</div>
+		{/if}
+
+		{#if status === 'ready' && (!hasData || isEmpty)}
+			<div class="absolute inset-0 flex items-center justify-center">
+				<div class="flex flex-col items-center gap-2">
+					<FolderOpen class="h-8 w-8 opacity-50" />
+					<span class="text-sm opacity-75">No files found</span>
+				</div>
+			</div>
+		{/if}
+
+		{#if status === 'error'}
+			<div class="absolute inset-0 flex items-center justify-center">
+				<div class="flex flex-col items-center gap-2">
+					<X class="text-destructive h-8 w-8" />
+					<span class="text-sm">{'Error'}</span>
+				</div>
+			</div>
+		{/if}
+	</Card.Content>
+</Card.Root>
