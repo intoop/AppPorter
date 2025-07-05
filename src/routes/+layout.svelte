@@ -3,7 +3,10 @@
 	import AppHeader from '$lib/components/app-header.svelte';
 	import AppSidebar from '$lib/components/app-sidebar.svelte';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
+	import { Toaster } from '$lib/components/ui/sonner/index.js';
+	import { showError } from '$lib/utils/error';
 	import { ModeWatcher } from 'mode-watcher';
+	import { onMount } from 'svelte';
 	import '../app.css';
 
 	let { children } = $props();
@@ -29,6 +32,16 @@
 	};
 
 	const currentTitle = $derived(getPageTitle($page.url.pathname));
+
+	onMount(() => {
+		globalThis.window.addEventListener('error', (event) => {
+			showError(event.error || event.message);
+		});
+
+		globalThis.window.addEventListener('unhandledrejection', (event) => {
+			showError(event.reason);
+		});
+	});
 </script>
 
 <div class="h-screen overflow-hidden [--header-height:2.5rem]">
@@ -52,3 +65,4 @@
 
 <svelte:window on:contextmenu|preventDefault />
 <ModeWatcher />
+<Toaster />
