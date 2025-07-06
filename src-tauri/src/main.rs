@@ -23,6 +23,8 @@ async fn run() -> Result<()> {
 
     tauri::Builder::default()
         .setup(|app| {
+            theme::init_global_app_handle(app.handle().clone());
+
             let window = app
                 .get_webview_window("main")
                 .ok_or("Failed to get main window")?;
