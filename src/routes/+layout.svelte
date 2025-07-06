@@ -2,6 +2,7 @@
 	import { page } from '$app/stores';
 	import AppHeader from '$lib/components/app-header.svelte';
 	import AppSidebar from '$lib/components/app-sidebar.svelte';
+	import { applyTheme, getCurrentTheme } from '$lib/components/theme.js';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import { Toaster } from '$lib/components/ui/sonner/index.js';
 	import { showError } from '$lib/utils/error';
@@ -42,6 +43,31 @@
 		globalThis.window.addEventListener('unhandledrejection', (event) => {
 			showError(event.reason);
 		});
+
+		const applySystemTheme = async () => {
+			const accentColor = await exec('GetAccentColor');
+			if (accentColor && typeof accentColor === 'string' && accentColor.startsWith('#')) {
+				const isDark = getCurrentTheme() === 'dark';
+				applyTheme(accentColor, isDark);
+			}
+		};
+
+		applySystemTheme();
+
+		const observer = new MutationObserver((mutations) => {
+			mutations.forEach((mutation) => {
+				if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+					applySystemTheme();
+				}
+			});
+		});
+
+		observer.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ['class']
+		});
+
+		return () => observer.disconnect();
 	});
 
 	exec('GetAccentColor');
