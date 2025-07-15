@@ -1,4 +1,7 @@
-import { colord } from 'colord';
+import { colord, extend } from 'colord';
+import lchPlugin from 'colord/plugins/lch';
+
+extend([lchPlugin]);
 
 interface ThemeColors {
 	background: string;
@@ -32,14 +35,6 @@ interface ThemeColors {
 function generateThemeColors(accentColor: string, isDark: boolean = false): ThemeColors {
 	const accent = colord(accentColor);
 
-	const toOklch = (color: typeof accent): string => {
-		const hsl = color.toHsl();
-		const lightness = hsl.l / 100;
-		const chroma = (hsl.s / 100) * Math.min(lightness, 1 - lightness);
-		const hue = hsl.h;
-		return `oklch(${lightness.toFixed(3)} ${chroma.toFixed(3)} ${hue.toFixed(3)})`;
-	};
-
 	if (isDark) {
 		return {
 			background: 'oklch(0.145 0 0)',
@@ -48,26 +43,26 @@ function generateThemeColors(accentColor: string, isDark: boolean = false): Them
 			cardForeground: 'oklch(0.985 0 0)',
 			popover: 'oklch(0.205 0 0)',
 			popoverForeground: 'oklch(0.985 0 0)',
-			primary: toOklch(accent.lighten(0.2)),
+			primary: accent.toLchString(),
 			primaryForeground: 'oklch(0.205 0 0)',
 			secondary: 'oklch(0.269 0 0)',
 			secondaryForeground: 'oklch(0.985 0 0)',
 			muted: 'oklch(0.269 0 0)',
 			mutedForeground: 'oklch(0.708 0 0)',
-			accent: toOklch(accent.darken(0.5).desaturate(0.7)),
+			accent: accent.toLchString(),
 			accentForeground: 'oklch(0.985 0 0)',
 			destructive: 'oklch(0.704 0.191 22.216)',
 			border: 'oklch(1 0 0 / 10%)',
 			input: 'oklch(1 0 0 / 15%)',
-			ring: toOklch(accent.darken(0.1)),
+			ring: accent.toLchString(),
 			sidebar: 'oklch(0.205 0 0)',
 			sidebarForeground: 'oklch(0.985 0 0)',
-			sidebarPrimary: toOklch(accent.lighten(0.1)),
+			sidebarPrimary: accent.toLchString(),
 			sidebarPrimaryForeground: 'oklch(0.985 0 0)',
 			sidebarAccent: 'oklch(0.269 0 0)',
 			sidebarAccentForeground: 'oklch(0.985 0 0)',
 			sidebarBorder: 'oklch(1 0 0 / 10%)',
-			sidebarRing: toOklch(accent.darken(0.1))
+			sidebarRing: accent.toLchString()
 		};
 	} else {
 		return {
@@ -77,26 +72,26 @@ function generateThemeColors(accentColor: string, isDark: boolean = false): Them
 			cardForeground: 'oklch(0.145 0 0)',
 			popover: 'oklch(1 0 0)',
 			popoverForeground: 'oklch(0.145 0 0)',
-			primary: toOklch(accent.darken(0.1)),
+			primary: accent.toLchString(),
 			primaryForeground: 'oklch(0.985 0 0)',
 			secondary: 'oklch(0.97 0 0)',
 			secondaryForeground: 'oklch(0.205 0 0)',
 			muted: 'oklch(0.97 0 0)',
 			mutedForeground: 'oklch(0.556 0 0)',
-			accent: toOklch(accent.lighten(0.4).desaturate(0.7)),
+			accent: accent.toLchString(),
 			accentForeground: 'oklch(0.205 0 0)',
 			destructive: 'oklch(0.577 0.245 27.325)',
 			border: 'oklch(0.922 0 0)',
 			input: 'oklch(0.922 0 0)',
-			ring: toOklch(accent.lighten(0.2)),
+			ring: accent.toLchString(),
 			sidebar: 'oklch(0.985 0 0)',
 			sidebarForeground: 'oklch(0.145 0 0)',
-			sidebarPrimary: toOklch(accent.darken(0.1)),
+			sidebarPrimary: accent.toLchString(),
 			sidebarPrimaryForeground: 'oklch(0.985 0 0)',
 			sidebarAccent: 'oklch(0.97 0 0)',
 			sidebarAccentForeground: 'oklch(0.205 0 0)',
 			sidebarBorder: 'oklch(0.922 0 0)',
-			sidebarRing: toOklch(accent.lighten(0.2))
+			sidebarRing: accent.toLchString()
 		};
 	}
 }
