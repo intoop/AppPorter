@@ -6,10 +6,10 @@
 <div class="flex h-full items-center justify-center">
 	<Card.Root>
 		<Card.Content>
-			<div class="flex flex-col items-center justify-center space-y-1 py-8">
-				<img src="/appporter.svg" class="size-24" alt="AppPorter" />
+			<div class="flex flex-col items-center justify-center">
+				<img src="/appporter.svg" class="size-24 pb-1" alt="AppPorter" />
 				<h1 class="px-6 text-2xl font-semibold whitespace-nowrap">AppPorter</h1>
-				<p class="text-lg">v0.3.0</p>
+				<p class="pb-2 text-lg">v0.3.0</p>
 				<a href="https://github.com/AppPorter/AppPorter" target="_blank">
 					<Badge class="flex items-center px-3 py-1 text-base">
 						<span>GitHub</span>

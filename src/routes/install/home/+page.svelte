@@ -50,7 +50,7 @@
 </script>
 
 <div class="flex h-full items-center justify-center p-6">
-	<div class="mx-auto flex w-full max-w-5xl flex-col gap-8">
+	<div class="mx-auto flex w-full max-w-3xl flex-col gap-8">
 		<Card.Root>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2 text-lg font-semibold">
