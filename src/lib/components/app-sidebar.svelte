@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/stores';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
-	import Download from '@lucide/svelte/icons/download';
+	import CircleFadingArrowUp from '@lucide/svelte/icons/circle-fading-arrow-up';
 	import Info from '@lucide/svelte/icons/info';
 	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import MonitorDown from '@lucide/svelte/icons/monitor-down';
@@ -21,7 +21,7 @@
 		{
 			title: 'Updates',
 			url: '/updates',
-			icon: Download
+			icon: CircleFadingArrowUp
 		}
 	];
 
@@ -60,7 +60,7 @@
 							<div class="relative">
 								{#if isCurrentRoute(item.url, $page.url.pathname)}
 									<div
-										class="bg-primary absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-r-sm"
+										class="bg-primary absolute top-1/2 left-0 h-4 w-[0.15rem] -translate-y-1/2 rounded-sm"
 									></div>
 								{/if}
 								<Sidebar.MenuButton isActive={isCurrentRoute(item.url, $page.url.pathname)}>
@@ -85,7 +85,7 @@
 							<div class="relative">
 								{#if isCurrentRoute(item.url, $page.url.pathname)}
 									<div
-										class="bg-primary absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-r-sm"
+										class="bg-primary absolute top-1/2 left-0 h-4 w-[0.15rem] -translate-y-1/2 rounded-sm"
 									></div>
 								{/if}
 								<Sidebar.MenuButton isActive={isCurrentRoute(item.url, $page.url.pathname)}>
