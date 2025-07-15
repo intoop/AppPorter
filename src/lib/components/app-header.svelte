@@ -4,14 +4,13 @@
 	import { window as tauriWindow } from '$lib/utils';
 	import { exec } from '$lib/utils/exec';
 	import { onMount } from 'svelte';
-	import { writable } from 'svelte/store';
 
-	const isMaximized = writable(false);
+	let isMaximized = $state(false);
 
 	onMount(() => {
-		tauriWindow.isMaximized().then((v: boolean) => isMaximized.set(v));
+		tauriWindow.isMaximized().then((v: boolean) => (isMaximized = v));
 		tauriWindow.onResized(() => {
-			tauriWindow.isMaximized().then((v: boolean) => isMaximized.set(v));
+			tauriWindow.isMaximized().then((v: boolean) => (isMaximized = v));
 		});
 	});
 
@@ -20,15 +19,11 @@
 	}
 
 	function handleMaximize() {
-		isMaximized.update((v) => {
-			if (v) {
-				tauriWindow.unmaximize();
-				return false;
-			} else {
-				tauriWindow.maximize();
-				return true;
-			}
-		});
+		if (isMaximized) {
+			tauriWindow.unmaximize();
+		} else {
+			tauriWindow.maximize();
+		}
 	}
 
 	function handleClose() {
@@ -68,7 +63,7 @@
 				size="icon"
 				onclick={handleMaximize}
 			>
-				{#if $isMaximized}
+				{#if isMaximized}
 					<span class="windows-native-icon flex items-center justify-center text-base leading-none"
 						>&#xe923;</span
 					>
