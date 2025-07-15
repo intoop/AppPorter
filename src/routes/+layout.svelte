@@ -7,6 +7,7 @@
 	import { Toaster } from '$lib/components/ui/sonner/index.js';
 	import { showError } from '$lib/utils/error';
 	import { exec } from '$lib/utils/exec';
+	import { listen } from '@tauri-apps/api/event';
 	import { ModeWatcher } from 'mode-watcher';
 	import { onMount } from 'svelte';
 	import '../app.css';
@@ -67,7 +68,18 @@
 			attributeFilter: ['class']
 		});
 
-		return () => observer.disconnect();
+		const unlistenThemeChange = listen('theme-color-changed', (event) => {
+			const accentColor = event.payload as string;
+			if (accentColor && accentColor.startsWith('#')) {
+				const isDark = getCurrentTheme() === 'dark';
+				applyTheme(accentColor, isDark);
+			}
+		});
+
+		return () => {
+			observer.disconnect();
+			unlistenThemeChange.then((unlisten) => unlisten());
+		};
 	});
 
 	exec('GetAccentColor');
