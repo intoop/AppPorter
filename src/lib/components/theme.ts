@@ -32,11 +32,11 @@ interface ThemeColors {
 	sidebarRing: string;
 }
 
-function generateThemeColors(accentColor: string, isDark: boolean = false): ThemeColors {
+function generateThemeColors(accentColor: string): ThemeColors {
 	const accent = colord(accentColor);
 	const accentString = accent.toLchString();
 
-	if (isDark) {
+	if (isDark()) {
 		return {
 			background: 'oklch(0.145 0 0)',
 			foreground: 'oklch(0.985 0 0)',
@@ -97,8 +97,8 @@ function generateThemeColors(accentColor: string, isDark: boolean = false): Them
 	}
 }
 
-export function applyTheme(accentColor: string, isDark: boolean = false): void {
-	const colors = generateThemeColors(accentColor, isDark);
+export function applyTheme(accentColor: string): void {
+	const colors = generateThemeColors(accentColor);
 	const root = document.documentElement;
 
 	const colorMap = {
@@ -135,6 +135,6 @@ export function applyTheme(accentColor: string, isDark: boolean = false): void {
 	});
 }
 
-export function getCurrentTheme(): string | null {
-	return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+export function isDark(): boolean {
+	return document.documentElement.classList.contains('dark');
 }

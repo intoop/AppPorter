@@ -2,7 +2,7 @@
 	import { page } from '$app/stores';
 	import AppHeader from '$lib/components/app-header.svelte';
 	import AppSidebar from '$lib/components/app-sidebar.svelte';
-	import { applyTheme, getCurrentTheme } from '$lib/components/theme.js';
+	import { applyTheme } from '$lib/components/theme.js';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import { Toaster } from '$lib/components/ui/sonner/index.js';
 	import { env } from '$lib/stores/env';
@@ -54,8 +54,7 @@
 		const applySystemTheme = async () => {
 			const accentColor = await exec('GetAccentColor');
 			if (accentColor && typeof accentColor === 'string' && accentColor.startsWith('#')) {
-				const isDark = getCurrentTheme() === 'dark';
-				applyTheme(accentColor, isDark);
+				applyTheme(accentColor);
 			}
 		};
 
@@ -77,8 +76,7 @@
 		const unlistenThemeChange = listen('theme-color-changed', (event) => {
 			const accentColor = event.payload as string;
 			if (accentColor && accentColor.startsWith('#')) {
-				const isDark = getCurrentTheme() === 'dark';
-				applyTheme(accentColor, isDark);
+				applyTheme(accentColor);
 			}
 		});
 
