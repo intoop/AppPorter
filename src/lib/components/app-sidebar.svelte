@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/stores';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import Download from '@lucide/svelte/icons/download';
 	import Info from '@lucide/svelte/icons/info';
@@ -36,6 +37,13 @@
 			icon: Info
 		}
 	];
+
+	const isCurrentRoute = (itemUrl: string, currentPath: string): boolean => {
+		if (itemUrl === '/install') {
+			return currentPath === '/install' || currentPath.startsWith('/install/');
+		}
+		return currentPath === itemUrl;
+	};
 </script>
 
 <Sidebar.Root
@@ -49,14 +57,21 @@
 				<Sidebar.Menu>
 					{#each mainItems as item (item.title)}
 						<Sidebar.MenuItem>
-							<Sidebar.MenuButton>
-								{#snippet child({ props })}
-									<a href={item.url} {...props}>
-										<item.icon />
-										<span>{item.title}</span>
-									</a>
-								{/snippet}
-							</Sidebar.MenuButton>
+							<div class="relative">
+								{#if isCurrentRoute(item.url, $page.url.pathname)}
+									<div
+										class="bg-primary absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-r-sm"
+									></div>
+								{/if}
+								<Sidebar.MenuButton isActive={isCurrentRoute(item.url, $page.url.pathname)}>
+									{#snippet child({ props })}
+										<a href={item.url} {...props}>
+											<item.icon />
+											<span>{item.title}</span>
+										</a>
+									{/snippet}
+								</Sidebar.MenuButton>
+							</div>
 						</Sidebar.MenuItem>
 					{/each}
 				</Sidebar.Menu>
@@ -67,14 +82,21 @@
 				<Sidebar.Menu>
 					{#each secondaryItems as item (item.title)}
 						<Sidebar.MenuItem>
-							<Sidebar.MenuButton>
-								{#snippet child({ props })}
-									<a href={item.url} {...props}>
-										<item.icon />
-										<span>{item.title}</span>
-									</a>
-								{/snippet}
-							</Sidebar.MenuButton>
+							<div class="relative">
+								{#if isCurrentRoute(item.url, $page.url.pathname)}
+									<div
+										class="bg-primary absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-r-sm"
+									></div>
+								{/if}
+								<Sidebar.MenuButton isActive={isCurrentRoute(item.url, $page.url.pathname)}>
+									{#snippet child({ props })}
+										<a href={item.url} {...props}>
+											<item.icon />
+											<span>{item.title}</span>
+										</a>
+									{/snippet}
+								</Sidebar.MenuButton>
+							</div>
 						</Sidebar.MenuItem>
 					{/each}
 				</Sidebar.Menu>
