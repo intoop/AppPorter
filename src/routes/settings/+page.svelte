@@ -9,7 +9,6 @@
 	import { exec } from '$lib/utils/exec';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
 	import MonitorDown from '@lucide/svelte/icons/monitor-down';
-	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Settings from '@lucide/svelte/icons/settings';
 	import User from '@lucide/svelte/icons/user';
 	import Users from '@lucide/svelte/icons/users';
@@ -58,10 +57,6 @@
 			settings.save();
 		}
 	});
-
-	function reloadApp() {
-		window.location.reload();
-	}
 
 	async function selectAppInstallPath(userType: 'current_user' | 'all_users') {
 		const selected = (await open({
@@ -343,13 +338,4 @@
 			</Card.Content>
 		</Card.Root>
 	</div>
-
-	{#if isSettingsChanged()}
-		<div class="fixed right-8 bottom-8 z-50">
-			<Button onclick={reloadApp} variant="outline" size="icon" class="shadow-lg">
-				<RotateCcw class="size-4" />
-				<span class="sr-only">Reload</span>
-			</Button>
-		</div>
-	{/if}
 </div>
