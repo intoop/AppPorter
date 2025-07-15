@@ -1,17 +1,18 @@
 <script lang="ts">
+	import type { InputType } from '#/InputType';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';
+	import { installConfig } from '$lib/stores/install_config';
 	import { exec } from '$lib/utils/exec';
 	import Archive from '@lucide/svelte/icons/archive';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
 	import { invoke } from '@tauri-apps/api/core';
 	import { open } from '@tauri-apps/plugin-dialog';
-	import { writable } from 'svelte/store';
 
-	const installConfig = writable({ zip_path: '' });
-	const inputError = writable(false);
+	let input = $state('');
+	let inputError = $state(false);
 
 	async function selectZipFile() {
 		const selected = await open({
@@ -25,26 +26,29 @@
 			]
 		});
 		if (selected) {
-			installConfig.update((c) => ({ ...c, zip_path: selected as string }));
-			inputError.set(false);
+			input = selected as string;
+			inputError = false;
 		}
 	}
 
 	async function handleContinueClick() {
-		let zip_path = '';
-		installConfig.subscribe((c) => {
-			zip_path = c.zip_path;
-		})();
-		if (!zip_path) return;
-		type InputType = 'Url' | 'File' | 'Invalid';
-		const inputType = (await exec('DetermineInputType', { input: zip_path })) as InputType;
-		if (inputType === 'Invalid') {
-			inputError.set(true);
-			return;
-		}
-		if (inputType === 'Url') {
-			await invoke('exec', { cmd: { name: 'PreviewUrl', url: zip_path } });
-		} else {
+		if (!input) return;
+
+		const inputType = (await exec('DetermineInputType', {
+			input
+		})) as InputType;
+
+		switch (inputType) {
+			case 'Invalid':
+				inputError = true;
+				break;
+			case 'Url':
+				$installConfig.url = input;
+				await invoke('exec', { cmd: { name: 'PreviewUrl', url: $installConfig.url } });
+				break;
+			case 'File':
+				$installConfig.zip_path = input;
+				break;
 		}
 	}
 </script>
@@ -62,10 +66,10 @@
 				<div class="flex flex-col gap-6">
 					<div class="flex items-center gap-2">
 						<Input
-							bind:value={$installConfig.zip_path}
+							bind:value={input}
 							placeholder="Enter archive path or URL"
 							class="h-9 flex-1 text-sm"
-							data-invalid={$inputError}
+							data-invalid={inputError}
 						/>
 						<Button onclick={selectZipFile} variant="outline" class="h-9 px-4">
 							<FolderOpen class="size-4" />
@@ -75,7 +79,7 @@
 					<div class="flex justify-end gap-x-2">
 						<Button
 							onclick={handleContinueClick}
-							disabled={!$installConfig.zip_path}
+							disabled={!input}
 							class="h-9 px-6"
 							variant="default"
 						>
