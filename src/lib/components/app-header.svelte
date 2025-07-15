@@ -53,7 +53,7 @@
 		</div>
 		<div class="fixed top-0 right-0 flex h-7" style="-webkit-app-region: no-drag">
 			<Button
-				class="flex h-7 w-11 items-center justify-center rounded-none hover:bg-[#e9e9e9] dark:hover:bg-[#2d2d2d]"
+				class="flex h-10 w-11 items-center justify-center rounded-none hover:bg-[#e9e9e9] dark:hover:bg-[#2d2d2d]"
 				variant="ghost"
 				size="icon"
 				onclick={handleMinimize}
@@ -63,7 +63,7 @@
 				>
 			</Button>
 			<Button
-				class="flex h-7 w-11 items-center justify-center rounded-none hover:bg-[#e9e9e9] dark:hover:bg-[#2d2d2d]"
+				class="flex h-10 w-11 items-center justify-center rounded-none hover:bg-[#e9e9e9] dark:hover:bg-[#2d2d2d]"
 				variant="ghost"
 				size="icon"
 				onclick={handleMaximize}
@@ -79,7 +79,7 @@
 				{/if}
 			</Button>
 			<Button
-				class="group flex h-7 w-11 items-center justify-center rounded-none hover:bg-[#c42b1c] dark:hover:bg-[#c42b1c]"
+				class="group flex h-10 w-11 items-center justify-center rounded-none hover:bg-[#c42b1c] dark:hover:bg-[#c42b1c]"
 				variant="ghost"
 				size="icon"
 				onclick={handleClose}
