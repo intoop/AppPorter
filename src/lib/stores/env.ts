@@ -15,7 +15,7 @@ export const envStore = writable<Env>(initialState);
 export const env = {
 	subscribe: envStore.subscribe,
 
-	async loadEnv() {
+	async load() {
 		envStore.set(await exec<Env>('LoadEnv'));
 	},
 

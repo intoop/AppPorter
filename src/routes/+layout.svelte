@@ -5,6 +5,9 @@
 	import { applyTheme, getCurrentTheme } from '$lib/components/theme.js';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import { Toaster } from '$lib/components/ui/sonner/index.js';
+	import { env } from '$lib/stores/env';
+	import { library } from '$lib/stores/library';
+	import { settings } from '$lib/stores/settings';
 	import { showError } from '$lib/utils/error';
 	import { exec } from '$lib/utils/exec';
 	import { listen } from '@tauri-apps/api/event';
@@ -33,7 +36,6 @@
 
 		return 'AppPorter';
 	};
-
 	const currentTitle = $derived(getPageTitle($page.url.pathname));
 
 	onMount(() => {
@@ -44,6 +46,10 @@
 		globalThis.window.addEventListener('unhandledrejection', (event) => {
 			showError(event.reason);
 		});
+
+		env.load();
+		settings.load();
+		library.load();
 
 		const applySystemTheme = async () => {
 			const accentColor = await exec('GetAccentColor');
@@ -76,13 +82,13 @@
 			}
 		});
 
+		exec('GetAccentColor');
+
 		return () => {
 			observer.disconnect();
 			unlistenThemeChange.then((unlisten) => unlisten());
 		};
 	});
-
-	exec('GetAccentColor');
 </script>
 
 <div class="h-screen overflow-hidden [--header-height:2.5rem]">

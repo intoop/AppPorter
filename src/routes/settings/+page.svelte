@@ -15,6 +15,7 @@
 	import Users from '@lucide/svelte/icons/users';
 	import Wrench from '@lucide/svelte/icons/wrench';
 	import { open } from '@tauri-apps/plugin-dialog';
+	import { setMode } from 'mode-watcher';
 	import { onMount } from 'svelte';
 
 	let initialSettings: typeof $settings | null = $state(null);
@@ -48,13 +49,13 @@
 	];
 
 	onMount(async () => {
-		await settings.loadSettings();
+		await settings.load();
 		initialSettings = $settings;
 	});
 
 	$effect(() => {
 		if (isSettingsChanged()) {
-			settings.saveSettings();
+			settings.save();
 		}
 	});
 
@@ -88,12 +89,20 @@
 	}
 
 	$effect(() => {
+		if (initialSettings && $settings.theme !== initialSettings?.theme) {
+			setMode($settings.theme);
+			initialSettings = $settings;
+		}
+	});
+
+	$effect(() => {
 		if (initialSettings && $settings.context_menu !== initialSettings.context_menu) {
 			if ($settings.context_menu) {
 				exec('RegisterContextMenu');
 			} else {
 				exec('UnregisterContextMenu');
 			}
+			initialSettings = $settings;
 		}
 	});
 
@@ -104,12 +113,9 @@
 			} else {
 				exec('RemoveStartup');
 			}
+			initialSettings = $settings;
 		}
 	});
-
-	function updateSettings() {
-		settings.set($settings);
-	}
 
 	const languageTriggerContent = $derived(
 		languageOptions.find((o) => o.value === $settings.language)?.label ?? 'Select language'
@@ -126,7 +132,6 @@
 	$effect(() => {
 		if (installModeValue !== ($settings.app_install.current_user_only ? 'true' : 'false')) {
 			$settings.app_install.current_user_only = installModeValue === 'true';
-			updateSettings();
 		}
 	});
 	$effect(() => {
@@ -178,22 +183,18 @@
 					</div>
 					<div class="flex items-center justify-between">
 						<Label>Minimize to Tray</Label>
-						<Switch
-							bind:checked={$settings.minimize_to_tray_on_close}
-							onCheckedChange={updateSettings}
-						/>
+						<Switch bind:checked={$settings.minimize_to_tray_on_close} />
 					</div>
 					<div class="flex items-center justify-between">
 						<Label>Auto Startup</Label>
 						<Switch
 							bind:checked={$settings.auto_startup}
 							disabled={!$settings.minimize_to_tray_on_close}
-							onCheckedChange={updateSettings}
 						/>
 					</div>
 					<div class="flex items-center justify-between">
 						<Label>Context Menu</Label>
-						<Switch bind:checked={$settings.context_menu} onCheckedChange={updateSettings} />
+						<Switch bind:checked={$settings.context_menu} />
 					</div>
 				</div>
 			</Card.Content>
@@ -237,28 +238,22 @@
 										<Label>Desktop Shortcut</Label>
 										<Switch
 											bind:checked={$settings.app_install.current_user.create_desktop_shortcut}
-											onCheckedChange={updateSettings}
 										/>
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Registry Key</Label>
-										<Switch
-											bind:checked={$settings.app_install.current_user.create_registry_key}
-											onCheckedChange={updateSettings}
-										/>
+										<Switch bind:checked={$settings.app_install.current_user.create_registry_key} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Start Menu Shortcut</Label>
 										<Switch
 											bind:checked={$settings.app_install.current_user.create_start_menu_shortcut}
-											onCheckedChange={updateSettings}
 										/>
 									</div>
 									<div class="flex items-center gap-2">
 										<Input
 											bind:value={$settings.app_install.current_user.install_path}
 											placeholder="Install Path"
-											oninput={updateSettings}
 											class="flex-1"
 										/>
 										<Button
@@ -286,28 +281,22 @@
 										<Label>Desktop Shortcut</Label>
 										<Switch
 											bind:checked={$settings.app_install.all_users.create_desktop_shortcut}
-											onCheckedChange={updateSettings}
 										/>
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Registry Key</Label>
-										<Switch
-											bind:checked={$settings.app_install.all_users.create_registry_key}
-											onCheckedChange={updateSettings}
-										/>
+										<Switch bind:checked={$settings.app_install.all_users.create_registry_key} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Start Menu Shortcut</Label>
 										<Switch
 											bind:checked={$settings.app_install.all_users.create_start_menu_shortcut}
-											onCheckedChange={updateSettings}
 										/>
 									</div>
 									<div class="flex items-center gap-2">
 										<Input
 											bind:value={$settings.app_install.all_users.install_path}
 											placeholder="Install Path"
-											oninput={updateSettings}
 											class="flex-1"
 										/>
 										<Button
@@ -340,7 +329,6 @@
 						<Input
 							bind:value={$settings.tool_install.install_path}
 							placeholder="Install Path"
-							oninput={updateSettings}
 							class="flex-1"
 						/>
 						<Button onclick={selectToolInstallPath} variant="outline" size="icon" class="shrink-0">
@@ -349,10 +337,7 @@
 					</div>
 					<div class="flex items-center justify-between">
 						<Label>Add to PATH</Label>
-						<Switch
-							bind:checked={$settings.tool_install.add_to_path}
-							onCheckedChange={updateSettings}
-						/>
+						<Switch bind:checked={$settings.tool_install.add_to_path} />
 					</div>
 				</div>
 			</Card.Content>

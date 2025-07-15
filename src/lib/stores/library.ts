@@ -23,12 +23,12 @@ export const library = {
 		$library.tools.filter((tool) => tool.installed)
 	),
 
-	async loadLibrary() {
+	async load() {
 		const result = await exec<Library>('LoadLibrary');
 		libraryStore.set(result);
 	},
 
-	async saveLibrary() {
+	async save() {
 		await exec('SaveLibrary', {
 			library: get(libraryStore)
 		});
@@ -65,12 +65,12 @@ export const library = {
 				break;
 		}
 
-		await this.loadLibrary();
+		await this.load();
 	},
 
 	async remove(id: string) {
 		await exec('Remove', { id });
-		await this.loadLibrary();
+		await this.load();
 	},
 
 	update: libraryStore.update,
