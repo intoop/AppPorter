@@ -69,7 +69,7 @@
 			} else {
 				$settings.app_install.all_users.install_path = selected;
 			}
-			settings.set($settings);
+			initialSettings = $settings;
 		}
 	}
 
@@ -79,7 +79,7 @@
 		})) as string;
 		if (selected) {
 			$settings.tool_install.install_path = selected;
-			settings.set($settings);
+			initialSettings = $settings;
 		}
 	}
 
