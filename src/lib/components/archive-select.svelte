@@ -1,0 +1,64 @@
+<script lang="ts">
+	import { Button } from '$lib/components/ui/button';
+	import ArchivePreview from './archive-preview.svelte';
+
+	interface FilterOptions {
+		name: string;
+		icon?: any;
+		folderOnly: boolean;
+		filterExtensions: string[];
+	}
+
+	interface Props {
+		archivePath: string;
+		filterOptions?: FilterOptions[];
+		selectExtensions?: string[];
+		selectedPath?: string;
+	}
+
+	let { archivePath, filterOptions = [], selectedPath = $bindable('') }: Props = $props();
+
+	let activeFilter = $state<string | null>(null);
+
+	const currentFilter = $derived(() => {
+		if (!activeFilter) return undefined;
+		return filterOptions.find((f) => f.name === activeFilter);
+	});
+
+	function setActiveFilter(filterName: string | null) {
+		activeFilter = filterName;
+	}
+</script>
+
+<div class="flex h-full min-h-0 flex-col">
+	{#if filterOptions.length > 0}
+		<div class="m-4 flex flex-wrap gap-2">
+			<Button
+				variant={activeFilter === null ? 'default' : 'outline'}
+				size="sm"
+				onclick={() => setActiveFilter(null)}
+			>
+				All
+			</Button>
+			{#each filterOptions as filter}
+				<Button
+					variant={activeFilter === filter.name ? 'default' : 'outline'}
+					size="sm"
+					onclick={() => setActiveFilter(filter.name)}
+				>
+					<filter.icon />
+					{filter.name}
+				</Button>
+			{/each}
+		</div>
+	{/if}
+
+	<div class="mx-4 mb-4 h-full">
+		<ArchivePreview
+			{archivePath}
+			folderOnly={currentFilter()?.folderOnly}
+			filterExtensions={currentFilter()?.filterExtensions}
+			bind:selectedPath
+		/>
+	</div>
+</div>

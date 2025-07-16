@@ -14,15 +14,16 @@
 
 	interface Props {
 		archivePath: string;
-		filterFunction?: (node: FileTreeNode) => boolean;
+		folderOnly?: boolean;
+		filterExtensions?: string[];
+		selectedPath?: string;
 	}
 
-	let { archivePath, filterFunction }: Props = $props();
+	let { archivePath, folderOnly, filterExtensions, selectedPath = $bindable('') }: Props = $props();
 
 	let status = $state<'ready' | 'loading' | 'error'>('loading');
 	let fileTree = $state<FileTreeNode[]>([]);
 	let flattenedTree = $state<FileTreeNode[]>([]);
-	let selectedPath = $state<string>('');
 
 	async function loadFileTree() {
 		status = 'loading';
@@ -62,6 +63,22 @@
 	const hasData = $derived(fileTree?.length > 0);
 	const isEmpty = $derived(status === 'ready' && (!fileTree || fileTree.length === 0));
 
+	function shouldShowNode(node: FileTreeNode): boolean {
+		if (folderOnly && node.node_type !== 'directory') {
+			return false;
+		}
+
+		if (filterExtensions && filterExtensions.length > 0) {
+			if (node.node_type === 'directory') {
+				return true;
+			}
+			const fileExtension = node.name.split('.').pop()?.toLowerCase() || '';
+			return filterExtensions.includes(fileExtension);
+		}
+
+		return true;
+	}
+
 	function handleToggleNode(node: FileTreeNode) {
 		async function toggleNodeExpansion() {
 			try {
@@ -90,7 +107,7 @@
 		{#if hasData && !isEmpty}
 			<div class="h-full overflow-auto px-3 py-2">
 				{#each flattenedTree as node (node.key)}
-					{#if !filterFunction || filterFunction(node)}
+					{#if shouldShowNode(node)}
 						<div class="w-full">
 							<Button
 								variant="ghost"
