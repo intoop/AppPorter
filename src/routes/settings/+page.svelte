@@ -43,12 +43,11 @@
 	];
 
 	const installModeOptions = [
-		{ label: 'Current User', value: true },
-		{ label: 'All Users', value: false }
+		{ label: 'Current User', value: true, icon: User },
+		{ label: 'All Users', value: false, icon: Users }
 	];
 
 	onMount(async () => {
-		await settings.load();
 		initialSettings = $settings;
 	});
 
@@ -113,26 +112,11 @@
 	});
 
 	const languageTriggerContent = $derived(
-		languageOptions.find((o) => o.value === $settings.language)?.label ?? 'Select language'
+		languageOptions.find((o) => o.value === $settings.language)?.label
 	);
 	const themeTriggerContent = $derived(
-		themeOptions.find((o) => o.value === $settings.theme)?.label ?? 'Select theme'
+		themeOptions.find((o) => o.value === $settings.theme)?.label
 	);
-	const installModeTriggerContent = $derived(
-		installModeOptions.find((o) => o.value === $settings.app_install.current_user_only)?.label ??
-			'Select mode'
-	);
-
-	let installModeValue = $state($settings.app_install.current_user_only ? 'true' : 'false');
-	$effect(() => {
-		if (installModeValue !== ($settings.app_install.current_user_only ? 'true' : 'false')) {
-			$settings.app_install.current_user_only = installModeValue === 'true';
-		}
-	});
-	$effect(() => {
-		const v = $settings.app_install.current_user_only ? 'true' : 'false';
-		if (installModeValue !== v) installModeValue = v;
-	});
 </script>
 
 <div class="mx-auto flex max-w-5xl flex-col gap-8 p-6">
@@ -203,23 +187,26 @@
 				</Card.Title>
 			</Card.Header>
 			<Card.Content>
-				<div class="flex flex-col gap-6">
+				<div class="flex flex-col gap-4">
 					<div class="flex flex-col gap-2">
-						<Label for="install-mode" class="mb-1">Default Install Mode</Label>
-						<Select.Root type="single" name="installMode" bind:value={installModeValue}>
-							<Select.Trigger id="install-mode" class="w-full">
-								{installModeTriggerContent}
-							</Select.Trigger>
-							<Select.Content>
-								{#each installModeOptions as option}
-									<Select.Item value={option.value.toString()} label={option.label}>
-										{option.label}
-									</Select.Item>
-								{/each}
-							</Select.Content>
-						</Select.Root>
+						<Label class="mb-1">Default Install Mode</Label>
+						<div class="flex gap-2">
+							{#each installModeOptions as option}
+								<Button
+									variant={$settings.app_install.current_user_only === option.value
+										? 'default'
+										: 'outline'}
+									size="sm"
+									onclick={() => ($settings.app_install.current_user_only = option.value)}
+									class="flex items-center gap-2"
+								>
+									<option.icon class="size-4" />
+									{option.label}
+								</Button>
+							{/each}
+						</div>
 					</div>
-					<div class="flex flex-col gap-6 md:flex-row">
+					<div class="flex flex-col gap-4 md:flex-row">
 						<Card.Root class="flex-1 shadow-sm">
 							<Card.Header>
 								<Card.Title class="flex items-center gap-2 font-medium">
