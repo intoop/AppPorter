@@ -119,8 +119,8 @@
 	);
 </script>
 
-<div class="mx-auto flex max-w-5xl flex-col gap-8 p-6">
-	<div class="flex flex-col gap-8">
+<div class="mx-auto flex max-w-5xl flex-col gap-8 p-4">
+	<div class="flex flex-col gap-4">
 		<Card.Root>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2 text-lg font-semibold">
@@ -129,7 +129,7 @@
 				</Card.Title>
 			</Card.Header>
 			<Card.Content>
-				<div class="flex flex-col gap-6">
+				<div class="flex flex-col gap-4">
 					<div class="flex flex-col gap-2">
 						<Label for="language" class="mb-1">Language</Label>
 						<Select.Root type="single" name="language" bind:value={$settings.language}>
