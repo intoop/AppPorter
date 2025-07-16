@@ -16,7 +16,7 @@
 		archivePath: string;
 		folderOnly?: boolean;
 		filterExtensions?: string[];
-		selectedPath?: string;
+		selectedPath: string;
 	}
 
 	let { archivePath, folderOnly, filterExtensions, selectedPath = $bindable('') }: Props = $props();
@@ -95,9 +95,13 @@
 	}
 
 	function handleSelectNode(node: FileTreeNode) {
-		selectedPath = node.path;
 		if (node.node_type === 'directory') {
+			if (folderOnly) {
+				selectedPath = node.path;
+			}
 			handleToggleNode(node);
+		} else {
+			selectedPath = node.path;
 		}
 	}
 </script>
