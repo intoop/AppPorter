@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { InputType } from '#/InputType';
+	import { goto } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';
@@ -43,12 +44,14 @@
 				inputError = true;
 				break;
 			case 'Url':
+				inputError = false;
 				$installConfig.url = input;
 				await invoke('exec', { cmd: { name: 'PreviewUrl', url: $installConfig.url } });
 				break;
 			case 'File':
+				inputError = false;
 				$installConfig.zip_path = input;
-				break;
+				goto('/install/preview');
 		}
 	}
 </script>
