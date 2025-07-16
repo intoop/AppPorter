@@ -102,10 +102,10 @@
 	}
 </script>
 
-<Card.Root class="flex h-full min-h-0 flex-col">
+<Card.Root class="flex h-full min-h-0 flex-col p-0">
 	<Card.Content class="relative min-h-0 flex-1 overflow-hidden p-0">
 		{#if hasData && !isEmpty}
-			<div class="h-full overflow-auto px-3 py-2">
+			<div class="h-full overflow-auto p-4">
 				{#each flattenedTree as node (node.key)}
 					{#if shouldShowNode(node)}
 						<div class="w-full">
@@ -113,9 +113,9 @@
 								variant="ghost"
 								size="sm"
 								class={cn(
-									'flex h-8 w-full items-center justify-start rounded px-2 text-left transition-colors duration-150',
-									'hover:bg-muted cursor-pointer',
-									selectedPath === node.path ? 'bg-muted' : ''
+									'flex h-8 w-full items-center justify-start rounded-md px-2 text-left transition-colors duration-150',
+									'cursor-pointer',
+									selectedPath === node.path ? 'bg-primary/60' : 'hover:bg-muted'
 								)}
 								style="padding-left: {node.level * 16 + 4}px"
 								onclick={() => handleSelectNode(node)}
@@ -135,9 +135,9 @@
 								<span class="mr-2 flex h-4 w-4 items-center justify-center">
 									{#if node.node_type === 'directory'}
 										{#if node.expanded}
-											<FolderOpen class={cn('h-4 w-4', 'text-amber-500')} />
+											<FolderOpen class={'h-4 w-4'} />
 										{:else}
-											<Folder class={cn('h-4 w-4', 'text-amber-500')} />
+											<Folder class={'h-4 w-4'} />
 										{/if}
 									{:else}
 										<span class="h-4 w-4"></span>
