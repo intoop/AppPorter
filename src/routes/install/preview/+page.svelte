@@ -1,19 +1,63 @@
 <script lang="ts">
 	import ArchiveSelect from '$lib/components/archive-select.svelte';
+	import { Button } from '$lib/components/ui/button';
 	import { installConfig } from '$lib/stores/install_config';
 	import AppWindow from '@lucide/svelte/icons/app-window';
+	import Check from '@lucide/svelte/icons/check';
 	import FileTerminal from '@lucide/svelte/icons/file-terminal';
+
+	let selectedPath = $state('');
+	let isLoading = $state(false);
+
+	function handleNoExecutable() {
+		// Handle no executable selection
+	}
+
+	function handleSelect() {
+		// Handle main select action
+	}
 </script>
 
-<ArchiveSelect
-	archivePath={$installConfig.zip_path}
-	filterOptions={[
-		{ name: '.exe', icon: AppWindow, folderOnly: false, filterExtensions: ['exe'] },
-		{
-			name: 'Executable',
-			icon: FileTerminal,
-			folderOnly: false,
-			filterExtensions: ['exe', 'bat', 'cmd', 'ps1', 'sh', 'jar']
-		}
-	]}
-/>
+<div class="flex h-full flex-col">
+	<div class="min-h-0 flex-1">
+		<ArchiveSelect
+			archivePath={$installConfig.zip_path}
+			filterOptions={[
+				{ name: '.exe', icon: AppWindow, folderOnly: false, filterExtensions: ['exe'] },
+				{
+					name: 'Executable',
+					icon: FileTerminal,
+					folderOnly: false,
+					filterExtensions: ['exe', 'bat', 'cmd', 'ps1', 'sh', 'jar']
+				}
+			]}
+			{selectedPath}
+		/>
+	</div>
+
+	<div class="px-4 pb-4">
+		<div class="flex justify-end gap-2">
+			<Button variant="secondary" onclick={handleNoExecutable} class="h-8 text-sm">
+				No Executable
+			</Button>
+
+			<Button
+				variant="default"
+				disabled={selectedPath === ''}
+				onclick={handleSelect}
+				class="h-8 text-sm"
+			>
+				<div class="flex items-center gap-2">
+					{#if isLoading}
+						<div
+							class="size-4 animate-spin rounded-full border-2 border-white border-t-transparent"
+						></div>
+					{:else}
+						<Check />
+					{/if}
+					<span>Select</span>
+				</div>
+			</Button>
+		</div>
+	</div>
+</div>
