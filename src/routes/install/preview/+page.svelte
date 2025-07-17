@@ -4,7 +4,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { installConfig } from '$lib/stores/install_config';
 	import AppWindow from '@lucide/svelte/icons/app-window';
-	import Check from '@lucide/svelte/icons/check';
+	import FileSliders from '@lucide/svelte/icons/file-sliders';
 	import FileTerminal from '@lucide/svelte/icons/file-terminal';
 	import { onMount } from 'svelte';
 	import { installRoute } from '../store';
@@ -53,9 +53,7 @@
 			>
 
 			<div class="flex gap-2">
-				<Button variant="secondary" onclick={handleNoExecutable} class="h-8 text-sm">
-					No Main Executable
-				</Button>
+				<Button variant="secondary" onclick={handleNoExecutable} class="h-8 text-sm">Skip</Button>
 
 				<Button
 					variant="outline"
@@ -63,7 +61,8 @@
 					onclick={handleSelectAsInstaller}
 					class="h-8 text-sm"
 				>
-					Select as Installer
+					<FileSliders />
+					Installer
 				</Button>
 
 				<Button
@@ -78,9 +77,9 @@
 								class="size-4 animate-spin rounded-full border-2 border-white border-t-transparent"
 							></div>
 						{:else}
-							<Check />
+							<FileTerminal />
 						{/if}
-						<span>Select as Main Executable</span>
+						<span>Main Exe</span>
 					</div>
 				</Button>
 			</div>
