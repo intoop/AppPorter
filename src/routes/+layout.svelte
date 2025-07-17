@@ -39,6 +39,16 @@
 	const currentTitle = $derived(getPageTitle($page.url.pathname));
 
 	onMount(() => {
+		document.addEventListener('keydown', function (event) {
+			if (
+				event.key === 'F5' ||
+				(event.ctrlKey && event.key === 'r') ||
+				(event.metaKey && event.key === 'r')
+			) {
+				event.preventDefault();
+			}
+		});
+
 		globalThis.window.addEventListener('error', (event) => {
 			showError(event.error || event.message);
 		});
