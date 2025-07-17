@@ -23,6 +23,10 @@
 	function handleSelect() {
 		// Handle main select action
 	}
+
+	function handleSelectAsInstaller() {
+		// Handle select as installer action
+	}
 </script>
 
 <div class="flex h-full flex-col">
@@ -38,7 +42,7 @@
 					filterExtensions: ['exe', 'bat', 'cmd', 'ps1', 'sh', 'jar']
 				}
 			]}
-			{selectedPath}
+			bind:selectedPath
 		/>
 	</div>
 
@@ -50,7 +54,16 @@
 
 			<div class="flex gap-2">
 				<Button variant="secondary" onclick={handleNoExecutable} class="h-8 text-sm">
-					No Executable
+					No Main Executable
+				</Button>
+
+				<Button
+					variant="outline"
+					disabled={selectedPath === ''}
+					onclick={handleSelectAsInstaller}
+					class="h-8 text-sm"
+				>
+					Select as Installer
 				</Button>
 
 				<Button
@@ -67,7 +80,7 @@
 						{:else}
 							<Check />
 						{/if}
-						<span>Select</span>
+						<span>Select as Main Executable</span>
 					</div>
 				</Button>
 			</div>
