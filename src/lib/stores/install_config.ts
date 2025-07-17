@@ -52,4 +52,14 @@ const initialState: InstallConfig = {
 	}
 };
 
-export const installConfig = writable<InstallConfig>(initialState);
+export const installConfigStore = writable<InstallConfig>(initialState);
+
+export const installConfig = {
+	subscribe: installConfigStore.subscribe,
+	update: installConfigStore.update,
+	set: installConfigStore.set,
+
+	async reset() {
+		installConfigStore.set(initialState);
+	}
+};

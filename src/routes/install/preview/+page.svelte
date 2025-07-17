@@ -3,6 +3,7 @@
 	import ArchiveSelect from '$lib/components/archive-select.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { installConfig } from '$lib/stores/install_config';
+	import { exec } from '$lib/utils/exec';
 	import AppWindow from '@lucide/svelte/icons/app-window';
 	import FileSliders from '@lucide/svelte/icons/file-sliders';
 	import FileTerminal from '@lucide/svelte/icons/file-terminal';
@@ -17,15 +18,24 @@
 	let isLoading = $state(false);
 
 	function handleNoExecutable() {
-		// Handle no executable selection
+		$installConfig.zip_path = selectedPath;
+		goto('/install/config/tool');
+	}
+
+	async function handleSelectAsInstaller() {
+		await exec('RunInstaller', {
+			path: {
+				zip_path: $installConfig.zip_path,
+				executable_path: selectedPath,
+				password: $installConfig.archive_password
+			}
+		});
+		goto('/install/home');
 	}
 
 	function handleSelect() {
-		// Handle main select action
-	}
-
-	function handleSelectAsInstaller() {
-		// Handle select as installer action
+		$installConfig.zip_path = selectedPath;
+		goto('/install/config/app');
 	}
 </script>
 

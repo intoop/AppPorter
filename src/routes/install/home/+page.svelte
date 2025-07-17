@@ -16,6 +16,7 @@
 
 	onMount(() => {
 		$installRoute = '/install/home';
+		installConfig.reset();
 	});
 
 	let input = $state('');
