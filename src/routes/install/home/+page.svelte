@@ -11,6 +11,12 @@
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
 	import { invoke } from '@tauri-apps/api/core';
 	import { open } from '@tauri-apps/plugin-dialog';
+	import { onMount } from 'svelte';
+	import { installRoute } from '../store';
+
+	onMount(() => {
+		$installRoute = '/install/home';
+	});
 
 	let input = $state('');
 	let inputError = $state(false);

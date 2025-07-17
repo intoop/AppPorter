@@ -5,6 +5,12 @@
 	import AppWindow from '@lucide/svelte/icons/app-window';
 	import Check from '@lucide/svelte/icons/check';
 	import FileTerminal from '@lucide/svelte/icons/file-terminal';
+	import { onMount } from 'svelte';
+	import { installRoute } from '../store';
+
+	onMount(() => {
+		$installRoute = '/install/preview';
+	});
 
 	let selectedPath = $state('');
 	let isLoading = $state(false);
