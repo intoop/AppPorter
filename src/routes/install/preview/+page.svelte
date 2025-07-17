@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import ArchiveSelect from '$lib/components/archive-select.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { installConfig } from '$lib/stores/install_config';
@@ -42,28 +43,34 @@
 	</div>
 
 	<div class="px-4 pb-4">
-		<div class="flex justify-end gap-2">
-			<Button variant="secondary" onclick={handleNoExecutable} class="h-8 text-sm">
-				No Executable
-			</Button>
-
-			<Button
-				variant="default"
-				disabled={selectedPath === ''}
-				onclick={handleSelect}
-				class="h-8 text-sm"
+		<div class="flex justify-between gap-2">
+			<Button variant="outline" onclick={() => goto('/install/home')} class="h-8 text-sm"
+				>Back</Button
 			>
-				<div class="flex items-center gap-2">
-					{#if isLoading}
-						<div
-							class="size-4 animate-spin rounded-full border-2 border-white border-t-transparent"
-						></div>
-					{:else}
-						<Check />
-					{/if}
-					<span>Select</span>
-				</div>
-			</Button>
+
+			<div class="flex gap-2">
+				<Button variant="secondary" onclick={handleNoExecutable} class="h-8 text-sm">
+					No Executable
+				</Button>
+
+				<Button
+					variant="default"
+					disabled={selectedPath === ''}
+					onclick={handleSelect}
+					class="h-8 text-sm"
+				>
+					<div class="flex items-center gap-2">
+						{#if isLoading}
+							<div
+								class="size-4 animate-spin rounded-full border-2 border-white border-t-transparent"
+							></div>
+						{:else}
+							<Check />
+						{/if}
+						<span>Select</span>
+					</div>
+				</Button>
+			</div>
 		</div>
 	</div>
 </div>
