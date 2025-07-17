@@ -34,7 +34,6 @@ interface ThemeColors {
 
 function generateThemeColors(accentColor: string): ThemeColors {
 	const accent = colord(accentColor);
-	const accentString = accent.toLchString();
 
 	if (isDark()) {
 		return {
@@ -44,26 +43,26 @@ function generateThemeColors(accentColor: string): ThemeColors {
 			cardForeground: 'oklch(0.985 0 0)',
 			popover: 'oklch(0.205 0 0)',
 			popoverForeground: 'oklch(0.985 0 0)',
-			primary: accentString,
+			primary: accent.lighten(0.2).toLchString(),
 			primaryForeground: 'oklch(0.205 0 0)',
 			secondary: 'oklch(0.269 0 0)',
 			secondaryForeground: 'oklch(0.985 0 0)',
 			muted: 'oklch(0.269 0 0)',
 			mutedForeground: 'oklch(0.708 0 0)',
-			accent: accentString,
+			accent: accent.darken(0.5).desaturate(0.7).toLchString(),
 			accentForeground: 'oklch(0.985 0 0)',
 			destructive: 'oklch(0.704 0.191 22.216)',
 			border: 'oklch(1 0 0 / 10%)',
 			input: 'oklch(1 0 0 / 15%)',
-			ring: accentString,
+			ring: accent.darken(0.1).toLchString(),
 			sidebar: 'oklch(0.205 0 0)',
 			sidebarForeground: 'oklch(0.985 0 0)',
-			sidebarPrimary: accentString,
+			sidebarPrimary: accent.lighten(0.1).toLchString(),
 			sidebarPrimaryForeground: 'oklch(0.985 0 0)',
 			sidebarAccent: 'oklch(0.269 0 0)',
 			sidebarAccentForeground: 'oklch(0.985 0 0)',
 			sidebarBorder: 'oklch(1 0 0 / 10%)',
-			sidebarRing: accentString
+			sidebarRing: accent.darken(0.1).toLchString()
 		};
 	} else {
 		return {
@@ -73,26 +72,26 @@ function generateThemeColors(accentColor: string): ThemeColors {
 			cardForeground: 'oklch(0.145 0 0)',
 			popover: 'oklch(1 0 0)',
 			popoverForeground: 'oklch(0.145 0 0)',
-			primary: accentString,
+			primary: accent.darken(0.1).toLchString(),
 			primaryForeground: 'oklch(0.985 0 0)',
 			secondary: 'oklch(0.97 0 0)',
 			secondaryForeground: 'oklch(0.205 0 0)',
 			muted: 'oklch(0.97 0 0)',
 			mutedForeground: 'oklch(0.556 0 0)',
-			accent: accentString,
+			accent: accent.lighten(0.4).desaturate(0.7).toLchString(),
 			accentForeground: 'oklch(0.205 0 0)',
 			destructive: 'oklch(0.577 0.245 27.325)',
 			border: 'oklch(0.922 0 0)',
 			input: 'oklch(0.922 0 0)',
-			ring: accentString,
+			ring: accent.lighten(0.2).toLchString(),
 			sidebar: 'oklch(0.985 0 0)',
 			sidebarForeground: 'oklch(0.145 0 0)',
-			sidebarPrimary: accentString,
+			sidebarPrimary: accent.darken(0.1).toLchString(),
 			sidebarPrimaryForeground: 'oklch(0.985 0 0)',
 			sidebarAccent: 'oklch(0.97 0 0)',
 			sidebarAccentForeground: 'oklch(0.205 0 0)',
 			sidebarBorder: 'oklch(0.922 0 0)',
-			sidebarRing: accentString
+			sidebarRing: accent.lighten(0.2).toLchString()
 		};
 	}
 }
