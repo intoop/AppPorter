@@ -39,6 +39,8 @@ export const settingsStore = writable<Settings>(initialState);
 
 export const settings = {
 	subscribe: settingsStore.subscribe,
+	update: settingsStore.update,
+	set: settingsStore.set,
 
 	async load() {
 		settingsStore.set(await exec<Settings>('LoadSettings'));
@@ -49,8 +51,5 @@ export const settings = {
 		await exec('SaveSettings', {
 			settings: get(settingsStore)
 		});
-	},
-
-	update: settingsStore.update,
-	set: settingsStore.set
+	}
 };

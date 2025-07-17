@@ -16,6 +16,8 @@ export const libraryStore = writable<Library>(initialState);
 
 export const library = {
 	subscribe: libraryStore.subscribe,
+	update: libraryStore.update,
+	set: libraryStore.set,
 
 	installedApps: derived(libraryStore, ($library) => $library.apps.filter((app) => app.installed)),
 
@@ -71,8 +73,5 @@ export const library = {
 	async remove(id: string) {
 		await exec('Remove', { id });
 		await this.load();
-	},
-
-	update: libraryStore.update,
-	set: libraryStore.set
+	}
 };

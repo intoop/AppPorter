@@ -14,11 +14,10 @@ export const envStore = writable<Env>(initialState);
 
 export const env = {
 	subscribe: envStore.subscribe,
+	update: envStore.update,
+	set: envStore.set,
 
 	async load() {
 		envStore.set(await exec<Env>('LoadEnv'));
-	},
-
-	update: envStore.update,
-	set: envStore.set
+	}
 };
