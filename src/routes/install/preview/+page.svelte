@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import ArchiveSelect from '$lib/components/archive-select.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import * as Drawer from '$lib/components/ui/drawer/index.js';
 	import { installConfig } from '$lib/stores/install_config';
 	import { exec } from '$lib/utils/exec';
 	import AppWindow from '@lucide/svelte/icons/app-window';
@@ -14,6 +15,7 @@
 		$installRoute = '/install/preview';
 	});
 
+	let isDrawerOpen = $state(false);
 	let selectedPath = $state('');
 	let isLoading = $state(false);
 
@@ -23,6 +25,7 @@
 	}
 
 	async function handleSelectAsInstaller() {
+		isDrawerOpen = true;
 		await exec('RunInstaller', {
 			path: {
 				zip_path: $installConfig.zip_path,
@@ -30,6 +33,7 @@
 				password: $installConfig.archive_password
 			}
 		});
+		isDrawerOpen = false;
 		goto('/install/home');
 	}
 
@@ -83,9 +87,9 @@
 				>
 					<div class="flex items-center gap-2">
 						{#if isLoading}
-							<div
+							<span
 								class="size-4 animate-spin rounded-full border-2 border-white border-t-transparent"
-							></div>
+							></span>
 						{:else}
 							<FileTerminal />
 						{/if}
@@ -96,3 +100,32 @@
 		</div>
 	</div>
 </div>
+
+<Drawer.Root bind:open={isDrawerOpen}>
+	<Drawer.Content class="h-60">
+		<div class="flex flex-col gap-4 p-6">
+			<div class="flex items-center gap-3">
+				<div
+					class="border-primary size-6 animate-spin rounded-full border-2 border-t-transparent"
+				></div>
+				<h2 class="text-xl font-semibold">Running Installer</h2>
+			</div>
+
+			<div class="space-y-2">
+				<p class="text-muted-foreground text-sm">Executing installer:</p>
+				<p class="bg-muted rounded p-2 font-mono text-sm break-all">
+					{selectedPath}
+				</p>
+			</div>
+
+			<div class="space-y-2">
+				<p class="text-muted-foreground text-sm">
+					Please follow the installer instructions in the popup window.
+				</p>
+				<p class="text-muted-foreground text-xs">
+					This window will close automatically when the installation is complete.
+				</p>
+			</div>
+		</div>
+	</Drawer.Content>
+</Drawer.Root>
