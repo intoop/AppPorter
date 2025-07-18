@@ -5,4 +5,5 @@ export function showError(error: unknown) {
 		description: String(error),
 		duration: Infinity
 	});
+	throw error;
 }
