@@ -10,12 +10,11 @@
 	import { showError } from '$lib/utils/error';
 	import { exec } from '$lib/utils/exec';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
-	import Install from '@lucide/svelte/icons/package-plus';
 	import Settings from '@lucide/svelte/icons/settings';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { getContext, onMount } from 'svelte';
 
-	const setLayoutProps = getContext<(props: any) => void>('setLayoutProps');
+	const setProps = getContext<(props: { handleInstallClick: () => void }) => void>('setProps');
 
 	let parentInstallPath = $state('');
 	let pathError = $state(false);
@@ -103,13 +102,8 @@
 		}
 	}
 
-	setLayoutProps({
-		backPath: '/',
-		actionButton: {
-			text: 'Install',
-			icon: Install,
-			onclick: handleInstallClick
-		}
+	setProps({
+		handleInstallClick
 	});
 </script>
 

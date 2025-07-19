@@ -16,7 +16,7 @@
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { getContext } from 'svelte';
 
-	const setLayoutProps = getContext<(props: any) => void>('setLayoutProps');
+	const setProps = getContext<(props: { handleInstallClick: () => void }) => void>('setProps');
 
 	let archiveExePath = $state('');
 	let zipPath = $state('');
@@ -128,13 +128,8 @@
 
 	updateConfig(appDetails.current_user_only);
 
-	setLayoutProps({
-		backPath: '/',
-		actionButton: {
-			text: 'Install',
-			icon: Download,
-			onclick: handleInstallClick
-		}
+	setProps({
+		handleInstallClick
 	});
 </script>
 

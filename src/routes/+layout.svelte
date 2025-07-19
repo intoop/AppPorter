@@ -110,7 +110,7 @@
 				<div class="border-b p-4">
 					<h1 class="text-xl font-semibold">{currentTitle}</h1>
 				</div>
-				<main class="flex-1 overflow-y-auto">
+				<main class="flex-1 overflow-hidden">
 					{@render children?.()}
 				</main>
 			</div>
