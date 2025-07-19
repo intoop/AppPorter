@@ -21,7 +21,7 @@
 
 	let { archivePath, folderOnly, filterExtensions, selectedPath = $bindable('') }: Props = $props();
 
-	let status = $state<'ready' | 'loading' | 'error'>('loading');
+	let status = $state<'ready' | 'loading' | 'error' | undefined>(undefined);
 	let fileTree = $state<FileTreeNode[]>([]);
 	let flattenedTree = $state<FileTreeNode[]>([]);
 
@@ -55,10 +55,9 @@
 	}
 
 	$effect(() => {
-		loadFileTree();
-	});
-
-	$effect(() => {
+		if (archivePath && status === undefined) {
+			loadFileTree();
+		}
 		updateFlattenedTree();
 	});
 
