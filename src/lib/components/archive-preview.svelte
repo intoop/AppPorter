@@ -34,6 +34,7 @@
 		} catch (err) {
 			status = 'error';
 			fileTree = [];
+			console.error(err);
 			showError(err);
 		}
 	}
@@ -48,6 +49,7 @@
 			flattenedTree = result as FileTreeNode[];
 		} catch (err) {
 			flattenedTree = [];
+			console.error(err);
 			showError(err);
 		}
 	}
@@ -88,6 +90,7 @@
 				});
 				fileTree = result as FileTreeNode[];
 			} catch (err) {
+				console.error(err);
 				showError(err);
 			}
 		}

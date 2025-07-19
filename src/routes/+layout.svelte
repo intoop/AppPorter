@@ -50,10 +50,12 @@
 		});
 
 		globalThis.window.addEventListener('error', (event) => {
+			console.error(event.error || event.message);
 			showError(event.error || event.message);
 		});
 
 		globalThis.window.addEventListener('unhandledrejection', (event) => {
+			console.error(event.reason);
 			showError(event.reason);
 		});
 
