@@ -127,6 +127,7 @@
 								)}
 								style="padding-left: {node.level * 16 + 4}px"
 								onclick={() => handleSelectNode(node)}
+								title={node.path}
 							>
 								{#if node.node_type === 'directory' && node.has_children}
 									<span class="mr-2 flex h-4 w-4 items-center justify-center">
