@@ -58,7 +58,6 @@
 			$installConfig.tool_details.add_to_path[1] = String(selected);
 		}
 	}
-
 	async function handleInstallClick() {
 		pathError = false;
 		nameError = false;
@@ -66,26 +65,16 @@
 		nameError = !$installConfig.tool_details.name;
 		pathError = !parentInstallPath;
 
+		if (nameError || pathError) {
+			return;
+		}
+
 		try {
 			const validatedPath = await exec<string>('ValidatePath', {
 				path: parentInstallPath
 			});
 			parentInstallPath = validatedPath;
 			$installConfig.tool_details.install_path = formattedFinalPath();
-		} catch (error) {
-			console.error(error);
-			showError(error);
-			pathError = true;
-		}
-
-		if (nameError || pathError) {
-			return;
-		}
-
-		try {
-			await exec('ValidatePath', {
-				path: parentInstallPath
-			});
 
 			if (confirm(`Confirm installation of ${$installConfig.tool_details.name}?`)) {
 				goto('/install/progress/tool');
@@ -98,6 +87,7 @@
 			} else {
 				console.error(error);
 				showError(error);
+				pathError = true;
 			}
 		}
 	}
@@ -121,23 +111,23 @@
 		<Card.Content>
 			<div class="flex flex-col gap-4">
 				<div class="flex flex-col gap-2">
-					<Label for="tool-name" class="mb-1">Tool Name</Label>
+					<Label for="tool-name" class="text-sm font-medium">Tool Name</Label>
 					<Input
 						id="tool-name"
 						bind:value={$installConfig.tool_details.name}
 						placeholder="Tool Name"
-						class={nameError ? 'border-red-500' : ''}
+						class={nameError ? 'border-destructive' : ''}
 					/>
 				</div>
 
 				<div class="flex flex-col gap-2">
-					<Label for="install-path" class="mb-1">Installation Path</Label>
+					<Label for="install-path" class="text-sm font-medium">Installation Path</Label>
 					<div class="flex items-center gap-2">
 						<Input
 							id="install-path"
 							bind:value={parentInstallPath}
 							placeholder="Browse for installation path"
-							class={`flex-1 ${pathError ? 'border-red-500' : ''}`}
+							class={`flex-1 ${pathError ? 'border-destructive' : ''}`}
 							oninput={() => (pathError = false)}
 						/>
 						<Button onclick={selectExtractPath} variant="outline" size="icon" class="shrink-0">
@@ -152,32 +142,37 @@
 				</div>
 
 				<div class="flex flex-col gap-2">
-					<Label class="mb-1 text-sm font-medium">Environment Settings</Label>
-					<div class="ml-4 flex flex-col gap-3">
-						<div class="flex items-center justify-between">
-							<Label class="text-sm">Add to PATH</Label>
-							<Switch bind:checked={$installConfig.tool_details.add_to_path[0]} />
-						</div>
-						{#if $installConfig.tool_details.add_to_path[0]}
-							<div class="ml-6 flex items-center gap-2">
-								<Input
-									bind:value={$installConfig.tool_details.add_to_path[1]}
-									placeholder="Select path directory"
-									class="flex-1"
+					<div class="flex flex-col gap-2">
+						<Label class="text-sm font-medium">Environment Settings</Label>
+						<div class="ml-4 flex flex-col gap-3">
+							<div class="flex items-center justify-between">
+								<Label for="add-to-path" class="text-sm">Add to PATH</Label>
+								<Switch
+									id="add-to-path"
+									bind:checked={$installConfig.tool_details.add_to_path[0]}
 								/>
-								<Button
-									onclick={selectPathDirectory}
-									variant="outline"
-									size="icon"
-									class="shrink-0"
-								>
-									<FolderOpen class="size-4" />
-								</Button>
 							</div>
-						{/if}
+							{#if $installConfig.tool_details.add_to_path[0]}
+								<div class="ml-6 flex items-center gap-2">
+									<Input
+										bind:value={$installConfig.tool_details.add_to_path[1]}
+										placeholder="Select path directory"
+										class="flex-1"
+									/>
+									<Button
+										onclick={selectPathDirectory}
+										variant="outline"
+										size="icon"
+										class="shrink-0"
+									>
+										<FolderOpen class="size-4" />
+									</Button>
+								</div>
+							{/if}
+						</div>
 					</div>
 				</div>
-			</div>
-		</Card.Content>
+			</div></Card.Content
+		>
 	</Card.Root>
 </div>

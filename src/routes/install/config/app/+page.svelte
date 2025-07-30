@@ -5,6 +5,7 @@
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { showError } from '$lib/utils/error';
 	import { exec } from '$lib/utils/exec';
 	import Download from '@lucide/svelte/icons/download';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
@@ -70,9 +71,13 @@
 	}
 
 	async function selectInstallPath() {
-		const selected = await open({ directory: true });
+		const selected = await open({
+			directory: true,
+			multiple: false
+		});
 		if (selected) {
-			appDetails.install_path = selected as string;
+			appDetails.install_path = String(selected);
+			pathError = false;
 		}
 	}
 
@@ -101,13 +106,18 @@
 	}
 
 	async function handleInstallClick() {
+		pathError = false;
+		nameError = false;
+
 		nameError = !appDetails.info.name;
 		pathError = !appDetails.install_path;
 
-		if (nameError || pathError) return;
+		if (nameError || pathError) {
+			return;
+		}
 
 		try {
-			const validatedPath = await exec('ValidatePath', { path: appDetails.install_path });
+			const validatedPath = await exec<string>('ValidatePath', { path: appDetails.install_path });
 			appDetails.install_path = `${validatedPath}\\${appDetails.info.name}`;
 
 			await exec('CheckPathEmpty', { path: appDetails.install_path });
@@ -115,13 +125,13 @@
 			goto('/install/progress');
 		} catch (error) {
 			if (error === 'Directory is not empty') {
-				const confirmed = confirm(`Force install ${appDetails.info.name}? Directory is not empty.`);
-				if (confirmed) {
+				if (confirm(`Directory is not empty. Force install ${appDetails.info.name}?`)) {
 					goto('/install/progress');
 				}
 			} else {
-				pathError = true;
 				console.error(error);
+				showError(error);
+				pathError = true;
 			}
 		}
 	}
@@ -245,6 +255,7 @@
 							bind:value={appDetails.install_path}
 							placeholder="Select installation directory"
 							class={`flex-1 ${pathError ? 'border-destructive' : ''}`}
+							oninput={() => (pathError = false)}
 						/>
 						<Button onclick={selectInstallPath} variant="outline" size="icon" class="shrink-0">
 							<FolderOpen class="size-4" />
