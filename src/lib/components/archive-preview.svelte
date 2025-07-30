@@ -152,7 +152,10 @@
 									{/if}
 								</span>
 
-								<span class="flex-1 truncate text-sm">{node.name}</span>
+								<span
+									class="max-w-[50vw] flex-1 truncate overflow-hidden text-sm text-ellipsis whitespace-nowrap"
+									>{node.name}</span
+								>
 							</Button>
 						</div>
 					{/if}
