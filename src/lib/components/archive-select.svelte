@@ -53,7 +53,7 @@
 		</div>
 	{/if}
 
-	<div class="mx-4 mb-4 h-full">
+	<div class="mx-4 mb-4 min-h-0">
 		<ArchivePreview
 			{archivePath}
 			folderOnly={currentFilter()?.folderOnly}
