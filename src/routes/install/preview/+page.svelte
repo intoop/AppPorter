@@ -20,7 +20,6 @@
 	let isLoading = $state(false);
 
 	function handleNoExecutable() {
-		$installConfig.zip_path = selectedPath;
 		goto('/install/config/tool');
 	}
 
@@ -38,7 +37,6 @@
 	}
 
 	function handleSelect() {
-		$installConfig.zip_path = selectedPath;
 		goto('/install/config/app');
 	}
 </script>
