@@ -7,6 +7,7 @@
 	import { exec } from '$lib/utils/exec';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import File from '@lucide/svelte/icons/file';
 	import Folder from '@lucide/svelte/icons/folder';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
@@ -21,7 +22,7 @@
 
 	let { archivePath, folderOnly, filterExtensions, selectedPath = $bindable('') }: Props = $props();
 
-	let status = $state<'ready' | 'loading' | 'error' | undefined>(undefined);
+	let status = $state<'ready' | 'loading' | 'error'>('loading');
 	let fileTree = $state<FileTreeNode[]>([]);
 	let flattenedTree = $state<FileTreeNode[]>([]);
 
@@ -55,9 +56,10 @@
 	}
 
 	$effect(() => {
-		if (archivePath && status === undefined) {
-			loadFileTree();
-		}
+		loadFileTree();
+	});
+
+	$effect(() => {
 		updateFlattenedTree();
 	});
 
@@ -146,7 +148,7 @@
 											<Folder class={'h-4 w-4'} />
 										{/if}
 									{:else}
-										<span class="h-4 w-4"></span>
+										<File class={'h-4 w-4'} />
 									{/if}
 								</span>
 
