@@ -1,14 +1,14 @@
 <script lang="ts">
-	import type { InputType } from '#/InputType';
 	import { goto } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';
 	import { installConfig } from '$lib/stores/install_config';
 	import { exec } from '$lib/utils/exec';
-	import Archive from '@lucide/svelte/icons/archive';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Download from '@lucide/svelte/icons/download';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
+	import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
 	import { invoke } from '@tauri-apps/api/core';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';
@@ -19,8 +19,10 @@
 		installConfig.reset();
 	});
 
-	let input = $state('');
-	let inputError = $state(false);
+	let filePath = $state('');
+	let urlInput = $state('');
+	let fileError = $state(false);
+	let urlError = $state(false);
 
 	async function selectZipFile() {
 		const selected = await open({
@@ -34,66 +36,96 @@
 			]
 		});
 		if (selected) {
-			input = selected as string;
-			inputError = false;
+			filePath = selected as string;
+			fileError = false;
 		}
 	}
 
-	async function handleContinueClick() {
-		if (!input) return;
+	async function handleFileClick() {
+		if (!filePath) return;
 
-		const inputType = (await exec('DetermineInputType', {
-			input
-		})) as InputType;
+		const isValid = (await exec('ValidateFilePath', {
+			input: filePath
+		})) as boolean;
 
-		switch (inputType) {
-			case 'Invalid':
-				inputError = true;
-				break;
-			case 'Url':
-				inputError = false;
-				$installConfig.url = input;
-				await invoke('exec', { cmd: { name: 'PreviewUrl', url: $installConfig.url } });
-				break;
-			case 'File':
-				inputError = false;
-				$installConfig.zip_path = input;
-				goto('/install/preview');
+		if (isValid) {
+			fileError = false;
+			$installConfig.zip_path = filePath;
+			goto('/install/preview');
+		} else {
+			fileError = true;
+		}
+	}
+
+	async function handleUrlClick() {
+		if (!urlInput) return;
+
+		const isValid = (await exec('ValidateUrl', {
+			input: urlInput
+		})) as boolean;
+
+		if (isValid) {
+			urlError = false;
+			$installConfig.url = urlInput;
+			await invoke('exec', { cmd: { name: 'PreviewUrl', url: $installConfig.url } });
+		} else {
+			urlError = true;
 		}
 	}
 </script>
 
-<div class="flex h-full items-center justify-center p-6">
-	<div class="mx-auto flex w-full max-w-3xl flex-col gap-8">
+<div class="flex h-full flex-col items-center justify-center overflow-y-auto p-4">
+	<div class="flex w-full max-w-2xl flex-col gap-4">
 		<Card.Root>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2 text-lg font-semibold">
-					<Archive class="mr-2 size-4" />
-					Enter archive path or URL
+					<HardDriveIcon class="mr-2 size-4" />
+					Install from Local File
 				</Card.Title>
 			</Card.Header>
 			<Card.Content>
-				<div class="flex flex-col gap-6">
+				<div class="flex flex-col gap-4">
 					<div class="flex items-center gap-2">
 						<Input
-							bind:value={input}
-							placeholder="Enter archive path or URL"
-							class="h-9 flex-1 text-sm"
-							data-invalid={inputError}
+							bind:value={filePath}
+							placeholder="Select or enter archive file path..."
+							class="flex-1"
+							data-invalid={fileError}
 						/>
-						<Button onclick={selectZipFile} variant="outline" class="h-9 px-4">
+						<Button onclick={selectZipFile} variant="outline" size="icon" class="shrink-0">
 							<FolderOpen class="size-4" />
-							Browse
 						</Button>
 					</div>
-					<div class="flex justify-end gap-x-2">
-						<Button
-							onclick={handleContinueClick}
-							disabled={!input}
-							class="h-9 px-6"
-							variant="default"
-						>
-							<ChevronRight class="mr-2 size-4" />
+					<div class="flex justify-end">
+						<Button onclick={handleFileClick} disabled={!filePath} class="flex items-center gap-2">
+							<ChevronRight class="size-4" />
+							Continue
+						</Button>
+					</div>
+				</div>
+			</Card.Content>
+		</Card.Root>
+
+		<Card.Root>
+			<Card.Header>
+				<Card.Title class="flex items-center gap-2 text-lg font-semibold">
+					<Download class="mr-2 size-4" />
+					Download from URL
+				</Card.Title>
+			</Card.Header>
+			<Card.Content>
+				<div class="flex flex-col gap-4">
+					<div class="flex items-center gap-2">
+						<Input
+							bind:value={urlInput}
+							placeholder="Enter download URL (https://...)..."
+							class="flex-1"
+							data-invalid={urlError}
+						/>
+					</div>
+					<div class="flex justify-end">
+						<Button onclick={handleUrlClick} disabled={!urlInput} class="flex items-center gap-2">
+							<ChevronRight class="size-4" />
 							Continue
 						</Button>
 					</div>

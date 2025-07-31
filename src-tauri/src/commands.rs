@@ -127,7 +127,10 @@ pub enum Command<'a> {
         path: &'a str,
     },
     GetTimestamp,
-    DetermineInputType {
+    ValidateFilePath {
+        input: &'a str,
+    },
+    ValidateUrl {
         input: &'a str,
     },
     CheckForUpdates,
@@ -247,7 +250,8 @@ impl<'a> Command<'a> {
             }
             CheckPathEmpty { path } => json!(check_path_empty(path).await?),
             GetTimestamp => json!(chrono::Utc::now().to_rfc3339()),
-            DetermineInputType { input } => json!(determine_input_type(input).await?),
+            ValidateFilePath { input } => json!(validate_file_path(input).await?),
+            ValidateUrl { input } => json!(validate_url(input).await?),
             CheckForUpdates => {
                 json!(check_for_updates().await?)
             }
