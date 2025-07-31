@@ -12,6 +12,9 @@
 	import { installRoute } from '../store';
 
 	onMount(() => {
+		if ($installConfig.archive_exe_path) {
+			selectedPath = $installConfig.archive_exe_path;
+		}
 		$installRoute = '/install/preview';
 	});
 
@@ -20,6 +23,7 @@
 	let isLoading = $state(false);
 
 	function handleNoExecutable() {
+		$installConfig.archive_exe_path = selectedPath;
 		goto('/install/config/tool');
 	}
 
@@ -37,6 +41,7 @@
 	}
 
 	function handleSelect() {
+		$installConfig.archive_exe_path = selectedPath;
 		goto('/install/config/app');
 	}
 </script>

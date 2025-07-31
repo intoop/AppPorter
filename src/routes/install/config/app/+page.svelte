@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ExeDetails } from '#/ExeDetails';
 	import { goto } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
@@ -17,12 +18,25 @@
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { getContext, onMount } from 'svelte';
 
-	onMount(() => {
+	onMount(async () => {
 		updateConfig();
 
 		setProps({
 			handleInstallClick
 		});
+
+		const details = await exec<ExeDetails>('GetDetails', {
+			path: {
+				zip_path: $installConfig.zip_path,
+				executable_path: $installConfig.archive_exe_path,
+				password: $installConfig.archive_password
+			}
+		});
+
+		$installConfig.app_details.info.name = details.product_name;
+		$installConfig.app_details.info.version = details.version;
+		$installConfig.app_details.info.publisher = details.copyright;
+		$installConfig.app_details.info.icon = details.icon_data_url;
 	});
 
 	const setProps = getContext<(props: { handleInstallClick: () => void }) => void>('setProps');
@@ -113,9 +127,7 @@
 			</Card.Title>
 			<Card.Description class="text-sm">
 				Selected file: <span class="font-medium">{$installConfig.zip_path}</span>
-				{#if $installConfig.archive_exe_path}
-					<br />Executable path: <span class="font-medium">{$installConfig.archive_exe_path}</span>
-				{/if}
+				<br />Executable path: <span class="font-medium">{$installConfig.archive_exe_path}</span>
 			</Card.Description>
 		</Card.Header>
 		<Card.Content>
