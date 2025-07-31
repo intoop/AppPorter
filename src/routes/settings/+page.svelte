@@ -119,7 +119,7 @@
 	);
 </script>
 
-<div class="mx-auto flex max-w-5xl flex-col gap-8 p-4">
+<div class="flex h-full flex-col gap-8 overflow-y-auto p-4">
 	<div class="flex flex-col gap-4">
 		<Card.Root>
 			<Card.Header>
