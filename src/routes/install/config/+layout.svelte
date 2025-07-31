@@ -22,10 +22,12 @@
 	}
 </script>
 
-<div class="mx-auto flex max-w-5xl flex-col gap-8 p-4">
-	{@render children()}
+<div class="flex h-full flex-col">
+	<div class="flex flex-1 flex-col gap-8 overflow-y-auto p-4">
+		{@render children()}
+	</div>
 
-	<div class="flex items-center justify-between py-4">
+	<div class="flex items-center justify-between border-t p-4">
 		<Button onclick={handleBackClick} variant="outline" class="flex items-center gap-2">
 			<ArrowLeft class="size-4" />
 			Back

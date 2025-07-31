@@ -7,90 +7,58 @@
 	import { Switch } from '$lib/components/ui/switch';
 	import { installConfig } from '$lib/stores/install_config';
 	import { settings } from '$lib/stores/settings';
-	import { showError } from '$lib/utils/error';
 	import { exec } from '$lib/utils/exec';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
 	import Settings from '@lucide/svelte/icons/settings';
+	import Wrench from '@lucide/svelte/icons/wrench';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { getContext, onMount } from 'svelte';
 
 	const setProps = getContext<(props: { handleInstallClick: () => void }) => void>('setProps');
 
-	let parentInstallPath = $state('');
 	let pathError = $state(false);
 	let nameError = $state(false);
 
-	const formattedFinalPath = $derived(() => {
-		const parentPath = parentInstallPath;
-		const toolName = $installConfig.tool_details.name;
-
-		return `${parentPath}\\${toolName}`;
-	});
-
-	onMount(async () => {
-		parentInstallPath = $settings.tool_install.install_path;
+	onMount(() => {
 		$installConfig.tool_details.add_to_path[0] = $settings.tool_install.add_to_path;
+		$installConfig.tool_details.add_to_path[1] = '';
 
-		if ($installConfig.zip_path) {
+		if ($installConfig.zip_path && !$installConfig.tool_details.name) {
 			const pathParts = $installConfig.zip_path.split('\\');
 			const filename = pathParts[pathParts.length - 1];
 			$installConfig.tool_details.name = filename.replace(/\.[^/.]+$/, '');
 		}
 	});
 
-	async function selectExtractPath() {
-		const selected = await open({
-			directory: true,
-			multiple: false
-		});
+	async function selectInstallPath() {
+		const selected = await open({ directory: true });
 		if (selected) {
-			parentInstallPath = String(selected);
+			$installConfig.tool_details.install_path = selected as string;
 			pathError = false;
 		}
 	}
 
-	async function selectPathDirectory() {
-		const selected = await open({
-			directory: true,
-			multiple: false
-		});
-		if (selected) {
-			$installConfig.tool_details.add_to_path[1] = String(selected);
-		}
-	}
 	async function handleInstallClick() {
-		pathError = false;
-		nameError = false;
-
 		nameError = !$installConfig.tool_details.name;
-		pathError = !parentInstallPath;
+		pathError = !$installConfig.tool_details.install_path;
 
-		if (nameError || pathError) {
-			return;
-		}
-
-		try {
-			const validatedPath = await exec<string>('ValidatePath', {
-				path: parentInstallPath
-			});
-			parentInstallPath = validatedPath;
-			$installConfig.tool_details.install_path = formattedFinalPath();
-
-			if (confirm(`Confirm installation of ${$installConfig.tool_details.name}?`)) {
+		if (!nameError && !pathError) {
+			try {
+				const validatedPath = await exec<string>('ValidatePath', {
+					path: $installConfig.tool_details.install_path
+				});
+				$installConfig.tool_details.install_path = `${validatedPath}\\${$installConfig.tool_details.name}`;
 				goto('/install/progress/tool');
-			}
-		} catch (error) {
-			if (error === 'Directory is not empty') {
-				if (confirm(`Directory is not empty. Force install ${$installConfig.tool_details.name}?`)) {
-					goto('/install/progress/tool');
-				}
-			} else {
-				console.error(error);
-				showError(error);
+			} catch (error) {
 				pathError = true;
 			}
 		}
 	}
+
+	const formattedToolPath = $derived(() => {
+		if (!$installConfig.tool_details.install_path || !$installConfig.tool_details.name) return '';
+		return `${$installConfig.tool_details.install_path}\\${$installConfig.tool_details.name}`;
+	});
 
 	setProps({
 		handleInstallClick
@@ -101,78 +69,72 @@
 	<Card.Root>
 		<Card.Header>
 			<Card.Title class="flex items-center gap-2 text-lg font-semibold">
-				<Settings class="mr-2 size-4" />
-				Tool Installation Configuration
+				<Wrench class="mr-2 size-4" />
+				Tool Details
 			</Card.Title>
-			<Card.Description>
-				Selected file: <span class="font-medium break-all">{$installConfig.zip_path}</span>
+			<Card.Description class="text-sm">
+				Selected file: <span class="font-medium">{$installConfig.zip_path}</span>
 			</Card.Description>
 		</Card.Header>
 		<Card.Content>
 			<div class="flex flex-col gap-4">
-				<div class="flex flex-col gap-2">
-					<Label for="tool-name" class="text-sm font-medium">Tool Name</Label>
+				<div class="flex items-center gap-4">
+					<Label for="tool-name" class="w-20">Name</Label>
 					<Input
 						id="tool-name"
 						bind:value={$installConfig.tool_details.name}
 						placeholder="Tool Name"
-						class={nameError ? 'border-destructive' : ''}
+						class={`flex-1 ${nameError ? 'border-destructive' : ''}`}
 					/>
 				</div>
-
-				<div class="flex flex-col gap-2">
-					<Label for="install-path" class="text-sm font-medium">Installation Path</Label>
-					<div class="flex items-center gap-2">
+				<div class="flex items-center gap-4">
+					<Label for="tool-path" class="w-20">Install Path</Label>
+					<div class="flex flex-1 gap-2">
 						<Input
-							id="install-path"
-							bind:value={parentInstallPath}
-							placeholder="Browse for installation path"
+							id="tool-path"
+							bind:value={$installConfig.tool_details.install_path}
+							placeholder="Install Path"
 							class={`flex-1 ${pathError ? 'border-destructive' : ''}`}
-							oninput={() => (pathError = false)}
 						/>
-						<Button onclick={selectExtractPath} variant="outline" size="icon" class="shrink-0">
+						<Button variant="outline" size="icon" onclick={selectInstallPath}>
 							<FolderOpen class="size-4" />
 						</Button>
 					</div>
-					{#if formattedFinalPath()}
-						<div class="text-muted-foreground text-xs">
-							Final path: {formattedFinalPath()}
+				</div>
+				{#if formattedToolPath}
+					<div class="text-muted-foreground text-sm">
+						Final path: {formattedToolPath()}
+					</div>
+				{/if}
+			</div>
+		</Card.Content>
+	</Card.Root>
+
+	<Card.Root>
+		<Card.Header>
+			<Card.Title class="flex items-center gap-2 text-lg font-semibold">
+				<Settings class="mr-2 size-4" />
+				Environment Settings
+			</Card.Title>
+		</Card.Header>
+		<Card.Content>
+			<div class="flex flex-col gap-4">
+				<div class="flex flex-col gap-2">
+					<div class="flex items-center justify-between">
+						<Label>Add to PATH</Label>
+						<Switch bind:checked={$installConfig.tool_details.add_to_path[0]} />
+					</div>
+					{#if $installConfig.tool_details.add_to_path[0]}
+						<div class="ml-6">
+							<Input
+								bind:value={$installConfig.tool_details.add_to_path[1]}
+								placeholder="PATH directory (optional)"
+								class="flex-1"
+							/>
 						</div>
 					{/if}
 				</div>
-
-				<div class="flex flex-col gap-2">
-					<div class="flex flex-col gap-2">
-						<Label class="text-sm font-medium">Environment Settings</Label>
-						<div class="ml-4 flex flex-col gap-3">
-							<div class="flex items-center justify-between">
-								<Label for="add-to-path" class="text-sm">Add to PATH</Label>
-								<Switch
-									id="add-to-path"
-									bind:checked={$installConfig.tool_details.add_to_path[0]}
-								/>
-							</div>
-							{#if $installConfig.tool_details.add_to_path[0]}
-								<div class="ml-6 flex items-center gap-2">
-									<Input
-										bind:value={$installConfig.tool_details.add_to_path[1]}
-										placeholder="Select path directory"
-										class="flex-1"
-									/>
-									<Button
-										onclick={selectPathDirectory}
-										variant="outline"
-										size="icon"
-										class="shrink-0"
-									>
-										<FolderOpen class="size-4" />
-									</Button>
-								</div>
-							{/if}
-						</div>
-					</div>
-				</div>
-			</div></Card.Content
-		>
+			</div>
+		</Card.Content>
 	</Card.Root>
 </div>

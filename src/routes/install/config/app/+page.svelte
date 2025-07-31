@@ -2,12 +2,12 @@
 	import { goto } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
-	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import { showError } from '$lib/utils/error';
+	import { Switch } from '$lib/components/ui/switch';
+	import { installConfig } from '$lib/stores/install_config';
+	import { settings } from '$lib/stores/settings';
 	import { exec } from '$lib/utils/exec';
-	import Download from '@lucide/svelte/icons/download';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
 	import Image from '@lucide/svelte/icons/image';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
@@ -15,131 +15,92 @@
 	import User from '@lucide/svelte/icons/user';
 	import Users from '@lucide/svelte/icons/users';
 	import { open } from '@tauri-apps/plugin-dialog';
-	import { getContext } from 'svelte';
+	import { getContext, onMount } from 'svelte';
+
+	onMount(() => {
+		updateConfig();
+
+		setProps({
+			handleInstallClick
+		});
+	});
 
 	const setProps = getContext<(props: { handleInstallClick: () => void }) => void>('setProps');
 
-	let archiveExePath = $state('');
-	let zipPath = $state('');
-
-	let appDetails = $state({
-		info: {
-			name: '',
-			icon: '',
-			publisher: '',
-			version: ''
-		},
-		config: {
-			custom_icon: false,
-			create_desktop_shortcut: true,
-			create_registry_key: true,
-			create_start_menu_shortcut: true,
-			add_to_path: false
-		},
-		current_user_only: true,
-		install_path: ''
-	});
-
-	let originalIcon = $state('');
 	let pathError = $state(false);
 	let nameError = $state(false);
+	let originalIcon = $installConfig.app_details.info.icon;
 
 	const installModeOptions = [
 		{ label: 'Current User', value: true, icon: User },
 		{ label: 'All Users', value: false, icon: Users }
 	];
 
-	const formattedAppPath = $derived(() => {
-		if (!appDetails.install_path || !appDetails.info.name) return '';
-		return `${appDetails.install_path}\\${appDetails.info.name}`;
+	$effect(() => {
+		if (!$installConfig.app_details.config.custom_icon) {
+			originalIcon = $installConfig.app_details.info.icon;
+		}
 	});
 
-	function updateConfig(isCurrentUser: boolean) {
-		if (isCurrentUser) {
-			appDetails.config.create_desktop_shortcut = true;
-			appDetails.config.create_registry_key = true;
-			appDetails.config.create_start_menu_shortcut = true;
-			appDetails.config.add_to_path = false;
-			appDetails.install_path = 'C:\\Users\\AppPorter\\Apps';
-		} else {
-			appDetails.config.create_desktop_shortcut = true;
-			appDetails.config.create_registry_key = true;
-			appDetails.config.create_start_menu_shortcut = true;
-			appDetails.config.add_to_path = false;
-			appDetails.install_path = 'C:\\Program Files\\AppPorter';
-		}
+	function updateConfig() {
+		const src = $installConfig.app_details.current_user_only
+			? $settings.app_install.current_user
+			: $settings.app_install.all_users;
+		$installConfig.app_details.config.create_desktop_shortcut = src.create_desktop_shortcut;
+		$installConfig.app_details.config.create_registry_key = src.create_registry_key;
+		$installConfig.app_details.config.create_start_menu_shortcut = src.create_start_menu_shortcut;
+		$installConfig.app_details.config.add_to_path = [src.add_to_path, ''];
+		$installConfig.app_details.install_path = src.install_path;
 	}
 
 	async function selectInstallPath() {
-		const selected = await open({
-			directory: true,
-			multiple: false
-		});
+		const selected = await open({ directory: true });
 		if (selected) {
-			appDetails.install_path = String(selected);
-			pathError = false;
+			$installConfig.app_details.install_path = selected as string;
 		}
-	}
-
-	function handleInstallModeChange(value: boolean) {
-		appDetails.current_user_only = value;
-		updateConfig(value);
 	}
 
 	async function selectIcon() {
 		const selected = await open({
-			multiple: false,
 			filters: [{ name: 'Icon Files', extensions: ['ico', 'png', 'exe'] }]
 		});
 		if (selected) {
-			if (!appDetails.config.custom_icon) {
-				originalIcon = appDetails.info.icon;
+			if (!$installConfig.app_details.config.custom_icon) {
+				originalIcon = $installConfig.app_details.info.icon;
 			}
-			appDetails.info.icon = await exec<string>('ConvertIconToBase64', { path: selected });
-			appDetails.config.custom_icon = true;
+			$installConfig.app_details.info.icon = await exec<string>('ConvertIconToBase64', {
+				path: selected
+			});
+			$installConfig.app_details.config.custom_icon = true;
 		}
 	}
 
 	function restoreOriginalIcon() {
-		appDetails.info.icon = originalIcon;
-		appDetails.config.custom_icon = false;
+		$installConfig.app_details.info.icon = originalIcon;
+		$installConfig.app_details.config.custom_icon = false;
 	}
 
 	async function handleInstallClick() {
-		pathError = false;
-		nameError = false;
+		nameError = !$installConfig.app_details.info.name;
+		pathError = !$installConfig.app_details.install_path;
 
-		nameError = !appDetails.info.name;
-		pathError = !appDetails.install_path;
-
-		if (nameError || pathError) {
-			return;
-		}
-
-		try {
-			const validatedPath = await exec<string>('ValidatePath', { path: appDetails.install_path });
-			appDetails.install_path = `${validatedPath}\\${appDetails.info.name}`;
-
-			await exec('CheckPathEmpty', { path: appDetails.install_path });
-
-			goto('/install/progress');
-		} catch (error) {
-			if (error === 'Directory is not empty') {
-				if (confirm(`Directory is not empty. Force install ${appDetails.info.name}?`)) {
-					goto('/install/progress');
-				}
-			} else {
-				console.error(error);
-				showError(error);
+		if (!nameError && !pathError) {
+			try {
+				const validatedPath = await exec<string>('ValidatePath', {
+					path: $installConfig.app_details.install_path
+				});
+				$installConfig.app_details.install_path = `${validatedPath}\\${$installConfig.app_details.info.name}`;
+				goto('/install/progress/app');
+			} catch (error) {
 				pathError = true;
 			}
 		}
 	}
 
-	updateConfig(appDetails.current_user_only);
-
-	setProps({
-		handleInstallClick
+	const formattedAppPath = $derived(() => {
+		if (!$installConfig.app_details.install_path || !$installConfig.app_details.info.name)
+			return '';
+		return `${$installConfig.app_details.install_path}\\${$installConfig.app_details.info.name}`;
 	});
 </script>
 
@@ -147,74 +108,69 @@
 	<Card.Root>
 		<Card.Header>
 			<Card.Title class="flex items-center gap-2 text-lg font-semibold">
-				<Download class="mr-2 size-4" />
-				App Installation Details
+				<Settings class="mr-2 size-4" />
+				App Details
 			</Card.Title>
-			<Card.Description class="text-muted-foreground text-sm">
-				<div class="space-y-1">
-					<div>Selected file: <span class="font-medium break-all">{zipPath}</span></div>
-					<div>Executable path: <span class="font-medium break-all">{archiveExePath}</span></div>
-				</div>
+			<Card.Description class="text-sm">
+				Selected file: <span class="font-medium">{$installConfig.zip_path}</span>
+				{#if $installConfig.archive_exe_path}
+					<br />Executable path: <span class="font-medium">{$installConfig.archive_exe_path}</span>
+				{/if}
 			</Card.Description>
 		</Card.Header>
 		<Card.Content>
 			<div class="flex flex-col gap-4">
 				<div class="flex items-center gap-4">
-					<Label class="w-20 text-sm font-medium">Icon</Label>
-					<div class="flex items-center gap-3">
-						<div
-							class="bg-muted flex size-12 items-center justify-center overflow-hidden rounded-lg border"
-						>
-							{#if appDetails.info.icon}
-								<img src={appDetails.info.icon} class="size-12 object-contain" alt="App Icon" />
+					<Label class="w-20">Icon</Label>
+					<div class="flex items-center gap-2">
+						<div class="flex size-12 items-center justify-center overflow-hidden rounded-lg border">
+							{#if $installConfig.app_details.info.icon}
+								<img
+									src={$installConfig.app_details.info.icon}
+									alt="App Icon"
+									class="size-12 object-contain"
+								/>
 							{:else}
 								<Image class="text-muted-foreground size-6" />
 							{/if}
 						</div>
-						<div class="flex gap-2">
-							<Button onclick={selectIcon} variant="outline" size="sm">
-								<FolderOpen class="mr-2 size-4" />
-								Browse
+						<Button variant="outline" size="sm" onclick={selectIcon}>
+							<FolderOpen class="mr-2 size-4" />
+							Browse
+						</Button>
+						{#if $installConfig.app_details.config.custom_icon}
+							<Button variant="outline" size="sm" onclick={restoreOriginalIcon}>
+								<RotateCcw class="mr-2 size-4" />
+								Restore
 							</Button>
-							{#if appDetails.config.custom_icon}
-								<Button onclick={restoreOriginalIcon} variant="outline" size="sm">
-									<RotateCcw class="mr-2 size-4" />
-									Restore
-								</Button>
-							{/if}
-						</div>
-						{#if !appDetails.info.icon}
-							<span class="text-muted-foreground text-xs">Icon will be extracted automatically</span
-							>
 						{/if}
 					</div>
 				</div>
-
 				<div class="flex items-center gap-4">
-					<Label for="app-name" class="w-20 text-sm font-medium">Name</Label>
+					<Label for="name" class="w-20">Name</Label>
 					<Input
-						id="app-name"
-						bind:value={appDetails.info.name}
-						placeholder="Application name"
-						class={nameError ? 'border-destructive' : ''}
+						id="name"
+						bind:value={$installConfig.app_details.info.name}
+						placeholder="App Name"
+						class={`flex-1 ${nameError ? 'border-destructive' : ''}`}
 					/>
 				</div>
-
 				<div class="flex items-center gap-4">
-					<Label for="publisher" class="w-20 text-sm font-medium">Publisher</Label>
+					<Label for="publisher" class="w-20">Publisher</Label>
 					<Input
 						id="publisher"
-						bind:value={appDetails.info.publisher}
+						bind:value={$installConfig.app_details.info.publisher}
 						placeholder="Publisher (optional)"
+						class="flex-1"
 					/>
 				</div>
-
 				<div class="flex items-center gap-4">
-					<Label for="version" class="w-20 text-sm font-medium">Version</Label>
+					<Label for="version" class="w-20">Version</Label>
 					<Input
 						id="version"
-						bind:value={appDetails.info.version}
+						bind:value={$installConfig.app_details.info.version}
 						placeholder="Version (optional)"
+						class="flex-1"
 					/>
 				</div>
 			</div>
@@ -225,19 +181,24 @@
 		<Card.Header>
 			<Card.Title class="flex items-center gap-2 text-lg font-semibold">
 				<Settings class="mr-2 size-4" />
-				Installation Options
+				Install Options
 			</Card.Title>
 		</Card.Header>
 		<Card.Content>
 			<div class="flex flex-col gap-4">
 				<div class="flex flex-col gap-2">
-					<Label class="mb-1">Install Mode</Label>
+					<Label>Install Mode</Label>
 					<div class="flex gap-2">
 						{#each installModeOptions as option}
 							<Button
-								variant={appDetails.current_user_only === option.value ? 'default' : 'outline'}
+								variant={$installConfig.app_details.current_user_only === option.value
+									? 'default'
+									: 'outline'}
 								size="sm"
-								onclick={() => handleInstallModeChange(option.value)}
+								onclick={() => {
+									$installConfig.app_details.current_user_only = option.value;
+									updateConfig();
+								}}
 								class="flex items-center gap-2"
 							>
 								<option.icon class="size-4" />
@@ -246,56 +207,52 @@
 						{/each}
 					</div>
 				</div>
-
 				<div class="flex items-center gap-4">
-					<Label for="install-path" class="w-20 text-sm font-medium">Install Path</Label>
+					<Label for="install-path" class="w-24">Install Path</Label>
 					<div class="flex flex-1 gap-2">
 						<Input
 							id="install-path"
-							bind:value={appDetails.install_path}
-							placeholder="Select installation directory"
+							bind:value={$installConfig.app_details.install_path}
+							placeholder="Install Path"
 							class={`flex-1 ${pathError ? 'border-destructive' : ''}`}
-							oninput={() => (pathError = false)}
 						/>
-						<Button onclick={selectInstallPath} variant="outline" size="icon" class="shrink-0">
+						<Button variant="outline" size="icon" onclick={selectInstallPath}>
 							<FolderOpen class="size-4" />
 						</Button>
 					</div>
 				</div>
-
-				{#if appDetails.install_path && appDetails.info.name}
-					<div class="text-muted-foreground text-xs">
-						Final path: {formattedAppPath}
+				{#if formattedAppPath}
+					<div class="text-muted-foreground text-sm">
+						Final path: {formattedAppPath()}
 					</div>
 				{/if}
-
 				<div class="flex flex-col gap-3">
-					<Label class="text-sm font-medium">Options</Label>
-					<div class="space-y-3 pl-4">
-						<div class="flex items-center space-x-2">
-							<Checkbox
-								id="desktop-shortcut"
-								bind:checked={appDetails.config.create_desktop_shortcut}
-							/>
-							<Label for="desktop-shortcut" class="text-sm font-normal"
-								>Create Desktop Shortcut</Label
-							>
+					<div class="flex items-center justify-between">
+						<Label>Desktop Shortcut</Label>
+						<Switch bind:checked={$installConfig.app_details.config.create_desktop_shortcut} />
+					</div>
+					<div class="flex items-center justify-between">
+						<Label>Start Menu Shortcut</Label>
+						<Switch bind:checked={$installConfig.app_details.config.create_start_menu_shortcut} />
+					</div>
+					<div class="flex items-center justify-between">
+						<Label>Registry Key</Label>
+						<Switch bind:checked={$installConfig.app_details.config.create_registry_key} />
+					</div>
+					<div class="flex flex-col gap-2">
+						<div class="flex items-center justify-between">
+							<Label>Add to PATH</Label>
+							<Switch bind:checked={$installConfig.app_details.config.add_to_path[0]} />
 						</div>
-						<div class="flex items-center space-x-2">
-							<Checkbox
-								id="start-menu"
-								bind:checked={appDetails.config.create_start_menu_shortcut}
-							/>
-							<Label for="start-menu" class="text-sm font-normal">Create Start Menu Shortcut</Label>
-						</div>
-						<div class="flex items-center space-x-2">
-							<Checkbox id="registry-key" bind:checked={appDetails.config.create_registry_key} />
-							<Label for="registry-key" class="text-sm font-normal">Create Registry Key</Label>
-						</div>
-						<div class="flex items-center space-x-2">
-							<Checkbox id="add-to-path" bind:checked={appDetails.config.add_to_path} />
-							<Label for="add-to-path" class="text-sm font-normal">Add to PATH</Label>
-						</div>
+						{#if $installConfig.app_details.config.add_to_path[0]}
+							<div class="ml-6">
+								<Input
+									bind:value={$installConfig.app_details.config.add_to_path[1]}
+									placeholder="PATH directory (optional)"
+									class="flex-1"
+								/>
+							</div>
+						{/if}
 					</div>
 				</div>
 			</div>
