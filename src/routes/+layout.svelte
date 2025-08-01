@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/stores';
-	import AppHeader from '$lib/components/app-header.svelte';
-	import AppSidebar from '$lib/components/app-sidebar.svelte';
-	import { applyTheme } from '$lib/components/theme.js';
+	import AppHeader from '$lib/components/app/header.svelte';
+	import AppSidebar from '$lib/components/app/sidebar.svelte';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import { Toaster } from '$lib/components/ui/sonner/index.js';
 	import { env } from '$lib/stores/env';
@@ -10,6 +9,7 @@
 	import { settings } from '$lib/stores/settings';
 	import { showError } from '$lib/utils/error';
 	import { exec } from '$lib/utils/exec';
+	import { applyTheme } from '$lib/utils/theme.js';
 	import { listen } from '@tauri-apps/api/event';
 	import { ModeWatcher } from 'mode-watcher';
 	import { onMount } from 'svelte';

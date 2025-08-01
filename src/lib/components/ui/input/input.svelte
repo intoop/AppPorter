@@ -1,5 +1,5 @@
 <script lang="ts">
-	import AppContextMenu from '$lib/components/app-context_menu.svelte';
+	import AppContextMenu from '$lib/components/app/context_menu.svelte';
 	import * as ContextMenu from '$lib/components/ui/context-menu/index.js';
 	import { cn, type WithElementRef } from '$lib/utils.js';
 	import type { HTMLInputAttributes, HTMLInputTypeAttribute } from 'svelte/elements';
