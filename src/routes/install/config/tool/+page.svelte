@@ -13,6 +13,7 @@
 	import Wrench from '@lucide/svelte/icons/wrench';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { getContext, onMount } from 'svelte';
+	import { installRoute } from '../../store';
 
 	const setProps = getContext<(props: { handleInstallClick: () => void }) => void>('setProps');
 
@@ -20,8 +21,10 @@
 	let nameError = $state(false);
 
 	onMount(() => {
-		$installConfig.tool_details.add_to_path[0] = $settings.tool_install.add_to_path;
-		$installConfig.tool_details.add_to_path[1] = '';
+		$installRoute = '/install/config/tool';
+
+		$installConfig.tool_details.install_path = $settings.tool_install.install_path;
+		$installConfig.tool_details.add_to_path = [$settings.tool_install.add_to_path, ''];
 
 		if ($installConfig.zip_path && !$installConfig.tool_details.name) {
 			const pathParts = $installConfig.zip_path.split('\\');

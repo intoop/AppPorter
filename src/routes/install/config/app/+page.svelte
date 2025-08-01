@@ -17,10 +17,13 @@
 	import Users from '@lucide/svelte/icons/users';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { getContext, onMount } from 'svelte';
+	import { installRoute } from '../../store';
 
 	let isLoading = $state(true);
 
 	onMount(async () => {
+		$installRoute = '/install/config/app';
+
 		updateConfig();
 
 		setProps({
@@ -28,7 +31,10 @@
 			isLoading: true
 		});
 
-		try {
+		if (
+			$installConfig.app_details.info.name === '' &&
+			$installConfig.app_details.info.icon === ''
+		) {
 			const details = await exec<ExeDetails>('GetDetails', {
 				path: {
 					zip_path: $installConfig.zip_path,
@@ -41,13 +47,13 @@
 			$installConfig.app_details.info.version = details.version;
 			$installConfig.app_details.info.publisher = details.copyright;
 			$installConfig.app_details.info.icon = details.icon_data_url;
-		} finally {
-			isLoading = false;
-			setProps({
-				handleInstallClick,
-				isLoading: false
-			});
 		}
+
+		isLoading = false;
+		setProps({
+			handleInstallClick,
+			isLoading: false
+		});
 	});
 
 	const setProps =

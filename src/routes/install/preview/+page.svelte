@@ -12,10 +12,10 @@
 	import { installRoute } from '../store';
 
 	onMount(() => {
+		$installRoute = '/install/preview';
 		if ($installConfig.archive_exe_path) {
 			selectedPath = $installConfig.archive_exe_path;
 		}
-		$installRoute = '/install/preview';
 	});
 
 	let isDrawerOpen = $state(false);
