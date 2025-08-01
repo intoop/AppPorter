@@ -5,13 +5,7 @@
 	import { cn } from '$lib/utils';
 	import { showError } from '$lib/utils/error';
 	import { exec } from '$lib/utils/exec';
-	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import File from '@lucide/svelte/icons/file';
-	import Folder from '@lucide/svelte/icons/folder';
-	import FolderOpen from '@lucide/svelte/icons/folder-open';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
-	import X from '@lucide/svelte/icons/x';
+	import { ChevronDown, ChevronRight, File, Folder, FolderOpen, Loader2, X } from '@lucide/svelte';
 
 	interface Props {
 		archivePath: string;

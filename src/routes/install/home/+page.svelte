@@ -5,10 +5,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { installConfig } from '$lib/stores/install_config';
 	import { exec } from '$lib/utils/exec';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import Download from '@lucide/svelte/icons/download';
-	import FolderOpen from '@lucide/svelte/icons/folder-open';
-	import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
+	import { ChevronRight, Download, FolderOpen, HardDriveIcon } from '@lucide/svelte';
 	import { invoke } from '@tauri-apps/api/core';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';

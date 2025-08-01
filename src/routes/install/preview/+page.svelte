@@ -5,9 +5,7 @@
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
 	import { installConfig } from '$lib/stores/install_config';
 	import { exec } from '$lib/utils/exec';
-	import AppWindow from '@lucide/svelte/icons/app-window';
-	import FileSliders from '@lucide/svelte/icons/file-sliders';
-	import FileTerminal from '@lucide/svelte/icons/file-terminal';
+	import { AppWindow, FileSliders, FileTerminal } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { installRoute } from '../store';
 

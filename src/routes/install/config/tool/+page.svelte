@@ -8,9 +8,7 @@
 	import { installConfig } from '$lib/stores/install_config';
 	import { settings } from '$lib/stores/settings';
 	import { exec } from '$lib/utils/exec';
-	import FolderOpen from '@lucide/svelte/icons/folder-open';
-	import Settings from '@lucide/svelte/icons/settings';
-	import Wrench from '@lucide/svelte/icons/wrench';
+	import { FolderOpen, Settings, Wrench } from '@lucide/svelte';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { getContext, onMount } from 'svelte';
 	import { installRoute } from '../../store';

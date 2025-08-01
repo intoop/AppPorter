@@ -1,11 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/stores';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
-	import CircleFadingArrowUp from '@lucide/svelte/icons/circle-fading-arrow-up';
-	import Info from '@lucide/svelte/icons/info';
-	import LibraryBig from '@lucide/svelte/icons/library-big';
-	import MonitorDown from '@lucide/svelte/icons/monitor-down';
-	import Settings from '@lucide/svelte/icons/settings';
+	import { CircleFadingArrowUp, Info, LibraryBig, MonitorDown, Settings } from '@lucide/svelte';
 
 	const mainItems = [
 		{

@@ -9,12 +9,7 @@
 	import { installConfig } from '$lib/stores/install_config';
 	import { settings } from '$lib/stores/settings';
 	import { exec } from '$lib/utils/exec';
-	import FolderOpen from '@lucide/svelte/icons/folder-open';
-	import Image from '@lucide/svelte/icons/image';
-	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-	import Settings from '@lucide/svelte/icons/settings';
-	import User from '@lucide/svelte/icons/user';
-	import Users from '@lucide/svelte/icons/users';
+	import { FolderOpen, Image, RotateCcw, Settings, User, Users } from '@lucide/svelte';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { getContext, onMount } from 'svelte';
 	import { installRoute } from '../../store';

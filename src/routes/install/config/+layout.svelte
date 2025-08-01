@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import { ArrowLeft } from '@lucide/svelte';
 	import Install from '@lucide/svelte/icons/package-plus';
 	import { setContext } from 'svelte';
 

@@ -7,12 +7,7 @@
 	import { Switch } from '$lib/components/ui/switch';
 	import { settings } from '$lib/stores/settings';
 	import { exec } from '$lib/utils/exec';
-	import FolderOpen from '@lucide/svelte/icons/folder-open';
-	import MonitorDown from '@lucide/svelte/icons/monitor-down';
-	import Settings from '@lucide/svelte/icons/settings';
-	import User from '@lucide/svelte/icons/user';
-	import Users from '@lucide/svelte/icons/users';
-	import Wrench from '@lucide/svelte/icons/wrench';
+	import { FolderOpen, MonitorDown, Settings, User, Users, Wrench } from '@lucide/svelte';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { setMode } from 'mode-watcher';
 	import { onMount } from 'svelte';
