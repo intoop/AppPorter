@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import DirectorySelect from '$lib/components/drawer/directory_select.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';
@@ -17,6 +18,8 @@
 
 	let pathError = $state(false);
 	let nameError = $state(false);
+
+	let isDirectorySelectOpen = $state(false);
 
 	onMount(() => {
 		$installRoute = '/install/config/tool';
@@ -37,6 +40,10 @@
 			$installConfig.tool_details.install_path = selected as string;
 			pathError = false;
 		}
+	}
+
+	function handleDirectorySelect(path: string) {
+		$installConfig.tool_details.add_to_path[1] = path;
 	}
 
 	async function handleInstallClick() {
@@ -127,11 +134,20 @@
 					</div>
 					{#if $installConfig.tool_details.add_to_path[0]}
 						<div class="ml-6">
-							<Input
-								bind:value={$installConfig.tool_details.add_to_path[1]}
-								placeholder="PATH directory (optional)"
-								class="flex-1"
-							/>
+							<div class="flex gap-2">
+								<Input
+									bind:value={$installConfig.tool_details.add_to_path[1]}
+									placeholder="PATH directory (optional)"
+									class="flex-1"
+								/>
+								<Button
+									variant="outline"
+									size="icon"
+									onclick={() => (isDirectorySelectOpen = true)}
+								>
+									<FolderOpen class="size-4" />
+								</Button>
+							</div>
 						</div>
 					{/if}
 				</div>
@@ -139,3 +155,9 @@
 		</Card.Content>
 	</Card.Root>
 </div>
+
+<DirectorySelect
+	archivePath={$installConfig.zip_path}
+	bind:open={isDirectorySelectOpen}
+	onSelect={handleDirectorySelect}
+/>
