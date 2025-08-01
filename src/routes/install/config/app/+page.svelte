@@ -18,28 +18,42 @@
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { getContext, onMount } from 'svelte';
 
+	let isLoading = $state(true);
+
 	onMount(async () => {
 		updateConfig();
 
 		setProps({
-			handleInstallClick
+			handleInstallClick,
+			isLoading: true
 		});
 
-		const details = await exec<ExeDetails>('GetDetails', {
-			path: {
-				zip_path: $installConfig.zip_path,
-				executable_path: $installConfig.archive_exe_path,
-				password: $installConfig.archive_password
-			}
-		});
+		try {
+			const details = await exec<ExeDetails>('GetDetails', {
+				path: {
+					zip_path: $installConfig.zip_path,
+					executable_path: $installConfig.archive_exe_path,
+					password: $installConfig.archive_password
+				}
+			});
 
-		$installConfig.app_details.info.name = details.product_name;
-		$installConfig.app_details.info.version = details.version;
-		$installConfig.app_details.info.publisher = details.copyright;
-		$installConfig.app_details.info.icon = details.icon_data_url;
+			$installConfig.app_details.info.name = details.product_name;
+			$installConfig.app_details.info.version = details.version;
+			$installConfig.app_details.info.publisher = details.copyright;
+			$installConfig.app_details.info.icon = details.icon_data_url;
+		} finally {
+			isLoading = false;
+			setProps({
+				handleInstallClick,
+				isLoading: false
+			});
+		}
 	});
 
-	const setProps = getContext<(props: { handleInstallClick: () => void }) => void>('setProps');
+	const setProps =
+		getContext<(props: { handleInstallClick: () => void; isLoading?: boolean }) => void>(
+			'setProps'
+		);
 
 	let pathError = $state(false);
 	let nameError = $state(false);
@@ -119,7 +133,7 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<Card.Root>
+	<Card.Root class="relative">
 		<Card.Header>
 			<Card.Title class="flex items-center gap-2 text-lg font-semibold">
 				<Settings class="mr-2 size-4" />
@@ -131,6 +145,18 @@
 			</Card.Description>
 		</Card.Header>
 		<Card.Content>
+			{#if isLoading}
+				<div
+					class="bg-background/80 absolute inset-0 z-10 flex items-center justify-center rounded-lg backdrop-blur-sm"
+				>
+					<div class="flex flex-col items-center gap-4">
+						<div
+							class="border-muted border-t-primary size-8 animate-spin rounded-full border-4"
+						></div>
+						<p class="text-muted-foreground text-sm">Loading app details...</p>
+					</div>
+				</div>
+			{/if}
 			<div class="flex flex-col gap-4">
 				<div class="flex items-center gap-4">
 					<Label class="w-20">Icon</Label>
@@ -188,7 +214,6 @@
 			</div>
 		</Card.Content>
 	</Card.Root>
-
 	<Card.Root>
 		<Card.Header>
 			<Card.Title class="flex items-center gap-2 text-lg font-semibold">

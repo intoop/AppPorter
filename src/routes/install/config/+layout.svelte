@@ -8,11 +8,12 @@
 	let { children } = $props();
 
 	let Props = $state({
-		handleInstallClick: () => {}
+		handleInstallClick: () => {},
+		isLoading: false
 	});
 
-	function setProps(props: { handleInstallClick: () => void }) {
-		Props = { ...props };
+	function setProps(props: { handleInstallClick: () => void; isLoading?: boolean }) {
+		Props = { ...Props, ...props };
 	}
 
 	setContext('setProps', setProps);
@@ -32,7 +33,11 @@
 			<ArrowLeft class="size-4" />
 			Back
 		</Button>
-		<Button onclick={Props.handleInstallClick} class="flex items-center gap-2">
+		<Button
+			onclick={Props.handleInstallClick}
+			disabled={Props.isLoading}
+			class="flex items-center gap-2"
+		>
 			<Install class="size-4" />
 			Install
 		</Button>
