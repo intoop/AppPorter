@@ -11,10 +11,17 @@
 		archivePath: string;
 		folderOnly?: boolean;
 		filterExtensions?: string[];
+		selectExtensions?: string[];
 		selectedPath: string;
 	}
 
-	let { archivePath, folderOnly, filterExtensions, selectedPath = $bindable('') }: Props = $props();
+	let {
+		archivePath,
+		folderOnly,
+		filterExtensions,
+		selectExtensions,
+		selectedPath = $bindable('')
+	}: Props = $props();
 
 	let status = $state<'ready' | 'loading' | 'error'>('loading');
 	let fileTree = $state<FileTreeNode[]>([]);
@@ -93,19 +100,29 @@
 	}
 
 	function handleSelectNode(node: FileTreeNode) {
+		if (!selectExtensions) {
+			return;
+		}
 		if (node.node_type === 'directory') {
-			if (folderOnly) {
+			if (folderOnly || selectExtensions.includes('#')) {
 				selectedPath = node.path;
 			}
 			handleToggleNode(node);
 		} else {
-			selectedPath = node.path;
+			if (selectExtensions.includes('*')) {
+				selectedPath = node.path;
+			} else {
+				const fileExtension = node.name.split('.').pop()?.toLowerCase() || '';
+				if (selectExtensions.includes(fileExtension)) {
+					selectedPath = node.path;
+				}
+			}
 		}
 	}
 </script>
 
 <Card.Root class="flex h-full min-h-0 flex-col p-0">
-	<Card.Content class="relative min-h-0 flex-1 overflow-hidden p-0">
+	<Card.Content class="relative h-full min-h-0 flex-1 overflow-hidden p-0">
 		{#if hasData && !isEmpty}
 			<div class="h-full overflow-auto p-4">
 				{#each flattenedTree as node (node.key)}

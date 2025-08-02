@@ -27,7 +27,7 @@
 </script>
 
 <Drawer.Root bind:open>
-	<Drawer.Content class="h-[80vh]">
+	<Drawer.Content class="h-full">
 		<div class="flex h-full flex-col">
 			<Drawer.Header>
 				<Drawer.Title class="flex items-center gap-2">
@@ -39,12 +39,13 @@
 				</Drawer.Description>
 			</Drawer.Header>
 
-			<div class="min-h-0 flex-1 px-4">
+			<div class="h-full min-h-0 flex-1 px-4">
 				<ArchiveSelect
 					{archivePath}
 					filterOptions={[
 						{ name: 'Folders', icon: FolderOpen, folderOnly: true, filterExtensions: [] }
 					]}
+					selectExtensions={['#']}
 					bind:selectedPath
 				/>
 			</div>

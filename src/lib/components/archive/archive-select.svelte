@@ -16,7 +16,12 @@
 		selectedPath?: string;
 	}
 
-	let { archivePath, filterOptions = [], selectedPath = $bindable('') }: Props = $props();
+	let {
+		archivePath,
+		filterOptions = [],
+		selectExtensions,
+		selectedPath = $bindable('')
+	}: Props = $props();
 
 	let activeFilter = $state<string | null>(null);
 
@@ -53,11 +58,12 @@
 		</div>
 	{/if}
 
-	<div class="mx-4 mb-4 min-h-0">
+	<div class="mx-4 mb-4 h-full min-h-0">
 		<ArchivePreview
 			{archivePath}
 			folderOnly={currentFilter()?.folderOnly}
 			filterExtensions={currentFilter()?.filterExtensions}
+			{selectExtensions}
 			bind:selectedPath
 		/>
 	</div>

@@ -57,6 +57,7 @@
 					filterExtensions: ['exe', 'bat', 'cmd', 'ps1', 'sh', 'jar']
 				}
 			]}
+			selectExtensions={['*']}
 			bind:selectedPath
 		/>
 	</div>
