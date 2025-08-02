@@ -28,7 +28,7 @@
 
 <Drawer.Root bind:open>
 	<Drawer.Content class="h-full">
-		<div class="flex h-full flex-col">
+		<div class="flex h-[95%] flex-col">
 			<Drawer.Header>
 				<Drawer.Title class="flex items-center gap-2">
 					<FolderOpen class="size-4" />
