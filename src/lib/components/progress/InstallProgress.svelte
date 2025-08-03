@@ -116,7 +116,6 @@
 	}
 
 	const isApp = $derived(type === 'app');
-	const config = $derived(isApp ? $installConfig.app_details : $installConfig.tool_details);
 	const iconOrDefault = $derived(isApp ? $installConfig.app_details.info.icon : null);
 	const nameOrDefault = $derived(
 		isApp
@@ -131,7 +130,7 @@
 	);
 </script>
 
-<Drawer.Root bind:open>
+<Drawer.Root {open}>
 	<Drawer.Content class="h-full">
 		<div class="flex h-[95%] flex-col">
 			<Drawer.Header>
