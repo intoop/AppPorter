@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
-	import ArchivePreview from './archive-preview.svelte';
+	import ArchivePreview from './ArchivePreview.svelte';
 
 	interface FilterOptions {
 		name: string;

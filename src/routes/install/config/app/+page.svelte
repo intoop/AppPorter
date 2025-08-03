@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ExeDetails } from '#/ExeDetails';
 	import { goto } from '$app/navigation';
-	import DirectorySelect from '$lib/components/drawer/directory_select.svelte';
+	import DirectorySelect from '$lib/components/archive/DirectorySelect.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';

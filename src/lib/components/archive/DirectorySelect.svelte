@@ -2,7 +2,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
 	import { FolderOpen } from '@lucide/svelte';
-	import ArchiveSelect from '../archive/archive-select.svelte';
+	import ArchiveSelect from './ArchiveSelect.svelte';
 
 	interface Props {
 		archivePath: string;

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import ArchiveSelect from '$lib/components/archive/archive-select.svelte';
+	import ArchiveSelect from '$lib/components/archive/ArchiveSelect.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
 	import { installConfig } from '$lib/stores/install_config';
