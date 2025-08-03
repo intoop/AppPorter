@@ -11,13 +11,13 @@
 	let { value, mode, status, class: className }: Props = $props();
 </script>
 
-<div class="space-y-2">
+<div class="space-y-3">
 	{#if status}
-		<p class="text-sm">{status}</p>
+		<p class="text-muted-foreground text-sm">{status}</p>
 	{/if}
 	<ProgressPrimitive
 		value={mode === 'determinate' ? value : undefined}
 		max={100}
-		class={`h-1.5 ${className || ''}`}
+		class={`h-2 ${className || ''}`}
 	/>
 </div>

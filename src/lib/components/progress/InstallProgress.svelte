@@ -16,7 +16,7 @@
 		type ToolInstallProgress,
 		type ToolInstallResult
 	} from '$lib/utils/install_tool';
-	import { Archive, CheckCircle, Folder, Home, Image, Play, X } from '@lucide/svelte';
+	import { Archive, CheckCircle, Copy, Folder, Home, Image, Play, X } from '@lucide/svelte';
 
 	interface Props {
 		open: boolean;
@@ -154,12 +154,12 @@
 			</Drawer.Header>
 
 			<div class="flex-1 overflow-auto px-4">
-				<Card.Root class="shadow-sm">
+				<Card.Root>
 					<Card.Content class="p-4">
 						<div class="space-y-4">
 							<div class="flex items-center gap-3">
 								<div
-									class="bg-surface-50 dark:bg-surface-800 flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg"
+									class="bg-muted flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
 								>
 									{#if iconOrDefault}
 										<img src={iconOrDefault} class="size-8 object-contain" alt="App Icon" />
@@ -202,7 +202,7 @@
 											{#if installPathCopied}
 												<CheckCircle class="size-3 text-green-600" />
 											{:else}
-												<span class="text-xs">📋</span>
+												<Copy class="size-3" />
 											{/if}
 										</Button>
 									</div>
@@ -229,7 +229,7 @@
 											{#if executablePathCopied}
 												<CheckCircle class="size-3 text-green-600" />
 											{:else}
-												<span class="text-xs">📋</span>
+												<Copy class="size-3" />
 											{/if}
 										</Button>
 									</div>
