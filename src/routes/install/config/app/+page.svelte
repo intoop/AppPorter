@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ExeDetails } from '#/ExeDetails';
-	import { goto } from '$app/navigation';
 	import DirectorySelect from '$lib/components/archive/DirectorySelect.svelte';
+	import InstallProgress from '$lib/components/progress/InstallProgress.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';
@@ -18,6 +18,7 @@
 	let isLoading = $state(true);
 
 	let isDirectorySelectOpen = $state(false);
+	let showInstallProgress = $state(false);
 
 	onMount(async () => {
 		$installRoute = '/install/config/app';
@@ -126,7 +127,7 @@
 					path: $installConfig.app_details.install_path
 				});
 				$installConfig.app_details.install_path = `${validatedPath}\\${$installConfig.app_details.info.name}`;
-				goto('/install/progress/app');
+				showInstallProgress = true;
 			} catch (error) {
 				pathError = true;
 			}
@@ -319,3 +320,5 @@
 	bind:open={isDirectorySelectOpen}
 	onSelect={handleDirectorySelect}
 />
+
+<InstallProgress bind:open={showInstallProgress} type="app" />
