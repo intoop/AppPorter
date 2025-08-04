@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { App } from '#/App';
+	import type { Tool } from '#/Tool';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import type { ItemTypes } from '$lib/stores/library';
@@ -8,37 +10,11 @@
 	import { createEventDispatcher } from 'svelte';
 
 	interface Props {
-		selectedApp?: {
-			id: string;
-			url: string;
-			type: ItemTypes;
-			installed: boolean;
-			details: {
-				info?: {
-					name: string;
-					icon: string;
-					publisher: string;
-					version: string;
-				};
-				name?: string;
-				config?: {
-					current_user_only?: boolean;
-					create_desktop_shortcut?: boolean;
-					create_start_menu_shortcut?: boolean;
-					create_registry_key?: boolean;
-				};
-				install_path?: string;
-				full_path?: string;
-				validation_status?: {
-					file_exists?: boolean;
-					registry_valid?: boolean;
-					path_exists?: boolean;
-				};
-			};
-		};
+		type: ItemTypes;
+		item: App | Tool;
 	}
 
-	const { selectedApp }: Props = $props();
+	const { type, item }: Props = $props();
 	const dispatch = createEventDispatcher<{ loadLibrary: void }>();
 
 	let open = $state(false);
@@ -49,94 +25,93 @@
 				label: 'Install',
 				icon: Download,
 				command: () => previewUrl(),
-				visible: selectedApp ? !selectedApp.installed : false
+				visible: item ? !item.installed : false
 			},
 			{
 				label: 'Open',
 				icon: Play,
 				command: () => openApp(),
-				visible: selectedApp ? selectedApp.installed && selectedApp.type === 'app' : false
+				visible: item ? item.installed && type === 'app' : false
 			},
 			{
 				label: 'Open Install Folder',
 				icon: Folder,
 				command: () => openInstallFolder(),
-				visible: selectedApp ? selectedApp.installed : false
+				visible: item ? item.installed : false
 			},
 			{
 				label: 'Open Registry',
 				icon: Settings,
 				command: () => openRegistry(),
-				visible: selectedApp
-					? selectedApp.installed &&
-						selectedApp.type === 'app' &&
-						selectedApp.details.config?.create_registry_key
+				visible: item
+					? item.installed &&
+						type === 'app' &&
+						'config' in item.details &&
+						item.details.config?.create_registry_key
 					: false
 			},
 			{
 				label: 'Modify',
 				icon: Edit,
 				command: () => handleModify(),
-				visible: selectedApp
-					? selectedApp.installed && (selectedApp.type === 'app' || selectedApp.type === 'tool')
-					: false
+				visible: item ? item.installed && (type === 'app' || type === 'tool') : false
 			},
 			{
-				label:
-					selectedApp?.type === 'tool' ? 'Delete' : selectedApp?.installed ? 'Uninstall' : 'Remove',
+				label: type === 'tool' ? 'Delete' : item?.installed ? 'Uninstall' : 'Remove',
 				icon: Trash2,
 				command: () => handleUninstall(),
-				visible: !!selectedApp
+				visible: !!item
 			}
 		];
 		return items;
 	});
 
 	function handleModify() {
-		if (!selectedApp) return;
+		if (!item) return;
 		// TODO: Handle modify through store
 	}
 
 	async function previewUrl() {
-		if (!selectedApp) return;
+		if (!item) return;
 
 		await exec('PreviewUrl', {
-			url: selectedApp.url
+			url: item.url
 		});
 	}
 
 	async function openApp() {
-		if (!selectedApp) return;
-		if (selectedApp.type === 'app') {
+		if (!item) return;
+		if (type === 'app' && 'full_path' in item.details) {
 			await exec('OpenApp', {
-				path: selectedApp.details.full_path
+				path: item.details.full_path
 			});
 		}
 	}
 
 	async function openInstallFolder() {
-		if (!selectedApp) return;
+		if (!item) return;
 		await exec('OpenFolder', {
-			path: selectedApp.details.install_path
+			path: item.details.install_path
 		});
 	}
 
 	async function openRegistry() {
-		if (!selectedApp) return;
-		if (selectedApp.type === 'app' && selectedApp.details.info) {
+		if (!item) return;
+		const app = item as App;
+		if (type === 'app' && app.details.info) {
 			await exec('OpenRegistry', {
-				app_name: selectedApp.details.info.name,
-				current_user_only: selectedApp.details.config?.current_user_only
+				app_name: app.details.info.name,
+				current_user_only: app.details.current_user_only
 			});
 		}
 	}
 
 	async function handleUninstall() {
-		if (!selectedApp) return;
-		if (selectedApp.installed) {
-			await library.executeUninstall(selectedApp.type, selectedApp.id);
+		if (!item) return;
+		if (item.installed) {
+			await library.executeUninstall(type, item.id);
 		} else {
-			await library.remove(selectedApp.id);
+			await library.remove(item.id);
 		}
 		dispatch('loadLibrary');
 	}

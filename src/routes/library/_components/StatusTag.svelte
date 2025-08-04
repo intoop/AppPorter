@@ -1,27 +1,23 @@
 <script lang="ts">
+	import type { App } from '#/App';
+	import type { AppValidationStatus } from '#/AppValidationStatus';
+	import type { Tool } from '#/Tool';
 	import { Badge } from '$lib/components/ui/badge';
 	import type { ItemTypes } from '$lib/stores/library';
 	import { createEventDispatcher } from 'svelte';
 
 	interface Props {
-		item: {
-			type: ItemTypes;
-			installed?: boolean;
-			validation_status?: {
-				file_exists?: boolean;
-				registry_valid?: boolean;
-				path_exists?: boolean;
-			};
-		};
+		type: ItemTypes;
+		item: App | Tool;
 		tagType: 'type' | 'status';
 		onclick?: (item: Props['item']) => void;
 	}
 
-	const { item, tagType, onclick }: Props = $props();
+	const { type, item, tagType, onclick }: Props = $props();
 	const dispatch = createEventDispatcher<{ click: typeof item }>();
 
-	function getLibraryType(data: Props['item']) {
-		if (data.type === 'app') {
+	function getLibraryType() {
+		if (type === 'app') {
 			return {
 				icon: 'Apps',
 				variant: 'default' as const,
@@ -29,7 +25,7 @@
 			};
 		}
 
-		if (data.type === 'tool') {
+		if (type === 'tool') {
 			return {
 				icon: 'Wrench',
 				variant: 'outline' as const,
@@ -44,8 +40,8 @@
 		};
 	}
 
-	function getLibraryStatus(data: Props['item']) {
-		if (!data.installed) {
+	function getLibraryStatus() {
+		if (!item.installed) {
 			return {
 				icon: 'Download',
 				variant: 'outline' as const,
@@ -53,10 +49,12 @@
 			};
 		}
 
-		const validation = data.validation_status || {};
+		const validation = item.validation_status || {};
 
-		if (data.type === 'app') {
-			const isValid = validation.file_exists && validation.registry_valid && validation.path_exists;
+		if (type === 'app') {
+			const appValidation = validation as AppValidationStatus;
+			const isValid =
+				appValidation.file_exists && appValidation.registry_valid && appValidation.path_exists;
 
 			if (isValid) {
 				return {
@@ -73,7 +71,7 @@
 			};
 		}
 
-		if (data.type === 'tool') {
+		if (type === 'tool') {
 			const isToolValid = validation.file_exists && validation.path_exists;
 
 			if (isToolValid) {
@@ -98,8 +96,8 @@
 		};
 	}
 
-	const typeInfo = $derived(getLibraryType(item));
-	const statusInfo = $derived(getLibraryStatus(item));
+	const typeInfo = $derived(getLibraryType());
+	const statusInfo = $derived(getLibraryStatus());
 </script>
 
 {#if tagType === 'type'}

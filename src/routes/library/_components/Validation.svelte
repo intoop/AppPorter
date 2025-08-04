@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { App } from '#/App';
+	import type { Tool } from '#/Tool';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import type { ItemTypes } from '$lib/stores/library';
@@ -7,49 +9,34 @@
 	import { createEventDispatcher } from 'svelte';
 
 	interface Props {
-		item: {
-			id: string;
-			type: ItemTypes;
-			installed?: boolean;
-			details?: {
-				info?: { name: string };
-				name?: string;
-				config?: {
-					create_registry_key?: boolean;
-					add_to_path?: boolean;
-				};
-				add_to_path?: boolean;
-			};
-			validation_status?: {
-				file_exists?: boolean;
-				registry_valid?: boolean;
-				path_exists?: boolean;
-			};
-		};
+		type: ItemTypes;
+		item: App | Tool;
 	}
+
+	const { type, item }: Props = $props();
 
 	const dispatch = createEventDispatcher<{ loadLibrary: void }>();
 
 	let appToValidate: Props['item'] | null = $state(null);
 	let showDialog = $state(false);
 
-	export function handleStatusClick(appData: Props['item']) {
-		if (!appData?.installed) {
+	export function handleStatusClick() {
+		if (!item?.installed) {
 			return;
 		}
 
-		appToValidate = appData;
+		appToValidate = item;
 
-		const validation = appData.validation_status || {};
+		const validation = item.validation_status || {};
 		const fileExists = validation?.file_exists;
 		const pathExists = validation?.path_exists;
 
-		if (appData.type === 'tool') {
+		if (type === 'tool') {
 			if (!fileExists || !pathExists) {
 				showDialog = true;
 			}
 		} else {
-			const registryValid = validation?.registry_valid;
+			const registryValid = 'registry_valid' in validation;
 			if (!fileExists || !registryValid || !pathExists) {
 				showDialog = true;
 			}
@@ -66,7 +53,7 @@
 			// TODO: Handle reinstall through store
 			showDialog = false;
 		} else {
-			const commandName = appToValidate.type === 'app' ? 'RepairApp' : 'RepairTool';
+			const commandName = type === 'app' ? 'RepairApp' : 'RepairTool';
 
 			await exec(commandName, {
 				id: appToValidate.id
@@ -79,7 +66,7 @@
 	function getActionType() {
 		if (!appToValidate) return 'repair';
 		const details = appToValidate.details;
-		if (appToValidate.type === 'tool') {
+		if (type === 'tool') {
 			if (details && 'name' in details && !appToValidate.validation_status?.file_exists) {
 				return 'reinstall';
 			}
@@ -96,7 +83,7 @@
 		return 'repair';
 	}
 
-	function getName(item: Props['item']) {
+	function getName() {
 		if (item.details && 'info' in item.details && item.details.info) {
 			return item.details.info.name;
 		} else if (item.details && 'name' in item.details) {
@@ -114,7 +101,7 @@
 		{#if appToValidate}
 			<div class="flex flex-col gap-4">
 				<div>
-					There is an issue with {getName(appToValidate)}
+					There is an issue with {getName()}
 				</div>
 				<div class="space-y-2">
 					<div class="flex items-center justify-between rounded p-2">
@@ -125,10 +112,10 @@
 							<X class="size-4 text-red-500" />
 						{/if}
 					</div>
-					{#if appToValidate.type === 'app' && appToValidate.details && 'config' in appToValidate.details && appToValidate.details.config?.create_registry_key}
+					{#if type === 'app' && appToValidate.details && 'config' in appToValidate.details && appToValidate.details.config?.create_registry_key}
 						<div class="flex items-center justify-between rounded p-2">
 							<span>Registry Valid</span>
-							{#if appToValidate.validation_status?.registry_valid}
+							{#if 'registry_valid' in appToValidate.validation_status}
 								<Check class="size-4 text-green-500" />
 							{:else}
 								<X class="size-4 text-red-500" />

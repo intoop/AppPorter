@@ -26,62 +26,62 @@
 	const apps = $derived($library.apps);
 	const tools = $derived($library.tools);
 
-	const sortedApps = $derived(() => {
-		const allApps = [...apps];
-		return allApps.sort((a, b) => {
-			let valueA: string, valueB: string;
-			if (sortKey === 'name') {
-				valueA = a.details.info.name.toLowerCase();
-				valueB = b.details.info.name.toLowerCase();
-			} else if (sortKey === 'publisher') {
-				valueA = a.details.info.publisher.toLowerCase();
-				valueB = b.details.info.publisher.toLowerCase();
-			} else {
-				valueA = a.timestamp_add || '';
-				valueB = b.timestamp_add || '';
-			}
-			return sortOrder * (valueA < valueB ? -1 : valueA > valueB ? 1 : 0);
-		});
-	});
-
-	const sortedTools = $derived(() => {
-		const allTools = [...tools];
-		return allTools.sort((a, b) => {
-			let valueA: string, valueB: string;
-			if (sortKey === 'name') {
-				valueA = a.details.name.toLowerCase();
-				valueB = b.details.name.toLowerCase();
-			} else {
-				valueA = a.timestamp_add || '';
-				valueB = b.timestamp_add || '';
-			}
-			return sortOrder * (valueA < valueB ? -1 : valueA > valueB ? 1 : 0);
-		});
-	});
-
 	const allItems = $derived(() => {
-		return [
-			...sortedApps().map((item) => ({ ...item, type: 'app' as const })),
-			...sortedTools().map((item) => ({ ...item, type: 'tool' as const }))
-		];
-	});
+		const allApps = [...apps].map((item) => ({ type: 'app' as const, item }));
+		const allTools = [...tools].map((item) => ({ type: 'tool' as const, item }));
+		const combined = [...allApps, ...allTools];
 
-	const filteredItems = $derived(() => {
-		if (!searchValue) return allItems();
-		return allItems().filter((item) => {
-			const name = getName(item);
-			return name.toLowerCase().includes(searchValue.toLowerCase());
+		const filtered = !searchValue
+			? combined
+			: combined.filter(({ type, item }) => {
+					let name: string;
+					if (type === 'app' && item.details && 'info' in item.details) {
+						name = item.details.info.name || item.url;
+					} else if (type === 'tool' && item.details && 'name' in item.details) {
+						name = item.details.name || item.url;
+					} else {
+						name = item.url;
+					}
+					return name.toLowerCase().includes(searchValue.toLowerCase());
+				});
+
+		return filtered.sort((a, b) => {
+			let valueA: string, valueB: string;
+			if (sortKey === 'name') {
+				if (a.type === 'app' && a.item.details && 'info' in a.item.details) {
+					valueA = a.item.details.info.name.toLowerCase();
+				} else if (a.type === 'tool' && a.item.details && 'name' in a.item.details) {
+					valueA = a.item.details.name.toLowerCase();
+				} else {
+					valueA = a.item.url.toLowerCase();
+				}
+
+				if (b.type === 'app' && b.item.details && 'info' in b.item.details) {
+					valueB = b.item.details.info.name.toLowerCase();
+				} else if (b.type === 'tool' && b.item.details && 'name' in b.item.details) {
+					valueB = b.item.details.name.toLowerCase();
+				} else {
+					valueB = b.item.url.toLowerCase();
+				}
+			} else if (sortKey === 'publisher') {
+				if (a.type === 'app' && a.item.details && 'info' in a.item.details) {
+					valueA = a.item.details.info.publisher.toLowerCase();
+				} else {
+					valueA = '';
+				}
+
+				if (b.type === 'app' && b.item.details && 'info' in b.item.details) {
+					valueB = b.item.details.info.publisher.toLowerCase();
+				} else {
+					valueB = '';
+				}
+			} else {
+				valueA = a.item.timestamp_add || '';
+				valueB = b.item.timestamp_add || '';
+			}
+			return sortOrder * (valueA < valueB ? -1 : valueA > valueB ? 1 : 0);
 		});
 	});
-
-	function getName(item: ReturnType<typeof allItems>[0]) {
-		if (item.type === 'app' && item.details && 'info' in item.details) {
-			return item.details.info.name || item.url;
-		} else if (item.type === 'tool' && item.details && 'name' in item.details) {
-			return item.details.name || item.url;
-		}
-		return item.url;
-	}
 
 	async function loadLibrary() {
 		loading = true;
@@ -96,12 +96,10 @@
 		loading = false;
 	}
 
-	function toggleSortOrder() {
-		sortOrder = sortOrder * -1;
-	}
-
-	function showContextMenu(event: CustomEvent<{ originalEvent: MouseEvent; data: any }>) {
-		selectedApp = event.detail.data;
+	function showContextMenu(
+		event: CustomEvent<{ originalEvent: MouseEvent; type: any; item: any }>
+	) {
+		selectedApp = { type: event.detail.type, item: event.detail.item };
 		if (contextMenuRef) {
 			contextMenuRef.show();
 		}
@@ -136,20 +134,20 @@
 							<RefreshCw class="mr-2 size-4" />
 							Check Updates
 						</Button>
-						<Select.Root
-							value={sortKey}
-							onValueChange={(value: string | undefined) => value && (sortKey = value)}
-						>
-							<Select.Trigger class="w-40 text-sm">
-								<Select.Value placeholder="Sort by" />
-							</Select.Trigger>
+						<Select.Root value={sortKey} type="single">
+							<Select.Trigger class="w-40 text-sm"></Select.Trigger>
 							<Select.Content>
 								{#each sortOptions as option}
 									<Select.Item value={option.value}>{option.label}</Select.Item>
 								{/each}
 							</Select.Content>
 						</Select.Root>
-						<Button variant="outline" size="icon" class="size-8" onclick={toggleSortOrder}>
+						<Button
+							variant="outline"
+							size="icon"
+							class="size-8"
+							onclick={() => (sortOrder = sortOrder * -1)}
+						>
 							↕️
 						</Button>
 					</div>
@@ -170,7 +168,7 @@
 						<p class="text-muted-foreground mt-2 text-sm">Loading...</p>
 					</div>
 				</div>
-			{:else if filteredItems().length === 0}
+			{:else if allItems.length === 0}
 				<div class="flex flex-col items-center justify-center py-8">
 					<AppWindow class="text-muted-foreground/30 size-16" />
 					<p class="mt-2 text-center">No apps found</p>
@@ -180,13 +178,18 @@
 				</div>
 			{:else}
 				<div class="grid gap-4">
-					{#each filteredItems() as item (item.id)}
-						<Item {item} on:contextMenu={showContextMenu} on:loadLibrary={loadLibrary} />
+					{#each allItems() as { type, item } (item.id)}
+						<Item {type} {item} on:contextMenu={showContextMenu} on:loadLibrary={loadLibrary} />
 					{/each}
 				</div>
 			{/if}
 		</Card.Content>
 	</Card.Root>
 
-	<ContextMenu bind:this={contextMenuRef} {selectedApp} on:loadLibrary={loadLibrary} />
+	<ContextMenu
+		bind:this={contextMenuRef}
+		type={selectedApp.type}
+		item={selectedApp.item}
+		on:loadLibrary={loadLibrary}
+	/>
 </div>

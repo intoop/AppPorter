@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { App } from '#/App';
+	import type { Tool } from '#/Tool';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import type { ItemTypes } from '$lib/stores/library';
@@ -8,35 +10,13 @@
 	import Validation from './Validation.svelte';
 
 	interface Props {
-		item: {
-			id: string;
-			timestamp_add?: string;
-			timestamp_update?: string;
-			url: string;
-			type: ItemTypes;
-			installed?: boolean;
-			details?: {
-				info?: {
-					name: string;
-					icon: string;
-					publisher: string;
-					version: string;
-				};
-				name?: string;
-				version?: string;
-				install_path?: string;
-			};
-			validation_status?: {
-				file_exists?: boolean;
-				registry_valid?: boolean;
-				path_exists?: boolean;
-			};
-		};
+		type: ItemTypes;
+		item: App | Tool;
 	}
 
-	const { item }: Props = $props();
+	const { type, item }: Props = $props();
 	const dispatch = createEventDispatcher<{
-		contextMenu: { originalEvent: MouseEvent; data: Props['item'] };
+		contextMenu: { originalEvent: MouseEvent; type: ItemTypes; item: App | Tool };
 		loadLibrary: void;
 	}>();
 
@@ -49,32 +29,32 @@
 		return date.toLocaleDateString();
 	}
 
-	function handleStatusClick(app: Props['item']) {
+	function handleStatusClick() {
 		if (validationRef) {
-			validationRef.handleStatusClick(app);
+			validationRef.handleStatusClick();
 		}
 	}
 
 	function getName(item: Props['item']) {
-		if (item.type === 'app' && item.details && 'info' in item.details && item.details.info) {
+		if (type === 'app' && item.details && 'info' in item.details && item.details.info) {
 			return item.details.info.name || item.url;
-		} else if (item.type === 'tool' && item.details && 'name' in item.details) {
+		} else if (type === 'tool' && item.details && 'name' in item.details) {
 			return item.details.name || item.url;
 		}
 		return item.url;
 	}
 
 	function getIcon(item: Props['item']) {
-		if (item.type === 'app' && item.details && 'info' in item.details && item.details.info) {
+		if (type === 'app' && item.details && 'info' in item.details && item.details.info) {
 			return item.details.info.icon;
 		}
 		return '';
 	}
 
 	function getVersion(item: Props['item']) {
-		if (item.type === 'app' && item.details && 'info' in item.details && item.details.info) {
+		if (type === 'app' && item.details && 'info' in item.details && item.details.info) {
 			return item.details.info.version;
-		} else if (item.type === 'tool' && item.details && 'version' in item.details) {
+		} else if (type === 'tool' && item.details && 'version' in item.details) {
 			return item.details.version;
 		}
 		return '';
@@ -89,7 +69,7 @@
 
 	function handleContextMenu(event: MouseEvent) {
 		event.preventDefault();
-		dispatch('contextMenu', { originalEvent: event, data: item });
+		dispatch('contextMenu', { originalEvent: event, type, item });
 	}
 </script>
 
@@ -100,7 +80,7 @@
 				<div class="bg-muted flex size-10 items-center justify-center overflow-hidden rounded-lg">
 					{#if getIcon(item)}
 						<img src={getIcon(item)} class="size-8 object-contain" alt="App Icon" />
-					{:else if item.type === 'tool'}
+					{:else if type === 'tool'}
 						<Archive class="size-6" />
 					{:else}
 						<AppWindow class="size-6" />
@@ -111,7 +91,7 @@
 			<div class="min-w-0 flex-1">
 				<div class="mb-2 flex flex-col">
 					<span class="truncate text-sm font-medium">{getName(item)}</span>
-					{#if item.type === 'app' || item.type === 'tool'}
+					{#if type === 'app' || type === 'tool'}
 						<div class="text-muted-foreground flex items-center gap-1 text-xs">
 							<span>{getVersion(item) || 'Unknown Version'}</span>
 						</div>
@@ -127,15 +107,15 @@
 			</div>
 
 			<div class="mr-2 flex items-center gap-2">
-				<StatusTag {item} tagType="type" />
-				<StatusTag {item} tagType="status" onclick={() => handleStatusClick(item)} />
+				<StatusTag {type} {item} tagType="type" />
+				<StatusTag {type} {item} tagType="status" onclick={() => handleStatusClick()} />
 			</div>
 
 			<Button
 				variant="outline"
 				size="icon"
 				class="size-8"
-				onclick={(e) => dispatch('contextMenu', { originalEvent: e, data: item })}
+				onclick={(e) => dispatch('contextMenu', { originalEvent: e, type, item })}
 			>
 				<MoreVertical class="size-4" />
 			</Button>
@@ -143,4 +123,9 @@
 	</Card.Content>
 </Card.Root>
 
-<Validation bind:this={validationRef} {item} on:loadLibrary={() => dispatch('loadLibrary')} />
+<Validation
+	bind:this={validationRef}
+	{type}
+	{item}
+	on:loadLibrary={() => dispatch('loadLibrary')}
+/>
