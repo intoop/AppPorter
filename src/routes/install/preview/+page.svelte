@@ -7,7 +7,7 @@
 	import { exec } from '$lib/utils/exec';
 	import { AppWindow, FileSliders, FileTerminal } from '@lucide/svelte';
 	import { onMount } from 'svelte';
-	import { installRoute } from '../store';
+	import { installRoute } from '../_store';
 
 	onMount(() => {
 		$installRoute = '/install/preview';

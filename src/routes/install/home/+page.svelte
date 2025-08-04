@@ -9,7 +9,7 @@
 	import { invoke } from '@tauri-apps/api/core';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';
-	import { installRoute } from '../store';
+	import { installRoute } from '../_store';
 
 	onMount(() => {
 		$installRoute = '/install/home';

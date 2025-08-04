@@ -13,7 +13,7 @@
 	import { FolderOpen, Image, RotateCcw, Settings, User, Users } from '@lucide/svelte';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { getContext, onMount } from 'svelte';
-	import { installRoute } from '../../store';
+	import { installRoute } from '../../_store';
 
 	let isLoading = $state(true);
 

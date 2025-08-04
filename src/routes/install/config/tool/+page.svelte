@@ -12,7 +12,7 @@
 	import { FolderOpen, Settings, Wrench } from '@lucide/svelte';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { getContext, onMount } from 'svelte';
-	import { installRoute } from '../../store';
+	import { installRoute } from '../../_store';
 
 	const setProps = getContext<(props: { handleInstallClick: () => void }) => void>('setProps');
 
