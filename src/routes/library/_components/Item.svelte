@@ -2,7 +2,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import type { ItemTypes } from '$lib/stores/library';
-	import { AppWindow, Archive, Link, MoreVertical } from '@lucide/svelte';
+	import { AppWindow, Archive, MoreVertical } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 	import StatusTag from './StatusTag.svelte';
 	import Validation from './Validation.svelte';
@@ -60,8 +60,6 @@
 			return item.details.info.name || item.url;
 		} else if (item.type === 'tool' && item.details && 'name' in item.details) {
 			return item.details.name || item.url;
-		} else if (item.type === 'url') {
-			return item.url;
 		}
 		return item.url;
 	}
@@ -102,8 +100,6 @@
 				<div class="bg-muted flex size-10 items-center justify-center overflow-hidden rounded-lg">
 					{#if getIcon(item)}
 						<img src={getIcon(item)} class="size-8 object-contain" alt="App Icon" />
-					{:else if item.type === 'url'}
-						<Link class="size-6" />
 					{:else if item.type === 'tool'}
 						<Archive class="size-6" />
 					{:else}

@@ -25,7 +25,6 @@
 
 	const apps = $derived($library.apps);
 	const tools = $derived($library.tools);
-	const urls = $derived($library.urls);
 
 	const sortedApps = $derived(() => {
 		const allApps = [...apps];
@@ -60,26 +59,10 @@
 		});
 	});
 
-	const sortedUrls = $derived(() => {
-		const allUrls = [...urls];
-		return allUrls.sort((a, b) => {
-			let valueA: string, valueB: string;
-			if (sortKey === 'name') {
-				valueA = a.url.toLowerCase();
-				valueB = b.url.toLowerCase();
-			} else {
-				valueA = a.timestamp || '';
-				valueB = b.timestamp || '';
-			}
-			return sortOrder * (valueA < valueB ? -1 : valueA > valueB ? 1 : 0);
-		});
-	});
-
 	const allItems = $derived(() => {
 		return [
 			...sortedApps().map((item) => ({ ...item, type: 'app' as const })),
-			...sortedTools().map((item) => ({ ...item, type: 'tool' as const })),
-			...sortedUrls().map((item) => ({ ...item, type: 'url' as const }))
+			...sortedTools().map((item) => ({ ...item, type: 'tool' as const }))
 		];
 	});
 
@@ -96,8 +79,6 @@
 			return item.details.info.name || item.url;
 		} else if (item.type === 'tool' && item.details && 'name' in item.details) {
 			return item.details.name || item.url;
-		} else if (item.type === 'url') {
-			return item.url;
 		}
 		return item.url;
 	}

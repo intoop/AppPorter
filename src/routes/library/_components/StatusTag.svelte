@@ -29,14 +29,6 @@
 			};
 		}
 
-		if (data.type === 'url') {
-			return {
-				icon: 'Link',
-				variant: 'secondary' as const,
-				value: 'URL'
-			};
-		}
-
 		if (data.type === 'tool') {
 			return {
 				icon: 'Wrench',

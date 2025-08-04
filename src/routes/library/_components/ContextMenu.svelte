@@ -44,23 +44,6 @@
 	let open = $state(false);
 
 	const menuItems = $derived(() => {
-		if (selectedApp?.type === 'url') {
-			return [
-				{
-					label: 'Install',
-					icon: Download,
-					command: () => previewUrl(),
-					visible: true
-				},
-				{
-					label: 'Remove',
-					icon: Trash2,
-					command: () => removeUrl(),
-					visible: true
-				}
-			];
-		}
-
 		const items = [
 			{
 				label: 'Install',
@@ -146,12 +129,6 @@
 				current_user_only: selectedApp.details.config?.current_user_only
 			});
 		}
-	}
-
-	async function removeUrl() {
-		if (!selectedApp || selectedApp.type !== 'url') return;
-		await library.remove(selectedApp.id);
-		dispatch('loadLibrary');
 	}
 
 	async function handleUninstall() {

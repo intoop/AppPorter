@@ -7,7 +7,6 @@ use ts_rs::TS;
 pub struct Library {
     pub apps: Vec<App>,
     pub tools: Vec<Tool>,
-    pub urls: Vec<Url>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
@@ -107,13 +106,4 @@ pub struct UpdateStatus {
     pub last_etag: String,
     pub last_modify: String,
     pub last_check: String,
-}
-
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
-#[serde(default)]
-pub struct Url {
-    pub id: String,
-    pub url: String,
-    pub timestamp: String,
 }

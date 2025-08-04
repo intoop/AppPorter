@@ -4,12 +4,11 @@ import type { Tool } from '#/Tool';
 import { exec } from '$lib/utils/exec';
 import { derived, get, writable } from 'svelte/store';
 
-export type ItemTypes = 'app' | 'tool' | 'url';
+export type ItemTypes = 'app' | 'tool';
 
 const initialState: Library = {
 	apps: [],
-	tools: [],
-	urls: []
+	tools: []
 };
 
 export const libraryStore = writable<Library>(initialState);
