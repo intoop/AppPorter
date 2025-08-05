@@ -1,10 +1,9 @@
 import type { App } from '#/App';
+import type { Item } from '#/Item';
 import type { Library } from '#/Library';
 import type { Tool } from '#/Tool';
 import { exec } from '$lib/utils/exec';
 import { derived, get, writable } from 'svelte/store';
-
-export type ItemTypes = 'app' | 'tool';
 
 const initialState: Library = {
 	apps: [],
@@ -56,13 +55,13 @@ export const library = {
 		return null;
 	},
 
-	async executeUninstall(apptype: ItemTypes, id: string) {
-		switch (apptype) {
+	async executeUninstall(item: Item) {
+		switch (item.type) {
 			case 'app':
-				await exec('UninstallApp', { id });
+				await exec('UninstallApp', { id: item.content.id });
 				break;
 			case 'tool':
-				await exec('UninstallTool', { id });
+				await exec('UninstallTool', { id: item.content.id });
 				break;
 		}
 

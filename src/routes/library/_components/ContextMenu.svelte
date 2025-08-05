@@ -1,66 +1,65 @@
 <script lang="ts">
-	import type { App } from '#/App';
-	import type { Tool } from '#/Tool';
+	import type { Item } from '#/Item';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-	import type { ItemTypes } from '$lib/stores/library';
 	import { library } from '$lib/stores/library';
 	import { exec } from '$lib/utils/exec';
 	import { Download, Edit, Folder, Play, Settings, Trash2 } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 
 	interface Props {
-		type: ItemTypes;
-		item: App | Tool;
+		item: Item | null;
 	}
+	const { item }: Props = $props();
+	const { type, content } = item || { type: 'app', content: null };
 
-	const { type, item }: Props = $props();
 	const dispatch = createEventDispatcher<{ loadLibrary: void }>();
 
 	let open = $state(false);
 
 	const menuItems = $derived(() => {
+		if (!item || !content) return [];
+
 		const items = [
 			{
 				label: 'Install',
 				icon: Download,
 				command: () => previewUrl(),
-				visible: item ? !item.installed : false
+				visible: !content.installed
 			},
 			{
 				label: 'Open',
 				icon: Play,
 				command: () => openApp(),
-				visible: item ? item.installed && type === 'app' : false
+				visible: content.installed && type === 'app'
 			},
 			{
 				label: 'Open Install Folder',
 				icon: Folder,
 				command: () => openInstallFolder(),
-				visible: item ? item.installed : false
+				visible: content.installed
 			},
 			{
 				label: 'Open Registry',
 				icon: Settings,
 				command: () => openRegistry(),
-				visible: item
-					? item.installed &&
-						type === 'app' &&
-						'config' in item.details &&
-						item.details.config?.create_registry_key
-					: false
+				visible:
+					content.installed &&
+					type === 'app' &&
+					'config' in content.details &&
+					content.details.config?.create_registry_key
 			},
 			{
 				label: 'Modify',
 				icon: Edit,
 				command: () => handleModify(),
-				visible: item ? item.installed && (type === 'app' || type === 'tool') : false
+				visible: content.installed && (type === 'app' || type === 'tool')
 			},
 			{
-				label: type === 'tool' ? 'Delete' : item?.installed ? 'Uninstall' : 'Remove',
+				label: type === 'tool' ? 'Delete' : content.installed ? 'Uninstall' : 'Remove',
 				icon: Trash2,
 				command: () => handleUninstall(),
-				visible: !!item
+				visible: true
 			}
 		];
 		return items;
@@ -72,46 +71,45 @@
 	}
 
 	async function previewUrl() {
-		if (!item) return;
+		if (!item || !content) return;
 
 		await exec('PreviewUrl', {
-			url: item.url
+			url: content.url
 		});
 	}
 
 	async function openApp() {
-		if (!item) return;
-		if (type === 'app' && 'full_path' in item.details) {
+		if (!item || !content) return;
+		if (type === 'app' && 'full_path' in content.details) {
 			await exec('OpenApp', {
-				path: item.details.full_path
+				path: content.details.full_path
 			});
 		}
 	}
 
 	async function openInstallFolder() {
-		if (!item) return;
+		if (!item || !content) return;
 		await exec('OpenFolder', {
-			path: item.details.install_path
+			path: content.details.install_path
 		});
 	}
 
 	async function openRegistry() {
-		if (!item) return;
-		const app = item as App;
-		if (type === 'app' && app.details.info) {
+		if (!item || !content) return;
+		if (type === 'app' && content.details.info) {
 			await exec('OpenRegistry', {
-				app_name: app.details.info.name,
-				current_user_only: app.details.current_user_only
+				app_name: content.details.info.name,
+				current_user_only: content.details.current_user_only
 			});
 		}
 	}
 
 	async function handleUninstall() {
-		if (!item) return;
-		if (item.installed) {
-			await library.executeUninstall(type, item.id);
+		if (!item || !content) return;
+		if (content.installed) {
+			await library.executeUninstall(item);
 		} else {
-			await library.remove(item.id);
+			await library.remove(content.id);
 		}
 		dispatch('loadLibrary');
 	}

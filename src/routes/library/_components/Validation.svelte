@@ -1,33 +1,27 @@
 <script lang="ts">
-	import type { App } from '#/App';
-	import type { Tool } from '#/Tool';
+	import type { Item } from '#/Item';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import type { ItemTypes } from '$lib/stores/library';
 	import { exec } from '$lib/utils/exec';
 	import { Check, X } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 
 	interface Props {
-		type: ItemTypes;
-		item: App | Tool;
+		item: Item;
 	}
-
-	const { type, item }: Props = $props();
+	const { item }: Props = $props();
+	const { type, content } = item;
 
 	const dispatch = createEventDispatcher<{ loadLibrary: void }>();
 
-	let appToValidate: Props['item'] | null = $state(null);
 	let showDialog = $state(false);
 
 	export function handleStatusClick() {
-		if (!item?.installed) {
+		if (!content?.installed) {
 			return;
 		}
 
-		appToValidate = item;
-
-		const validation = item.validation_status || {};
+		const validation = content.validation_status || {};
 		const fileExists = validation?.file_exists;
 		const pathExists = validation?.path_exists;
 
@@ -44,7 +38,7 @@
 	}
 
 	async function handleValidationAction(action: 'reinstall' | 'repair' | 'uninstall') {
-		if (!appToValidate) return;
+		if (!content) return;
 
 		if (action === 'uninstall') {
 			// TODO: Handle uninstall through store
@@ -56,7 +50,7 @@
 			const commandName = type === 'app' ? 'RepairApp' : 'RepairTool';
 
 			await exec(commandName, {
-				id: appToValidate.id
+				id: content.id
 			});
 			dispatch('loadLibrary');
 			showDialog = false;
@@ -64,30 +58,25 @@
 	}
 
 	function getActionType() {
-		if (!appToValidate) return 'repair';
-		const details = appToValidate.details;
+		if (!content) return 'repair';
+		const details = content.details;
 		if (type === 'tool') {
-			if (details && 'name' in details && !appToValidate.validation_status?.file_exists) {
+			if (details && 'name' in details && !content.validation_status?.file_exists) {
 				return 'reinstall';
 			}
 			return 'repair';
 		}
-		if (
-			details &&
-			'info' in details &&
-			details.info &&
-			!appToValidate.validation_status?.file_exists
-		) {
+		if (details && 'info' in details && details.info && !content.validation_status?.file_exists) {
 			return 'reinstall';
 		}
 		return 'repair';
 	}
 
 	function getName() {
-		if (item.details && 'info' in item.details && item.details.info) {
-			return item.details.info.name;
-		} else if (item.details && 'name' in item.details) {
-			return item.details.name;
+		if (content.details && 'info' in content.details && content.details.info) {
+			return content.details.info.name;
+		} else if (content.details && 'name' in content.details) {
+			return content.details.name;
 		}
 		return '';
 	}
@@ -98,7 +87,7 @@
 		<Dialog.Header>
 			<Dialog.Title>Validation Error</Dialog.Title>
 		</Dialog.Header>
-		{#if appToValidate}
+		{#if content}
 			<div class="flex flex-col gap-4">
 				<div>
 					There is an issue with {getName()}
@@ -106,26 +95,26 @@
 				<div class="space-y-2">
 					<div class="flex items-center justify-between rounded p-2">
 						<span>File Exists</span>
-						{#if appToValidate.validation_status?.file_exists}
+						{#if content.validation_status?.file_exists}
 							<Check class="size-4 text-green-500" />
 						{:else}
 							<X class="size-4 text-red-500" />
 						{/if}
 					</div>
-					{#if type === 'app' && appToValidate.details && 'config' in appToValidate.details && appToValidate.details.config?.create_registry_key}
+					{#if type === 'app' && content.details && 'config' in content.details && content.details.config?.create_registry_key}
 						<div class="flex items-center justify-between rounded p-2">
 							<span>Registry Valid</span>
-							{#if 'registry_valid' in appToValidate.validation_status}
+							{#if 'registry_valid' in content.validation_status}
 								<Check class="size-4 text-green-500" />
 							{:else}
 								<X class="size-4 text-red-500" />
 							{/if}
 						</div>
 					{/if}
-					{#if appToValidate.details && (('config' in appToValidate.details && appToValidate.details.config?.add_to_path) || ('add_to_path' in appToValidate.details && appToValidate.details.add_to_path))}
+					{#if content.details && (('config' in content.details && content.details.config?.add_to_path) || ('add_to_path' in content.details && content.details.add_to_path))}
 						<div class="flex items-center justify-between rounded p-2">
 							<span>Path Exists</span>
-							{#if appToValidate.validation_status?.path_exists}
+							{#if content.validation_status?.path_exists}
 								<Check class="size-4 text-green-500" />
 							{:else}
 								<X class="size-4 text-red-500" />

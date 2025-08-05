@@ -1,19 +1,18 @@
 <script lang="ts">
-	import type { App } from '#/App';
 	import type { AppValidationStatus } from '#/AppValidationStatus';
-	import type { Tool } from '#/Tool';
+	import type { Item } from '#/Item';
 	import { Badge } from '$lib/components/ui/badge';
-	import type { ItemTypes } from '$lib/stores/library';
 	import { createEventDispatcher } from 'svelte';
 
 	interface Props {
-		type: ItemTypes;
-		item: App | Tool;
+		item: Item;
 		tagType: 'type' | 'status';
 		onclick?: (item: Props['item']) => void;
 	}
 
-	const { type, item, tagType, onclick }: Props = $props();
+	const { item, tagType, onclick }: Props = $props();
+	const { type, content } = item;
+
 	const dispatch = createEventDispatcher<{ click: typeof item }>();
 
 	function getLibraryType() {
@@ -41,7 +40,7 @@
 	}
 
 	function getLibraryStatus() {
-		if (!item.installed) {
+		if (!content.installed) {
 			return {
 				icon: 'Download',
 				variant: 'outline' as const,
@@ -49,7 +48,7 @@
 			};
 		}
 
-		const validation = item.validation_status || {};
+		const validation = content.validation_status || {};
 
 		if (type === 'app') {
 			const appValidation = validation as AppValidationStatus;

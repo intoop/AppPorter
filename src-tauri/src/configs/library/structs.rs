@@ -9,6 +9,15 @@ pub struct Library {
     pub tools: Vec<Tool>,
 }
 
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(tag = "type", content = "content")]
+#[serde(rename_all = "lowercase")]
+pub enum Item {
+    App(App),
+    Tool(Tool),
+}
+
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 #[serde(default)]

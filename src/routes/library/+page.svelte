@@ -26,60 +26,46 @@
 	const apps = $derived($library.apps);
 	const tools = $derived($library.tools);
 
-	const allItems = $derived(() => {
-		const allApps = [...apps].map((item) => ({ type: 'app' as const, item }));
-		const allTools = [...tools].map((item) => ({ type: 'tool' as const, item }));
-		const combined = [...allApps, ...allTools];
+	function getItemName(type: 'app' | 'tool', item: any): string {
+		if (type === 'app' && item.details?.info?.name) {
+			return item.details.info.name;
+		}
+		if (type === 'tool' && item.details?.name) {
+			return item.details.name;
+		}
+		return item.url;
+	}
 
-		const filtered = !searchValue
-			? combined
-			: combined.filter(({ type, item }) => {
-					let name: string;
-					if (type === 'app' && item.details && 'info' in item.details) {
-						name = item.details.info.name || item.url;
-					} else if (type === 'tool' && item.details && 'name' in item.details) {
-						name = item.details.name || item.url;
-					} else {
-						name = item.url;
-					}
-					return name.toLowerCase().includes(searchValue.toLowerCase());
-				});
+	function getSortValue(type: 'app' | 'tool', item: any, key: string): string {
+		switch (key) {
+			case 'name':
+				return getItemName(type, item).toLowerCase();
+			case 'publisher':
+				return type === 'app' && item.details?.info?.publisher
+					? item.details.info.publisher.toLowerCase()
+					: '';
+			default:
+				return item.timestamp_add || '';
+		}
+	}
+
+	const allItems = $derived(() => {
+		const combined = [
+			...apps.map((app) => ({ type: 'app' as const, content: app })),
+			...tools.map((tool) => ({ type: 'tool' as const, content: tool }))
+		];
+
+		const searchLower = searchValue.toLowerCase();
+		const filtered = searchValue
+			? combined.filter((item) =>
+					getItemName(item.type, item.content).toLowerCase().includes(searchLower)
+				)
+			: combined;
 
 		return filtered.sort((a, b) => {
-			let valueA: string, valueB: string;
-			if (sortKey === 'name') {
-				if (a.type === 'app' && a.item.details && 'info' in a.item.details) {
-					valueA = a.item.details.info.name.toLowerCase();
-				} else if (a.type === 'tool' && a.item.details && 'name' in a.item.details) {
-					valueA = a.item.details.name.toLowerCase();
-				} else {
-					valueA = a.item.url.toLowerCase();
-				}
-
-				if (b.type === 'app' && b.item.details && 'info' in b.item.details) {
-					valueB = b.item.details.info.name.toLowerCase();
-				} else if (b.type === 'tool' && b.item.details && 'name' in b.item.details) {
-					valueB = b.item.details.name.toLowerCase();
-				} else {
-					valueB = b.item.url.toLowerCase();
-				}
-			} else if (sortKey === 'publisher') {
-				if (a.type === 'app' && a.item.details && 'info' in a.item.details) {
-					valueA = a.item.details.info.publisher.toLowerCase();
-				} else {
-					valueA = '';
-				}
-
-				if (b.type === 'app' && b.item.details && 'info' in b.item.details) {
-					valueB = b.item.details.info.publisher.toLowerCase();
-				} else {
-					valueB = '';
-				}
-			} else {
-				valueA = a.item.timestamp_add || '';
-				valueB = b.item.timestamp_add || '';
-			}
-			return sortOrder * (valueA < valueB ? -1 : valueA > valueB ? 1 : 0);
+			const valueA = getSortValue(a.type, a.content, sortKey);
+			const valueB = getSortValue(b.type, b.content, sortKey);
+			return sortOrder * valueA.localeCompare(valueB);
 		});
 	});
 
@@ -96,10 +82,8 @@
 		loading = false;
 	}
 
-	function showContextMenu(
-		event: CustomEvent<{ originalEvent: MouseEvent; type: any; item: any }>
-	) {
-		selectedApp = { type: event.detail.type, item: event.detail.item };
+	function showContextMenu(event: CustomEvent<{ originalEvent: MouseEvent; item: any }>) {
+		selectedApp = event.detail.item;
 		if (contextMenuRef) {
 			contextMenuRef.show();
 		}
@@ -178,18 +162,13 @@
 				</div>
 			{:else}
 				<div class="grid gap-4">
-					{#each allItems() as { type, item } (item.id)}
-						<Item {type} {item} on:contextMenu={showContextMenu} on:loadLibrary={loadLibrary} />
+					{#each allItems() as item (item.content.id)}
+						<Item {item} on:contextMenu={showContextMenu} on:loadLibrary={loadLibrary} />
 					{/each}
 				</div>
 			{/if}
 		</Card.Content>
 	</Card.Root>
 
-	<ContextMenu
-		bind:this={contextMenuRef}
-		type={selectedApp.type}
-		item={selectedApp.item}
-		on:loadLibrary={loadLibrary}
-	/>
+	<ContextMenu bind:this={contextMenuRef} item={selectedApp} on:loadLibrary={loadLibrary} />
 </div>
