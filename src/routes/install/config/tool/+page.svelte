@@ -25,38 +25,38 @@
 	onMount(() => {
 		$installRoute = '/install/config/tool';
 
-		$installConfig.tool_details.install_path = $settings.tool_install.install_path;
-		$installConfig.tool_details.add_to_path = [$settings.tool_install.add_to_path, ''];
+		$installConfig.tool_details.path.install_path = $settings.tool_install.install_path;
+		$installConfig.tool_details.config.add_to_path = $settings.tool_install.add_to_path ? '' : null;
 
-		if ($installConfig.zip_path && !$installConfig.tool_details.name) {
+		if ($installConfig.zip_path && !$installConfig.tool_details.info.name) {
 			const pathParts = $installConfig.zip_path.split('\\');
 			const filename = pathParts[pathParts.length - 1];
-			$installConfig.tool_details.name = filename.replace(/\.[^/.]+$/, '');
+			$installConfig.tool_details.info.name = filename.replace(/\.[^/.]+$/, '');
 		}
 	});
 
 	async function selectInstallPath() {
 		const selected = await open({ directory: true });
 		if (selected) {
-			$installConfig.tool_details.install_path = selected as string;
+			$installConfig.tool_details.path.install_path = selected as string;
 			pathError = false;
 		}
 	}
 
 	function handleDirectorySelect(path: string) {
-		$installConfig.tool_details.add_to_path[1] = path;
+		$installConfig.tool_details.config.add_to_path = path;
 	}
 
 	async function handleInstallClick() {
-		nameError = !$installConfig.tool_details.name;
-		pathError = !$installConfig.tool_details.install_path;
+		nameError = !$installConfig.tool_details.info.name;
+		pathError = !$installConfig.tool_details.path.install_path;
 
 		if (!nameError && !pathError) {
 			try {
 				const validatedPath = await exec<string>('ValidatePath', {
-					path: $installConfig.tool_details.install_path
+					path: $installConfig.tool_details.path.install_path
 				});
-				$installConfig.tool_details.install_path = `${validatedPath}\\${$installConfig.tool_details.name}`;
+				$installConfig.tool_details.path.install_path = `${validatedPath}\\${$installConfig.tool_details.info.name}`;
 				showInstallProgress = true;
 			} catch (error) {
 				pathError = true;
@@ -65,8 +65,9 @@
 	}
 
 	const formattedToolPath = $derived(() => {
-		if (!$installConfig.tool_details.install_path || !$installConfig.tool_details.name) return '';
-		return `${$installConfig.tool_details.install_path}\\${$installConfig.tool_details.name}`;
+		if (!$installConfig.tool_details.path.install_path || !$installConfig.tool_details.info.name)
+			return '';
+		return `${$installConfig.tool_details.path.install_path}\\${$installConfig.tool_details.info.name}`;
 	});
 
 	setProps({
@@ -91,7 +92,7 @@
 					<Label for="tool-name" class="w-20">Name</Label>
 					<Input
 						id="tool-name"
-						bind:value={$installConfig.tool_details.name}
+						bind:value={$installConfig.tool_details.info.name}
 						placeholder="Tool Name"
 						class={`flex-1 ${nameError ? 'border-destructive' : ''}`}
 					/>
@@ -101,7 +102,7 @@
 					<div class="flex flex-1 gap-2">
 						<Input
 							id="tool-path"
-							bind:value={$installConfig.tool_details.install_path}
+							bind:value={$installConfig.tool_details.path.install_path}
 							placeholder="Install Path"
 							class={`flex-1 ${pathError ? 'border-destructive' : ''}`}
 						/>
@@ -131,13 +132,22 @@
 				<div class="flex flex-col gap-2">
 					<div class="flex items-center justify-between">
 						<Label>Add to PATH</Label>
-						<Switch bind:checked={$installConfig.tool_details.add_to_path[0]} />
+						<Switch
+							checked={$installConfig.tool_details.config.add_to_path !== null}
+							onCheckedChange={(checked) => {
+								if (checked) {
+									$installConfig.tool_details.config.add_to_path = '';
+								} else {
+									$installConfig.tool_details.config.add_to_path = null;
+								}
+							}}
+						/>
 					</div>
-					{#if $installConfig.tool_details.add_to_path[0]}
+					{#if $installConfig.tool_details.config.add_to_path !== null}
 						<div class="ml-6">
 							<div class="flex gap-2">
 								<Input
-									bind:value={$installConfig.tool_details.add_to_path[1]}
+									bind:value={$installConfig.tool_details.config.add_to_path}
 									placeholder="PATH directory (optional)"
 									class="flex-1"
 								/>

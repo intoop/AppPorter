@@ -6,7 +6,7 @@ use tauri::AppHandle;
 pub async fn run_installer(
     zip_path: &str,
     executable_path: &str,
-    password: &str,
+    password: Option<&str>,
     app: &AppHandle,
 ) -> Result<()> {
     let timestamp = chrono::Utc::now().timestamp_millis();

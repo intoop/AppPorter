@@ -68,6 +68,8 @@ export async function installApp(
 			config: {
 				app: {
 					id: config.id,
+					timestamp_add: config.timestamp_add,
+					timestamp_update: config.timestamp_update,
 					installed: false,
 					url: config.url,
 					archive_password: config.archive_password,
@@ -76,10 +78,17 @@ export async function installApp(
 						file_exists: false,
 						registry_valid: false,
 						path_exists: false
+					},
+					update_status: {
+						update_available: false,
+						last_final_url: '',
+						last_etag: '',
+						last_modify: '',
+						last_check: ''
 					}
 				},
 				archive_exe_path: config.archive_exe_path,
-				archive_path_dir: config.app_details.config.add_to_path[1],
+				archive_path_dir: config.app_details.config.add_to_path?.[1],
 				zip_path: config.zip_path
 			}
 		});

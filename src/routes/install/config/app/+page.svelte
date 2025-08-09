@@ -82,14 +82,14 @@
 		$installConfig.app_details.config.create_desktop_shortcut = src.create_desktop_shortcut;
 		$installConfig.app_details.config.create_registry_key = src.create_registry_key;
 		$installConfig.app_details.config.create_start_menu_shortcut = src.create_start_menu_shortcut;
-		$installConfig.app_details.config.add_to_path = [src.add_to_path, ''];
-		$installConfig.app_details.install_path = src.install_path;
+		$installConfig.app_details.config.add_to_path = src.add_to_path ? '' : null;
+		$installConfig.app_details.path.install_path = src.install_path;
 	}
 
 	async function selectInstallPath() {
 		const selected = await open({ directory: true });
 		if (selected) {
-			$installConfig.app_details.install_path = selected as string;
+			$installConfig.app_details.path.install_path = selected as string;
 		}
 	}
 
@@ -114,19 +114,19 @@
 	}
 
 	function handleDirectorySelect(path: string) {
-		$installConfig.app_details.config.add_to_path[1] = path;
+		$installConfig.app_details.config.add_to_path = path;
 	}
 
 	async function handleInstallClick() {
 		nameError = !$installConfig.app_details.info.name;
-		pathError = !$installConfig.app_details.install_path;
+		pathError = !$installConfig.app_details.path.install_path;
 
 		if (!nameError && !pathError) {
 			try {
 				const validatedPath = await exec<string>('ValidatePath', {
-					path: $installConfig.app_details.install_path
+					path: $installConfig.app_details.path.install_path
 				});
-				$installConfig.app_details.install_path = `${validatedPath}\\${$installConfig.app_details.info.name}`;
+				$installConfig.app_details.path.install_path = `${validatedPath}\\${$installConfig.app_details.info.name}`;
 				showInstallProgress = true;
 			} catch (error) {
 				pathError = true;
@@ -135,9 +135,9 @@
 	}
 
 	const formattedAppPath = $derived(() => {
-		if (!$installConfig.app_details.install_path || !$installConfig.app_details.info.name)
+		if (!$installConfig.app_details.path.install_path || !$installConfig.app_details.info.name)
 			return '';
-		return `${$installConfig.app_details.install_path}\\${$installConfig.app_details.info.name}`;
+		return `${$installConfig.app_details.path.install_path}\\${$installConfig.app_details.info.name}`;
 	});
 </script>
 
@@ -258,7 +258,7 @@
 					<div class="flex flex-1 gap-2">
 						<Input
 							id="install-path"
-							bind:value={$installConfig.app_details.install_path}
+							bind:value={$installConfig.app_details.path.install_path}
 							placeholder="Install Path"
 							class={`flex-1 ${pathError ? 'border-destructive' : ''}`}
 						/>
@@ -288,13 +288,22 @@
 					<div class="flex flex-col gap-2">
 						<div class="flex items-center justify-between">
 							<Label>Add to PATH</Label>
-							<Switch bind:checked={$installConfig.app_details.config.add_to_path[0]} />
+							<Switch
+								checked={$installConfig.app_details.config.add_to_path !== null}
+								onCheckedChange={(checked) => {
+									if (checked) {
+										$installConfig.app_details.config.add_to_path = '';
+									} else {
+										$installConfig.app_details.config.add_to_path = null;
+									}
+								}}
+							/>
 						</div>
-						{#if $installConfig.app_details.config.add_to_path[0]}
+						{#if $installConfig.app_details.config.add_to_path !== null}
 							<div class="ml-6">
 								<div class="flex gap-2">
 									<Input
-										bind:value={$installConfig.app_details.config.add_to_path[1]}
+										bind:value={$installConfig.app_details.config.add_to_path}
 										placeholder="PATH directory (optional)"
 										class="flex-1"
 									/>

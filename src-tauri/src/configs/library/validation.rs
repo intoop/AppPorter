@@ -9,7 +9,7 @@ impl Library {
                 continue;
             }
 
-            let file_exists = tokio::fs::try_exists(&app.details.full_path)
+            let file_exists = tokio::fs::try_exists(&app.details.path.full_path)
                 .await
                 .unwrap_or(false);
 
@@ -39,9 +39,7 @@ impl Library {
                 true
             };
 
-            let path_valid = if app.details.config.add_to_path.0 {
-                let path_to_check = &app.details.config.add_to_path.1;
-
+            let path_valid = if let Some(path_to_check) = &app.details.config.add_to_path {
                 if app.details.current_user_only {
                     match CURRENT_USER.open("Environment") {
                         Ok(key) => match key.get_string("Path") {
@@ -77,13 +75,11 @@ impl Library {
                 continue;
             }
 
-            let file_exists = tokio::fs::try_exists(&tool.details.install_path)
+            let file_exists = tokio::fs::try_exists(&tool.details.path.install_path)
                 .await
                 .unwrap_or(false);
 
-            let path_valid = if tool.details.add_to_path.0 {
-                let path_to_check = &tool.details.add_to_path.1;
-
+            let path_valid = if let Some(path_to_check) = &tool.details.config.add_to_path {
                 match CURRENT_USER.open("Environment") {
                     Ok(key) => match key.get_string("Path") {
                         Ok(path) => path.split(';').any(|p| p.trim() == path_to_check.trim()),

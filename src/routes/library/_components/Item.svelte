@@ -36,8 +36,8 @@
 	function getName() {
 		if (type === 'app' && content.details && 'info' in content.details && content.details.info) {
 			return content.details.info.name || content.url;
-		} else if (type === 'tool' && content.details && 'name' in content.details) {
-			return content.details.name || content.url;
+		} else if (type === 'tool' && content.details && 'info' in content.details) {
+			return content.details.info.name || content.url;
 		}
 		return content.url;
 	}
@@ -52,15 +52,13 @@
 	function getVersion() {
 		if (type === 'app' && content.details && 'info' in content.details && content.details.info) {
 			return content.details.info.version;
-		} else if (type === 'tool' && content.details && 'version' in content.details) {
-			return content.details.version;
 		}
 		return '';
 	}
 
 	function getInstallPath() {
-		if (content.details && 'install_path' in content.details) {
-			return content.details.install_path;
+		if (content.details && 'path' in content.details) {
+			return content.details.path.install_path;
 		}
 		return '';
 	}

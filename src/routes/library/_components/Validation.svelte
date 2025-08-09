@@ -61,7 +61,7 @@
 		if (!content) return 'repair';
 		const details = content.details;
 		if (type === 'tool') {
-			if (details && 'name' in details && !content.validation_status?.file_exists) {
+			if (details && 'info' in details && !content.validation_status?.file_exists) {
 				return 'reinstall';
 			}
 			return 'repair';
@@ -73,10 +73,8 @@
 	}
 
 	function getName() {
-		if (content.details && 'info' in content.details && content.details.info) {
+		if (content?.details && 'info' in content.details && content.details.info) {
 			return content.details.info.name;
-		} else if (content.details && 'name' in content.details) {
-			return content.details.name;
 		}
 		return '';
 	}
@@ -104,14 +102,14 @@
 					{#if type === 'app' && content.details && 'config' in content.details && content.details.config?.create_registry_key}
 						<div class="flex items-center justify-between rounded p-2">
 							<span>Registry Valid</span>
-							{#if 'registry_valid' in content.validation_status}
+							{#if content.validation_status?.registry_valid}
 								<Check class="size-4 text-green-500" />
 							{:else}
 								<X class="size-4 text-red-500" />
 							{/if}
 						</div>
 					{/if}
-					{#if content.details && (('config' in content.details && content.details.config?.add_to_path) || ('add_to_path' in content.details && content.details.add_to_path))}
+					{#if content.details && 'config' in content.details && content.details.config?.add_to_path}
 						<div class="flex items-center justify-between rounded p-2">
 							<span>Path Exists</span>
 							{#if content.validation_status?.path_exists}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Item } from '#/Item';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
@@ -8,7 +9,7 @@
 	import { AppWindow, RefreshCw, Search } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import ContextMenu from './_components/ContextMenu.svelte';
-	import Item from './_components/Item.svelte';
+	import ItemComponent from './_components/Item.svelte';
 
 	let loading = $state(false);
 	let searchValue = $state('');
@@ -23,48 +24,45 @@
 		{ label: 'Date', value: 'date' }
 	];
 
-	const apps = $derived($library.apps);
-	const tools = $derived($library.tools);
-
-	function getItemName(type: 'app' | 'tool', item: any): string {
-		if (type === 'app' && item.details?.info?.name) {
-			return item.details.info.name;
+	function getItemName(item: Item): string {
+		if (item.content.details?.info?.name) {
+			return item.content.details.info.name;
 		}
-		if (type === 'tool' && item.details?.name) {
-			return item.details.name;
-		}
-		return item.url;
+		return item.content.url;
 	}
 
-	function getSortValue(type: 'app' | 'tool', item: any, key: string): string {
+	function getSortValue(item: Item, key: string): string {
 		switch (key) {
 			case 'name':
-				return getItemName(type, item).toLowerCase();
+				return getItemName(item).toLowerCase();
 			case 'publisher':
-				return type === 'app' && item.details?.info?.publisher
-					? item.details.info.publisher.toLowerCase()
-					: '';
+				if (
+					item.type === 'app' &&
+					item.content.details?.info &&
+					'publisher' in item.content.details.info
+				) {
+					return item.content.details.info.publisher?.toLowerCase() || '';
+				}
+				return '';
 			default:
-				return item.timestamp_add || '';
+				return item.content.timestamp_add || '';
 		}
 	}
 
 	const allItems = $derived(() => {
 		const combined = [
-			...apps.map((app) => ({ type: 'app' as const, content: app })),
-			...tools.map((tool) => ({ type: 'tool' as const, content: tool }))
+			...$library.apps.map((app) => ({ type: 'app' as const, content: app })),
+			...$library.tools.map((tool) => ({ type: 'tool' as const, content: tool }))
 		];
 
 		const searchLower = searchValue.toLowerCase();
 		const filtered = searchValue
-			? combined.filter((item) =>
-					getItemName(item.type, item.content).toLowerCase().includes(searchLower)
-				)
+			? combined.filter((item) => getItemName(item).toLowerCase().includes(searchLower))
 			: combined;
 
 		return filtered.sort((a, b) => {
-			const valueA = getSortValue(a.type, a.content, sortKey);
-			const valueB = getSortValue(b.type, b.content, sortKey);
+			const valueA = getSortValue(a, sortKey);
+			const valueB = getSortValue(b, sortKey);
 			return sortOrder * valueA.localeCompare(valueB);
 		});
 	});
@@ -152,7 +150,7 @@
 						<p class="text-muted-foreground mt-2 text-sm">Loading...</p>
 					</div>
 				</div>
-			{:else if allItems.length === 0}
+			{:else if allItems().length === 0}
 				<div class="flex flex-col items-center justify-center py-8">
 					<AppWindow class="text-muted-foreground/30 size-16" />
 					<p class="mt-2 text-center">No apps found</p>
@@ -163,7 +161,7 @@
 			{:else}
 				<div class="grid gap-4">
 					{#each allItems() as item (item.content.id)}
-						<Item {item} on:contextMenu={showContextMenu} on:loadLibrary={loadLibrary} />
+						<ItemComponent {item} on:contextMenu={showContextMenu} on:loadLibrary={loadLibrary} />
 					{/each}
 				</div>
 			{/if}

@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use crate::{
     configs::library::*,
     operations::{extract_archive_files, flatten_nested_folders},
@@ -12,7 +14,7 @@ use ts_rs::TS;
 #[ts(export)]
 pub struct ToolInstallConfig {
     pub tool: Tool,
-    pub archive_path_dir: String,
+    pub archive_path_dir: Option<String>,
     pub zip_path: String,
 }
 
@@ -22,30 +24,39 @@ pub async fn install_tool(config: ToolInstallConfig, app: &AppHandle) -> Result<
 
     app.emit("tool_install_progress", 0)?;
 
-    tokio::fs::create_dir_all(&config.tool.details.install_path).await?;
+    tokio::fs::create_dir_all(&config.tool.details.path.install_path).await?;
     extract_archive_files(
         &config.zip_path,
-        &config.tool.details.install_path,
+        &config.tool.details.path.install_path,
         Some(app),
-        &config.tool.archive_password,
+        config.tool.archive_password.as_deref(),
         "tool_install_progress",
     )
     .await?;
 
-    flatten_nested_folders(&config.tool.details.install_path, None).await?;
+    flatten_nested_folders(&config.tool.details.path.install_path, None).await?;
 
-    if config.tool.details.add_to_path.0 {
-        config.tool.details.add_to_path.1 = if config.tool.details.add_to_path.1.is_empty() {
-            config.tool.details.install_path.clone()
-        } else {
-            let normalized_path = config
-                .archive_path_dir
+    if let Some(path) = &config.tool.details.config.add_to_path {
+        let path_to_add = if let Some(archive_path_dir) = &config.archive_path_dir {
+            let normalized_path = archive_path_dir
                 .trim_start_matches(['/', '\\'])
                 .replace("/", "\\");
-            format!("{}\\{}", config.tool.details.install_path, normalized_path)
+            format!(
+                "{}\\{}",
+                config.tool.details.path.install_path, normalized_path
+            )
+        } else if path.is_empty() {
+            Path::new(&config.tool.details.path.install_path)
+                .parent()
+                .expect("Failed to get parent directory")
+                .to_string_lossy()
+                .to_string()
+        } else {
+            path.clone()
         };
 
-        add_to_path(&config.tool.details.add_to_path.1, true)?;
+        config.tool.details.config.add_to_path = Some(path_to_add.clone());
+        add_to_path(&path_to_add, true)?;
     }
 
     let mut app_list = Library::load().await?;
@@ -53,5 +64,5 @@ pub async fn install_tool(config: ToolInstallConfig, app: &AppHandle) -> Result<
 
     app.emit("tool_install_progress", 101)?;
 
-    Ok(config.tool.details.install_path)
+    Ok(config.tool.details.path.install_path)
 }

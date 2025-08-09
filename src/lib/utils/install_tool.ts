@@ -66,6 +66,8 @@ export async function installTool(
 			config: {
 				tool: {
 					id: config.id,
+					timestamp_add: config.timestamp_add,
+					timestamp_update: config.timestamp_update,
 					installed: false,
 					url: config.url,
 					archive_password: config.archive_password,
@@ -73,9 +75,16 @@ export async function installTool(
 					validation_status: {
 						file_exists: false,
 						path_exists: false
+					},
+					update_status: {
+						update_available: false,
+						last_final_url: '',
+						last_etag: '',
+						last_modify: '',
+						last_check: ''
 					}
 				},
-				archive_path_dir: config.tool_details.add_to_path[1],
+				archive_path_dir: config.tool_details.config.add_to_path?.[1],
 				zip_path: config.zip_path
 			}
 		});

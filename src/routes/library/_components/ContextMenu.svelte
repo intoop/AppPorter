@@ -80,9 +80,9 @@
 
 	async function openApp() {
 		if (!item || !content) return;
-		if (type === 'app' && 'full_path' in content.details) {
+		if (type === 'app' && 'path' in content.details) {
 			await exec('OpenApp', {
-				path: content.details.full_path
+				path: content.details.path.full_path
 			});
 		}
 	}
@@ -90,7 +90,7 @@
 	async function openInstallFolder() {
 		if (!item || !content) return;
 		await exec('OpenFolder', {
-			path: content.details.install_path
+			path: content.details.path.install_path
 		});
 	}
 

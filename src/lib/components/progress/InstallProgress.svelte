@@ -118,9 +118,7 @@
 	const isApp = $derived(type === 'app');
 	const iconOrDefault = $derived(isApp ? $installConfig.app_details.info.icon : null);
 	const nameOrDefault = $derived(
-		isApp
-			? $installConfig.app_details.info.name
-			: $installConfig.tool_details.name || 'Extracted Files'
+		isApp ? $installConfig.app_details.info.name : $installConfig.tool_details.info.name
 	);
 	const versionOrDefault = $derived(
 		isApp ? $installConfig.app_details.info.version || 'Version N/A' : 'Tool extraction'

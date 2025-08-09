@@ -231,7 +231,7 @@ impl<'a> Command<'a> {
                 run_installer(
                     &path.zip_path,
                     &path.executable_path,
-                    path.password.as_deref().unwrap_or_default(),
+                    path.password.as_deref(),
                     &app,
                 )
                 .await?

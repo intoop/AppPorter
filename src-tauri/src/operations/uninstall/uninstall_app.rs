@@ -15,7 +15,7 @@ pub async fn uninstall_app(id: &str) -> Result<()> {
         .await
         .ok_or(anyhow!("App with ID {} not found", id))?;
 
-    let app_path = &app_config.details.install_path;
+    let app_path = &app_config.details.path.install_path;
     if Path::new(app_path).exists() {
         fs::remove_dir_all(app_path).await?;
     }
@@ -43,11 +43,8 @@ pub async fn uninstall_app(id: &str) -> Result<()> {
         )?;
     }
 
-    if app_config.details.config.add_to_path.0 {
-        remove_from_path(
-            &app_config.details.config.add_to_path.1,
-            app_config.details.current_user_only,
-        )?;
+    if let Some(path) = &app_config.details.config.add_to_path {
+        remove_from_path(path, app_config.details.current_user_only)?;
     }
 
     library.uninstall_app(id).await?;

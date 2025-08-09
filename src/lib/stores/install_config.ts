@@ -40,15 +40,23 @@ const initialState: InstallConfig = {
 			create_desktop_shortcut: false,
 			create_start_menu_shortcut: true,
 			create_registry_key: false,
-			add_to_path: [false, '']
+			add_to_path: null
 		},
-		install_path: '',
-		full_path: ''
+		path: {
+			install_path: '',
+			full_path: ''
+		}
 	},
 	tool_details: {
-		name: '',
-		add_to_path: [false, ''],
-		install_path: ''
+		info: {
+			name: ''
+		},
+		config: {
+			add_to_path: null
+		},
+		path: {
+			install_path: ''
+		}
 	}
 };
 

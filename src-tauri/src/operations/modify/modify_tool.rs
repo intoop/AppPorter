@@ -11,25 +11,25 @@ pub async fn modify_tool(new_tool: Tool, id: &str) -> Result<()> {
         .await
         .ok_or(anyhow!("Tool with ID {} not found", id))?;
 
-    if old_tool.details.install_path != new_tool.details.install_path
-        && Path::new(&old_tool.details.install_path).exists()
+    if old_tool.details.path.install_path != new_tool.details.path.install_path
+        && Path::new(&old_tool.details.path.install_path).exists()
     {
-        tokio_fs::create_dir_all(&new_tool.details.install_path).await?;
+        tokio_fs::create_dir_all(&new_tool.details.path.install_path).await?;
         fs_extra::dir::move_dir(
-            &old_tool.details.install_path,
-            &new_tool.details.install_path,
+            &old_tool.details.path.install_path,
+            &new_tool.details.path.install_path,
             &fs_extra::dir::CopyOptions::new()
                 .overwrite(true)
                 .content_only(true),
         )?;
     }
 
-    if old_tool.details.add_to_path != new_tool.details.add_to_path {
-        if old_tool.details.add_to_path.0 {
-            remove_from_path(&old_tool.details.add_to_path.1, true)?;
+    if old_tool.details.config.add_to_path != new_tool.details.config.add_to_path {
+        if let Some(old_path) = &old_tool.details.config.add_to_path {
+            remove_from_path(old_path, true)?;
         }
-        if new_tool.details.add_to_path.0 {
-            add_to_path(&new_tool.details.add_to_path.1, true)?;
+        if let Some(new_path) = &new_tool.details.config.add_to_path {
+            add_to_path(new_path, true)?;
         }
     }
 

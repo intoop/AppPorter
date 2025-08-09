@@ -71,11 +71,11 @@ pub async fn extract_archive_files(
     zip_path: &str,
     install_path: &str,
     app: Option<&AppHandle>,
-    password: &str,
+    password: Option<&str>,
     event_name: &str,
 ) -> Result<()> {
     let path_7z = get_7z_path().await?;
-    let password_arg = format!("-p{password}");
+    let password_arg = format!("-p{}", password.unwrap_or(""));
 
     let output = Command::new(&path_7z)
         .args(["l", zip_path, "-y", &password_arg])
@@ -114,7 +114,7 @@ pub async fn extract_archive_files(
     let output_dir = format!("-o{install_path}");
     let mut extract_args = vec!["-bsp2", "x", zip_path, &output_dir, "-y", "-aoa", "-snl"];
 
-    if !password.is_empty() {
+    if let Some(_) = password {
         extract_args.push(&password_arg);
     }
 
