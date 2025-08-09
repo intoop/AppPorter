@@ -114,7 +114,7 @@ pub async fn extract_archive_files(
     let output_dir = format!("-o{install_path}");
     let mut extract_args = vec!["-bsp2", "x", zip_path, &output_dir, "-y", "-aoa", "-snl"];
 
-    if let Some(_) = password {
+    if password.is_some() {
         extract_args.push(&password_arg);
     }
 
