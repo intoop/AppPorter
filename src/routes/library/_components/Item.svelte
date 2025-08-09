@@ -69,9 +69,9 @@
 	}
 </script>
 
-<Card.Root class="w-full">
+<Card.Root class="w-full py-3">
 	<Card.Content class="p-0">
-		<div class="flex items-center p-4" oncontextmenu={handleContextMenu} role="button" tabindex="0">
+		<div class="flex items-center p-2" oncontextmenu={handleContextMenu} role="button" tabindex="0">
 			<div class="mr-4 flex items-center justify-center">
 				<div class="bg-muted flex size-10 items-center justify-center overflow-hidden rounded-lg">
 					{#if getIcon()}
