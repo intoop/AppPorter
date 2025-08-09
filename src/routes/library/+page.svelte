@@ -5,17 +5,14 @@
 	import * as Select from '$lib/components/ui/select';
 	import { library } from '$lib/stores/library';
 	import { exec } from '$lib/utils/exec';
-	import { AppWindow, ArrowUpDown, RefreshCw, Search } from '@lucide/svelte';
+	import { AppWindow, ArrowDown, ArrowUp, RefreshCw, Search } from '@lucide/svelte';
 	import { onMount } from 'svelte';
-	import ContextMenu from './_components/ContextMenu.svelte';
 	import ItemComponent from './_components/Item.svelte';
 
 	let loading = $state(false);
 	let searchValue = $state('');
 	let sortKey = $state('name');
 	let sortOrder = $state(1);
-	let selectedApp = $state<any>(null);
-	let contextMenuRef: ContextMenu | null = $state(null);
 
 	const sortOptions = [
 		{ label: 'Name', value: 'name' },
@@ -79,13 +76,6 @@
 		loading = false;
 	}
 
-	function showContextMenu(event: CustomEvent<{ originalEvent: MouseEvent; item: any }>) {
-		selectedApp = event.detail.item;
-		if (contextMenuRef) {
-			contextMenuRef.show();
-		}
-	}
-
 	const sortTriggerContent = $derived(sortOptions.find((o) => o.value === sortKey)?.label);
 
 	onMount(() => {
@@ -94,7 +84,7 @@
 </script>
 
 <div class="flex h-full flex-col overflow-auto p-4">
-	<div class="mb-4 w-full">
+	<div class="mb-4 flex size-full flex-col">
 		<div class="mb-4 flex items-center justify-between gap-4">
 			<div class="flex items-center gap-2">
 				<Button variant="outline" size="sm" class="h-8" disabled={loading} onclick={checkUpdates}>
@@ -119,7 +109,11 @@
 					class="size-8"
 					onclick={() => (sortOrder = sortOrder * -1)}
 				>
-					<ArrowUpDown class="size-4" />
+					{#if sortOrder === 1}
+						<ArrowDown class="size-4" />
+					{:else}
+						<ArrowUp class="size-4" />
+					{/if}
 				</Button>
 			</div>
 
@@ -137,7 +131,7 @@
 				</div>
 			</div>
 		{:else if allItems().length === 0}
-			<div class="flex flex-col items-center justify-center py-8">
+			<div class="flex flex-1 flex-col items-center justify-center py-8">
 				<AppWindow class="text-muted-foreground/30 size-16" />
 				<p class="mt-2 text-center">No apps found</p>
 				<p class="text-muted-foreground text-center text-sm">
@@ -147,11 +141,9 @@
 		{:else}
 			<div class="grid gap-4">
 				{#each allItems() as item (item.content.id)}
-					<ItemComponent {item} on:contextMenu={showContextMenu} on:loadLibrary={loadLibrary} />
+					<ItemComponent {item} on:loadLibrary={loadLibrary} />
 				{/each}
 			</div>
 		{/if}
 	</div>
-
-	<ContextMenu bind:this={contextMenuRef} item={selectedApp} on:loadLibrary={loadLibrary} />
 </div>

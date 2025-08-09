@@ -2,7 +2,20 @@
 	import type { Item } from '#/Item';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
-	import { AppWindow, Archive, MoreVertical } from '@lucide/svelte';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+	import { library } from '$lib/stores/library';
+	import { exec } from '$lib/utils/exec';
+	import {
+		AppWindow,
+		Archive,
+		Download,
+		Edit,
+		Folder,
+		MoreVertical,
+		Play,
+		Settings,
+		Trash2
+	} from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 	import StatusTag from './StatusTag.svelte';
 	import Validation from './Validation.svelte';
@@ -14,11 +27,57 @@
 	const { type, content } = item;
 
 	const dispatch = createEventDispatcher<{
-		contextMenu: { originalEvent: MouseEvent; item: Item };
 		loadLibrary: void;
 	}>();
 
 	let validationRef: Validation | null = $state(null);
+	let contextMenuOpen = $state(false);
+
+	const menuItems = $derived(() => {
+		const items = [
+			{
+				label: 'Install',
+				icon: Download,
+				command: () => previewUrl(),
+				visible: !content.installed
+			},
+			{
+				label: 'Open',
+				icon: Play,
+				command: () => openApp(),
+				visible: content.installed && type === 'app'
+			},
+			{
+				label: 'Open Install Folder',
+				icon: Folder,
+				command: () => openInstallFolder(),
+				visible: content.installed
+			},
+			{
+				label: 'Open Registry',
+				icon: Settings,
+				command: () => openRegistry(),
+				visible:
+					content.installed &&
+					type === 'app' &&
+					'config' in content.details &&
+					content.details.config?.create_registry_key
+			},
+			{
+				label: 'Modify',
+				icon: Edit,
+				command: () => handleModify(),
+				visible: content.installed && (type === 'app' || type === 'tool')
+			},
+			{
+				label: type === 'tool' ? 'Delete' : content.installed ? 'Uninstall' : 'Remove',
+				icon: Trash2,
+				command: () => handleUninstall(),
+				visible: true
+			}
+		];
+		return items;
+	});
 
 	function formatTimestamp(timestamp: string) {
 		if (!timestamp) return '';
@@ -31,6 +90,49 @@
 		if (validationRef) {
 			validationRef.handleStatusClick();
 		}
+	}
+
+	function handleModify() {
+		// TODO: Handle modify through store
+	}
+
+	async function previewUrl() {
+		await exec('PreviewUrl', {
+			url: content.url
+		});
+	}
+
+	async function openApp() {
+		if (type === 'app' && 'path' in content.details) {
+			await exec('OpenApp', {
+				path: content.details.path.full_path
+			});
+		}
+	}
+
+	async function openInstallFolder() {
+		await exec('OpenFolder', {
+			path: content.details.path.install_path
+		});
+	}
+
+	async function openRegistry() {
+		if (type === 'app' && content.details.info) {
+			await exec('OpenRegistry', {
+				app_name: content.details.info.name,
+				current_user_only: content.details.current_user_only
+			});
+		}
+	}
+
+	async function handleUninstall() {
+		if (content.installed) {
+			await library.executeUninstall(item);
+		} else {
+			await library.remove(content.id);
+		}
+		dispatch('loadLibrary');
+		contextMenuOpen = false;
 	}
 
 	function getName() {
@@ -62,16 +164,19 @@
 		}
 		return '';
 	}
-
-	function handleContextMenu(event: MouseEvent) {
-		event.preventDefault();
-		dispatch('contextMenu', { originalEvent: event, item });
-	}
 </script>
 
 <Card.Root class="w-full py-3">
 	<Card.Content class="p-0">
-		<div class="flex items-center p-2" oncontextmenu={handleContextMenu} role="button" tabindex="0">
+		<div
+			class="flex items-center p-2"
+			role="button"
+			tabindex="0"
+			oncontextmenu={(e) => {
+				e.preventDefault();
+				contextMenuOpen = true;
+			}}
+		>
 			<div class="mr-4 flex items-center justify-center">
 				<div class="bg-muted flex size-10 items-center justify-center overflow-hidden rounded-lg">
 					{#if getIcon()}
@@ -107,14 +212,29 @@
 				<StatusTag {item} tagType="status" onclick={() => handleStatusClick()} />
 			</div>
 
-			<Button
-				variant="outline"
-				size="icon"
-				class="size-8"
-				onclick={(e) => dispatch('contextMenu', { originalEvent: e, item })}
-			>
-				<MoreVertical class="size-4" />
-			</Button>
+			<DropdownMenu.Root bind:open={contextMenuOpen}>
+				<DropdownMenu.Trigger>
+					<Button variant="outline" size="icon" class="size-8">
+						<MoreVertical class="size-4" />
+					</Button>
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content class="w-48">
+					{#each menuItems() as menuItem}
+						{#if menuItem.visible}
+							<DropdownMenu.Item
+								onclick={() => {
+									menuItem.command();
+									contextMenuOpen = false;
+								}}
+								class="flex items-center gap-2"
+							>
+								<menuItem.icon class="size-4" />
+								{menuItem.label}
+							</DropdownMenu.Item>
+						{/if}
+					{/each}
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
 		</div>
 	</Card.Content>
 </Card.Root>

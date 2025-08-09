@@ -117,6 +117,10 @@
 	export function show() {
 		open = true;
 	}
+
+	export function hide() {
+		open = false;
+	}
 </script>
 
 <DropdownMenu.Root bind:open>
@@ -126,11 +130,17 @@
 		</Button>
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content class="w-48">
-		{#each menuItems() as item}
-			{#if item.visible}
-				<DropdownMenu.Item onclick={item.command} class="flex items-center gap-2">
-					<item.icon class="size-4" />
-					{item.label}
+		{#each menuItems() as menuItem}
+			{#if menuItem.visible}
+				<DropdownMenu.Item
+					onclick={() => {
+						menuItem.command();
+						open = false;
+					}}
+					class="flex items-center gap-2"
+				>
+					<menuItem.icon class="size-4" />
+					{menuItem.label}
 				</DropdownMenu.Item>
 			{/if}
 		{/each}
