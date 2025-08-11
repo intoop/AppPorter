@@ -2,6 +2,7 @@
 	import type { AppValidationStatus } from '#/AppValidationStatus';
 	import type { Item } from '#/Item';
 	import { Badge } from '$lib/components/ui/badge';
+	import { Button } from '$lib/components/ui/button';
 	import { AlertTriangle, AppWindow, Check, Download, HelpCircle, Wrench } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 
@@ -49,7 +50,8 @@
 				icon: Download,
 				variant: 'outline' as const,
 				class: 'bg-orange-500 text-white',
-				value: 'Not Installed'
+				value: 'Not Installed',
+				isValidationError: false
 			};
 		}
 
@@ -65,7 +67,8 @@
 					icon: Check,
 					variant: 'default' as const,
 					class: 'bg-green-500 text-white',
-					value: 'Installed'
+					value: 'Installed',
+					isValidationError: false
 				};
 			}
 
@@ -73,7 +76,8 @@
 				icon: AlertTriangle,
 				variant: 'destructive' as const,
 				class: 'bg-red-500 hover:bg-red-600 text-white',
-				value: 'Validation Error'
+				value: 'Validation Error',
+				isValidationError: true
 			};
 		}
 
@@ -85,7 +89,8 @@
 					icon: Check,
 					variant: 'secondary' as const,
 					class: 'bg-teal-500 text-white',
-					value: 'Installed'
+					value: 'Installed',
+					isValidationError: false
 				};
 			}
 
@@ -93,7 +98,8 @@
 				icon: AlertTriangle,
 				variant: 'destructive' as const,
 				class: 'bg-pink-500 hover:bg-pink-600 text-white',
-				value: 'Validation Error'
+				value: 'Validation Error',
+				isValidationError: true
 			};
 		}
 
@@ -101,7 +107,8 @@
 			icon: HelpCircle,
 			variant: 'outline' as const,
 			class: 'bg-yellow-500 text-white',
-			value: 'Not Installed'
+			value: 'Not Installed',
+			isValidationError: false
 		};
 	}
 
@@ -115,6 +122,20 @@
 		<IconComponent class="size-3" />
 		{typeInfo.value}
 	</Badge>
+{:else if statusInfo.isValidationError}
+	<Button
+		variant="destructive"
+		class={statusInfo.class}
+		size="sm"
+		onclick={() => {
+			if (onclick) onclick(item);
+			dispatch('click', item);
+		}}
+	>
+		{@const IconComponent = statusInfo.icon}
+		<IconComponent class="size-4" />
+		{statusInfo.value}
+	</Button>
 {:else}
 	<Badge
 		variant={statusInfo.variant}

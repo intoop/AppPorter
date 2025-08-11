@@ -164,9 +164,27 @@
 		}
 		return '';
 	}
+
+	const isValidationError = $derived(() => {
+		if (type === 'app') {
+			const isValid =
+				content.validation_status.file_exists &&
+				content.validation_status.registry_valid &&
+				content.validation_status.path_exists;
+			return !isValid;
+		}
+
+		if (type === 'tool') {
+			const isToolValid =
+				content.validation_status.file_exists && content.validation_status.path_exists;
+			return !isToolValid;
+		}
+
+		return false;
+	});
 </script>
 
-<Card.Root class="w-full py-3">
+<Card.Root class="w-full py-3 {isValidationError() ? 'border-red-500 bg-red-50' : ''}">
 	<Card.Content class="p-0">
 		<div
 			class="flex items-center p-2"
