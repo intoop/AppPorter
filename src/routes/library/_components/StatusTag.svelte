@@ -2,6 +2,7 @@
 	import type { AppValidationStatus } from '#/AppValidationStatus';
 	import type { Item } from '#/Item';
 	import { Badge } from '$lib/components/ui/badge';
+	import { AlertTriangle, AppWindow, Check, Download, HelpCircle, Wrench } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 
 	interface Props {
@@ -18,26 +19,26 @@
 	function getLibraryType() {
 		if (type === 'app') {
 			return {
-				icon: 'Apps',
+				icon: AppWindow,
 				variant: 'default' as const,
-				class: 'bg-blue-500 hover:bg-blue-600 text-white',
+				class: 'bg-blue-500 text-white',
 				value: 'App'
 			};
 		}
 
 		if (type === 'tool') {
 			return {
-				icon: 'Wrench',
+				icon: Wrench,
 				variant: 'secondary' as const,
-				class: 'bg-purple-500 hover:bg-purple-600 text-white',
+				class: 'bg-purple-500 text-white',
 				value: 'Tool'
 			};
 		}
 
 		return {
-			icon: 'HelpCircle',
+			icon: HelpCircle,
 			variant: 'outline' as const,
-			class: 'bg-gray-500 hover:bg-gray-600 text-white',
+			class: 'bg-gray-500 text-white',
 			value: 'App'
 		};
 	}
@@ -45,9 +46,9 @@
 	function getLibraryStatus() {
 		if (!content.installed) {
 			return {
-				icon: 'Download',
+				icon: Download,
 				variant: 'outline' as const,
-				class: 'bg-orange-500 hover:bg-orange-600 text-white',
+				class: 'bg-orange-500 text-white',
 				value: 'Not Installed'
 			};
 		}
@@ -61,15 +62,15 @@
 
 			if (isValid) {
 				return {
-					icon: 'Check',
+					icon: Check,
 					variant: 'default' as const,
-					class: 'bg-green-500 hover:bg-green-600 text-white',
+					class: 'bg-green-500 text-white',
 					value: 'Installed'
 				};
 			}
 
 			return {
-				icon: 'AlertTriangle',
+				icon: AlertTriangle,
 				variant: 'destructive' as const,
 				class: 'bg-red-500 hover:bg-red-600 text-white',
 				value: 'Validation Error'
@@ -81,15 +82,15 @@
 
 			if (isToolValid) {
 				return {
-					icon: 'Check',
+					icon: Check,
 					variant: 'secondary' as const,
-					class: 'bg-teal-500 hover:bg-teal-600 text-white',
+					class: 'bg-teal-500 text-white',
 					value: 'Installed'
 				};
 			}
 
 			return {
-				icon: 'AlertTriangle',
+				icon: AlertTriangle,
 				variant: 'destructive' as const,
 				class: 'bg-pink-500 hover:bg-pink-600 text-white',
 				value: 'Validation Error'
@@ -97,9 +98,9 @@
 		}
 
 		return {
-			icon: 'HelpCircle',
+			icon: HelpCircle,
 			variant: 'outline' as const,
-			class: 'bg-yellow-500 hover:bg-yellow-600 text-white',
+			class: 'bg-yellow-500 text-white',
 			value: 'Not Installed'
 		};
 	}
@@ -109,18 +110,22 @@
 </script>
 
 {#if tagType === 'type'}
-	<Badge variant={typeInfo.variant} class="{typeInfo.class} text-xs">
+	<Badge variant={typeInfo.variant} class="{typeInfo.class} flex items-center gap-1 text-xs">
+		{@const IconComponent = typeInfo.icon}
+		<IconComponent class="size-3" />
 		{typeInfo.value}
 	</Badge>
 {:else}
 	<Badge
 		variant={statusInfo.variant}
-		class="{statusInfo.class} text-xs"
+		class="{statusInfo.class} flex items-center gap-1 text-xs"
 		onclick={() => {
 			if (onclick) onclick(item);
 			dispatch('click', item);
 		}}
 	>
+		{@const IconComponent = statusInfo.icon}
+		<IconComponent class="size-3" />
 		{statusInfo.value}
 	</Badge>
 {/if}
