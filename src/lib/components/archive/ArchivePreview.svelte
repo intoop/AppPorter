@@ -133,7 +133,6 @@
 								size="sm"
 								class={cn(
 									'flex h-8 w-full items-center justify-start rounded-md px-2 text-left transition-colors duration-150',
-									'cursor-pointer',
 									selectedPath === node.path ? 'bg-primary/60' : 'hover:bg-muted'
 								)}
 								style="padding-left: {node.level * 16 + 4}px"

@@ -109,13 +109,13 @@
 </script>
 
 {#if tagType === 'type'}
-	<Badge variant={typeInfo.variant} class="{typeInfo.class} cursor-pointer text-xs">
+	<Badge variant={typeInfo.variant} class="{typeInfo.class} text-xs">
 		{typeInfo.value}
 	</Badge>
 {:else}
 	<Badge
 		variant={statusInfo.variant}
-		class="{statusInfo.class} cursor-pointer text-xs"
+		class="{statusInfo.class} text-xs"
 		onclick={() => {
 			if (onclick) onclick(item);
 			dispatch('click', item);

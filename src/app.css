@@ -132,3 +132,7 @@
 	direction: ltr;
 	font-size: 0.7em;
 }
+
+[role='button'] {
+	cursor: default !important;
+}

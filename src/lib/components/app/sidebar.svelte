@@ -61,7 +61,7 @@
 								{/if}
 								<Sidebar.MenuButton isActive={isCurrentRoute(item.url, $page.url.pathname)}>
 									{#snippet child({ props })}
-										<a href={item.url} {...props}>
+										<a href={item.url} {...props} style="cursor: default">
 											<item.icon />
 											<span>{item.title}</span>
 										</a>
@@ -86,7 +86,7 @@
 								{/if}
 								<Sidebar.MenuButton isActive={isCurrentRoute(item.url, $page.url.pathname)}>
 									{#snippet child({ props })}
-										<a href={item.url} {...props}>
+										<a href={item.url} {...props} style="cursor: default">
 											<item.icon />
 											<span>{item.title}</span>
 										</a>
