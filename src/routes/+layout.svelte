@@ -39,29 +39,24 @@
 	const currentTitle = $derived(getPageTitle($page.url.pathname));
 
 	onMount(() => {
-		document.addEventListener('keydown', function (event) {
-			if (
-				event.key === 'F5' ||
-				(event.ctrlKey && event.key === 'r') ||
-				(event.metaKey && event.key === 'r')
-			) {
+		const handleAuxClick = (event: MouseEvent) => {
+			if (event.button === 1) {
 				event.preventDefault();
 			}
-		});
+		};
+		document.addEventListener('auxclick', handleAuxClick);
 
-		globalThis.window.addEventListener('error', (event) => {
+		const handleError = (event: ErrorEvent) => {
 			console.error(event.error || event.message);
 			showError(event.error || event.message);
-		});
+		};
+		globalThis.window.addEventListener('error', handleError);
 
-		globalThis.window.addEventListener('unhandledrejection', (event) => {
+		const handleRejection = (event: PromiseRejectionEvent) => {
 			console.error(event.reason);
 			showError(event.reason);
-		});
-
-		env.load();
-		settings.load();
-		library.load();
+		};
+		globalThis.window.addEventListener('unhandledrejection', handleRejection);
 
 		const applySystemTheme = async () => {
 			const accentColor = await exec('GetAccentColor');
@@ -69,6 +64,10 @@
 				applyTheme(accentColor);
 			}
 		};
+
+		env.load();
+		settings.load();
+		library.load();
 
 		applySystemTheme();
 
@@ -85,18 +84,26 @@
 			attributeFilter: ['class']
 		});
 
-		const unlistenThemeChange = listen('theme-color-changed', (event) => {
+		let unlistenThemeChange: (() => void) | null = null;
+		listen('theme-color-changed', (event) => {
 			const accentColor = event.payload as string;
 			if (accentColor && accentColor.startsWith('#')) {
 				applyTheme(accentColor);
 			}
+		}).then((unlisten) => {
+			unlistenThemeChange = unlisten;
 		});
 
 		exec('GetAccentColor');
 
 		return () => {
+			document.removeEventListener('auxclick', handleAuxClick);
+			globalThis.window.removeEventListener('error', handleError);
+			globalThis.window.removeEventListener('unhandledrejection', handleRejection);
 			observer.disconnect();
-			unlistenThemeChange.then((unlisten) => unlisten());
+			if (unlistenThemeChange) {
+				unlistenThemeChange();
+			}
 		};
 	});
 </script>
