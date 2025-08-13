@@ -18,6 +18,6 @@
 	<ProgressPrimitive
 		value={mode === 'determinate' ? value : undefined}
 		max={100}
-		class={`h-2 ${className || ''}`}
+		class={`h-2 ${className}`}
 	/>
 </div>

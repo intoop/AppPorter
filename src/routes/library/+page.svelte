@@ -11,37 +11,25 @@
 
 	let loading = $state(false);
 	let searchValue = $state('');
-	let sortKey = $state('name');
-	let sortOrder = $state(1);
 
+	let sortKey: sortOptions = $state('name');
+	let sortOrder = $state(1);
+	type sortOptions = 'name' | 'date';
 	const sortOptions = [
 		{ label: 'Name', value: 'name' },
-		{ label: 'Publisher', value: 'publisher' },
 		{ label: 'Date', value: 'date' }
 	];
 
 	function getItemName(item: Item): string {
-		if (item.content.details?.info?.name) {
-			return item.content.details.info.name;
-		}
-		return item.content.url;
+		return item.content.details.info.name || item.content.url;
 	}
 
-	function getSortValue(item: Item, key: string): string {
+	function getSortValue(item: Item, key: sortOptions): string {
 		switch (key) {
 			case 'name':
 				return getItemName(item).toLowerCase();
-			case 'publisher':
-				if (
-					item.type === 'app' &&
-					item.content.details?.info &&
-					'publisher' in item.content.details.info
-				) {
-					return item.content.details.info.publisher?.toLowerCase() || '';
-				}
-				return '';
-			default:
-				return item.content.timestamp_add || '';
+			case 'date':
+				return item.content.timestamp_add;
 		}
 	}
 
