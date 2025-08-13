@@ -1,8 +1,9 @@
 use crate::{configs::*, core::*, operations::*, utils::*};
-use Command::*;
+use Commands::*;
 use anyhow::{Result, anyhow};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
+use ts_rs::TS;
 
 macro_rules! json {
     ($expr:expr) => {
@@ -10,9 +11,10 @@ macro_rules! json {
     };
 }
 
-#[derive(Deserialize, Clone)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
 #[serde(tag = "name")]
-pub enum Command<'a> {
+pub enum Commands<'a> {
     LoadEnv,
     LoadSettings,
     SaveSettings {
@@ -144,7 +146,7 @@ pub enum Command<'a> {
     },
 }
 
-impl<'a> Command<'a> {
+impl<'a> Commands<'a> {
     async fn execute(self, app: AppHandle) -> Result<String> {
         match self {
             LoadEnv => json!(Env::read().await?),
@@ -260,7 +262,7 @@ impl<'a> Command<'a> {
 }
 
 #[tauri::command(async)]
-pub async fn exec(cmd: Command<'_>, app: AppHandle) -> Result<String, String> {
+pub async fn exec(cmd: Commands<'_>, app: AppHandle) -> Result<String, String> {
     match cmd.execute(app).await {
         Ok(result) => Ok(result),
         Err(e) => Err(e.to_string()),
