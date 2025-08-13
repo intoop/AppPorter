@@ -5,6 +5,7 @@
 	import { createEventDispatcher } from 'svelte';
 	import ContextMenu from './ContextMenu.svelte';
 	import StatusTag from './StatusTag.svelte';
+	import TypeTag from './TypeTag.svelte';
 	import Validation from './Validation.svelte';
 
 	interface Props {
@@ -20,7 +21,7 @@
 	let validationOpen = $state(false);
 	let contextMenuOpen = $state(false);
 
-	function handleStatusClick() {
+	const isValidationError = $derived(() => {
 		switch (type) {
 			case 'app':
 				if (
@@ -28,14 +29,22 @@
 					content.validation_status.registry_valid &&
 					content.validation_status.path_exists
 				) {
-					validationOpen = false;
+					return false;
 				}
 				break;
 			case 'tool':
 				if (content.validation_status.file_exists && content.validation_status.path_exists) {
-					validationOpen = false;
+					return false;
 				}
 				break;
+		}
+
+		return true;
+	});
+
+	function handleStatusClick() {
+		if (isValidationError()) {
+			validationOpen = true;
 		}
 	}
 
@@ -61,27 +70,6 @@
 				return '';
 		}
 	}
-
-	const isValidationError = $derived(() => {
-		switch (type) {
-			case 'app':
-				if (
-					content.validation_status.file_exists &&
-					content.validation_status.registry_valid &&
-					content.validation_status.path_exists
-				) {
-					return false;
-				}
-				break;
-			case 'tool':
-				if (content.validation_status.file_exists && content.validation_status.path_exists) {
-					return false;
-				}
-				break;
-		}
-
-		return true;
-	});
 </script>
 
 <Card.Root class="w-full p-3 {isValidationError() ? 'border-red-500 bg-red-50' : ''}">
@@ -124,8 +112,8 @@
 			</div>
 
 			<div class="mr-2 flex items-center gap-2">
-				<StatusTag {item} tagType="type" />
-				<StatusTag {item} tagType="status" onclick={() => handleStatusClick()} />
+				<TypeTag {item} />
+				<StatusTag error={isValidationError()} {item} onclick={() => handleStatusClick()} />
 			</div>
 
 			<ContextMenu
