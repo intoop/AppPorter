@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/stores';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
+	import { modifyConfig } from '$lib/stores/modify_config';
 	import {
 		CircleFadingArrowUp,
 		Edit,
@@ -15,25 +16,29 @@
 			title: 'Install',
 			url: '/install',
 			icon: MonitorDown,
-			visible: true
+			visible: true,
+			include_all: true
 		},
 		{
 			title: 'Library',
 			url: '/library',
 			icon: LibraryBig,
-			visible: true
+			visible: true,
+			include_all: false
 		},
 		{
 			title: 'Modify',
 			url: '/library/modify',
 			icon: Edit,
-			visible: $page.url.pathname === '/library/modify'
+			visible: $modifyConfig.active,
+			include_all: true
 		},
 		{
 			title: 'Updates',
 			url: '/updates',
 			icon: CircleFadingArrowUp,
-			visible: true
+			visible: true,
+			include_all: false
 		}
 	]);
 
@@ -42,21 +47,23 @@
 			title: 'Settings',
 			url: '/settings',
 			icon: Settings,
-			visible: true
+			visible: true,
+			include_all: false
 		},
 		{
 			title: 'About',
 			url: '/about',
 			icon: Info,
-			visible: true
+			visible: true,
+			include_all: false
 		}
 	]);
 
-	const isCurrentRoute = (itemUrl: string, currentPath: string): boolean => {
-		if (itemUrl === '/install') {
-			return currentPath.startsWith('/install/');
+	const isCurrentRoute = (itemUrl: string, includeAll: boolean): boolean => {
+		if (includeAll) {
+			return $page.url.pathname.startsWith(itemUrl + '/');
 		}
-		return currentPath === itemUrl;
+		return $page.url.pathname === itemUrl;
 	};
 </script>
 
@@ -73,12 +80,12 @@
 						{#if item.visible}
 							<Sidebar.MenuItem>
 								<div class="relative">
-									{#if isCurrentRoute(item.url, $page.url.pathname)}
+									{#if isCurrentRoute(item.url, item.include_all)}
 										<div
 											class="bg-primary absolute top-1/2 left-0 h-4 w-[0.15rem] -translate-y-1/2 rounded-sm"
 										></div>
 									{/if}
-									<Sidebar.MenuButton isActive={isCurrentRoute(item.url, $page.url.pathname)}>
+									<Sidebar.MenuButton isActive={isCurrentRoute(item.url, item.include_all)}>
 										{#snippet child({ props })}
 											<a href={item.url} {...props} style="cursor: default">
 												<item.icon />
@@ -100,12 +107,12 @@
 						{#if item.visible}
 							<Sidebar.MenuItem>
 								<div class="relative">
-									{#if isCurrentRoute(item.url, $page.url.pathname)}
+									{#if isCurrentRoute(item.url, item.include_all)}
 										<div
 											class="bg-primary absolute top-1/2 left-0 h-4 w-[0.15rem] -translate-y-1/2 rounded-sm"
 										></div>
 									{/if}
-									<Sidebar.MenuButton isActive={isCurrentRoute(item.url, $page.url.pathname)}>
+									<Sidebar.MenuButton isActive={isCurrentRoute(item.url, item.include_all)}>
 										{#snippet child({ props })}
 											<a href={item.url} {...props} style="cursor: default">
 												<item.icon />

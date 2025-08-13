@@ -19,15 +19,17 @@
 
 	const getPageTitle = (pathname: string): string => {
 		const routeTitleMap: Record<string, string> = {
-			'/about': 'About',
-			'/settings': 'Settings',
-			'/library': 'Library',
-			'/updates': 'Updates',
 			'/install': 'Install',
 			'/install/home': 'Install',
 			'/install/preview': 'Preview',
 			'/install/config/app': 'App Config',
-			'/install/config/tool': 'Tool Config'
+			'/install/config/tool': 'Tool Config',
+			'/library': 'Library',
+			'/library/modify/app': 'App Modify',
+			'/library/modify/tool': 'Tool Modify',
+			'/updates': 'Updates',
+			'/settings': 'Settings',
+			'/about': 'About'
 		};
 
 		if (routeTitleMap[pathname]) {
