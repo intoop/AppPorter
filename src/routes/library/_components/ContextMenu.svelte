@@ -4,6 +4,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { library } from '$lib/stores/library';
+	import { modifyConfig } from '$lib/stores/modify_config';
 	import { exec } from '$lib/utils/exec';
 	import { Download, Edit, Folder, MoreVertical, Play, Settings, Trash2 } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
@@ -60,6 +61,8 @@
 	});
 
 	async function handleModify() {
+		$modifyConfig.active = true;
+		$modifyConfig.item = item;
 		goto('/library/modify');
 	}
 

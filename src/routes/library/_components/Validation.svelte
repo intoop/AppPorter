@@ -10,12 +10,10 @@
 		item: Item;
 		open: boolean;
 	}
-	const { item, open = $bindable(false) }: Props = $props();
+	let { item, open = $bindable(false) }: Props = $props();
 	const { type, content } = item;
 
 	const dispatch = createEventDispatcher<{ loadLibrary: void }>();
-
-	let showDialog = $state(false);
 
 	async function handleValidationAction(action: 'reinstall' | 'repair' | 'uninstall') {
 		switch (action) {
@@ -33,7 +31,7 @@
 				});
 				dispatch('loadLibrary');
 		}
-		showDialog = false;
+		open = false;
 	}
 
 	function getActionType() {
@@ -44,7 +42,7 @@
 	}
 </script>
 
-<Dialog.Root bind:open={showDialog}>
+<Dialog.Root bind:open>
 	<Dialog.Content class="max-w-lg">
 		<Dialog.Header>
 			<Dialog.Title>Validation Error</Dialog.Title>
