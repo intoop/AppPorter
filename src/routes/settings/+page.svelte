@@ -202,7 +202,7 @@
 						</div>
 					</div>
 					<div class="flex flex-col gap-4 md:flex-row">
-						<Card.Root class="flex-1 shadow-sm">
+						<Card.Root class="flex-1">
 							<Card.Header>
 								<Card.Title class="flex items-center gap-2 font-medium">
 									<User class="mr-2 size-4" />
@@ -245,7 +245,7 @@
 								</div>
 							</Card.Content>
 						</Card.Root>
-						<Card.Root class="flex-1 shadow-sm">
+						<Card.Root class="flex-1">
 							<Card.Header>
 								<Card.Title class="flex items-center gap-2 font-medium">
 									<Users class="mr-2 size-4" />

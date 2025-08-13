@@ -22,7 +22,6 @@
 	let nameError = $state(false);
 	let originalIcon = $state('');
 
-	// Form fields
 	let name = $state('');
 	let icon = $state('');
 	let publisher = $state('');
@@ -48,7 +47,6 @@
 
 		app = $modifyConfig.item.content;
 
-		// Load current app data
 		name = app.details.info.name;
 		icon = app.details.info.icon;
 		publisher = app.details.info.publisher;
