@@ -39,7 +39,7 @@
 			return {
 				icon: AlertTriangle,
 				variant: 'destructive' as const,
-				class: '',
+				class: 'bg-red-500 hover:bg-red-600 text-white',
 				value: 'Validation Error',
 				isValidationError: true
 			};
