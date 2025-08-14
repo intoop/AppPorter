@@ -1,8 +1,8 @@
 {
 	"$schema": "https://schema.tauri.app/config/2",
-	"productName": "AppPorter",
+	"productName": "PackPorter",
 	"version": "0.3.0",
-	"identifier": "org.intoop.app-porter",
+	"identifier": "org.intoop.pack-porter",
 	"build": {
 		"beforeDevCommand": "pnpm dev",
 		"devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
 	"app": {
 		"windows": [
 			{
-				"title": "AppPorter",
+				"title": "PackPorter",
 				"width": 750,
 				"height": 600,
 				"minWidth": 550,

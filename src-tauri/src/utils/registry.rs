@@ -16,7 +16,7 @@ pub fn create_registry_entries(config: &App) -> Result<()> {
         ))?
     };
 
-    key.set_string("Comments", "Installed with AppPorter")?;
+    key.set_string("Comments", "Installed with PackPorter")?;
     key.set_string("DisplayIcon", &config.details.path.full_path)?;
     key.set_string("DisplayName", &config.details.info.name)?;
     key.set_string("DisplayVersion", &config.details.info.version)?;

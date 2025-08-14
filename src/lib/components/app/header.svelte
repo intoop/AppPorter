@@ -43,8 +43,8 @@
 >
 	<div class="flex h-full w-full items-center gap-2 px-4">
 		<div class="fixed left-3 flex items-center gap-2">
-			<img src="/appporter.svg" class="size-6" alt="AppPorter" />
-			<span class="font-semibold">AppPorter</span>
+			<img src="/packporter.svg" class="size-6" alt="PackPorter" />
+			<span class="font-semibold">PackPorter</span>
 		</div>
 		<div class="fixed top-0 right-0 flex h-7" style="-webkit-app-region: no-drag">
 			<Button

@@ -107,48 +107,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e16d2d3311acee920a9eb8d33b8cbc1787ce4a264e85f964c2404b969bdcd487"
 
 [[package]]
-name = "app-porter"
-version = "0.3.0"
-dependencies = [
- "aes-gcm",
- "anyhow",
- "async-trait",
- "base64 0.22.1",
- "check_elevation",
- "chrono",
- "dirs",
- "erased-serde",
- "fs_extra",
- "futures-util",
- "ico",
- "image",
- "lazy_static",
- "mslnk",
- "once_cell",
- "rand 0.9.2",
- "reqwest",
- "serde",
- "serde_json",
- "systemicons",
- "tauri",
- "tauri-build",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-plugin-prevent-default",
- "tauri-plugin-shell",
- "tauri-plugin-single-instance",
- "tempfile",
- "tokio",
- "tokio-tungstenite",
- "toml 0.9.4",
- "ts-rs",
- "uuid",
- "windows 0.61.3",
- "windows-registry",
-]
-
-[[package]]
 name = "arbitrary"
 version = "1.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3209,6 +3167,48 @@ checksum = "db335f4760b14ead6290116f2427bf33a14d4f0617d49f78a246de10c1831224"
 dependencies = [
  "libc",
  "windows-sys 0.59.0",
+]
+
+[[package]]
+name = "pack-porter"
+version = "0.3.0"
+dependencies = [
+ "aes-gcm",
+ "anyhow",
+ "async-trait",
+ "base64 0.22.1",
+ "check_elevation",
+ "chrono",
+ "dirs",
+ "erased-serde",
+ "fs_extra",
+ "futures-util",
+ "ico",
+ "image",
+ "lazy_static",
+ "mslnk",
+ "once_cell",
+ "rand 0.9.2",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "systemicons",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-prevent-default",
+ "tauri-plugin-shell",
+ "tauri-plugin-single-instance",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite",
+ "toml 0.9.4",
+ "ts-rs",
+ "uuid",
+ "windows 0.61.3",
+ "windows-registry",
 ]
 
 [[package]]

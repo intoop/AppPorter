@@ -8,7 +8,7 @@ impl ConfigFile for Library {
     fn get_file_path() -> Result<PathBuf> {
         Ok(dirs::config_local_dir()
             .ok_or_else(|| anyhow!("Failed to get local config directory"))?
-            .join("AppPorter")
+            .join("PackPorter")
             .join("Library.json"))
     }
 }

@@ -2,10 +2,10 @@
     authors = [
         "intoop",
     ]
-    description = "AppPorter"
+    description = "PackPorter"
     edition = "2024"
     license = "MPL-2.0"
-    name = "app-porter"
+    name = "pack-porter"
     version = "0.3.0"
 
     # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

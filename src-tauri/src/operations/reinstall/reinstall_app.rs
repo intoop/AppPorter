@@ -12,7 +12,7 @@ pub async fn reinstall_app(id: &str, zip_path: &str) -> Result<()> {
         .ok_or(anyhow!("App with ID {} not found", id))?;
 
     let temp_dir = std::env::temp_dir()
-        .join("AppPorter")
+        .join("PackPorter")
         .join("Reinstall")
         .join(format!(
             "{}-{}",

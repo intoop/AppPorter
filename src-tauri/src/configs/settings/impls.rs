@@ -9,7 +9,7 @@ impl ConfigFile for Settings {
     fn get_file_path() -> Result<PathBuf> {
         Ok(dirs::config_dir()
             .ok_or_else(|| anyhow!("Failed to get config directory"))?
-            .join("AppPorter")
+            .join("PackPorter")
             .join("Settings.json"))
     }
 }

@@ -50,7 +50,7 @@ pub async fn convert_icon_to_base64(path: &str) -> Result<String> {
 pub async fn convert_base64_to_ico(base64_data: &str, filename: &str) -> Result<String> {
     let icons_dir = dirs::config_local_dir()
         .ok_or(anyhow!("Failed to get local config directory"))?
-        .join("AppPorter")
+        .join("PackPorter")
         .join("icons");
 
     fs::create_dir_all(&icons_dir).await?;

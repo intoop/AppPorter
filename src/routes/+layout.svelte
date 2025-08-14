@@ -36,7 +36,7 @@
 			return routeTitleMap[pathname];
 		}
 
-		return 'AppPorter';
+		return 'PackPorter';
 	};
 	const currentTitle = $derived(getPageTitle($page.url.pathname));
 

@@ -13,7 +13,7 @@ pub async fn reinstall_tool(id: &str, zip_path: &str) -> Result<()> {
         .ok_or(anyhow!("Tool with ID {} not found", id))?;
 
     let temp_dir = std::env::temp_dir()
-        .join("AppPorter")
+        .join("PackPorter")
         .join("reinstall")
         .join(format!(
             "{}-{}",

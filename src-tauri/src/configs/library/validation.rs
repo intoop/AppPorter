@@ -34,7 +34,7 @@ impl Library {
 
                 reg_key
                     .and_then(|key| key.get_string("Comments"))
-                    .is_ok_and(|v| v == "Installed with AppPorter")
+                    .is_ok_and(|v| v == "Installed with PackPorter")
             } else {
                 true
             };

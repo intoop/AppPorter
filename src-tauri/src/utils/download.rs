@@ -8,7 +8,7 @@ pub async fn download_file(url: &str) -> Result<String> {
         return Err(anyhow!("URL is not a valid download link"));
     }
 
-    let temp_dir = std::env::temp_dir().join("AppPorter").join("Downloads");
+    let temp_dir = std::env::temp_dir().join("PackPorter").join("Downloads");
     tokio::fs::create_dir_all(&temp_dir).await?;
 
     let url_path = url

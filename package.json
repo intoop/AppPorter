@@ -1,5 +1,5 @@
 {
-	"name": "app-porter",
+	"name": "pack-porter",
 	"private": true,
 	"version": "0.3.0",
 	"type": "module",
