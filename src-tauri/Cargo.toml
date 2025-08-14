@@ -53,6 +53,12 @@
     reqwest = { version = "0.12.22", features = [
         "stream",
     ] }
+    sqlx = { version = "0.8.3", features = [
+        "chrono",
+        "runtime-tokio-native-tls",
+        "sqlite",
+        "uuid",
+    ] }
     systemicons = "0.9.13"
     tauri-plugin-clipboard-manager = "2.3.0"
     tauri-plugin-dialog = "2.3.2"

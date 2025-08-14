@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use sqlx::FromRow;
 use ts_rs::TS;
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
@@ -18,7 +19,7 @@ pub enum Item {
     Tool(Tool),
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS, FromRow)]
 #[ts(export)]
 #[serde(default)]
 pub struct App {
@@ -29,22 +30,28 @@ pub struct App {
     pub url: String,
     pub archive_password: Option<String>,
 
+    #[sqlx(flatten)]
     pub details: AppDetails,
+    #[sqlx(flatten)]
     pub validation_status: AppValidationStatus,
+    #[sqlx(flatten)]
     pub update_status: UpdateStatus,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS, FromRow)]
 #[ts(export)]
 #[serde(default)]
 pub struct AppDetails {
     pub current_user_only: bool,
+    #[sqlx(flatten)]
     pub info: AppInfo,
+    #[sqlx(flatten)]
     pub config: AppConfig,
+    #[sqlx(flatten)]
     pub path: AppPath,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS, FromRow)]
 #[ts(export)]
 #[serde(default)]
 pub struct AppInfo {
@@ -54,7 +61,7 @@ pub struct AppInfo {
     pub version: String,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS, FromRow)]
 #[ts(export)]
 #[serde(default)]
 pub struct AppConfig {
@@ -65,7 +72,7 @@ pub struct AppConfig {
     pub add_to_path: Option<String>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS, FromRow)]
 #[ts(export)]
 #[serde(default)]
 pub struct AppPath {
@@ -73,7 +80,7 @@ pub struct AppPath {
     pub full_path: String,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS, FromRow)]
 #[ts(export)]
 #[serde(default)]
 pub struct AppValidationStatus {
@@ -82,7 +89,7 @@ pub struct AppValidationStatus {
     pub path_exists: bool,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS, FromRow)]
 #[ts(export)]
 #[serde(default)]
 pub struct Tool {
@@ -93,42 +100,48 @@ pub struct Tool {
     pub url: String,
     pub archive_password: Option<String>,
 
+    #[sqlx(flatten)]
     pub details: ToolDetails,
+    #[sqlx(flatten)]
     pub validation_status: ToolValidationStatus,
+    #[sqlx(flatten)]
     pub update_status: UpdateStatus,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS, FromRow)]
 #[ts(export)]
 #[serde(default)]
 pub struct ToolDetails {
+    #[sqlx(flatten)]
     pub info: ToolInfo,
+    #[sqlx(flatten)]
     pub config: ToolConfig,
+    #[sqlx(flatten)]
     pub path: ToolPath,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS, FromRow)]
 #[ts(export)]
 #[serde(default)]
 pub struct ToolInfo {
     pub name: String,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS, FromRow)]
 #[ts(export)]
 #[serde(default)]
 pub struct ToolConfig {
     pub add_to_path: Option<String>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS, FromRow)]
 #[ts(export)]
 #[serde(default)]
 pub struct ToolPath {
     pub install_path: String,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS, FromRow)]
 #[ts(export)]
 #[serde(default)]
 pub struct ToolValidationStatus {
@@ -136,7 +149,7 @@ pub struct ToolValidationStatus {
     pub path_exists: bool,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS, FromRow)]
 #[ts(export)]
 #[serde(default)]
 pub struct UpdateStatus {

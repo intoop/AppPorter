@@ -1,4 +1,4 @@
-use crate::configs::{ConfigFile, library::*};
+use crate::configs::library::*;
 use crate::utils::convert_base64_to_ico;
 use crate::utils::path::{add_to_path, remove_from_path};
 use crate::utils::registry::{create_registry_entries, remove_registry_entries};
@@ -119,6 +119,5 @@ pub async fn modify_app(new_app: App, id: &str) -> Result<()> {
     if let Some(app) = library.apps.iter_mut().find(|a| a.id == id) {
         *app = new_app;
     }
-    library.save().await?;
     Ok(())
 }

@@ -1,7 +1,4 @@
-use crate::configs::{
-    ConfigFile,
-    library::structs::{Library, UpdateStatus},
-};
+use crate::configs::library::structs::{Library, UpdateStatus};
 use anyhow::Result;
 use chrono::{DateTime, Duration, Utc};
 use reqwest::Client;
@@ -28,7 +25,6 @@ pub async fn check_for_updates() -> Result<()> {
             check_single_item_update(&client, &tool.url, &tool.update_status).await?;
     }
 
-    library.save().await?;
     Ok(())
 }
 
