@@ -4,8 +4,6 @@ use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 impl Library {
     pub async fn validate_installs(&mut self) -> Result<()> {
-        let pool = Self::get_pool().await?;
-
         for app in &mut self.apps {
             if !app.installed {
                 continue;
@@ -70,22 +68,6 @@ impl Library {
                 registry_valid,
                 path_exists: path_valid,
             };
-
-            sqlx::query(
-                r#"
-                UPDATE apps SET 
-                    file_exists = ?, 
-                    registry_valid = ?, 
-                    path_exists = ? 
-                WHERE id = ?
-            "#,
-            )
-            .bind(file_exists)
-            .bind(registry_valid)
-            .bind(path_valid)
-            .bind(&app.id)
-            .execute(pool)
-            .await?;
         }
 
         for tool in &mut self.tools {
@@ -113,20 +95,6 @@ impl Library {
                 file_exists,
                 path_exists: path_valid,
             };
-
-            sqlx::query(
-                r#"
-                UPDATE tools SET 
-                    file_exists = ?, 
-                    path_exists = ? 
-                WHERE id = ?
-            "#,
-            )
-            .bind(file_exists)
-            .bind(path_valid)
-            .bind(&tool.id)
-            .execute(pool)
-            .await?;
         }
         Ok(())
     }

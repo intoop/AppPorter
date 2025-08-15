@@ -1,4 +1,4 @@
-use crate::configs::library::*;
+use crate::configs::{ConfigFile, library::*};
 use crate::utils::path::{add_to_path, remove_from_path};
 use anyhow::{Result, anyhow};
 use std::path::Path;
@@ -36,5 +36,6 @@ pub async fn modify_tool(new_tool: Tool, id: &str) -> Result<()> {
     if let Some(tool) = library.tools.iter_mut().find(|t| t.id == id) {
         *tool = new_tool;
     }
+    library.save().await?;
     Ok(())
 }

@@ -21,6 +21,9 @@ pub enum Commands<'a> {
         settings: Settings,
     },
     LoadLibrary,
+    SaveLibrary {
+        library: Library,
+    },
 
     InitApp {
         config: App,
@@ -150,6 +153,7 @@ impl<'a> Commands<'a> {
             LoadSettings => json!(Settings::read().await?),
             SaveSettings { settings } => json!(settings.save().await?),
             LoadLibrary => json!(Library::load().await?),
+            SaveLibrary { library } => json!(library.save().await?),
 
             InitApp { config } => {
                 let mut config = config;
