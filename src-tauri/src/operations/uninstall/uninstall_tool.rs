@@ -11,13 +11,13 @@ pub async fn uninstall_tool(id: &str) -> Result<()> {
         .await
         .ok_or(anyhow!("Tool with ID {} not found", id))?;
 
-    let tool_path = &tool_config.details.install_path;
+    let tool_path = &tool_config.details.path.install_path;
     if Path::new(tool_path).exists() {
         fs::remove_dir_all(tool_path).await?;
     }
 
-    if tool_config.details.add_to_path.0 {
-        remove_from_path(&tool_config.details.add_to_path.1, true)?;
+    if let Some(path) = &tool_config.details.config.add_to_path {
+        remove_from_path(path, true)?;
     }
 
     library.uninstall_tool(id).await?;

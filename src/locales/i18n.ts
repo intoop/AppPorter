@@ -1,20 +1,16 @@
-import de from '@/locales/de.json'
-import en from '@/locales/en.json'
-import es from '@/locales/es.json'
-import fr from '@/locales/fr.json'
-import ja from '@/locales/ja.json'
-import ko from '@/locales/ko.json'
-import ru from '@/locales/ru.json'
-import zhHans from '@/locales/zh-hans.json'
-import zhHant from '@/locales/zh-hant.json'
-import type { LanguageType } from '#/LanguageType'
-import { createI18n } from 'vue-i18n'
+import { getLocaleFromNavigator, init, register } from 'svelte-i18n';
 
-export function setupI18n(initialLanguage: LanguageType) {
-  return createI18n({
-    legacy: false,
-    locale: initialLanguage,
-    fallbackLocale: 'en',
-    messages: { en, 'zh-hans': zhHans, 'zh-hant': zhHant, fr, de, es, ja, ko, ru },
-  })
-}
+register('de', () => import('./de.json'));
+register('en', () => import('./en.json'));
+register('es', () => import('./es.json'));
+register('fr', () => import('./fr.json'));
+register('ja', () => import('./ja.json'));
+register('ko', () => import('./ko.json'));
+register('ru', () => import('./ru.json'));
+register('zh-hans', () => import('./zh-hans.json'));
+register('zh-hant', () => import('./zh-hant.json'));
+
+init({
+	fallbackLocale: 'en',
+	initialLocale: getLocaleFromNavigator()
+});

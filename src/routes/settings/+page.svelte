@@ -1,0 +1,323 @@
+<script lang="ts">
+	import { Button } from '$lib/components/ui/button';
+	import * as Card from '$lib/components/ui/card/index.js';
+	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
+	import * as Select from '$lib/components/ui/select/index.js';
+	import { Switch } from '$lib/components/ui/switch';
+	import { settings } from '$lib/stores/settings';
+	import { exec } from '$lib/utils/exec';
+	import { FolderOpen, MonitorDown, Settings, User, Users, Wrench } from '@lucide/svelte';
+	import { open } from '@tauri-apps/plugin-dialog';
+	import { setMode } from 'mode-watcher';
+	import { onMount } from 'svelte';
+
+	let initialSettings: typeof $settings | null = $state(null);
+
+	const isSettingsChanged = $derived(() => {
+		if (!initialSettings) return false;
+		return JSON.stringify($settings) !== JSON.stringify(initialSettings);
+	});
+
+	const languageOptions = [
+		{ label: 'English', value: 'en' },
+		{ label: '简体中文', value: 'zh-hans' },
+		{ label: '繁体中文', value: 'zh-hant' },
+		{ label: 'Français', value: 'fr' },
+		{ label: 'Deutsch', value: 'de' },
+		{ label: 'Español', value: 'es' },
+		{ label: '日本語', value: 'ja' },
+		{ label: '한국어', value: 'ko' },
+		{ label: 'Русский', value: 'ru' }
+	];
+
+	const themeOptions = [
+		{ label: 'System', value: 'system' },
+		{ label: 'Light', value: 'light' },
+		{ label: 'Dark', value: 'dark' }
+	];
+
+	const installModeOptions = [
+		{ label: 'Current User', value: true, icon: User },
+		{ label: 'All Users', value: false, icon: Users }
+	];
+
+	onMount(async () => {
+		initialSettings = $settings;
+	});
+
+	$effect(() => {
+		if (isSettingsChanged()) {
+			settings.save();
+		}
+	});
+
+	async function selectAppInstallPath(userType: 'current_user' | 'all_users') {
+		const selected = (await open({
+			directory: true
+		})) as string;
+
+		if (selected) {
+			if (userType === 'current_user') {
+				$settings.app_install.current_user.install_path = selected;
+			} else {
+				$settings.app_install.all_users.install_path = selected;
+			}
+			initialSettings = $settings;
+		}
+	}
+
+	async function selectToolInstallPath() {
+		const selected = (await open({
+			directory: true
+		})) as string;
+		if (selected) {
+			$settings.tool_install.install_path = selected;
+			initialSettings = $settings;
+		}
+	}
+
+	$effect(() => {
+		if (initialSettings && $settings.theme !== initialSettings?.theme) {
+			setMode($settings.theme);
+			initialSettings = $settings;
+		}
+	});
+
+	$effect(() => {
+		if (initialSettings && $settings.context_menu !== initialSettings.context_menu) {
+			if ($settings.context_menu) {
+				exec('RegisterContextMenu');
+			} else {
+				exec('UnregisterContextMenu');
+			}
+			initialSettings = $settings;
+		}
+	});
+
+	$effect(() => {
+		if (initialSettings && $settings.auto_startup !== initialSettings.auto_startup) {
+			if ($settings.auto_startup) {
+				exec('SetStartup');
+			} else {
+				exec('RemoveStartup');
+			}
+			initialSettings = $settings;
+		}
+	});
+
+	const languageTriggerContent = $derived(
+		languageOptions.find((o) => o.value === $settings.language)?.label
+	);
+	const themeTriggerContent = $derived(
+		themeOptions.find((o) => o.value === $settings.theme)?.label
+	);
+</script>
+
+<div class="flex h-full flex-col gap-8 overflow-y-auto p-4">
+	<div class="flex flex-col gap-4">
+		<Card.Root>
+			<Card.Header>
+				<Card.Title class="flex items-center gap-2 text-lg font-semibold">
+					<Settings class="mr-2 size-4" />
+					Basic Settings
+				</Card.Title>
+			</Card.Header>
+			<Card.Content>
+				<div class="flex flex-col gap-4">
+					<div class="flex flex-col gap-2">
+						<Label for="language" class="mb-1">Language</Label>
+						<Select.Root type="single" name="language" bind:value={$settings.language}>
+							<Select.Trigger id="language" class="w-full">
+								{languageTriggerContent}
+							</Select.Trigger>
+							<Select.Content>
+								{#each languageOptions as option}
+									<Select.Item value={option.value} label={option.label}>
+										{option.label}
+									</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					</div>
+					<div class="flex flex-col gap-2">
+						<Label for="theme" class="mb-1">Theme</Label>
+						<Select.Root type="single" name="theme" bind:value={$settings.theme}>
+							<Select.Trigger id="theme" class="w-full">
+								{themeTriggerContent}
+							</Select.Trigger>
+							<Select.Content>
+								{#each themeOptions as option}
+									<Select.Item value={option.value} label={option.label}>
+										{option.label}
+									</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					</div>
+					<div class="flex items-center justify-between">
+						<Label>Minimize to Tray</Label>
+						<Switch bind:checked={$settings.minimize_to_tray_on_close} />
+					</div>
+					<div class="flex items-center justify-between">
+						<Label>Auto Startup</Label>
+						<Switch
+							bind:checked={$settings.auto_startup}
+							disabled={!$settings.minimize_to_tray_on_close}
+						/>
+					</div>
+					<div class="flex items-center justify-between">
+						<Label>Context Menu</Label>
+						<Switch bind:checked={$settings.context_menu} />
+					</div>
+				</div>
+			</Card.Content>
+		</Card.Root>
+
+		<Card.Root>
+			<Card.Header>
+				<Card.Title class="flex items-center gap-2 text-lg font-semibold">
+					<MonitorDown class="mr-2 size-4" />
+					App Installation
+				</Card.Title>
+			</Card.Header>
+			<Card.Content>
+				<div class="flex flex-col gap-4">
+					<div class="flex flex-col gap-2">
+						<Label class="mb-1">Default Install Mode</Label>
+						<div class="flex gap-2">
+							{#each installModeOptions as option}
+								<Button
+									variant={$settings.app_install.current_user_only === option.value
+										? 'default'
+										: 'outline'}
+									size="sm"
+									onclick={() => ($settings.app_install.current_user_only = option.value)}
+									class="flex items-center gap-2"
+								>
+									<option.icon class="size-4" />
+									{option.label}
+								</Button>
+							{/each}
+						</div>
+					</div>
+					<div class="flex flex-col gap-4 md:flex-row">
+						<Card.Root class="flex-1">
+							<Card.Header>
+								<Card.Title class="flex items-center gap-2 font-medium">
+									<User class="mr-2 size-4" />
+									Current User
+								</Card.Title>
+							</Card.Header>
+							<Card.Content>
+								<div class="flex flex-col gap-3">
+									<div class="flex items-center justify-between">
+										<Label>Desktop Shortcut</Label>
+										<Switch
+											bind:checked={$settings.app_install.current_user.create_desktop_shortcut}
+										/>
+									</div>
+									<div class="flex items-center justify-between">
+										<Label>Registry Key</Label>
+										<Switch bind:checked={$settings.app_install.current_user.create_registry_key} />
+									</div>
+									<div class="flex items-center justify-between">
+										<Label>Start Menu Shortcut</Label>
+										<Switch
+											bind:checked={$settings.app_install.current_user.create_start_menu_shortcut}
+										/>
+									</div>
+									<div class="flex items-center gap-2">
+										<Input
+											bind:value={$settings.app_install.current_user.install_path}
+											placeholder="Install Path"
+											class="flex-1"
+										/>
+										<Button
+											onclick={() => selectAppInstallPath('current_user')}
+											variant="outline"
+											size="icon"
+											class="shrink-0"
+										>
+											<FolderOpen class="size-4" />
+										</Button>
+									</div>
+								</div>
+							</Card.Content>
+						</Card.Root>
+						<Card.Root class="flex-1">
+							<Card.Header>
+								<Card.Title class="flex items-center gap-2 font-medium">
+									<Users class="mr-2 size-4" />
+									All Users
+								</Card.Title>
+							</Card.Header>
+							<Card.Content>
+								<div class="flex flex-col gap-3">
+									<div class="flex items-center justify-between">
+										<Label>Desktop Shortcut</Label>
+										<Switch
+											bind:checked={$settings.app_install.all_users.create_desktop_shortcut}
+										/>
+									</div>
+									<div class="flex items-center justify-between">
+										<Label>Registry Key</Label>
+										<Switch bind:checked={$settings.app_install.all_users.create_registry_key} />
+									</div>
+									<div class="flex items-center justify-between">
+										<Label>Start Menu Shortcut</Label>
+										<Switch
+											bind:checked={$settings.app_install.all_users.create_start_menu_shortcut}
+										/>
+									</div>
+									<div class="flex items-center gap-2">
+										<Input
+											bind:value={$settings.app_install.all_users.install_path}
+											placeholder="Install Path"
+											class="flex-1"
+										/>
+										<Button
+											onclick={() => selectAppInstallPath('all_users')}
+											variant="outline"
+											size="icon"
+											class="shrink-0"
+										>
+											<FolderOpen class="size-4" />
+										</Button>
+									</div>
+								</div>
+							</Card.Content>
+						</Card.Root>
+					</div>
+				</div>
+			</Card.Content>
+		</Card.Root>
+
+		<Card.Root>
+			<Card.Header>
+				<Card.Title class="flex items-center gap-2 text-lg font-semibold">
+					<Wrench class="mr-2 size-4" />
+					Tool Installation
+				</Card.Title>
+			</Card.Header>
+			<Card.Content>
+				<div class="flex flex-col gap-4">
+					<div class="flex items-center gap-2">
+						<Input
+							bind:value={$settings.tool_install.install_path}
+							placeholder="Install Path"
+							class="flex-1"
+						/>
+						<Button onclick={selectToolInstallPath} variant="outline" size="icon" class="shrink-0">
+							<FolderOpen class="size-4" />
+						</Button>
+					</div>
+					<div class="flex items-center justify-between">
+						<Label>Add to PATH</Label>
+						<Switch bind:checked={$settings.tool_install.add_to_path} />
+					</div>
+				</div>
+			</Card.Content>
+		</Card.Root>
+	</div>
+</div>

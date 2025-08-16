@@ -1,19 +1,22 @@
 {
-  "$schema": "../gen/schemas/desktop-schema.json",
-  "identifier": "default",
-  "description": "Capability for the main window",
-  "windows": ["main"],
-  "permissions": [
-    "core:default",
-    "core:app:allow-default-window-icon",
+	"$schema": "../gen/schemas/desktop-schema.json",
+	"identifier": "default",
+	"description": "Capability for the main window",
+	"windows": ["main"],
+	"permissions": [
+		"core:default",
+		"core:app:allow-default-window-icon",
 
-    "core:window:allow-hide",
-    "core:window:allow-minimize",
-    "core:window:allow-unminimize",
-    "core:window:allow-set-focus",
-    "core:window:allow-show",
+		"core:window:allow-hide",
+		"core:window:allow-minimize",
+		"core:window:allow-unminimize",
+		"core:window:allow-maximize",
+		"core:window:allow-unmaximize",
+		"core:window:allow-set-focus",
+		"core:window:allow-show",
 
-    "dialog:default",
-    "clipboard-manager:allow-read-text"
-  ]
+		"shell:default",
+		"dialog:default",
+		"clipboard-manager:allow-read-text"
+	]
 }

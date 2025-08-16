@@ -17,13 +17,13 @@ pub async fn modify_app(new_app: App, id: &str) -> Result<()> {
         .await
         .ok_or(anyhow!("App with ID {} not found", id))?;
 
-    if old_app.details.install_path != new_app.details.install_path
-        && Path::new(&old_app.details.install_path).exists()
+    if old_app.details.path.install_path != new_app.details.path.install_path
+        && Path::new(&old_app.details.path.install_path).exists()
     {
-        tokio::fs::create_dir_all(&new_app.details.install_path).await?;
+        tokio::fs::create_dir_all(&new_app.details.path.install_path).await?;
         fs_extra::dir::move_dir(
-            &old_app.details.install_path,
-            &new_app.details.install_path,
+            &old_app.details.path.install_path,
+            &new_app.details.path.install_path,
             &fs_extra::dir::CopyOptions::new()
                 .overwrite(true)
                 .content_only(true),
@@ -31,17 +31,11 @@ pub async fn modify_app(new_app: App, id: &str) -> Result<()> {
     }
 
     if old_app.details.config.add_to_path != new_app.details.config.add_to_path {
-        if old_app.details.config.add_to_path.0 {
-            remove_from_path(
-                &old_app.details.config.add_to_path.1,
-                old_app.details.current_user_only,
-            )?;
+        if let Some(old_path) = &old_app.details.config.add_to_path {
+            remove_from_path(old_path, old_app.details.current_user_only)?;
         }
-        if new_app.details.config.add_to_path.0 {
-            add_to_path(
-                &new_app.details.config.add_to_path.1,
-                new_app.details.current_user_only,
-            )?;
+        if let Some(new_path) = &new_app.details.config.add_to_path {
+            add_to_path(new_path, new_app.details.current_user_only)?;
         }
     }
 
@@ -52,7 +46,7 @@ pub async fn modify_app(new_app: App, id: &str) -> Result<()> {
             remove_desktop_shortcut(&old_app.details.info.name).await?;
         }
         if new_app.details.config.create_desktop_shortcut {
-            let mut shell_link = ShellLink::new(&new_app.details.full_path)?;
+            let mut shell_link = ShellLink::new(&new_app.details.path.full_path)?;
             if new_app.details.config.custom_icon {
                 let icon_path = convert_base64_to_ico(
                     &new_app.details.info.icon,
@@ -77,7 +71,7 @@ pub async fn modify_app(new_app: App, id: &str) -> Result<()> {
             .await?;
         }
         if new_app.details.config.create_start_menu_shortcut {
-            let mut shell_link = ShellLink::new(&new_app.details.full_path)?;
+            let mut shell_link = ShellLink::new(&new_app.details.path.full_path)?;
             if new_app.details.config.custom_icon {
                 let icon_path = convert_base64_to_ico(
                     &new_app.details.info.icon,

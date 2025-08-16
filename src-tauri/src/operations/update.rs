@@ -61,7 +61,7 @@ async fn check_single_item_update(
         .head(target_url)
         .header(
             "User-Agent",
-            "AppPorter/1.0 (+https://github.com/your-repo)",
+            "PackPorter/1.0 (+https://github.com/your-repo)",
         )
         .timeout(std::time::Duration::from_secs(15));
 

@@ -1,56 +1,52 @@
 use anyhow::{Result, anyhow};
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
-#[derive(Debug, Deserialize, Serialize, Clone)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
 pub enum InputType {
     Url,
     File,
     Invalid,
 }
 
-pub async fn determine_input_type(input: &str) -> Result<InputType> {
-    fn is_file(input: &str) -> bool {
-        let chars: Vec<char> = input.chars().collect();
-        chars.len() >= 3 && chars[0].is_ascii_alphabetic() && chars[1] == ':' && chars[2] == '\\'
-    }
-
-    fn is_url(input: &str) -> bool {
-        if input.starts_with("http://") || input.starts_with("https://") {
-            return true;
-        }
-
-        if input.starts_with("www.") {
-            return true;
-        }
-
-        if input.contains('.') && !input.contains('\\') && !input.contains(':') {
-            let parts: Vec<&str> = input.split('.').collect();
-            if parts.len() >= 2 {
-                let last_part = parts.last().unwrap();
-                if last_part.len() >= 2 && last_part.chars().all(|c| c.is_ascii_alphabetic()) {
-                    return true;
-                }
-            }
-        }
-
-        false
-    }
-
+pub async fn validate_file_path(input: &str) -> Result<bool> {
     let trimmed = input.trim();
 
     if trimmed.is_empty() {
-        return Ok(InputType::Invalid);
+        return Ok(false);
     }
 
-    if is_file(trimmed) {
-        return Ok(InputType::File);
+    let chars: Vec<char> = trimmed.chars().collect();
+    Ok(chars.len() >= 3 && chars[0].is_ascii_alphabetic() && chars[1] == ':' && chars[2] == '\\')
+}
+
+pub async fn validate_url(input: &str) -> Result<bool> {
+    let trimmed = input.trim();
+
+    if trimmed.is_empty() {
+        return Ok(false);
     }
 
-    if is_url(trimmed) {
-        return Ok(InputType::Url);
+    if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+        return Ok(true);
     }
 
-    Ok(InputType::Invalid)
+    if trimmed.starts_with("www.") {
+        return Ok(true);
+    }
+
+    if trimmed.contains('.') && !trimmed.contains('\\') && !trimmed.contains(':') {
+        let parts: Vec<&str> = trimmed.split('.').collect();
+        if parts.len() >= 2 {
+            let last_part = parts.last().unwrap();
+            if last_part.len() >= 2 && last_part.chars().all(|c| c.is_ascii_alphabetic()) {
+                return Ok(true);
+            }
+        }
+    }
+
+    Ok(false)
 }
 
 pub async fn validate_path(path: &str) -> Result<String> {

@@ -7,7 +7,15 @@ use ts_rs::TS;
 pub struct Library {
     pub apps: Vec<App>,
     pub tools: Vec<Tool>,
-    pub urls: Vec<Url>,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(tag = "type", content = "content")]
+#[serde(rename_all = "lowercase")]
+pub enum Item {
+    App(App),
+    Tool(Tool),
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
@@ -19,7 +27,8 @@ pub struct App {
     pub timestamp_update: String,
     pub installed: bool,
     pub url: String,
-    pub archive_password: String,
+    pub archive_password: Option<String>,
+
     pub details: AppDetails,
     pub validation_status: AppValidationStatus,
     pub update_status: UpdateStatus,
@@ -32,8 +41,7 @@ pub struct AppDetails {
     pub current_user_only: bool,
     pub info: AppInfo,
     pub config: AppConfig,
-    pub install_path: String,
-    pub full_path: String,
+    pub path: AppPath,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
@@ -54,7 +62,15 @@ pub struct AppConfig {
     pub create_desktop_shortcut: bool,
     pub create_start_menu_shortcut: bool,
     pub create_registry_key: bool,
-    pub add_to_path: (bool, String),
+    pub add_to_path: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(default)]
+pub struct AppPath {
+    pub install_path: String,
+    pub full_path: String,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
@@ -75,7 +91,8 @@ pub struct Tool {
     pub timestamp_update: String,
     pub installed: bool,
     pub url: String,
-    pub archive_password: String,
+    pub archive_password: Option<String>,
+
     pub details: ToolDetails,
     pub validation_status: ToolValidationStatus,
     pub update_status: UpdateStatus,
@@ -85,8 +102,29 @@ pub struct Tool {
 #[ts(export)]
 #[serde(default)]
 pub struct ToolDetails {
+    pub info: ToolInfo,
+    pub config: ToolConfig,
+    pub path: ToolPath,
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(default)]
+pub struct ToolInfo {
     pub name: String,
-    pub add_to_path: (bool, String),
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(default)]
+pub struct ToolConfig {
+    pub add_to_path: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(default)]
+pub struct ToolPath {
     pub install_path: String,
 }
 
@@ -107,13 +145,4 @@ pub struct UpdateStatus {
     pub last_etag: String,
     pub last_modify: String,
     pub last_check: String,
-}
-
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
-#[serde(default)]
-pub struct Url {
-    pub id: String,
-    pub url: String,
-    pub timestamp: String,
 }

@@ -1,74 +1,30 @@
-import { PrimeVueResolver } from '@primevue/auto-import-resolver'
-import vue from '@vitejs/plugin-vue'
-import autoprefixer from 'autoprefixer'
-import { fileURLToPath, URL } from 'node:url'
-import tailwind from 'tailwindcss'
-import Components from 'unplugin-vue-components/vite'
-import { defineConfig } from 'vite'
-import VueDevTools from 'vite-plugin-vue-devtools'
+import { sveltekit } from '@sveltejs/kit/vite';
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'vite';
+import devtoolsJson from 'vite-plugin-devtools-json';
 
-const host = process.env.TAURI_DEV_HOST
+// @ts-expect-error process is a nodejs global
+const host = process.env.TAURI_DEV_HOST;
 
+// https://vitejs.dev/config/
 export default defineConfig(async () => ({
-  css: {
-    postcss: {
-      plugins: [tailwind(), autoprefixer()],
-    },
-  },
-  plugins: [
-    vue(),
-    VueDevTools({
-      launchEditor: 'code-insiders',
-    }),
-    Components({
-      resolvers: [PrimeVueResolver()],
-    }),
-  ],
-  build: {
-    target: 'esnext',
-    rollupOptions: {
-      output: {
-        // Split chunks by node_modules to optimize cache and loading performance
-        manualChunks(id: string) {
-          if (id.indexOf('node_modules') !== -1) {
-            const basic = id.toString().split('node_modules/')[1]
-            const sub1 = basic.split('/')[0]
-            if (sub1 !== '.pnpm') {
-              return sub1.toString()
-            }
-            const name2 = basic.split('/')[1]
-            return name2.split('@')[name2[0] === '@' ? 1 : 0].toString()
-          }
-        },
-      },
-    },
-  },
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
-  },
-
-  // Configuration specific to Tauri development
-
-  // Disable clearing console to preserve Rust error messages during development
-  clearScreen: false,
-
-  server: {
-    port: 1420,
-    strictPort: true,
-    host: host || false,
-    // Configure Hot Module Replacement (HMR) for development
-    hmr: host
-      ? {
-          protocol: 'ws',
-          host,
-          port: 1421,
-        }
-      : undefined,
-    watch: {
-      // Exclude Rust backend code from file watching
-      ignored: ['**/src-tauri/**'],
-    },
-  },
-}))
+	plugins: [tailwindcss(), sveltekit(), devtoolsJson()],
+	// Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
+	//
+	// 1. prevent vite from obscuring rust errors
+	clearScreen: false,
+	// 2. tauri expects a fixed port, fail if that port is not available
+	server: {
+		port: 1420,
+		strictPort: true,
+		host: host || false,
+		hmr: host ? { protocol: 'ws', host, port: 1421 } : undefined,
+		watch: {
+			// 3. tell vite to ignore watching `src-tauri`
+			ignored: ['**/src-tauri/**']
+		}
+	},
+	optimizeDeps: {
+		entries: ['src/routes/**/+*.{js,ts,svelte}', 'src/hooks*.{js,ts}']
+	}
+}));

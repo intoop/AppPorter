@@ -1,26 +1,25 @@
 use crate::{configs::*, core::*, operations::*, utils::*};
-use Command::*;
+use Commands::*;
 use anyhow::{Result, anyhow};
-use serde::Deserialize;
-use serde_json::to_string;
+use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
+use ts_rs::TS;
 
 macro_rules! json {
     ($expr:expr) => {
-        Ok(to_string(&$expr)?)
+        Ok(serde_json::to_string(&$expr)?)
     };
 }
 
-#[derive(Deserialize, Clone)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
 #[serde(tag = "name")]
-pub enum Command<'a> {
+pub enum Commands<'a> {
     LoadEnv,
     LoadSettings,
     SaveSettings {
         settings: Settings,
     },
-    StartThemeMonitoring,
-    StopThemeMonitoring,
     LoadLibrary,
     SaveLibrary {
         library: Library,
@@ -31,9 +30,6 @@ pub enum Command<'a> {
     },
     InitTool {
         config: Tool,
-    },
-    InitUrl {
-        config: Url,
     },
     Remove {
         id: &'a str,
@@ -59,6 +55,7 @@ pub enum Command<'a> {
     },
     SetStartup,
     RemoveStartup,
+    GetAccentColor,
 
     PreviewUrl {
         url: &'a str,
@@ -128,25 +125,33 @@ pub enum Command<'a> {
     CheckPathEmpty {
         path: &'a str,
     },
-    GetArchiveTree {
-        path: &'a str,
-        password: Option<&'a str>,
-    },
     GetTimestamp,
-    DetermineInputType {
+    ValidateFilePath {
+        input: &'a str,
+    },
+    ValidateUrl {
         input: &'a str,
     },
     CheckForUpdates,
+    BuildFileTree {
+        path: &'a str,
+        password: Option<&'a str>,
+    },
+    ToggleNodeExpansion {
+        tree: Vec<FileTreeNode>,
+        target_key: &'a str,
+    },
+    FlattenTree {
+        nodes: Vec<FileTreeNode>,
+    },
 }
 
-impl<'a> Command<'a> {
+impl<'a> Commands<'a> {
     async fn execute(self, app: AppHandle) -> Result<String> {
         match self {
             LoadEnv => json!(Env::read().await?),
             LoadSettings => json!(Settings::read().await?),
             SaveSettings { settings } => json!(settings.save().await?),
-            StartThemeMonitoring => json!(start_theme_monitoring(app)?),
-            StopThemeMonitoring => json!(stop_theme_monitoring()?),
             LoadLibrary => json!(Library::load().await?),
             SaveLibrary { library } => json!(library.save().await?),
 
@@ -157,10 +162,6 @@ impl<'a> Command<'a> {
             InitTool { config } => {
                 let mut config = config;
                 json!(Library::init_tool(&mut config).await?)
-            }
-            InitUrl { config } => {
-                let mut config = config;
-                json!(Library::init_url(&mut config).await?)
             }
             Remove { id } => {
                 json!(Library::load().await?.remove(id).await?)
@@ -192,6 +193,9 @@ impl<'a> Command<'a> {
             Exit { code } => json!(exit(code).await?),
             SetStartup => json!(set_startup()?),
             RemoveStartup => json!(remove_startup()?),
+            GetAccentColor => {
+                json!(get_accent_color()?)
+            }
 
             PreviewUrl { url } => json!(preview_url(&app, url).await?),
             InstallApp { config } => {
@@ -229,7 +233,7 @@ impl<'a> Command<'a> {
                 run_installer(
                     &path.zip_path,
                     &path.executable_path,
-                    path.password.as_deref().unwrap_or_default(),
+                    path.password.as_deref(),
                     &app,
                 )
                 .await?
@@ -240,20 +244,25 @@ impl<'a> Command<'a> {
                 json!(get_archive_content(path, password).await?)
             }
             CheckPathEmpty { path } => json!(check_path_empty(path).await?),
-            GetArchiveTree { path, password } => {
-                json!(get_archive_tree(path, password).await?)
-            }
             GetTimestamp => json!(chrono::Utc::now().to_rfc3339()),
-            DetermineInputType { input } => json!(determine_input_type(input).await?),
+            ValidateFilePath { input } => json!(validate_file_path(input).await?),
+            ValidateUrl { input } => json!(validate_url(input).await?),
             CheckForUpdates => {
                 json!(check_for_updates().await?)
             }
+            BuildFileTree { path, password } => {
+                json!(build_file_tree(path, password).await?)
+            }
+            ToggleNodeExpansion { tree, target_key } => {
+                json!(toggle_node_expansion(tree, target_key)?)
+            }
+            FlattenTree { nodes } => json!(flatten_tree(&nodes)?),
         }
     }
 }
 
 #[tauri::command(async)]
-pub async fn exec(cmd: Command<'_>, app: AppHandle) -> Result<String, String> {
+pub async fn exec(cmd: Commands<'_>, app: AppHandle) -> Result<String, String> {
     match cmd.execute(app).await {
         Ok(result) => Ok(result),
         Err(e) => Err(e.to_string()),

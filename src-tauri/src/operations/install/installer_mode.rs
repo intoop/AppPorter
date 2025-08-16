@@ -6,12 +6,12 @@ use tauri::AppHandle;
 pub async fn run_installer(
     zip_path: &str,
     executable_path: &str,
-    password: &str,
+    password: Option<&str>,
     app: &AppHandle,
 ) -> Result<()> {
     let timestamp = chrono::Utc::now().timestamp_millis();
     let temp_dir = std::env::temp_dir()
-        .join("AppPorter")
+        .join("PackPorter")
         .join(format!("installer_{timestamp}"));
     std::fs::create_dir_all(&temp_dir)?;
 

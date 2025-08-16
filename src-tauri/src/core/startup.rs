@@ -4,7 +4,7 @@ use windows_registry::CURRENT_USER;
 pub fn set_startup() -> Result<()> {
     let shell_key = CURRENT_USER.create(r"Software\Microsoft\Windows\CurrentVersion\Run")?;
     shell_key.set_string(
-        "AppPorter",
+        "PackPorter",
         format!(
             "\"{}\" --silent",
             std::env::current_exe()?
@@ -17,7 +17,7 @@ pub fn set_startup() -> Result<()> {
 
 pub fn remove_startup() -> Result<()> {
     let shell_key = CURRENT_USER.create(r"Software\Microsoft\Windows\CurrentVersion\Run")?;
-    shell_key.remove_value("AppPorter")?;
+    shell_key.remove_value("PackPorterr")?;
     Ok(())
 }
 
@@ -29,7 +29,7 @@ pub fn check_and_fix_startup() -> Result<bool> {
     let expected_value = format!("\"{app_path}\" --silent");
 
     if let Ok(shell_key) = CURRENT_USER.open(r"Software\Microsoft\Windows\CurrentVersion\Run") {
-        if let Ok(current_value) = shell_key.get_string("AppPorter") {
+        if let Ok(current_value) = shell_key.get_string("PackPorterr") {
             // Startup entry exists, check if it's correct
             if current_value != expected_value {
                 // Fix the incorrect value by calling set_startup
