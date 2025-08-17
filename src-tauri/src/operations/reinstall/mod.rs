@@ -1,5 +1,3 @@
-pub mod reinstall_app;
-pub mod reinstall_tool;
+pub mod reinstall;
 
-pub use reinstall_app::*;
-pub use reinstall_tool::*;
+pub use reinstall::*;
