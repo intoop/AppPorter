@@ -59,36 +59,22 @@ pub enum Commands<'a> {
     PreviewUrl {
         url: &'a str,
     },
-    InstallPackage {
+    Install {
         config: InstallConfig,
     },
-    UninstallApp {
-        id: String,
+    Uninstall {
+        id: &'a str,
     },
-    UninstallTool {
-        id: String,
+    Repair {
+        id: &'a str,
     },
-    RepairApp {
-        id: String,
-    },
-    RepairTool {
-        id: String,
-    },
-    ReinstallApp {
-        id: String,
+    Reinstall {
+        id: &'a str,
         zip_path: &'a str,
     },
-    ReinstallTool {
-        id: String,
-        zip_path: &'a str,
-    },
-    ModifyApp {
-        new_app: LibraryPackage,
-        id: String,
-    },
-    ModifyTool {
-        new_tool: Tool,
-        id: String,
+    Modify {
+        new_package: LibraryPackage,
+        id: &'a str,
     },
 
     OpenApp {
@@ -143,7 +129,7 @@ pub enum Commands<'a> {
 }
 
 impl<'a> Commands<'a> {
-    async fn execute(self, app: AppHandle) -> Result<String> {
+    async fn execute(self, app_handle: AppHandle) -> Result<String> {
         match self {
             LoadEnv => json!(Env::read().await?),
             LoadSettings => json!(Settings::read().await?),
@@ -163,11 +149,11 @@ impl<'a> Commands<'a> {
                         .await?
                         .get_package(id)
                         .await
-                        .ok_or(anyhow!("App with ID '{}' not found", id))?
+                        .ok_or(anyhow!("Package with ID '{}' not found", id))?
                 )
             }
 
-            Cli => json!(cli(&app).await?),
+            Cli => json!(cli(&app_handle).await?),
             RegisterContextMenu => json!(register_context_menu()?),
             UnregisterContextMenu => json!(unregister_context_menu()?),
             Elevate { revert } => json!(elevate(revert).await?),
@@ -178,25 +164,17 @@ impl<'a> Commands<'a> {
                 json!(get_accent_color()?)
             }
 
-            PreviewUrl { url } => json!(preview_url(&app, url).await?),
-            InstallPackage { config } => {
-                json!(install_package(config, &app).await?)
+            PreviewUrl { url } => json!(preview_url(&app_handle, url).await?),
+            Install { config } => {
+                json!(install(config, &app_handle).await?)
             }
-            UninstallApp { id } => json!(uninstall_app(&id).await?),
-            UninstallTool { id } => json!(uninstall_tool(&id).await?),
-            RepairApp { id } => json!(repair_app(&id).await?),
-            RepairTool { id } => json!(repair_tool(&id).await?),
-            ReinstallApp { id, zip_path } => {
-                json!(reinstall_app(&id, zip_path).await?)
+            Uninstall { id } => json!(uninstall(id).await?),
+            Repair { id } => json!(repair(id).await?),
+            Reinstall { id, zip_path } => {
+                json!(reinstall(id, zip_path).await?)
             }
-            ReinstallTool { id, zip_path } => {
-                json!(reinstall_tool(&id, zip_path).await?)
-            }
-            ModifyApp { new_app, id } => {
-                json!(modify_app(new_app, &id).await?)
-            }
-            ModifyTool { new_tool, id } => {
-                json!(modify_tool(new_tool, &id).await?)
+            Modify { new_package, id } => {
+                json!(modify(new_package, id).await?)
             }
 
             OpenApp { path } => json!(open_app(path).await?),
@@ -212,7 +190,7 @@ impl<'a> Commands<'a> {
                     &path.zip_path,
                     &path.executable_path,
                     path.password.as_deref(),
-                    &app,
+                    &app_handle,
                 )
                 .await?
             ),
@@ -240,8 +218,8 @@ impl<'a> Commands<'a> {
 }
 
 #[tauri::command(async)]
-pub async fn exec(cmd: Commands<'_>, app: AppHandle) -> Result<String, String> {
-    match cmd.execute(app).await {
+pub async fn exec(cmd: Commands<'_>, app_handle: AppHandle) -> Result<String, String> {
+    match cmd.execute(app_handle).await {
         Ok(result) => Ok(result),
         Err(e) => Err(e.to_string()),
     }
