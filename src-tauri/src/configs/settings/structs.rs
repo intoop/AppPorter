@@ -71,7 +71,6 @@ pub struct InstallSettings {
     pub create_desktop_shortcut: bool,
     pub create_registry_key: bool,
     pub create_start_menu_shortcut: bool,
-    pub install_path: String,
     pub add_to_path: bool,
 }
 
@@ -79,6 +78,5 @@ pub struct InstallSettings {
 #[ts(export)]
 #[serde(default)]
 pub struct ToolInstall {
-    pub install_path: String,
     pub add_to_path: bool,
 }
