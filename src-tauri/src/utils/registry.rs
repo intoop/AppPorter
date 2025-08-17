@@ -1,30 +1,33 @@
 use crate::configs::App;
 use anyhow::Result;
-use std::env;
+use std::{env, path::Path};
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
-pub fn create_registry_entries(config: &App) -> Result<()> {
-    let key = if config.details.current_user_only {
+pub fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()> {
+    let key = if config.current_user_only {
         CURRENT_USER.create(format!(
             r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{}",
-            config.details.info.name
+            format!("PackPorter {}", config.id)
         ))?
     } else {
         LOCAL_MACHINE.create(format!(
             r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{}",
-            config.details.info.name
+            format!("PackPorter {}", config.id)
         ))?
     };
 
     key.set_string("Comments", "Installed with PackPorter")?;
-    key.set_string("DisplayIcon", &config.details.path.full_path)?;
-    key.set_string("DisplayName", &config.details.info.name)?;
-    key.set_string("DisplayVersion", &config.details.info.version)?;
-    key.set_string("InstallLocation", &config.details.path.install_path)?;
+    key.set_string(
+        "DisplayIcon",
+        &contents_path.join(&config.exe_path).to_string_lossy(),
+    )?;
+    key.set_string("DisplayName", &config.info.name)?;
+    key.set_string("DisplayVersion", &config.info.version)?;
+    key.set_string("InstallLocation", &contents_path.to_string_lossy())?;
     key.set_u32("NoModify", 1)?;
     key.set_u32("NoRemove", 0)?;
     key.set_u32("NoRepair", 1)?;
-    key.set_string("Publisher", &config.details.info.publisher)?;
+    key.set_string("Publisher", &config.info.publisher)?;
     key.set_string(
         "UninstallString",
         format!(

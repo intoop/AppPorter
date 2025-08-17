@@ -63,7 +63,7 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
             }
 
             if app.config.registry_key {
-                create_registry_entries(&app)?;
+                create_registry_entries(&app, contents_path)?;
             }
 
             if let Some(entries) = app.config.path_entries {

@@ -94,7 +94,7 @@ pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
                     remove_registry_entries(&old_app.info.name, old_app.current_user_only)?;
                 }
                 if new_app.config.registry_key {
-                    create_registry_entries(&new_app)?;
+                    create_registry_entries(&new_app, contents_path)?;
                 }
             }
 

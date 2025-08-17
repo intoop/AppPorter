@@ -41,7 +41,7 @@ pub async fn repair(id: &str) -> Result<()> {
 
             if app.config.registry_key {
                 remove_registry_entries(&app.info.name, app.current_user_only)?;
-                create_registry_entries(&app)?;
+                create_registry_entries(&app, contents_path)?;
             }
 
             if let Some(path) = &app.config.path_entries {
