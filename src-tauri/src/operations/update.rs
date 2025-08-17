@@ -1,5 +1,5 @@
 use crate::configs::{
-    ConfigFile,
+    Package,
     library::structs::{Library, UpdateStatus},
 };
 use anyhow::Result;
@@ -11,24 +11,27 @@ pub async fn check_for_updates() -> Result<()> {
     let client = Client::new();
     let now = Utc::now();
 
-    for app in &mut library.apps {
-        if should_skip_check(&app.update_status, &now) {
-            continue;
-        }
+    for package in &mut *library {
+        match &mut package.package {
+            Package::App(app) => {
+                if should_skip_check(&app.update_status, &now) {
+                    continue;
+                }
 
-        app.update_status = check_single_item_update(&client, &app.url, &app.update_status).await?;
+                app.update_status =
+                    check_single_item_update(&client, &app.url, &app.update_status).await?;
+            }
+            Package::Tool(tool) => {
+                if should_skip_check(&tool.update_status, &now) {
+                    continue;
+                }
+
+                tool.update_status =
+                    check_single_item_update(&client, &tool.url, &tool.update_status).await?;
+            }
+        }
     }
 
-    for tool in &mut library.tools {
-        if should_skip_check(&tool.update_status, &now) {
-            continue;
-        }
-
-        tool.update_status =
-            check_single_item_update(&client, &tool.url, &tool.update_status).await?;
-    }
-
-    library.save().await?;
     Ok(())
 }
 
