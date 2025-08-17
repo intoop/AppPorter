@@ -1,11 +1,11 @@
 use crate::configs::library::*;
 use crate::operations::install::flatten_nested_folders;
-use crate::operations::{extract_archive_files, repair_app};
+use crate::operations::{extract_archive_files, repair};
 use anyhow::{Result, anyhow};
 use fs_extra::dir::move_dir;
 use tokio::fs;
 
-pub async fn reinstall_app(id: &str, zip_path: &str) -> Result<()> {
+pub async fn reinstall(id: &str, zip_path: &str) -> Result<()> {
     let library = Library::load().await?;
     let package = library
         .get_package(id)
@@ -75,7 +75,7 @@ pub async fn reinstall_app(id: &str, zip_path: &str) -> Result<()> {
         }
     }
 
-    repair_app(id).await?;
+    repair(id).await?;
 
     Ok(())
 }

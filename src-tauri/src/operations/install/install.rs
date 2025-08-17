@@ -20,10 +20,9 @@ pub struct InstallConfig {
     pub archive_exe_path: PathBuf,
     pub archive_path_entries: Vec<PathBuf>,
     pub zip_path: String,
-    pub custom_icon: bool,
 }
 
-pub async fn install_package(config: InstallConfig, app_handle: &AppHandle) -> Result<()> {
+pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()> {
     let mut config = config;
     init_package(&mut config.package).await?;
     app_handle.emit("app_install_progress", 0)?;
@@ -49,7 +48,7 @@ pub async fn install_package(config: InstallConfig, app_handle: &AppHandle) -> R
 
             let mut shell_link =
                 ShellLink::new(contents_path.join(contents_path.join(&app.exe_path)))?;
-            if config.custom_icon {
+            if app.config.custom_icon {
                 let icon_path = convert_base64_to_ico(&app.info.icon, install_path).await?;
                 shell_link.set_icon_location(Some(icon_path));
             }

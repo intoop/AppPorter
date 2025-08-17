@@ -62,6 +62,7 @@ pub struct AppInfo {
 #[ts(export)]
 #[serde(default)]
 pub struct AppConfig {
+    pub custom_icon: bool,
     pub desktop_shortcut: bool,
     pub start_menu_shortcut: bool,
     pub registry_key: bool,
@@ -106,6 +107,7 @@ pub struct ToolInfo {
 #[ts(export)]
 #[serde(default)]
 pub struct ToolConfig {
+    pub custom_icon: bool,
     pub path_entries: Option<Vec<PathBuf>>,
 }
 

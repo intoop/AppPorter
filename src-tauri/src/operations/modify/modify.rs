@@ -11,12 +11,12 @@ use anyhow::{Result, anyhow};
 use mslnk::ShellLink;
 use tokio::fs;
 
-pub async fn modify_app(new_package: LibraryPackage, id: &str) -> Result<()> {
+pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
     let library = Library::load().await?;
     let old_package = library
         .get_package(id)
         .await
-        .ok_or(anyhow!("App with ID {} not found", id))?;
+        .ok_or(anyhow!("Package with ID {} not found", id))?;
 
     match (old_package.package.clone(), new_package.package.clone()) {
         (Package::App(old_app), Package::App(new_app)) => {
@@ -32,40 +32,64 @@ pub async fn modify_app(new_package: LibraryPackage, id: &str) -> Result<()> {
                 )?;
             }
 
-            let mut shell_link =
-                ShellLink::new(contents_path.join(contents_path.join(&new_app.exe_path)))?;
-            if old_app.info.icon != new_app.info.icon {
-                let icon_path = convert_base64_to_ico(&new_app.info.icon, install_path).await?;
-                shell_link.set_icon_location(Some(icon_path));
-            }
-
-            if old_app.config.desktop_shortcut != new_app.config.desktop_shortcut {
-                if old_app.config.desktop_shortcut {
-                    remove_desktop_shortcut(&old_app.info.name).await?;
-                }
-                if new_app.config.desktop_shortcut {
-                    create_desktop_shortcut(&shell_link, &new_app.info.name)?;
-                }
-            }
-
-            if old_app.config.start_menu_shortcut != new_app.config.start_menu_shortcut
+            if old_app.info.icon != new_app.info.icon
+                || old_app.config.custom_icon != new_app.config.custom_icon
+                || old_app.config.desktop_shortcut != new_app.config.desktop_shortcut
+                || old_app.config.start_menu_shortcut != new_app.config.start_menu_shortcut
                 || old_app.current_user_only != new_app.current_user_only
             {
-                if old_app.config.start_menu_shortcut {
-                    remove_start_menu_shortcut(old_app.current_user_only, &old_app.info.name)
-                        .await?;
+                let mut shell_link =
+                    ShellLink::new(contents_path.join(contents_path.join(&new_app.exe_path)))?;
+
+                if old_app.info.icon != new_app.info.icon
+                    || old_app.config.custom_icon != new_app.config.custom_icon
+                {
+                    if old_app.config.custom_icon {
+                        fs::remove_file(install_path.join("icon.ico")).await?;
+                    }
+                    if new_app.config.custom_icon {
+                        shell_link.set_icon_location(Some(
+                            convert_base64_to_ico(&new_app.info.icon, install_path).await?,
+                        ));
+                    }
                 }
-                if new_app.config.start_menu_shortcut {
-                    create_start_menu_shortcut(
-                        &shell_link,
-                        new_app.current_user_only,
-                        &new_app.info.name,
-                    )
-                    .await?;
+
+                if old_app.config.desktop_shortcut != new_app.config.desktop_shortcut
+                    || old_app.config.custom_icon != new_app.config.custom_icon
+                    || old_app.info.icon != new_app.info.icon
+                {
+                    if old_app.config.desktop_shortcut {
+                        remove_desktop_shortcut(&old_app.info.name).await?;
+                    }
+                    if new_app.config.desktop_shortcut {
+                        create_desktop_shortcut(&shell_link, &new_app.info.name)?;
+                    }
+                }
+
+                if old_app.config.start_menu_shortcut != new_app.config.start_menu_shortcut
+                    || old_app.current_user_only != new_app.current_user_only
+                    || old_app.info.icon != new_app.info.icon
+                    || old_app.config.custom_icon != new_app.config.custom_icon
+                {
+                    if old_app.config.start_menu_shortcut {
+                        remove_start_menu_shortcut(old_app.current_user_only, &old_app.info.name)
+                            .await?;
+                    }
+                    if new_app.config.start_menu_shortcut {
+                        create_start_menu_shortcut(
+                            &shell_link,
+                            new_app.current_user_only,
+                            &new_app.info.name,
+                        )
+                        .await?;
+                    }
                 }
             }
 
-            if old_app.config.registry_key != new_app.config.registry_key {
+            if old_app.config.registry_key != new_app.config.registry_key
+                || old_app.info.icon != new_app.info.icon
+                || old_app.config.custom_icon != new_app.config.custom_icon
+            {
                 if old_app.config.registry_key {
                     remove_registry_entries(&old_app.info.name, old_app.current_user_only)?;
                 }
