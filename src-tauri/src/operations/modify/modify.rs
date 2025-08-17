@@ -84,8 +84,6 @@ pub async fn modify_app(new_package: LibraryPackage, id: &str) -> Result<()> {
             }
         }
         (Package::Tool(new_tool), Package::Tool(old_tool)) => {
-            let install_path = &new_package.library_path.join(&new_tool.id);
-
             if old_package.library_path != new_package.library_path {
                 fs::create_dir_all(&new_package.library_path).await?;
                 fs_extra::dir::move_dir(
