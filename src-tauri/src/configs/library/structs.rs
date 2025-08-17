@@ -2,12 +2,12 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use ts_rs::TS;
 
-#[derive(Debug, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 #[serde(default)]
 pub struct Library(pub(crate) Vec<LibraryPackage>);
 
-#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 #[serde(default)]
 pub struct LibraryPackage {
@@ -22,6 +22,12 @@ pub struct LibraryPackage {
 pub enum Package {
     App(App),
     Tool(Tool),
+}
+
+impl Default for Package {
+    fn default() -> Self {
+        Package::App(App::default())
+    }
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]

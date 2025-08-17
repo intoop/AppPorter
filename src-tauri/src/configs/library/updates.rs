@@ -29,8 +29,9 @@ pub async fn init_package(config: &mut LibraryPackage) -> Result<()> {
     Ok(())
 }
 
-pub async fn add_package(config: &mut LibraryPackage) -> Result<()> {
-    init_package(config).await?;
+pub async fn add_package(config: LibraryPackage) -> Result<()> {
+    let mut config = config;
+    init_package(&mut config).await?;
     match config.package.clone() {
         Package::App(mut app) => {
             app.validation_status = AppValidationStatus {
@@ -63,7 +64,7 @@ pub async fn add_package(config: &mut LibraryPackage) -> Result<()> {
     Ok(())
 }
 
-pub async fn uninstall_app(&mut self, id: &str) -> Result<()> {
+pub async fn uninstall_app(id: &str) -> Result<()> {
     let app_index = self
         .apps
         .iter()
@@ -78,7 +79,7 @@ pub async fn uninstall_app(&mut self, id: &str) -> Result<()> {
     self.save().await?;
     Ok(())
 }
-pub async fn uninstall_tool(&mut self, id: &str) -> Result<()> {
+pub async fn uninstall_tool(id: &str) -> Result<()> {
     let tool_index = self
         .tools
         .iter()
@@ -93,7 +94,7 @@ pub async fn uninstall_tool(&mut self, id: &str) -> Result<()> {
     self.save().await?;
     Ok(())
 }
-pub async fn remove(&mut self, id: &str) -> Result<()> {
+pub async fn remove(id: &str) -> Result<()> {
     self.apps.retain(|app| app.id != id);
     self.tools.retain(|tool| tool.id != id);
     self.save().await?;

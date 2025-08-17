@@ -8,12 +8,12 @@ use crate::utils::registry::create_registry_entries;
 use crate::utils::shortcuts::{create_desktop_shortcut, create_start_menu_shortcut};
 use anyhow::{Result, anyhow};
 use mslnk::ShellLink;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::{AppHandle, Emitter};
 use ts_rs::TS;
 
-#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 pub struct InstallConfig {
     pub package: LibraryPackage,
@@ -23,7 +23,7 @@ pub struct InstallConfig {
     pub custom_icon: bool,
 }
 
-pub async fn install_app(config: InstallConfig, app_handle: &AppHandle) -> Result<()> {
+pub async fn install_package(config: InstallConfig, app_handle: &AppHandle) -> Result<()> {
     let mut config = config;
     init_package(&mut config.package).await?;
     app_handle.emit("app_install_progress", 0)?;
@@ -47,7 +47,8 @@ pub async fn install_app(config: InstallConfig, app_handle: &AppHandle) -> Resul
                 .await?
                 .ok_or(anyhow!("Failed to flatten nested folders"))?;
 
-            let mut shell_link = ShellLink::new(contents_path.join(&app.exe_path))?;
+            let mut shell_link =
+                ShellLink::new(contents_path.join(contents_path.join(&app.exe_path)))?;
             if config.custom_icon {
                 let icon_path = convert_base64_to_ico(&app.info.icon, install_path).await?;
                 shell_link.set_icon_location(Some(icon_path));
@@ -120,7 +121,7 @@ pub async fn install_app(config: InstallConfig, app_handle: &AppHandle) -> Resul
         }
     }
 
-    add_package(&mut config.package).await?;
+    add_package(config.package).await?;
     app_handle.emit("install_progress", 101)?;
 
     Ok(())

@@ -1,9 +1,9 @@
-pub mod install_package;
+pub mod install;
 pub mod installer_mode;
 
 use anyhow::{Result, anyhow};
 use futures_util::future::BoxFuture;
-pub use install_package::*;
+pub use install::*;
 pub use installer_mode::*;
 
 use std::path::{Path, PathBuf};

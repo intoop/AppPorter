@@ -1,4 +1,12 @@
-use crate::{configs::*, core::*, operations::*, utils::*};
+use crate::{
+    configs::{
+        updates::{init_package, remove},
+        *,
+    },
+    core::*,
+    operations::*,
+    utils::*,
+};
 use Commands::*;
 use anyhow::{Result, anyhow};
 use serde::{Deserialize, Serialize};
@@ -21,15 +29,9 @@ pub enum Commands<'a> {
         settings: Settings,
     },
     LoadLibrary,
-    SaveLibrary {
-        library: Library,
-    },
 
-    InitApp {
-        config: App,
-    },
-    InitTool {
-        config: Tool,
+    InitPackage {
+        config: LibraryPackage,
     },
     Remove {
         id: &'a str,
@@ -37,11 +39,8 @@ pub enum Commands<'a> {
     HasLink {
         url: &'a str,
     },
-    GetApp {
+    GetPackage {
         id: &'a str,
-    },
-    GetTool {
-        id: String,
     },
 
     Cli,
@@ -60,11 +59,8 @@ pub enum Commands<'a> {
     PreviewUrl {
         url: &'a str,
     },
-    InstallApp {
-        config: AppInstallConfig,
-    },
-    InstallTool {
-        config: ToolInstallConfig,
+    InstallPackage {
+        config: InstallConfig,
     },
     UninstallApp {
         id: String,
@@ -87,7 +83,7 @@ pub enum Commands<'a> {
         zip_path: &'a str,
     },
     ModifyApp {
-        new_app: App,
+        new_app: LibraryPackage,
         id: String,
     },
     ModifyTool {
@@ -153,36 +149,21 @@ impl<'a> Commands<'a> {
             LoadSettings => json!(Settings::read().await?),
             SaveSettings { settings } => json!(settings.save().await?),
             LoadLibrary => json!(Library::load().await?),
-            SaveLibrary { library } => json!(library.save().await?),
 
-            InitApp { config } => {
-                let mut config = config;
-                json!(Library::init_app(&mut config).await?)
-            }
-            InitTool { config } => {
-                let mut config = config;
-                json!(Library::init_tool(&mut config).await?)
+            InitPackage { mut config } => {
+                json!(init_package(&mut config).await?)
             }
             Remove { id } => {
-                json!(Library::load().await?.remove(id).await?)
+                json!(remove(id).await?)
             }
             HasLink { url } => json!(Library::load().await?.has_link(url).await),
-            GetApp { id } => {
+            GetPackage { id } => {
                 json!(
                     Library::load()
                         .await?
-                        .get_app(id)
+                        .get_package(id)
                         .await
                         .ok_or(anyhow!("App with ID '{}' not found", id))?
-                )
-            }
-            GetTool { id } => {
-                json!(
-                    Library::load()
-                        .await?
-                        .get_tool(&id)
-                        .await
-                        .ok_or(anyhow!("Tool with ID '{}' not found", id))?
                 )
             }
 
@@ -198,11 +179,8 @@ impl<'a> Commands<'a> {
             }
 
             PreviewUrl { url } => json!(preview_url(&app, url).await?),
-            InstallApp { config } => {
-                json!(install_app(config, &app).await?)
-            }
-            InstallTool { config } => {
-                json!(install_tool(config, &app).await?)
+            InstallPackage { config } => {
+                json!(install_package(config, &app).await?)
             }
             UninstallApp { id } => json!(uninstall_app(&id).await?),
             UninstallTool { id } => json!(uninstall_tool(&id).await?),
