@@ -1,6 +1,5 @@
-use super::{AppValidationStatus, Library, ToolValidationStatus};
-use crate::configs::library::{App, Tool};
-use crate::configs::{ConfigFile, LibraryPackage, Package};
+use super::{AppValidationStatus, ToolValidationStatus};
+use crate::configs::{LibraryPackage, Package};
 use anyhow::Result;
 use tokio::fs;
 use uuid::Uuid;
@@ -61,42 +60,5 @@ pub async fn add_package(config: LibraryPackage) -> Result<()> {
             .await?;
         }
     }
-    Ok(())
-}
-
-pub async fn uninstall_app(id: &str) -> Result<()> {
-    let app_index = self
-        .apps
-        .iter()
-        .position(|existing_app| existing_app.id == id);
-    if let Some(index) = app_index {
-        if !self.apps[index].url.is_empty() {
-            self.apps[index].installed = false;
-        } else {
-            self.apps.remove(index);
-        }
-    }
-    self.save().await?;
-    Ok(())
-}
-pub async fn uninstall_tool(id: &str) -> Result<()> {
-    let tool_index = self
-        .tools
-        .iter()
-        .position(|existing_tool| existing_tool.id == id);
-    if let Some(index) = tool_index {
-        if !self.tools[index].url.is_empty() {
-            self.tools[index].installed = false;
-        } else {
-            self.tools.remove(index);
-        }
-    }
-    self.save().await?;
-    Ok(())
-}
-pub async fn remove(id: &str) -> Result<()> {
-    self.apps.retain(|app| app.id != id);
-    self.tools.retain(|tool| tool.id != id);
-    self.save().await?;
     Ok(())
 }
