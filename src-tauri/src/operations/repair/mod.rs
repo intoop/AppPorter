@@ -1,5 +1,3 @@
-pub mod repair_app;
-pub mod repair_tool;
+pub mod repair;
 
-pub use repair_app::*;
-pub use repair_tool::*;
+pub use repair::*;
