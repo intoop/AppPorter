@@ -69,7 +69,7 @@ pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<V
 
 pub async fn extract_archive_files(
     zip_path: &str,
-    install_path: &str,
+    install_path: &Path,
     app: Option<&AppHandle>,
     password: Option<&str>,
     event_name: &str,
@@ -111,7 +111,7 @@ pub async fn extract_archive_files(
         }
     }
 
-    let output_dir = format!("-o{install_path}");
+    let output_dir = format!("-o{}", install_path.to_string_lossy());
     let mut extract_args = vec!["-bsp2", "x", zip_path, &output_dir, "-y", "-aoa", "-snl"];
 
     if password.is_some() {

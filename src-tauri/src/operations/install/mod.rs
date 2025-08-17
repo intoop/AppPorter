@@ -1,22 +1,20 @@
-pub mod install_app;
-pub mod install_tool;
+pub mod install_package;
 pub mod installer_mode;
 
 use anyhow::{Result, anyhow};
 use futures_util::future::BoxFuture;
-pub use install_app::*;
-pub use install_tool::*;
+pub use install_package::*;
 pub use installer_mode::*;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tokio::fs;
 
 pub async fn flatten_nested_folders(
-    install_path: &str,
-    original_exe_path: Option<&str>,
-) -> Result<String> {
+    contents_path: &Path,
+    original_exe_path: Option<&Path>,
+) -> Result<Option<PathBuf>> {
     for _ in 0..3 {
-        let mut entries = fs::read_dir(install_path).await?;
+        let mut entries = fs::read_dir(contents_path).await?;
         let mut items = Vec::new();
 
         while let Some(entry) = entries.next_entry().await? {
@@ -25,16 +23,16 @@ pub async fn flatten_nested_folders(
 
         if items.len() == 1 {
             let single_item = &items[0];
-            let single_item_path = Path::new(install_path).join(single_item);
+            let single_item_path = contents_path.join(single_item);
 
             if fs::metadata(&single_item_path).await?.is_dir() {
-                let temp_dir = Path::new(install_path).join("__temp_flatten__");
+                let temp_dir = contents_path.join("__temp_flatten__");
                 fs::rename(&single_item_path, &temp_dir).await?;
 
                 let mut temp_entries = fs::read_dir(&temp_dir).await?;
                 while let Some(entry) = temp_entries.next_entry().await? {
                     let source = entry.path();
-                    let target = Path::new(install_path).join(entry.file_name());
+                    let target = contents_path.join(entry.file_name());
                     fs::rename(source, target).await?;
                 }
 
@@ -48,26 +46,31 @@ pub async fn flatten_nested_folders(
     }
 
     if let Some(exe_path) = original_exe_path {
-        let exe_name = Path::new(exe_path)
+        let exe_name = exe_path
             .file_name()
             .ok_or(anyhow!("Failed to get executable file name"))?
             .to_string_lossy()
             .to_string();
 
-        let actual_exe_path = find_executable_in_directory(install_path, &exe_name)
+        let actual_exe_path = find_executable_in_directory(contents_path, &exe_name)
             .await?
             .ok_or(anyhow!("Executable file not found after flattening"))?;
 
-        Ok(actual_exe_path)
+        let relative_path = actual_exe_path
+            .strip_prefix(contents_path)
+            .map(|p| p.to_path_buf())
+            .map_err(|_| anyhow!("Failed to compute relative path"))?;
+
+        Ok(Some(relative_path))
     } else {
-        Ok(install_path.to_owned())
+        Ok(None)
     }
 }
 
 fn find_executable_in_directory<'a>(
-    dir_path: &'a str,
+    dir_path: &'a Path,
     exe_name: &'a str,
-) -> BoxFuture<'a, Result<Option<String>>> {
+) -> BoxFuture<'a, Result<Option<PathBuf>>> {
     Box::pin(async move {
         let mut entries = fs::read_dir(dir_path).await?;
 
@@ -76,11 +79,9 @@ fn find_executable_in_directory<'a>(
             let file_name = entry.file_name().to_string_lossy().to_string();
 
             if path.is_file() && file_name.eq_ignore_ascii_case(exe_name) {
-                return Ok(Some(path.to_string_lossy().to_string()));
+                return Ok(Some(path));
             } else if path.is_dir() {
-                if let Ok(Some(found_path)) =
-                    find_executable_in_directory(&path.to_string_lossy(), exe_name).await
-                {
+                if let Ok(Some(found_path)) = find_executable_in_directory(&path, exe_name).await {
                     return Ok(Some(found_path));
                 }
             }

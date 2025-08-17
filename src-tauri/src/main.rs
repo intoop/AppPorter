@@ -18,6 +18,8 @@ async fn main() -> Result<()> {
 }
 
 async fn run() -> Result<()> {
+    let libraries = load_libraries().await?;
+
     Env::read().await?;
     Settings::initialize().await?;
 

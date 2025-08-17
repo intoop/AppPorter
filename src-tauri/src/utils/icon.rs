@@ -1,9 +1,7 @@
 use anyhow::{Result, anyhow};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use dirs;
 use std::path::Path;
 use systemicons::get_icon;
-use tokio::fs;
 
 pub async fn convert_icon_to_base64(path: &str) -> Result<String> {
     let path = Path::new(&path);
@@ -47,14 +45,7 @@ pub async fn convert_icon_to_base64(path: &str) -> Result<String> {
     }
 }
 
-pub async fn convert_base64_to_ico(base64_data: &str, filename: &str) -> Result<String> {
-    let icons_dir = dirs::config_local_dir()
-        .ok_or(anyhow!("Failed to get local config directory"))?
-        .join("PackPorter")
-        .join("icons");
-
-    fs::create_dir_all(&icons_dir).await?;
-
+pub async fn convert_base64_to_ico(base64_data: &str, install_path: &Path) -> Result<String> {
     let base64_clean = if base64_data.starts_with("data:") {
         base64_data
             .split(',')
@@ -69,12 +60,7 @@ pub async fn convert_base64_to_ico(base64_data: &str, filename: &str) -> Result<
         .decode(&base64_clean)
         .map_err(|e| anyhow!("Failed to decode base64 data: {}", e))?;
 
-    let output_filename = if filename.ends_with(".ico") {
-        filename
-    } else {
-        &format!("{filename}.ico")
-    };
-    let output_path = icons_dir.join(output_filename);
+    let output_path = install_path.join("icon.ico");
 
     tokio::task::spawn_blocking({
         let output_path = output_path.clone();
