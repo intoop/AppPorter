@@ -16,10 +16,6 @@ pub async fn uninstall(id: &str) -> Result<()> {
         Package::App(app) => {
             let install_path = &package.library_path.join(&app.id);
 
-            if install_path.exists() {
-                fs::remove_dir_all(install_path).await?;
-            }
-
             if app.config.desktop_shortcut {
                 remove_desktop_shortcut(&app.info.name).await?;
             }
@@ -35,16 +31,20 @@ pub async fn uninstall(id: &str) -> Result<()> {
             if let Some(path) = &app.config.path_entries {
                 remove_from_path(path, app.current_user_only)?;
             }
-        }
-        Package::Tool(tool) => {
-            let install_path = &package.library_path.join(&tool.id);
 
             if install_path.exists() {
                 fs::remove_dir_all(install_path).await?;
             }
+        }
+        Package::Tool(tool) => {
+            let install_path = &package.library_path.join(&tool.id);
 
             if let Some(path) = &tool.config.path_entries {
                 remove_from_path(path, true)?;
+            }
+
+            if install_path.exists() {
+                fs::remove_dir_all(install_path).await?;
             }
         }
     }
