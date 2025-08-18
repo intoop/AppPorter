@@ -1,5 +1,5 @@
 use crate::SUPPORTED_EXTENSIONS;
-use anyhow::{Result, anyhow};
+use crate::prelude::*;
 use windows_registry::CURRENT_USER;
 
 pub fn register_context_menu() -> Result<()> {

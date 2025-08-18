@@ -1,4 +1,4 @@
-use anyhow::{Result, anyhow};
+use crate::prelude::*;
 use tokio::process::Command;
 
 pub async fn open_app(path: &str) -> Result<()> {

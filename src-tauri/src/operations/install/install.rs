@@ -1,17 +1,9 @@
-use crate::configs::library::*;
-use crate::configs::updates::{add_package, init_package};
 use crate::operations::extract_archive_files;
-use crate::operations::install::flatten_nested_folders;
-use crate::utils::convert_base64_to_ico;
-use crate::utils::path::add_to_path;
-use crate::utils::registry::create_registry_entries;
-use crate::utils::shortcuts::{create_desktop_shortcut, create_start_menu_shortcut};
-use anyhow::{Result, anyhow};
+use crate::operations::flatten_nested_folders;
+use crate::prelude::*;
+use crate::utils::*;
 use mslnk::ShellLink;
-use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
 use tauri::{AppHandle, Emitter};
-use ts_rs::TS;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
@@ -23,8 +15,7 @@ pub struct InstallConfig {
 }
 
 pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()> {
-    let mut config = config;
-    init_package(&mut config.package).await?;
+    config.package.package.refresh().await?;
     app_handle.emit("app_install_progress", 0)?;
 
     match config.package.package.clone() {
@@ -120,7 +111,7 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
         }
     }
 
-    add_package(config.package).await?;
+    Library::add(config.package).await?;
     app_handle.emit("install_progress", 101)?;
 
     Ok(())

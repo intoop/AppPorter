@@ -1,6 +1,5 @@
-use anyhow::{Result, anyhow};
+use crate::prelude::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
-use std::path::Path;
 use systemicons::get_icon;
 
 pub async fn convert_icon_to_base64(path: &str) -> Result<String> {

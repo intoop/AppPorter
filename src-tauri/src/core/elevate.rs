@@ -1,5 +1,5 @@
 use crate::configs::env::Env;
-use anyhow::{Result, anyhow};
+use crate::prelude::*;
 use tokio::process::Command;
 
 // Modifies Windows registry to enable/disable application elevation privileges

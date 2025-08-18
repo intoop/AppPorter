@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use anyhow::Result;
+use crate::prelude::*;
 use app_porter_lib::{commands, configs::*, core::*};
 use tauri::Manager;
 use windows::Win32::{

@@ -1,7 +1,6 @@
 use crate::configs::env::Env;
-use anyhow::{Result, anyhow};
+use crate::prelude::*;
 use mslnk::ShellLink;
-use std::path::Path;
 use tokio::fs;
 
 pub fn create_desktop_shortcut(shell_link: &ShellLink, app_name: &str) -> Result<()> {

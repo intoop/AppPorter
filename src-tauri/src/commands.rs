@@ -1,17 +1,7 @@
-use crate::{
-    configs::{
-        updates::{init_package, remove},
-        *,
-    },
-    core::*,
-    operations::*,
-    utils::*,
-};
+use crate::prelude::*;
+use crate::{configs::*, core::*, library::*, operations::*, utils::*};
 use Commands::*;
-use anyhow::{Result, anyhow};
-use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
-use ts_rs::TS;
 
 macro_rules! json {
     ($expr:expr) => {
@@ -30,12 +20,8 @@ pub enum Commands<'a> {
     },
     LoadLibrary,
 
-    InitPackage {
-        config: LibraryPackage,
-    },
-    Remove {
-        id: &'a str,
-    },
+    NewApp,
+    NewTool,
     HasLink {
         url: &'a str,
     },
@@ -136,11 +122,11 @@ impl<'a> Commands<'a> {
             SaveSettings { settings } => json!(settings.save().await?),
             LoadLibrary => json!(Library::load().await?),
 
-            InitPackage { mut config } => {
-                json!(init_package(&mut config).await?)
+            NewApp => {
+                json!(Package::new_app().await?)
             }
-            Remove { id } => {
-                json!(remove(id).await?)
+            NewTool => {
+                json!(Package::new_tool().await?)
             }
             HasLink { url } => json!(Library::load().await?.has_link(url).await),
             GetPackage { id } => {

@@ -1,14 +1,11 @@
 use super::get_7z_path;
 use super::sanitize_path;
-use anyhow::{Result, anyhow};
+use crate::prelude::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::path::Path;
 use systemicons::get_icon;
 use tempfile::tempdir;
 use tokio::process::Command;
-use ts_rs::TS;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
 #[ts(export)]

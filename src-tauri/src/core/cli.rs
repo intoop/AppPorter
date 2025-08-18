@@ -1,5 +1,5 @@
 use crate::SUPPORTED_EXTENSIONS;
-use anyhow::Result;
+use crate::prelude::*;
 use lazy_static::lazy_static;
 use tauri::{AppHandle, Emitter};
 use tokio::sync::broadcast;

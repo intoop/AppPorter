@@ -1,5 +1,5 @@
-use crate::configs::App;
-use anyhow::Result;
+use crate::library::App;
+use crate::prelude::*;
 use std::{env, path::Path};
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 

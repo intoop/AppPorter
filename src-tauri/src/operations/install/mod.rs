@@ -1,7 +1,7 @@
 pub mod install;
 pub mod installer_mode;
 
-use anyhow::{Result, anyhow};
+use crate::prelude::*;
 use futures_util::future::BoxFuture;
 pub use install::*;
 pub use installer_mode::*;

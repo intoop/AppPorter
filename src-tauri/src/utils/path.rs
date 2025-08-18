@@ -1,5 +1,4 @@
-use anyhow::Result;
-use std::path::PathBuf;
+use crate::prelude::*;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 pub fn add_to_path(path_entries: &[PathBuf], current_user_only: bool) -> Result<()> {

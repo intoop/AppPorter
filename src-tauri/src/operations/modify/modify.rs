@@ -1,13 +1,5 @@
-use crate::configs::library::*;
-use crate::configs::updates::add_package;
-use crate::utils::convert_base64_to_ico;
-use crate::utils::path::{add_to_path, remove_from_path};
-use crate::utils::registry::{create_registry_entries, remove_registry_entries};
-use crate::utils::shortcuts::{
-    create_desktop_shortcut, create_start_menu_shortcut, remove_desktop_shortcut,
-    remove_start_menu_shortcut,
-};
-use anyhow::{Result, anyhow};
+use crate::prelude::*;
+use crate::utils::*;
 use mslnk::ShellLink;
 use tokio::fs;
 
@@ -131,7 +123,7 @@ pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
         }
     }
 
-    add_package(new_package).await?;
+    Library::add(new_package).await?;
 
     Ok(())
 }

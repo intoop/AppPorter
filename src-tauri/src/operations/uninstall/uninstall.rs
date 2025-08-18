@@ -1,8 +1,5 @@
-use crate::{
-    configs::{Library, Package},
-    utils::*,
-};
-use anyhow::{Result, anyhow};
+use crate::prelude::*;
+use crate::utils::*;
 use tokio::fs;
 
 pub async fn uninstall(id: &str) -> Result<()> {
