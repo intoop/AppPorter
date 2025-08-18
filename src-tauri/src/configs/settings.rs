@@ -1,8 +1,22 @@
-use super::{AppInstall, InstallSettings, LanguageType, Settings, ThemeType, ToolInstall};
 use crate::configs::{ConfigFile, env::Env};
 use crate::core::{context_menu, startup};
-use anyhow::{Result, anyhow};
-use std::path::PathBuf;
+use crate::prelude::*;
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(default)]
+pub struct Settings {
+    pub first_run: bool,
+    pub language: LanguageType,
+    pub theme: ThemeType,
+    pub minimize_to_tray_on_close: bool,
+    pub context_menu: bool,
+    pub auto_startup: bool,
+    pub color: String,
+    pub run_as_admin: bool,
+    pub app_install: AppInstall,
+    pub tool_install: ToolInstall,
+}
 
 #[async_trait::async_trait]
 impl ConfigFile for Settings {
@@ -68,5 +82,69 @@ impl Settings {
             .open(registry_path)?
             .get_string(exe_path)
             .is_ok_and(|value| value.contains("RUNASADMIN")))
+    }
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(default)]
+pub struct AppInstall {
+    pub current_user_only: bool,
+    pub all_users: InstallSettings,
+    pub current_user: InstallSettings,
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(default)]
+pub struct InstallSettings {
+    pub create_desktop_shortcut: bool,
+    pub create_registry_key: bool,
+    pub create_start_menu_shortcut: bool,
+    pub add_to_path: bool,
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(default)]
+pub struct ToolInstall {
+    pub add_to_path: bool,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(rename_all = "lowercase")]
+pub enum LanguageType {
+    En,
+    #[serde(rename = "zh-hans")]
+    ZhHans,
+    #[serde(rename = "zh-hant")]
+    ZhHant,
+    Fr,
+    De,
+    Es,
+    Ja,
+    Ko,
+    Ru,
+}
+
+impl Default for LanguageType {
+    fn default() -> Self {
+        Self::En
+    }
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemeType {
+    System,
+    Light,
+    Dark,
+}
+
+impl Default for ThemeType {
+    fn default() -> Self {
+        Self::System
     }
 }

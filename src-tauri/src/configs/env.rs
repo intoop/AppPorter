@@ -1,8 +1,18 @@
-use super::Env;
-use anyhow::{Result, anyhow};
+use crate::prelude::*;
 use check_elevation::is_elevated;
 use std::sync::OnceLock;
 use tokio::process::Command;
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(default)]
+pub struct Env {
+    pub debug: bool,
+    pub elevated: bool,
+    pub system_drive_letter: String,
+    pub user_sid: String,
+    pub username: String,
+}
 
 static CACHED_ENV: OnceLock<Env> = OnceLock::new();
 
