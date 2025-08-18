@@ -9,7 +9,7 @@ pub async fn repair(id: &str) -> Result<()> {
         .await
         .ok_or(anyhow!("Package with ID {} not found", id))?;
 
-    match package.package.clone() {
+    match &package.package {
         Package::App(app) => {
             let install_path = &package.library_path.join(&app.id);
             let contents_path = &install_path.join("Contents");

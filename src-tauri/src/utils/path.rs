@@ -19,7 +19,7 @@ pub fn add_to_path(path_entries: &[PathBuf], current_user_only: bool) -> Result<
         .filter(|p| {
             !path_entries
                 .iter()
-                .any(|entry| entry.to_string_lossy() == *p)
+                .any(|entry| entry.to_string_lossy().trim() == p.trim())
         })
         .collect::<Vec<_>>()
         .join(";");
@@ -55,7 +55,7 @@ pub fn remove_from_path(path_entries: &[PathBuf], current_user_only: bool) -> Re
         .filter(|p| {
             !path_entries
                 .iter()
-                .any(|entry| entry.to_string_lossy() == *p)
+                .any(|entry| entry.to_string_lossy().trim() == p.trim())
         })
         .collect::<Vec<_>>()
         .join(";");

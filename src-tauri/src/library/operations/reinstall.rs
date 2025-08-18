@@ -9,7 +9,7 @@ pub async fn reinstall(id: &str, zip_path: &str) -> Result<()> {
         .await
         .ok_or(anyhow!("Package with ID {} not found", id))?;
 
-    match package.package.clone() {
+    match &package.package {
         Package::App(app) => {
             let install_path = &package.library_path.join(&app.id);
             let contents_path = &install_path.join("Contents");
@@ -17,7 +17,7 @@ pub async fn reinstall(id: &str, zip_path: &str) -> Result<()> {
             let temp_dir = std::env::temp_dir()
                 .join("PackPorter")
                 .join("Reinstall")
-                .join(app.id);
+                .join(&app.id);
 
             fs::create_dir_all(&temp_dir).await?;
             extract_archive_files(
@@ -47,7 +47,7 @@ pub async fn reinstall(id: &str, zip_path: &str) -> Result<()> {
             let temp_dir = std::env::temp_dir()
                 .join("PackPorter")
                 .join("Reinstall")
-                .join(tool.id);
+                .join(&tool.id);
 
             fs::create_dir_all(&temp_dir).await?;
             extract_archive_files(
