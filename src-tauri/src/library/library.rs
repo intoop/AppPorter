@@ -1,10 +1,12 @@
-use crate::configs::{App, Library, LibraryPackage, Package, Tool};
-use anyhow::Result;
-use std::{
-    ops::{Deref, DerefMut},
-    path::PathBuf,
-};
+use super::*;
+use crate::prelude::*;
+use std::ops::{Deref, DerefMut};
 use tokio::fs;
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(default)]
+pub struct Library(pub(crate) Vec<LibraryPackage>);
 
 impl Library {
     pub async fn read() -> Result<Library> {
@@ -46,6 +48,40 @@ impl Library {
         Ok(library)
     }
 
+    pub async fn add(config: LibraryPackage) -> Result<()> {
+        config.package.refresh().await?;
+        match config.package.clone() {
+            Package::App(mut app) => {
+                app.validation_status = AppValidationStatus {
+                    exe_exists: true,
+                    desktop_shortcut_exists: true,
+                    start_menu_shortcut_exists: true,
+                    registry_valid: true,
+                    path_exists: true,
+                };
+
+                fs::write(
+                    config.library_path.join(&app.id).join("manifest.json"),
+                    serde_json::to_string_pretty(&app)?,
+                )
+                .await?;
+            }
+            Package::Tool(mut tool) => {
+                tool.validation_status = ToolValidationStatus {
+                    files_exists: true,
+                    path_exists: true,
+                };
+
+                fs::write(
+                    config.library_path.join(&tool.id).join("manifest.json"),
+                    serde_json::to_string_pretty(&tool)?,
+                )
+                .await?;
+            }
+        }
+        Ok(())
+    }
+
     pub async fn has_link(&self, url: &str) -> bool {
         self.iter().any(|x| x.package.as_item().url() == url)
     }
@@ -71,52 +107,6 @@ impl DerefMut for Library {
         &mut self.0
     }
 }
-
-pub trait PackageItem {
-    fn id(&self) -> &str;
-    fn url(&self) -> &str;
-    fn timestamp_add(&self) -> &str;
-    fn timestamp_update(&self) -> &str;
-    fn archive_password(&self) -> &Option<String>;
-}
-
-impl Package {
-    pub fn as_item(&self) -> &dyn PackageItem {
-        match self {
-            Package::App(app) => app,
-            Package::Tool(tool) => tool,
-        }
-    }
-}
-
-macro_rules! impl_package_item {
-    ($type:ty) => {
-        impl PackageItem for $type {
-            fn id(&self) -> &str {
-                &self.id
-            }
-
-            fn url(&self) -> &str {
-                &self.url
-            }
-
-            fn timestamp_add(&self) -> &str {
-                &self.timestamp_add
-            }
-
-            fn timestamp_update(&self) -> &str {
-                &self.timestamp_update
-            }
-
-            fn archive_password(&self) -> &Option<String> {
-                &self.archive_password
-            }
-        }
-    };
-}
-
-impl_package_item!(App);
-impl_package_item!(Tool);
 
 pub async fn get_libraries() -> Result<Vec<PathBuf>> {
     let mut libraries = Vec::new();

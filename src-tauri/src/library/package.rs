@@ -1,11 +1,5 @@
-use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
-use ts_rs::TS;
-
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
-#[serde(default)]
-pub struct Library(pub(crate) Vec<LibraryPackage>);
+use crate::prelude::*;
+use uuid::Uuid;
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
@@ -24,11 +18,93 @@ pub enum Package {
     Tool(Tool),
 }
 
+impl Package {
+    pub async fn new_app() -> Result<Package> {
+        let app = Package::App(App::default());
+        app.refresh().await?;
+        Ok(app)
+    }
+
+    pub async fn new_tool() -> Result<Package> {
+        let tool = Package::Tool(Tool::default());
+        tool.refresh().await?;
+        Ok(tool)
+    }
+
+    pub fn as_item(&self) -> &dyn PackageItem {
+        match self {
+            Package::App(app) => app,
+            Package::Tool(tool) => tool,
+        }
+    }
+
+    pub async fn refresh(&self) -> Result<()> {
+        match self.clone() {
+            Package::App(mut app) => {
+                if app.id.is_empty() {
+                    app.id = Uuid::new_v4().to_string();
+                }
+                if app.timestamp_add.is_empty() {
+                    app.timestamp_add = chrono::Utc::now().to_rfc3339();
+                }
+                app.timestamp_update = chrono::Utc::now().to_rfc3339();
+            }
+            Package::Tool(mut tool) => {
+                if tool.id.is_empty() {
+                    tool.id = Uuid::new_v4().to_string();
+                }
+                if tool.timestamp_add.is_empty() {
+                    tool.timestamp_add = chrono::Utc::now().to_rfc3339();
+                }
+                tool.timestamp_update = chrono::Utc::now().to_rfc3339();
+            }
+        }
+        Ok(())
+    }
+}
+
 impl Default for Package {
     fn default() -> Self {
         Package::App(App::default())
     }
 }
+
+pub trait PackageItem {
+    fn id(&self) -> &str;
+    fn url(&self) -> &str;
+    fn timestamp_add(&self) -> &str;
+    fn timestamp_update(&self) -> &str;
+    fn archive_password(&self) -> &Option<String>;
+}
+
+macro_rules! impl_package_item {
+    ($type:ty) => {
+        impl PackageItem for $type {
+            fn id(&self) -> &str {
+                &self.id
+            }
+
+            fn url(&self) -> &str {
+                &self.url
+            }
+
+            fn timestamp_add(&self) -> &str {
+                &self.timestamp_add
+            }
+
+            fn timestamp_update(&self) -> &str {
+                &self.timestamp_update
+            }
+
+            fn archive_password(&self) -> &Option<String> {
+                &self.archive_password
+            }
+        }
+    };
+}
+
+impl_package_item!(App);
+impl_package_item!(Tool);
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]

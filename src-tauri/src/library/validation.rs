@@ -1,5 +1,5 @@
 use super::{AppValidationStatus, Library, ToolValidationStatus};
-use anyhow::Result;
+use crate::prelude::*;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 impl Library {
