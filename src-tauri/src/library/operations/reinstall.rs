@@ -1,5 +1,4 @@
-use crate::operations::install::flatten_nested_folders;
-use crate::operations::{extract_archive_files, repair};
+use crate::operations::extract_archive_files;
 use crate::prelude::*;
 use fs_extra::dir::move_dir;
 use tokio::fs;
@@ -31,7 +30,7 @@ pub async fn reinstall(id: &str, zip_path: &str) -> Result<()> {
             )
             .await?;
 
-            flatten_nested_folders(&temp_dir, None).await?;
+            super::flatten_nested_folders(&temp_dir, None).await?;
 
             fs::create_dir_all(contents_path).await?;
             move_dir(
@@ -61,7 +60,7 @@ pub async fn reinstall(id: &str, zip_path: &str) -> Result<()> {
             )
             .await?;
 
-            flatten_nested_folders(&temp_dir, None).await?;
+            super::flatten_nested_folders(&temp_dir, None).await?;
 
             fs::create_dir_all(contents_path).await?;
             move_dir(
@@ -74,7 +73,7 @@ pub async fn reinstall(id: &str, zip_path: &str) -> Result<()> {
         }
     }
 
-    repair(id).await?;
+    super::repair(id).await?;
 
     Ok(())
 }

@@ -1,11 +1,17 @@
 pub mod install;
-pub mod installer_mode;
+pub mod modify;
+pub mod reinstall;
+pub mod repair;
+pub mod uninstall;
+
+pub use install::*;
+pub use modify::*;
+pub use reinstall::*;
+pub use repair::*;
+pub use uninstall::*;
 
 use crate::prelude::*;
 use futures_util::future::BoxFuture;
-pub use install::*;
-pub use installer_mode::*;
-
 use std::path::{Path, PathBuf};
 use tokio::fs;
 

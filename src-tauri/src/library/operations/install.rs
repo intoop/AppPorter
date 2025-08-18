@@ -1,5 +1,4 @@
 use crate::operations::extract_archive_files;
-use crate::operations::flatten_nested_folders;
 use crate::prelude::*;
 use crate::utils::*;
 use mslnk::ShellLink;
@@ -33,9 +32,10 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
             )
             .await?;
 
-            app.exe_path = flatten_nested_folders(contents_path, Some(&config.archive_exe_path))
-                .await?
-                .ok_or(anyhow!("Failed to flatten nested folders"))?;
+            app.exe_path =
+                super::flatten_nested_folders(contents_path, Some(&config.archive_exe_path))
+                    .await?
+                    .ok_or(anyhow!("Failed to flatten nested folders"))?;
 
             let mut shell_link =
                 ShellLink::new(contents_path.join(contents_path.join(&app.exe_path)))?;
@@ -88,7 +88,7 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
             )
             .await?;
 
-            flatten_nested_folders(contents_path, Some(&config.archive_exe_path))
+            super::flatten_nested_folders(contents_path, Some(&config.archive_exe_path))
                 .await?
                 .ok_or(anyhow!("Failed to flatten nested folders"))?;
 
