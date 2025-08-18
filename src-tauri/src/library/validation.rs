@@ -1,100 +1,157 @@
 use super::{AppValidationStatus, Library, ToolValidationStatus};
-use crate::prelude::*;
+use crate::{library::InstallScope, prelude::*};
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 impl Library {
     pub async fn validate_installs(&mut self) -> Result<()> {
-        for app in &mut self.apps {
-            if !app.installed {
-                continue;
-            }
+        for package in &mut **self {
+            match package.package.clone() {
+                Package::App(mut app) => {
+                    let install_path = &package.library_path.join(&app.id);
+                    let contents_path = &install_path.join("Contents");
 
-            let file_exists = tokio::fs::try_exists(&app.details.path.full_path)
-                .await
-                .unwrap_or(false);
+                    let files_exist = fs::try_exists(&contents_path.join(&app.exe_path))
+                        .await
+                        .unwrap_or(false)
+                        && if let Some(entries) = &app.config.path_entries {
+                            let mut all = true;
+                            for entry in entries {
+                                match fs::read_dir(entry).await {
+                                    Ok(mut dir) => match dir.next_entry().await {
+                                        Ok(Some(_)) => {}
+                                        _ => {
+                                            all = false;
+                                            break;
+                                        }
+                                    },
+                                    Err(_) => {
+                                        all = false;
+                                        break;
+                                    }
+                                }
+                            }
+                            all
+                        } else {
+                            true
+                        };
 
-            let registry_valid = if app.details.config.create_registry_key {
-                let registry_path = if app.details.current_user_only {
-                    format!(
-                        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{}",
-                        app.details.info.name
+                    let registry_exist = if app.config.registry_key {
+                        let key = match app.install_scope {
+                            InstallScope::CurrentUser => {
+                                windows_registry::CURRENT_USER.open(format!(
+                                    r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{}",
+                                    app.info.name
+                                ))
+                            }
+                            InstallScope::AllUsers => {
+                                windows_registry::LOCAL_MACHINE.open(format!(
+                                    r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{}",
+                                    app.info.name
+                                ))
+                            }
+                        };
+
+                        key.and_then(|key| key.get_string("Comments"))
+                            .is_ok_and(|v| v == "Installed with PackPorter")
+                    } else {
+                        true
+                    };
+
+                    let path_entries_exist = if let Some(entries) = &app.config.path_entries {
+                        let (key, path_key) = match app.install_scope {
+                            InstallScope::CurrentUser => {
+                                (CURRENT_USER.create("Environment")?, "Path")
+                            }
+                            InstallScope::AllUsers => (
+                                LOCAL_MACHINE.create(
+                                    r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment",
+                                )?,
+                                "path",
+                            ),
+                        };
+
+                        let current_path = key.get_string(path_key)?;
+
+                        entries.iter().all(|p| {
+                            current_path
+                                .split(';')
+                                .any(|entry| entry.trim() == p.to_string_lossy().trim())
+                        })
+                    } else {
+                        true
+                    };
+
+                    app.validation_status = AppValidationStatus {
+                        files_exist,
+                        registry_exist,
+                        path_entries_exist,
+                    };
+
+                    fs::write(
+                        package.library_path.join(&app.id).join("manifest.json"),
+                        serde_json::to_string_pretty(&app)?,
                     )
-                } else {
-                    format!(
-                        r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{}",
-                        app.details.info.name
+                    .await?;
+                }
+                Package::Tool(mut tool) => {
+                    let files_exist = if let Some(entries) = &tool.config.path_entries {
+                        let mut all = true;
+                        for entry in entries {
+                            match fs::read_dir(entry).await {
+                                Ok(mut dir) => match dir.next_entry().await {
+                                    Ok(Some(_)) => {}
+                                    _ => {
+                                        all = false;
+                                        break;
+                                    }
+                                },
+                                Err(_) => {
+                                    all = false;
+                                    break;
+                                }
+                            }
+                        }
+                        all
+                    } else {
+                        true
+                    };
+
+                    let path_entries_exist = if let Some(entries) = &tool.config.path_entries {
+                        let (key, path_key) = match tool.install_scope {
+                            InstallScope::CurrentUser => {
+                                (CURRENT_USER.create("Environment")?, "Path")
+                            }
+                            InstallScope::AllUsers => (
+                                LOCAL_MACHINE.create(
+                                    r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment",
+                                )?,
+                                "path",
+                            ),
+                        };
+
+                        let current_path = key.get_string(path_key)?;
+
+                        entries.iter().all(|p| {
+                            current_path
+                                .split(';')
+                                .any(|entry| entry.trim() == p.to_string_lossy().trim())
+                        })
+                    } else {
+                        true
+                    };
+
+                    tool.validation_status = ToolValidationStatus {
+                        files_exist,
+                        path_entries_exist,
+                    };
+
+                    fs::write(
+                        package.library_path.join(&tool.id).join("manifest.json"),
+                        serde_json::to_string_pretty(&tool)?,
                     )
-                };
-
-                let reg_key = if app.details.current_user_only {
-                    windows_registry::CURRENT_USER.open(&registry_path)
-                } else {
-                    windows_registry::LOCAL_MACHINE.open(&registry_path)
-                };
-
-                reg_key
-                    .and_then(|key| key.get_string("Comments"))
-                    .is_ok_and(|v| v == "Installed with PackPorter")
-            } else {
-                true
-            };
-
-            let path_valid = if let Some(path_to_check) = &app.details.config.add_to_path {
-                if app.details.current_user_only {
-                    match CURRENT_USER.open("Environment") {
-                        Ok(key) => match key.get_string("Path") {
-                            Ok(path) => path.split(';').any(|p| p.trim() == path_to_check.trim()),
-                            _ => false,
-                        },
-                        _ => false,
-                    }
-                } else {
-                    match LOCAL_MACHINE
-                        .open(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
-                    {
-                        Ok(key) => match key.get_string("path") {
-                            Ok(path) => path.split(';').any(|p| p.trim() == path_to_check.trim()),
-                            _ => false,
-                        },
-                        _ => false,
-                    }
+                    .await?;
                 }
-            } else {
-                true
-            };
-
-            app.validation_status = AppValidationStatus {
-                file_exists,
-                registry_valid,
-                path_exists: path_valid,
-            };
-        }
-
-        for tool in &mut self.tools {
-            if !tool.installed {
-                continue;
             }
-
-            let file_exists = tokio::fs::try_exists(&tool.details.path.install_path)
-                .await
-                .unwrap_or(false);
-
-            let path_valid = if let Some(path_to_check) = &tool.details.config.add_to_path {
-                match CURRENT_USER.open("Environment") {
-                    Ok(key) => match key.get_string("Path") {
-                        Ok(path) => path.split(';').any(|p| p.trim() == path_to_check.trim()),
-                        _ => false,
-                    },
-                    _ => false,
-                }
-            } else {
-                true
-            };
-
-            tool.validation_status = ToolValidationStatus {
-                file_exists,
-                path_exists: path_valid,
-            };
         }
         Ok(())
     }

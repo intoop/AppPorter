@@ -48,15 +48,14 @@ impl Library {
     }
 
     pub async fn add(config: LibraryPackage) -> Result<()> {
+        let mut config = config;
         config.package.refresh().await?;
-        match config.package.clone() {
+        match config.package {
             Package::App(mut app) => {
                 app.validation_status = AppValidationStatus {
-                    exe_exists: true,
-                    desktop_shortcut_exists: true,
-                    start_menu_shortcut_exists: true,
-                    registry_valid: true,
-                    path_exists: true,
+                    files_exist: true,
+                    registry_exist: true,
+                    path_entries_exist: true,
                 };
 
                 fs::write(
@@ -67,8 +66,8 @@ impl Library {
             }
             Package::Tool(mut tool) => {
                 tool.validation_status = ToolValidationStatus {
-                    files_exists: true,
-                    path_exists: true,
+                    files_exist: true,
+                    path_entries_exist: true,
                 };
 
                 fs::write(

@@ -27,7 +27,7 @@ pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
                 || old_app.config.custom_icon != new_app.config.custom_icon
                 || old_app.config.desktop_shortcut != new_app.config.desktop_shortcut
                 || old_app.config.start_menu_shortcut != new_app.config.start_menu_shortcut
-                || old_app.current_user_only != new_app.current_user_only
+                || old_app.install_scope != new_app.install_scope
             {
                 let mut shell_link =
                     ShellLink::new(contents_path.join(contents_path.join(&new_app.exe_path)))?;
@@ -58,18 +58,18 @@ pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
                 }
 
                 if old_app.config.start_menu_shortcut != new_app.config.start_menu_shortcut
-                    || old_app.current_user_only != new_app.current_user_only
+                    || old_app.install_scope != new_app.install_scope
                     || old_app.info.icon != new_app.info.icon
                     || old_app.config.custom_icon != new_app.config.custom_icon
                 {
                     if old_app.config.start_menu_shortcut {
-                        remove_start_menu_shortcut(old_app.current_user_only, &old_app.info.name)
+                        remove_start_menu_shortcut(&old_app.install_scope, &old_app.info.name)
                             .await?;
                     }
                     if new_app.config.start_menu_shortcut {
                         create_start_menu_shortcut(
                             &shell_link,
-                            new_app.current_user_only,
+                            &new_app.install_scope,
                             &new_app.info.name,
                         )
                         .await?;
@@ -82,7 +82,7 @@ pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
                 || old_app.config.custom_icon != new_app.config.custom_icon
             {
                 if old_app.config.registry_key {
-                    remove_registry_entries(&old_app.info.name, old_app.current_user_only)?;
+                    remove_registry_entries(&old_app.info.name, &old_app.install_scope)?;
                 }
                 if new_app.config.registry_key {
                     create_registry_entries(&new_app, contents_path)?;
@@ -91,10 +91,10 @@ pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
 
             if old_app.config.path_entries != new_app.config.path_entries {
                 if let Some(old_path) = &old_app.config.path_entries {
-                    remove_from_path(old_path, old_app.current_user_only)?;
+                    remove_from_path(old_path, &old_app.install_scope)?;
                 }
                 if let Some(new_path) = &new_app.config.path_entries {
-                    add_to_path(new_path, new_app.current_user_only)?;
+                    add_to_path(new_path, &new_app.install_scope)?;
                 }
             }
         }
@@ -110,10 +110,10 @@ pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
 
             if old_tool.config.path_entries != new_tool.config.path_entries {
                 if let Some(old_path) = &old_tool.config.path_entries {
-                    remove_from_path(old_path, true)?;
+                    remove_from_path(old_path, &old_tool.install_scope)?;
                 }
                 if let Some(new_path) = &new_tool.config.path_entries {
-                    add_to_path(new_path, true)?;
+                    add_to_path(new_path, &new_tool.install_scope)?;
                 }
             }
         }

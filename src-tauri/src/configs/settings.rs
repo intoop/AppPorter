@@ -1,5 +1,6 @@
 use crate::configs::{ConfigFile, env::Env};
 use crate::core::{context_menu, startup};
+use crate::library::InstallScope;
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
@@ -40,21 +41,25 @@ impl Default for Settings {
             minimize_to_tray_on_close: false,
             run_as_admin: false,
             app_install: AppInstall {
-                current_user_only: false,
-                all_users: InstallSettings {
+                install_scope: InstallScope::CurrentUser,
+                all_users: AppInstallConfig {
                     create_desktop_shortcut: false,
                     create_registry_key: true,
                     create_start_menu_shortcut: true,
                     add_to_path: false,
                 },
-                current_user: InstallSettings {
+                current_user: AppInstallConfig {
                     create_desktop_shortcut: false,
                     create_registry_key: true,
                     create_start_menu_shortcut: true,
                     add_to_path: false,
                 },
             },
-            tool_install: ToolInstall { add_to_path: true },
+            tool_install: ToolInstall {
+                install_scope: InstallScope::CurrentUser,
+                all_users: ToolInstallConfig { add_to_path: false },
+                current_user: ToolInstallConfig { add_to_path: false },
+            },
         }
     }
 }
@@ -89,15 +94,15 @@ impl Settings {
 #[ts(export)]
 #[serde(default)]
 pub struct AppInstall {
-    pub current_user_only: bool,
-    pub all_users: InstallSettings,
-    pub current_user: InstallSettings,
+    pub install_scope: InstallScope,
+    pub all_users: AppInstallConfig,
+    pub current_user: AppInstallConfig,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 #[serde(default)]
-pub struct InstallSettings {
+pub struct AppInstallConfig {
     pub create_desktop_shortcut: bool,
     pub create_registry_key: bool,
     pub create_start_menu_shortcut: bool,
@@ -108,6 +113,15 @@ pub struct InstallSettings {
 #[ts(export)]
 #[serde(default)]
 pub struct ToolInstall {
+    pub install_scope: InstallScope,
+    pub all_users: ToolInstallConfig,
+    pub current_user: ToolInstallConfig,
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(default)]
+pub struct ToolInstallConfig {
     pub add_to_path: bool,
 }
 

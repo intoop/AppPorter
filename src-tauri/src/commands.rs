@@ -71,7 +71,7 @@ pub enum Commands<'a> {
     },
     OpenRegistry {
         app_name: &'a str,
-        current_user_only: bool,
+        install_scope: InstallScope,
     },
 
     GetDetails {
@@ -167,8 +167,8 @@ impl<'a> Commands<'a> {
             OpenFolder { path } => json!(open_folder(path).await?),
             OpenRegistry {
                 app_name,
-                current_user_only,
-            } => json!(open_registry(app_name, current_user_only).await?),
+                install_scope,
+            } => json!(open_registry(app_name, install_scope).await?),
 
             GetDetails { path } => json!(get_details(path).await?),
             RunInstaller { path } => json!(

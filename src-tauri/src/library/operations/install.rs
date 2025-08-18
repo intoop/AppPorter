@@ -14,6 +14,7 @@ pub struct InstallConfig {
 }
 
 pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()> {
+    let mut config = config;
     config.package.package.refresh().await?;
     app_handle.emit("app_install_progress", 0)?;
 
@@ -49,8 +50,7 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
             }
 
             if app.config.start_menu_shortcut {
-                create_start_menu_shortcut(&shell_link, app.current_user_only, &app.info.name)
-                    .await?;
+                create_start_menu_shortcut(&shell_link, &app.install_scope, &app.info.name).await?;
             }
 
             if app.config.registry_key {
@@ -71,7 +71,7 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
                 };
 
                 app.config.path_entries = Some(new_entries.clone());
-                add_to_path(&new_entries, app.current_user_only)?;
+                add_to_path(&new_entries, &app.install_scope)?;
             }
         }
         Package::Tool(mut tool) => {
@@ -106,7 +106,7 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
                 };
 
                 tool.config.path_entries = Some(new_entries.clone());
-                add_to_path(&new_entries, true)?;
+                add_to_path(&new_entries, &tool.install_scope)?;
             }
         }
     }

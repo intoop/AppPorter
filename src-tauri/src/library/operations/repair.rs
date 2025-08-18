@@ -30,25 +30,24 @@ pub async fn repair(id: &str) -> Result<()> {
             }
 
             if app.config.start_menu_shortcut {
-                remove_start_menu_shortcut(app.current_user_only, &app.info.name).await?;
-                create_start_menu_shortcut(&shell_link, app.current_user_only, &app.info.name)
-                    .await?;
+                remove_start_menu_shortcut(&app.install_scope, &app.info.name).await?;
+                create_start_menu_shortcut(&shell_link, &app.install_scope, &app.info.name).await?;
             }
 
             if app.config.registry_key {
-                remove_registry_entries(&app.info.name, app.current_user_only)?;
-                create_registry_entries(&app, contents_path)?;
+                remove_registry_entries(&app.info.name, &app.install_scope)?;
+                create_registry_entries(app, contents_path)?;
             }
 
             if let Some(path) = &app.config.path_entries {
-                remove_from_path(path, app.current_user_only)?;
-                add_to_path(path, app.current_user_only)?;
+                remove_from_path(path, &app.install_scope)?;
+                add_to_path(path, &app.install_scope)?;
             }
         }
         Package::Tool(tool) => {
             if let Some(path) = &tool.config.path_entries {
-                remove_from_path(path, true)?;
-                add_to_path(path, true)?;
+                remove_from_path(path, &tool.install_scope)?;
+                add_to_path(path, &tool.install_scope)?;
             }
         }
     }

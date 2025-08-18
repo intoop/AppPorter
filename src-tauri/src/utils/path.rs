@@ -1,15 +1,14 @@
-use crate::prelude::*;
+use crate::{library::InstallScope, prelude::*};
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
-pub fn add_to_path(path_entries: &[PathBuf], current_user_only: bool) -> Result<()> {
-    let (key, path_key) = if current_user_only {
-        (CURRENT_USER.create("Environment")?, "Path")
-    } else {
-        (
+pub fn add_to_path(path_entries: &[PathBuf], install_scope: &InstallScope) -> Result<()> {
+    let (key, path_key) = match install_scope {
+        InstallScope::CurrentUser => (CURRENT_USER.create("Environment")?, "Path"),
+        InstallScope::AllUsers => (
             LOCAL_MACHINE
                 .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")?,
             "path",
-        )
+        ),
     };
 
     let current_path = key.get_string(path_key)?;
@@ -37,15 +36,14 @@ pub fn add_to_path(path_entries: &[PathBuf], current_user_only: bool) -> Result<
     Ok(())
 }
 
-pub fn remove_from_path(path_entries: &[PathBuf], current_user_only: bool) -> Result<()> {
-    let (key, path_key) = if current_user_only {
-        (CURRENT_USER.create("Environment")?, "Path")
-    } else {
-        (
+pub fn remove_from_path(path_entries: &[PathBuf], install_scope: &InstallScope) -> Result<()> {
+    let (key, path_key) = match install_scope {
+        InstallScope::CurrentUser => (CURRENT_USER.create("Environment")?, "Path"),
+        InstallScope::AllUsers => (
             LOCAL_MACHINE
                 .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")?,
             "path",
-        )
+        ),
     };
 
     let current_path = key.get_string(path_key)?;

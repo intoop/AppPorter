@@ -1,4 +1,4 @@
-use crate::prelude::*;
+use crate::{library::InstallScope, prelude::*};
 use tokio::process::Command;
 
 pub async fn open_app(path: &str) -> Result<()> {
@@ -30,11 +30,14 @@ pub async fn open_folder(path: &str) -> Result<()> {
     Ok(())
 }
 
-pub async fn open_registry(name: &str, current_user_only: bool) -> Result<()> {
-    let regpath = if current_user_only {
-        r"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\"
-    } else {
-        r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\"
+pub async fn open_registry(name: &str, install_scope: InstallScope) -> Result<()> {
+    let regpath = match install_scope {
+        InstallScope::CurrentUser => {
+            r"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\"
+        }
+        InstallScope::AllUsers => {
+            r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\"
+        }
     };
 
     let ps_command = format!(

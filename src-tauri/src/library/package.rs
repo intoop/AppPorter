@@ -20,13 +20,13 @@ pub enum Package {
 
 impl Package {
     pub async fn new_app() -> Result<Package> {
-        let app = Package::App(App::default());
+        let mut app = Package::App(App::default());
         app.refresh().await?;
         Ok(app)
     }
 
     pub async fn new_tool() -> Result<Package> {
-        let tool = Package::Tool(Tool::default());
+        let mut tool = Package::Tool(Tool::default());
         tool.refresh().await?;
         Ok(tool)
     }
@@ -38,9 +38,9 @@ impl Package {
         }
     }
 
-    pub async fn refresh(&self) -> Result<()> {
-        match self.clone() {
-            Package::App(mut app) => {
+    pub async fn refresh(&mut self) -> Result<()> {
+        match self {
+            Package::App(app) => {
                 if app.id.is_empty() {
                     app.id = Uuid::new_v4().to_string();
                 }
@@ -49,7 +49,7 @@ impl Package {
                 }
                 app.timestamp_update = chrono::Utc::now().to_rfc3339();
             }
-            Package::Tool(mut tool) => {
+            Package::Tool(tool) => {
                 if tool.id.is_empty() {
                     tool.id = Uuid::new_v4().to_string();
                 }
@@ -117,7 +117,7 @@ pub struct App {
     pub archive_password: Option<String>,
     pub exe_path: PathBuf,
 
-    pub current_user_only: bool,
+    pub install_scope: InstallScope,
     pub info: AppInfo,
     pub config: AppConfig,
     pub validation_status: AppValidationStatus,
@@ -149,11 +149,9 @@ pub struct AppConfig {
 #[ts(export)]
 #[serde(default)]
 pub struct AppValidationStatus {
-    pub exe_exists: bool,
-    pub desktop_shortcut_exists: bool,
-    pub start_menu_shortcut_exists: bool,
-    pub registry_valid: bool,
-    pub path_exists: bool,
+    pub files_exist: bool,
+    pub registry_exist: bool,
+    pub path_entries_exist: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
@@ -166,6 +164,7 @@ pub struct Tool {
     pub url: String,
     pub archive_password: Option<String>,
 
+    pub install_scope: InstallScope,
     pub info: ToolInfo,
     pub config: ToolConfig,
     pub validation_status: ToolValidationStatus,
@@ -191,8 +190,8 @@ pub struct ToolConfig {
 #[ts(export)]
 #[serde(default)]
 pub struct ToolValidationStatus {
-    pub files_exists: bool,
-    pub path_exists: bool,
+    pub files_exist: bool,
+    pub path_entries_exist: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
@@ -204,4 +203,18 @@ pub struct UpdateStatus {
     pub last_etag: String,
     pub last_modify: String,
     pub last_check: String,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
+#[ts(export)]
+#[serde(rename_all = "lowercase")]
+pub enum InstallScope {
+    CurrentUser,
+    AllUsers,
+}
+
+impl Default for InstallScope {
+    fn default() -> Self {
+        Self::AllUsers
+    }
 }

@@ -1,19 +1,18 @@
-use crate::library::App;
+use crate::library::{App, InstallScope};
 use crate::prelude::*;
 use std::{env, path::Path};
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 pub fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()> {
-    let key = if config.current_user_only {
-        CURRENT_USER.create(format!(
+    let key = match config.install_scope {
+        InstallScope::CurrentUser => CURRENT_USER.create(format!(
             r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PackPorter {}",
             config.id
-        ))?
-    } else {
-        LOCAL_MACHINE.create(format!(
+        ))?,
+        InstallScope::AllUsers => LOCAL_MACHINE.create(format!(
             r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PackPorter {}",
             config.id
-        ))?
+        ))?,
     };
 
     key.set_string("Comments", "Installed with PackPorter")?;
@@ -39,18 +38,21 @@ pub fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()>
     Ok(())
 }
 
-pub fn remove_registry_entries(app_name: &str, current_user_only: bool) -> Result<()> {
+pub fn remove_registry_entries(app_name: &str, install_scope: &InstallScope) -> Result<()> {
     let key;
 
-    if current_user_only {
-        key = format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{app_name}");
-        if CURRENT_USER.open(&key).is_ok() {
-            CURRENT_USER.remove_tree(&key)?;
+    match install_scope {
+        InstallScope::CurrentUser => {
+            key = format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{app_name}");
+            if CURRENT_USER.open(&key).is_ok() {
+                CURRENT_USER.remove_tree(&key)?;
+            }
         }
-    } else {
-        key = format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{app_name}");
-        if LOCAL_MACHINE.open(&key).is_ok() {
-            LOCAL_MACHINE.remove_tree(&key)?;
+        InstallScope::AllUsers => {
+            key = format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{app_name}");
+            if LOCAL_MACHINE.open(&key).is_ok() {
+                LOCAL_MACHINE.remove_tree(&key)?;
+            }
         }
     }
     Ok(())
