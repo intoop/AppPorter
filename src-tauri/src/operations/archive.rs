@@ -5,7 +5,6 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use tauri::{AppHandle, Emitter};
-use tokio::fs;
 use tokio::process::Command;
 
 pub async fn get_7z_path() -> Result<PathBuf> {

@@ -14,22 +14,23 @@ pub fn add_to_path(path_entries: &[PathBuf], current_user_only: bool) -> Result<
 
     let current_path = key.get_string(path_key)?;
 
-    let filtered_entries: Vec<&str> = current_path
+    let filtered_entries = current_path
         .split(';')
         .filter(|p| {
             !path_entries
                 .iter()
                 .any(|entry| entry.to_string_lossy() == *p)
         })
-        .collect();
+        .collect::<Vec<_>>()
+        .join(";");
 
-    let mut entries_to_add = "".to_owned();
-
-    filtered_entries
+    let new_entries = path_entries
         .iter()
-        .map(|entry| format!("{};{}", entries_to_add, entry));
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join(";");
 
-    entries_to_add = format!("{current_path};{entries_to_add}",);
+    let entries_to_add = format!("{filtered_entries};{new_entries}");
 
     key.set_expand_string(path_key, entries_to_add)?;
 
@@ -49,23 +50,17 @@ pub fn remove_from_path(path_entries: &[PathBuf], current_user_only: bool) -> Re
 
     let current_path = key.get_string(path_key)?;
 
-    let filtered_entries: Vec<&str> = current_path
+    let filtered_entries = current_path
         .split(';')
         .filter(|p| {
             !path_entries
                 .iter()
                 .any(|entry| entry.to_string_lossy() == *p)
         })
-        .collect();
+        .collect::<Vec<_>>()
+        .join(";");
 
-    let mut entries_to_add = "".to_owned();
+    key.set_expand_string(path_key, filtered_entries)?;
 
-    filtered_entries
-        .iter()
-        .map(|entry| format!("{};{}", entries_to_add, entry));
-
-    entries_to_add = format!("{current_path};{entries_to_add}",);
-
-    key.set_expand_string(path_key, entries_to_add)?;
     Ok(())
 }

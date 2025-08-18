@@ -1,8 +1,8 @@
-pub mod library;
+pub mod core;
 pub mod operations;
 pub mod package;
 pub mod validation;
 
-pub use library::*;
+pub use core::*;
 pub use operations::*;
 pub use package::*;

@@ -9,7 +9,7 @@ pub async fn download_file(url: &str) -> Result<String> {
     }
 
     let temp_dir = std::env::temp_dir().join("PackPorter").join("Downloads");
-    tokio::fs::create_dir_all(&temp_dir).await?;
+    fs::create_dir_all(&temp_dir).await?;
 
     let url_path = url
         .split('/')
@@ -25,7 +25,7 @@ pub async fn download_file(url: &str) -> Result<String> {
         .content_length()
         .ok_or(anyhow!("Failed to get content length"))?;
 
-    let mut file = tokio::fs::File::create(&file_path).await?;
+    let mut file = fs::File::create(&file_path).await?;
     let mut downloaded: u64 = 0;
     let mut stream = res.bytes_stream();
 

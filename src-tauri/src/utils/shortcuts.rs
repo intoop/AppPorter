@@ -1,7 +1,6 @@
 use crate::configs::env::Env;
 use crate::prelude::*;
 use mslnk::ShellLink;
-use tokio::fs;
 
 pub fn create_desktop_shortcut(shell_link: &ShellLink, app_name: &str) -> Result<()> {
     shell_link.create_lnk(format!(

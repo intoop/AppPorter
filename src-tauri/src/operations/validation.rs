@@ -71,7 +71,7 @@ pub async fn validate_path(path: &str) -> Result<String> {
         .trim_end_matches('\\')
         .to_owned();
 
-    match tokio::fs::metadata(&normalized_path).await {
+    match fs::metadata(&normalized_path).await {
         Ok(metadata) if metadata.is_dir() => Ok(normalized_path),
         Ok(_) => Err(anyhow!("Path exists but is not a directory")),
         Err(e) => Err(anyhow!("Directory does not exist: {}", e)),
@@ -79,7 +79,7 @@ pub async fn validate_path(path: &str) -> Result<String> {
 }
 
 pub async fn check_path_empty(path: &str) -> Result<()> {
-    if let Ok(mut entries) = tokio::fs::read_dir(path).await {
+    if let Ok(mut entries) = fs::read_dir(path).await {
         if entries.next_entry().await?.is_some() {
             return Err(anyhow!("Directory is not empty"));
         }

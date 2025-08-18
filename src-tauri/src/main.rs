@@ -1,7 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use crate::prelude::*;
-use app_porter_lib::{commands, configs::*, core::*};
+use app_porter_lib::{commands, configs::*, core::*, prelude::*};
 use tauri::Manager;
 use windows::Win32::{
     Foundation::HWND,
@@ -18,8 +17,6 @@ async fn main() -> Result<()> {
 }
 
 async fn run() -> Result<()> {
-    let libraries = load_libraries().await?;
-
     Env::read().await?;
     Settings::initialize().await?;
 

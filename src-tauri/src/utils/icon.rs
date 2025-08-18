@@ -25,14 +25,14 @@ pub async fn convert_icon_to_base64(path: &str) -> Result<String> {
             ))
         }
         "ico" => {
-            let icon_data = tokio::fs::read(&path).await?;
+            let icon_data = fs::read(&path).await?;
             Ok(format!(
                 "data:image/x-icon;base64,{}",
                 STANDARD.encode(&icon_data)
             ))
         }
         "png" => {
-            let icon_data = tokio::fs::read(&path).await?;
+            let icon_data = fs::read(&path).await?;
             Ok(format!(
                 "data:image/png;base64,{}",
                 STANDARD.encode(&icon_data)

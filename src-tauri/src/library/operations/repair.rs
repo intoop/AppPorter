@@ -1,7 +1,6 @@
 use crate::prelude::*;
 use crate::utils::*;
 use mslnk::ShellLink;
-use tokio::fs;
 
 pub async fn repair(id: &str) -> Result<()> {
     let library = Library::load().await?;

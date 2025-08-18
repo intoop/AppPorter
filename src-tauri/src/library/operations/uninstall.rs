@@ -1,6 +1,5 @@
 use crate::prelude::*;
 use crate::utils::*;
-use tokio::fs;
 
 pub async fn uninstall(id: &str) -> Result<()> {
     let library = Library::load().await?;

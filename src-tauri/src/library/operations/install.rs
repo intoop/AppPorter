@@ -22,10 +22,10 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
             let install_path = &config.package.library_path.join(&app.id);
             let contents_path = &install_path.join("Contents");
 
-            tokio::fs::create_dir_all(&contents_path).await?;
+            fs::create_dir_all(&contents_path).await?;
             extract_archive_files(
                 &config.zip_path,
-                &contents_path,
+                contents_path,
                 Some(app_handle),
                 app.archive_password.as_deref(),
                 "install_progress",
@@ -78,10 +78,10 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
             let install_path = &config.package.library_path.join(&tool.id);
             let contents_path = &install_path.join("Contents");
 
-            tokio::fs::create_dir_all(&contents_path).await?;
+            fs::create_dir_all(&contents_path).await?;
             extract_archive_files(
                 &config.zip_path,
-                &contents_path,
+                contents_path,
                 Some(app_handle),
                 tool.archive_password.as_deref(),
                 "install_progress",

@@ -13,7 +13,7 @@ pub async fn run_installer(
     let temp_dir = std::env::temp_dir()
         .join("PackPorter")
         .join(format!("installer_{timestamp}"));
-    std::fs::create_dir_all(&temp_dir)?;
+    fs::create_dir_all(&temp_dir).await?;
 
     extract_archive_files(
         zip_path,
@@ -41,7 +41,7 @@ pub async fn run_installer(
         .spawn()?
         .wait_with_output()?;
 
-    std::fs::remove_dir_all(&temp_dir)?;
+    fs::remove_dir_all(&temp_dir).await?;
 
     if output.stderr.is_empty() {
         Ok(())

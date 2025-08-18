@@ -6,24 +6,24 @@ use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 pub fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()> {
     let key = if config.current_user_only {
         CURRENT_USER.create(format!(
-            r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{}",
-            format!("PackPorter {}", config.id)
+            r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PackPorter {}",
+            config.id
         ))?
     } else {
         LOCAL_MACHINE.create(format!(
-            r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{}",
-            format!("PackPorter {}", config.id)
+            r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PackPorter {}",
+            config.id
         ))?
     };
 
     key.set_string("Comments", "Installed with PackPorter")?;
     key.set_string(
         "DisplayIcon",
-        &contents_path.join(&config.exe_path).to_string_lossy(),
+        contents_path.join(&config.exe_path).to_string_lossy(),
     )?;
     key.set_string("DisplayName", &config.info.name)?;
     key.set_string("DisplayVersion", &config.info.version)?;
-    key.set_string("InstallLocation", &contents_path.to_string_lossy())?;
+    key.set_string("InstallLocation", contents_path.to_string_lossy())?;
     key.set_u32("NoModify", 1)?;
     key.set_u32("NoRemove", 0)?;
     key.set_u32("NoRepair", 1)?;

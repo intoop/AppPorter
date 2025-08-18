@@ -16,27 +16,27 @@ pub trait ConfigFile: DeserializeOwned + Serialize + Default + Clone + Send + 's
         let config_path = Self::get_file_path()?;
 
         if let Some(parent) = config_path.parent() {
-            tokio::fs::create_dir_all(parent).await?;
+            fs::create_dir_all(parent).await?;
         }
 
-        tokio::fs::write(&config_path, serde_json::to_string_pretty(&default_config)?).await?;
+        fs::write(&config_path, serde_json::to_string_pretty(&default_config)?).await?;
         Ok(default_config)
     }
 
     async fn read() -> Result<Self> {
         let config_path = Self::get_file_path()?;
 
-        if !tokio::fs::try_exists(&config_path).await? {
+        if !fs::try_exists(&config_path).await? {
             return Self::create_default().await;
         }
 
-        let content = tokio::fs::read_to_string(&config_path).await?;
+        let content = fs::read_to_string(&config_path).await?;
         Ok(serde_json::from_str(&content)?)
     }
 
     async fn save(&self) -> Result<()> {
         let config_path = Self::get_file_path()?;
-        tokio::fs::write(&config_path, serde_json::to_string_pretty(&self)?).await?;
+        fs::write(&config_path, serde_json::to_string_pretty(&self)?).await?;
         Ok(())
     }
 }

@@ -13,7 +13,6 @@ pub use uninstall::*;
 use crate::prelude::*;
 use futures_util::future::BoxFuture;
 use std::path::{Path, PathBuf};
-use tokio::fs;
 
 pub async fn flatten_nested_folders(
     contents_path: &Path,

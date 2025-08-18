@@ -1,7 +1,6 @@
 use crate::operations::extract_archive_files;
 use crate::prelude::*;
 use fs_extra::dir::move_dir;
-use tokio::fs;
 
 pub async fn reinstall(id: &str, zip_path: &str) -> Result<()> {
     let library = Library::load().await?;
@@ -20,7 +19,7 @@ pub async fn reinstall(id: &str, zip_path: &str) -> Result<()> {
                 .join("Reinstall")
                 .join(app.id);
 
-            tokio::fs::create_dir_all(&temp_dir).await?;
+            fs::create_dir_all(&temp_dir).await?;
             extract_archive_files(
                 zip_path,
                 &temp_dir,
@@ -35,7 +34,7 @@ pub async fn reinstall(id: &str, zip_path: &str) -> Result<()> {
             fs::create_dir_all(contents_path).await?;
             move_dir(
                 &temp_dir,
-                &contents_path,
+                contents_path,
                 &fs_extra::dir::CopyOptions::new()
                     .overwrite(true)
                     .content_only(true),
@@ -50,7 +49,7 @@ pub async fn reinstall(id: &str, zip_path: &str) -> Result<()> {
                 .join("Reinstall")
                 .join(tool.id);
 
-            tokio::fs::create_dir_all(&temp_dir).await?;
+            fs::create_dir_all(&temp_dir).await?;
             extract_archive_files(
                 zip_path,
                 &temp_dir,
@@ -65,7 +64,7 @@ pub async fn reinstall(id: &str, zip_path: &str) -> Result<()> {
             fs::create_dir_all(contents_path).await?;
             move_dir(
                 &temp_dir,
-                &contents_path,
+                contents_path,
                 &fs_extra::dir::CopyOptions::new()
                     .overwrite(true)
                     .content_only(true),

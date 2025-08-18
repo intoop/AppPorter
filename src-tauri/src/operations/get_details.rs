@@ -31,12 +31,12 @@ pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
     let temp_exe_path = temp_dir.path().join(&sanitized_path);
 
     if let Some(parent) = temp_exe_path.parent() {
-        tokio::fs::create_dir_all(parent).await?;
+        fs::create_dir_all(parent).await?;
     };
 
-    let temp_dir_canonical = std::fs::canonicalize(temp_dir.path())?;
+    let temp_dir_canonical = fs::canonicalize(temp_dir.path()).await?;
     let parent_canonical = if let Some(parent) = temp_exe_path.parent() {
-        std::fs::canonicalize(parent).ok()
+        fs::canonicalize(parent).await.ok()
     } else {
         Some(temp_dir_canonical.clone())
     };

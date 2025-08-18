@@ -1,7 +1,6 @@
 use crate::prelude::*;
 use crate::utils::*;
 use mslnk::ShellLink;
-use tokio::fs;
 
 pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
     let library = Library::load().await?;
@@ -18,7 +17,7 @@ pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
             if old_package.library_path != new_package.library_path {
                 fs::create_dir_all(&new_package.library_path).await?;
                 fs_extra::dir::move_dir(
-                    &old_package.library_path.join(&old_app.id),
+                    old_package.library_path.join(&old_app.id),
                     &new_package.library_path,
                     &fs_extra::dir::CopyOptions::new(),
                 )?;
@@ -103,7 +102,7 @@ pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
             if old_package.library_path != new_package.library_path {
                 fs::create_dir_all(&new_package.library_path).await?;
                 fs_extra::dir::move_dir(
-                    &old_package.library_path.join(&old_tool.id),
+                    old_package.library_path.join(&old_tool.id),
                     &new_package.library_path,
                     &fs_extra::dir::CopyOptions::new(),
                 )?;
