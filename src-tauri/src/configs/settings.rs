@@ -41,6 +41,7 @@ impl Default for Settings {
             minimize_to_tray_on_close: false,
             run_as_admin: false,
             app_install: AppInstall {
+                default_library: PathBuf::from(r"C:\PackPorter-Library"),
                 install_scope: InstallScope::CurrentUser,
                 all_users: AppInstallConfig {
                     create_desktop_shortcut: false,
@@ -56,6 +57,7 @@ impl Default for Settings {
                 },
             },
             tool_install: ToolInstall {
+                default_library: PathBuf::from(r"C:\PackPorter-Library"),
                 install_scope: InstallScope::CurrentUser,
                 all_users: ToolInstallConfig { add_to_path: false },
                 current_user: ToolInstallConfig { add_to_path: false },
@@ -69,6 +71,8 @@ impl Settings {
         let mut settings = Settings::read().await?;
         let env = Env::read().await?;
 
+        settings.app_install.default_library = env.system_drive_letter.join("PackPorter-Library");
+        settings.tool_install.default_library = env.system_drive_letter.join("PackPorter-Library");
         settings.run_as_admin = settings.check_run_as_admin(&env.user_sid)?;
         settings.context_menu = context_menu::check_and_fix_context_menu()?;
         settings.auto_startup = startup::check_and_fix_startup()?;
@@ -94,6 +98,7 @@ impl Settings {
 #[ts(export)]
 #[serde(default)]
 pub struct AppInstall {
+    pub default_library: PathBuf,
     pub install_scope: InstallScope,
     pub all_users: AppInstallConfig,
     pub current_user: AppInstallConfig,
@@ -113,6 +118,7 @@ pub struct AppInstallConfig {
 #[ts(export)]
 #[serde(default)]
 pub struct ToolInstall {
+    pub default_library: PathBuf,
     pub install_scope: InstallScope,
     pub all_users: ToolInstallConfig,
     pub current_user: ToolInstallConfig,

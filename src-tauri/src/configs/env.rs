@@ -9,7 +9,7 @@ use tokio::process::Command;
 pub struct Env {
     pub debug: bool,
     pub elevated: bool,
-    pub system_drive_letter: String,
+    pub system_drive_letter: PathBuf,
     pub user_sid: String,
     pub username: String,
 }
@@ -23,7 +23,8 @@ impl Default for Env {
             elevated: is_elevated().unwrap_or(false),
             system_drive_letter: std::env::var("windir")
                 .map(|s| s[..1].to_owned())
-                .unwrap_or("C".to_owned()),
+                .unwrap_or("C".to_owned())
+                .into(),
             user_sid: String::new(),
             username: std::env::var("USERNAME").unwrap_or("user".to_owned()),
         }
