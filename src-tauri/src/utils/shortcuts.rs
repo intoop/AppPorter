@@ -23,11 +23,14 @@ pub async fn create_start_menu_shortcut(
     let lnk_path = match install_scope {
         InstallScope::CurrentUser => format!(
             r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\{}.lnk",
-            env.system_drive_letter, env.username, app_name
+            env.system_drive_letter.to_string_lossy(),
+            env.username,
+            app_name
         ),
         InstallScope::AllUsers => format!(
             r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\{}.lnk",
-            env.system_drive_letter, app_name
+            env.system_drive_letter.to_string_lossy(),
+            app_name
         ),
     };
 
@@ -53,11 +56,14 @@ pub async fn remove_start_menu_shortcut(
     let start_menu_path = match install_scope {
         InstallScope::CurrentUser => format!(
             r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\{}.lnk",
-            env.system_drive_letter, env.username, app_name
+            env.system_drive_letter.to_string_lossy(),
+            env.username,
+            app_name
         ),
         InstallScope::AllUsers => format!(
             r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\{}.lnk",
-            env.system_drive_letter, app_name
+            env.system_drive_letter.to_string_lossy(),
+            app_name
         ),
     };
     let start_menu_shortcut = Path::new(&start_menu_path);
