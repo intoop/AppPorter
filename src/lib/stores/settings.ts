@@ -13,25 +13,26 @@ const initialState: Settings = {
 	color: '',
 	run_as_admin: false,
 	app_install: {
-		current_user_only: false,
+		default_library: 'C:\\PackPorter-Library',
+		install_scope: 'currentuser',
 		all_users: {
 			create_desktop_shortcut: false,
 			create_registry_key: false,
 			create_start_menu_shortcut: false,
-			install_path: '',
 			add_to_path: false
 		},
 		current_user: {
 			create_desktop_shortcut: false,
 			create_registry_key: false,
 			create_start_menu_shortcut: false,
-			install_path: '',
 			add_to_path: false
 		}
 	},
 	tool_install: {
-		install_path: '',
-		add_to_path: false
+		default_library: 'C:\\PackPorter-Library',
+		install_scope: 'currentuser',
+		all_users: { add_to_path: false },
+		current_user: { add_to_path: false }
 	}
 };
 

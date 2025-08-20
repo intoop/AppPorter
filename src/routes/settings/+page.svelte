@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { InstallScope } from '#/InstallScope';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';
@@ -37,9 +38,9 @@
 		{ label: 'Dark', value: 'dark' }
 	];
 
-	const installModeOptions = [
-		{ label: 'Current User', value: true, icon: User },
-		{ label: 'All Users', value: false, icon: Users }
+	const installModeOptions: { label: string; value: InstallScope; icon: any }[] = [
+		{ label: 'Current User', value: 'currentuser', icon: User },
+		{ label: 'All Users', value: 'allusers', icon: Users }
 	];
 
 	onMount(async () => {
@@ -52,17 +53,13 @@
 		}
 	});
 
-	async function selectAppInstallPath(userType: 'current_user' | 'all_users') {
+	async function selectAppInstallPath() {
 		const selected = (await open({
 			directory: true
 		})) as string;
 
 		if (selected) {
-			if (userType === 'current_user') {
-				$settings.app_install.current_user.install_path = selected;
-			} else {
-				$settings.app_install.all_users.install_path = selected;
-			}
+			$settings.app_install.default_library = selected;
 			initialSettings = $settings;
 		}
 	}
@@ -72,7 +69,7 @@
 			directory: true
 		})) as string;
 		if (selected) {
-			$settings.tool_install.install_path = selected;
+			$settings.tool_install.default_library = selected;
 			initialSettings = $settings;
 		}
 	}
@@ -188,11 +185,11 @@
 						<div class="flex gap-2">
 							{#each installModeOptions as option}
 								<Button
-									variant={$settings.app_install.current_user_only === option.value
+									variant={$settings.app_install.install_scope === option.value
 										? 'default'
 										: 'outline'}
 									size="sm"
-									onclick={() => ($settings.app_install.current_user_only = option.value)}
+									onclick={() => ($settings.app_install.install_scope = option.value)}
 									class="flex items-center gap-2"
 								>
 									<option.icon class="size-4" />
@@ -200,6 +197,21 @@
 								</Button>
 							{/each}
 						</div>
+					</div>
+					<div class="flex items-center gap-2">
+						<Input
+							bind:value={$settings.app_install.default_library}
+							placeholder="Default Library"
+							class="flex-1"
+						/>
+						<Button
+							onclick={() => selectAppInstallPath()}
+							variant="outline"
+							size="icon"
+							class="shrink-0"
+						>
+							<FolderOpen class="size-4" />
+						</Button>
 					</div>
 					<div class="flex flex-col gap-4 md:flex-row">
 						<Card.Root class="flex-1">
@@ -227,20 +239,9 @@
 											bind:checked={$settings.app_install.current_user.create_start_menu_shortcut}
 										/>
 									</div>
-									<div class="flex items-center gap-2">
-										<Input
-											bind:value={$settings.app_install.current_user.install_path}
-											placeholder="Install Path"
-											class="flex-1"
-										/>
-										<Button
-											onclick={() => selectAppInstallPath('current_user')}
-											variant="outline"
-											size="icon"
-											class="shrink-0"
-										>
-											<FolderOpen class="size-4" />
-										</Button>
+									<div class="flex items-center justify-between">
+										<Label>Add to PATH</Label>
+										<Switch bind:checked={$settings.app_install.current_user.add_to_path} />
 									</div>
 								</div>
 							</Card.Content>
@@ -270,20 +271,9 @@
 											bind:checked={$settings.app_install.all_users.create_start_menu_shortcut}
 										/>
 									</div>
-									<div class="flex items-center gap-2">
-										<Input
-											bind:value={$settings.app_install.all_users.install_path}
-											placeholder="Install Path"
-											class="flex-1"
-										/>
-										<Button
-											onclick={() => selectAppInstallPath('all_users')}
-											variant="outline"
-											size="icon"
-											class="shrink-0"
-										>
-											<FolderOpen class="size-4" />
-										</Button>
+									<div class="flex items-center justify-between">
+										<Label>Add to PATH</Label>
+										<Switch bind:checked={$settings.app_install.all_users.add_to_path} />
 									</div>
 								</div>
 							</Card.Content>
@@ -304,8 +294,8 @@
 				<div class="flex flex-col gap-4">
 					<div class="flex items-center gap-2">
 						<Input
-							bind:value={$settings.tool_install.install_path}
-							placeholder="Install Path"
+							bind:value={$settings.tool_install.default_library}
+							placeholder="Default Library"
 							class="flex-1"
 						/>
 						<Button onclick={selectToolInstallPath} variant="outline" size="icon" class="shrink-0">
@@ -314,7 +304,7 @@
 					</div>
 					<div class="flex items-center justify-between">
 						<Label>Add to PATH</Label>
-						<Switch bind:checked={$settings.tool_install.add_to_path} />
+						<Switch bind:checked={$settings.tool_install.current_user.add_to_path} />
 					</div>
 				</div>
 			</Card.Content>
