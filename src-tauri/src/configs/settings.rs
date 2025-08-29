@@ -15,8 +15,7 @@ pub struct Settings {
     pub auto_startup: bool,
     pub color: String,
     pub run_as_admin: bool,
-    pub app_install: AppInstall,
-    pub tool_install: ToolInstall,
+    pub install_config: DefaultInstallConfig,
 }
 
 #[async_trait::async_trait]
@@ -40,35 +39,25 @@ impl Default for Settings {
             color: String::new(),
             minimize_to_tray_on_close: false,
             run_as_admin: false,
-            app_install: AppInstall {
+            install_config: DefaultInstallConfig {
                 default_library: PathBuf::from(format!(
                     r"{}:\{}",
                     Env::default().system_drive_letter.to_string_lossy(),
                     "PackPorter-Library"
                 )),
                 install_scope: InstallScope::CurrentUser,
-                all_users: AppInstallConfig {
+                all_users: InstallOptions {
                     create_desktop_shortcut: false,
                     create_registry_key: true,
                     create_start_menu_shortcut: true,
                     add_to_path: false,
                 },
-                current_user: AppInstallConfig {
+                current_user: InstallOptions {
                     create_desktop_shortcut: false,
                     create_registry_key: true,
                     create_start_menu_shortcut: true,
                     add_to_path: false,
                 },
-            },
-            tool_install: ToolInstall {
-                default_library: PathBuf::from(format!(
-                    r"{}:\{}",
-                    Env::default().system_drive_letter.to_string_lossy(),
-                    "PackPorter-Library"
-                )),
-                install_scope: InstallScope::CurrentUser,
-                all_users: ToolInstallConfig { add_to_path: false },
-                current_user: ToolInstallConfig { add_to_path: false },
             },
         }
     }
@@ -103,37 +92,20 @@ impl Settings {
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 #[serde(default)]
-pub struct AppInstall {
+pub struct DefaultInstallConfig {
     pub default_library: PathBuf,
     pub install_scope: InstallScope,
-    pub all_users: AppInstallConfig,
-    pub current_user: AppInstallConfig,
+    pub all_users: InstallOptions,
+    pub current_user: InstallOptions,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 #[serde(default)]
-pub struct AppInstallConfig {
+pub struct InstallOptions {
     pub create_desktop_shortcut: bool,
     pub create_registry_key: bool,
     pub create_start_menu_shortcut: bool,
-    pub add_to_path: bool,
-}
-
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
-#[serde(default)]
-pub struct ToolInstall {
-    pub default_library: PathBuf,
-    pub install_scope: InstallScope,
-    pub all_users: ToolInstallConfig,
-    pub current_user: ToolInstallConfig,
-}
-
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
-#[serde(default)]
-pub struct ToolInstallConfig {
     pub add_to_path: bool,
 }
 

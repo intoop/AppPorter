@@ -95,7 +95,7 @@ pub struct UpdateStatus {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "snake_case")]
 pub enum InstallScope {
     CurrentUser,
     AllUsers,
