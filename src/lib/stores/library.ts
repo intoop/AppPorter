@@ -19,12 +19,8 @@ export const library = {
 		libraryStore.set(result);
 	},
 
-	async newApp() {
-		return await exec<Package>('NewApp');
-	},
-
-	async newTool() {
-		return await exec<Package>('NewTool');
+	async newPackage() {
+		return await exec<Package>('NewPackage');
 	},
 
 	async hasLink(url: string): Promise<boolean> {

@@ -6,24 +6,15 @@
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
 	import { installConfig } from '$lib/stores/install_config';
 	import { exec } from '$lib/utils/exec';
-	import {
-		installApp,
-		type AppInstallProgress,
-		type AppInstallResult
-	} from '$lib/utils/install_app';
-	import {
-		installTool,
-		type ToolInstallProgress,
-		type ToolInstallResult
-	} from '$lib/utils/install_tool';
+	import { type AppInstallProgress, type AppInstallResult } from '$lib/utils/install_app';
+	import { type ToolInstallProgress, type ToolInstallResult } from '$lib/utils/install_tool';
 	import { Archive, CheckCircle, Copy, Folder, Home, Image, Play, X } from '@lucide/svelte';
 
 	interface Props {
 		open: boolean;
-		type: 'app' | 'tool';
 	}
 
-	let { open = $bindable(false), type }: Props = $props();
+	let { open = $bindable(false) }: Props = $props();
 
 	let progress = $state<AppInstallProgress | ToolInstallProgress>({
 		mode: 'indeterminate',
@@ -58,17 +49,10 @@
 		try {
 			error = null;
 
-			if (type === 'app') {
-				const result = await installApp((p) => {
-					progress = p;
-				});
-				installResult = result;
-			} else {
-				const result = await installTool((p) => {
-					progress = p;
-				});
-				installResult = result;
-			}
+			const result = await install((p) => {
+				progress = p;
+			});
+			installResult = result;
 		} catch (e) {
 			error = e as string;
 			progress = {
@@ -114,18 +98,6 @@
 		open = false;
 		goto('/install/home');
 	}
-
-	const isApp = $derived(type === 'app');
-	const iconOrDefault = $derived(isApp ? $installConfig.app_details.info.icon : null);
-	const nameOrDefault = $derived(
-		isApp ? $installConfig.app_details.info.name : $installConfig.tool_details.info.name
-	);
-	const versionOrDefault = $derived(
-		isApp ? $installConfig.app_details.info.version || 'Version N/A' : 'Tool extraction'
-	);
-	const publisherOrDefault = $derived(
-		isApp ? $installConfig.app_details.info.publisher || 'Publisher N/A' : ''
-	);
 </script>
 
 <Drawer.Root {open}>
@@ -159,8 +131,12 @@
 								<div
 									class="bg-muted flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
 								>
-									{#if iconOrDefault}
-										<img src={iconOrDefault} class="size-8 object-contain" alt="App Icon" />
+									{#if $installConfig.package.info.icon}
+										<img
+											src={$installConfig.package.info.icon}
+											class="size-8 object-contain"
+											alt="App Icon"
+										/>
 									{:else if isApp}
 										<Image class="text-muted-foreground size-6" />
 									{:else}
@@ -169,14 +145,14 @@
 								</div>
 								<div class="min-w-0 flex-1">
 									<h3 class="text-base leading-none font-medium">
-										{nameOrDefault}
+										{$installConfig.package.info.name}
 									</h3>
 									<p class="text-muted-foreground mt-1 text-xs">
-										{versionOrDefault}
+										{$installConfig.package.info.version}
 									</p>
-									{#if publisherOrDefault}
+									{#if $installConfig.package.info.publisher}
 										<p class="text-muted-foreground mt-0.5 text-xs">
-											{publisherOrDefault}
+											{$installConfig.package.info.publisher}
 										</p>
 									{/if}
 								</div>

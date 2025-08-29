@@ -7,7 +7,9 @@ use tauri::{AppHandle, Emitter};
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 pub struct InstallConfig {
+    #[serde(flatten)]
     pub package: LibraryPackage,
+
     pub archive_exe_path: PathBuf,
     pub archive_path_entries: Vec<PathBuf>,
     pub zip_path: String,
@@ -34,12 +36,10 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
 
     if package.exe_path.is_some() {
         package.exe_path =
-            super::flatten_nested_folders(contents_path, Some(&config.archive_exe_path))
-                .await?;
+            super::flatten_nested_folders(contents_path, Some(&config.archive_exe_path)).await?;
 
         if let Some(exe_path) = &package.exe_path {
-            let mut shell_link =
-                ShellLink::new(contents_path.join(exe_path))?;
+            let mut shell_link = ShellLink::new(contents_path.join(exe_path))?;
             if package.config.custom_icon {
                 if let Some(icon) = &package.info.icon {
                     let icon_path = convert_base64_to_ico(icon, install_path).await?;
@@ -52,7 +52,8 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
             }
 
             if package.config.start_menu_shortcut {
-                create_start_menu_shortcut(&shell_link, &package.install_scope, &package.info.name).await?;
+                create_start_menu_shortcut(&shell_link, &package.install_scope, &package.info.name)
+                    .await?;
             }
 
             if package.config.registry_key {
@@ -60,8 +61,7 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
             }
         }
     } else {
-        super::flatten_nested_folders(contents_path, Some(&config.archive_exe_path))
-            .await?;
+        super::flatten_nested_folders(contents_path, Some(&config.archive_exe_path)).await?;
     }
 
     if let Some(entries) = package.config.path_entries {
