@@ -12,9 +12,9 @@ const initialState: Settings = {
 	auto_startup: false,
 	color: '',
 	run_as_admin: false,
-	app_install: {
+	install_config: {
 		default_library: 'C:\\PackPorter-Library',
-		install_scope: 'currentuser',
+		install_scope: 'current_user',
 		all_users: {
 			create_desktop_shortcut: false,
 			create_registry_key: false,
@@ -27,12 +27,6 @@ const initialState: Settings = {
 			create_start_menu_shortcut: false,
 			add_to_path: false
 		}
-	},
-	tool_install: {
-		default_library: 'C:\\PackPorter-Library',
-		install_scope: 'currentuser',
-		all_users: { add_to_path: false },
-		current_user: { add_to_path: false }
 	}
 };
 
