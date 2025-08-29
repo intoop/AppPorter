@@ -1,9 +1,9 @@
-use crate::library::{App, InstallScope};
+use crate::library::{InstallScope, Package};
 use crate::prelude::*;
 use std::{env, path::Path};
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
-pub fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()> {
+pub fn create_registry_entries(config: &Package, contents_path: &Path) -> Result<()> {
     let key = match config.install_scope {
         InstallScope::CurrentUser => CURRENT_USER.create(format!(
             r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PackPorter {}",
@@ -18,15 +18,22 @@ pub fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()>
     key.set_string("Comments", "Installed with PackPorter")?;
     key.set_string(
         "DisplayIcon",
-        contents_path.join(&config.exe_path).to_string_lossy(),
+        contents_path
+            .join(&config.exe_path.clone().ok_or(anyhow!("Missing exe_path"))?)
+            .to_string_lossy()
+            .to_string(),
     )?;
     key.set_string("DisplayName", &config.info.name)?;
-    key.set_string("DisplayVersion", &config.info.version)?;
-    key.set_string("InstallLocation", contents_path.to_string_lossy())?;
-    key.set_u32("NoModify", 1)?;
+    if let Some(version) = &config.info.version {
+        key.set_string("DisplayVersion", version)?;
+    }
+    key.set_string("InstallLocation", &contents_path.to_string_lossy())?;
+    key.set_u32("NoModify", 0)?;
     key.set_u32("NoRemove", 0)?;
-    key.set_u32("NoRepair", 1)?;
-    key.set_string("Publisher", &config.info.publisher)?;
+    key.set_u32("NoRepair", 0)?;
+    if let Some(publisher) = &config.info.publisher {
+        key.set_string("Publisher", publisher)?;
+    }
     key.set_string(
         "UninstallString",
         format!(

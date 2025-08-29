@@ -19,17 +19,12 @@ impl Library {
                         let manifest_path = path.join("manifest.json");
                         if manifest_path.exists() {
                             if let Ok(manifest_content) = fs::read_to_string(&manifest_path).await {
-                                if let Ok(app) = serde_json::from_str::<App>(&manifest_content) {
-                                    result.push(LibraryPackage {
-                                        library_path: library.clone(),
-                                        package: Package::App(app),
-                                    });
-                                } else if let Ok(tool) =
-                                    serde_json::from_str::<Tool>(&manifest_content)
+                                if let Ok(package) =
+                                    serde_json::from_str::<Package>(&manifest_content)
                                 {
                                     result.push(LibraryPackage {
                                         library_path: library.clone(),
-                                        package: Package::Tool(tool),
+                                        package,
                                     });
                                 }
                             }
@@ -50,42 +45,31 @@ impl Library {
     pub async fn add(config: LibraryPackage) -> Result<()> {
         let mut config = config;
         config.package.refresh().await?;
-        match config.package {
-            Package::App(mut app) => {
-                app.validation_status = AppValidationStatus {
-                    files_exist: true,
-                    registry_exist: true,
-                    path_entries_exist: true,
-                };
 
-                fs::write(
-                    config.library_path.join(&app.id).join("manifest.json"),
-                    serde_json::to_string_pretty(&app)?,
-                )
-                .await?;
-            }
-            Package::Tool(mut tool) => {
-                tool.validation_status = ToolValidationStatus {
-                    files_exist: true,
-                    path_entries_exist: true,
-                };
+        config.package.validation_status = PackageValidationStatus {
+            files_exist: true,
+            registry_exist: true,
+            path_entries_exist: true,
+        };
 
-                fs::write(
-                    config.library_path.join(&tool.id).join("manifest.json"),
-                    serde_json::to_string_pretty(&tool)?,
-                )
-                .await?;
-            }
-        }
+        fs::write(
+            config
+                .library_path
+                .join(&config.package.id)
+                .join("manifest.json"),
+            serde_json::to_string_pretty(&config.package)?,
+        )
+        .await?;
+
         Ok(())
     }
 
     pub async fn has_link(&self, url: &str) -> bool {
-        self.iter().any(|x| x.package.as_item().url() == url)
+        self.iter().any(|x| x.package.url == url)
     }
 
     pub async fn get_package(&self, id: &str) -> Option<LibraryPackage> {
-        if let Some(package) = self.iter().find(|x| x.package.as_item().id() == id) {
+        if let Some(package) = self.iter().find(|x| x.package.id == id) {
             return Some(package.clone());
         }
         None

@@ -8,41 +8,29 @@ pub async fn uninstall(id: &str) -> Result<()> {
         .await
         .ok_or(anyhow!("Package with ID {} not found", id))?;
 
-    match &package.package {
-        Package::App(app) => {
-            let install_path = &package.library_path.join(&app.id);
+    let pkg = &package.package;
+    let install_path = &package.library_path.join(&pkg.id);
 
-            if app.config.desktop_shortcut {
-                remove_desktop_shortcut(&app.info.name).await?;
-            }
-
-            if app.config.start_menu_shortcut {
-                remove_start_menu_shortcut(&app.install_scope, &app.info.name).await?;
-            }
-
-            if app.config.registry_key {
-                remove_registry_entries(&app.info.name, &app.install_scope)?;
-            }
-
-            if let Some(path) = &app.config.path_entries {
-                remove_from_path(path, &app.install_scope)?;
-            }
-
-            if install_path.exists() {
-                fs::remove_dir_all(install_path).await?;
-            }
+    if pkg.exe_path.is_some() {
+        if pkg.config.desktop_shortcut {
+            remove_desktop_shortcut(&pkg.info.name).await?;
         }
-        Package::Tool(tool) => {
-            let install_path = &package.library_path.join(&tool.id);
 
-            if let Some(path) = &tool.config.path_entries {
-                remove_from_path(path, &tool.install_scope)?;
-            }
-
-            if install_path.exists() {
-                fs::remove_dir_all(install_path).await?;
-            }
+        if pkg.config.start_menu_shortcut {
+            remove_start_menu_shortcut(&pkg.install_scope, &pkg.info.name).await?;
         }
+
+        if pkg.config.registry_key {
+            remove_registry_entries(&pkg.info.name, &pkg.install_scope)?;
+        }
+    }
+
+    if let Some(path) = &pkg.config.path_entries {
+        remove_from_path(path, &pkg.install_scope)?;
+    }
+
+    if install_path.exists() {
+        fs::remove_dir_all(install_path).await?;
     }
 
     Ok(())

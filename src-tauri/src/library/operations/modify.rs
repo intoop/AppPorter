@@ -9,116 +9,97 @@ pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
         .await
         .ok_or(anyhow!("Package with ID {} not found", id))?;
 
-    match (old_package.package.clone(), new_package.package.clone()) {
-        (Package::App(old_app), Package::App(new_app)) => {
-            let install_path = &new_package.library_path.join(&new_app.id);
-            let contents_path = &install_path.join("Contents");
+    let old_pkg = &old_package.package;
+    let new_pkg = &new_package.package;
+    let install_path = &new_package.library_path.join(&new_pkg.id);
+    let contents_path = &install_path.join("Contents");
 
-            if old_package.library_path != new_package.library_path {
-                fs::create_dir_all(&new_package.library_path).await?;
-                fs_extra::dir::move_dir(
-                    old_package.library_path.join(&old_app.id),
-                    &new_package.library_path,
-                    &fs_extra::dir::CopyOptions::new(),
-                )?;
-            }
+    if old_package.library_path != new_package.library_path {
+        fs::create_dir_all(&new_package.library_path).await?;
+        fs_extra::dir::move_dir(
+            old_package.library_path.join(&old_pkg.id),
+            &new_package.library_path,
+            &fs_extra::dir::CopyOptions::new(),
+        )?;
+    }
 
-            if old_app.info.icon != new_app.info.icon
-                || old_app.config.custom_icon != new_app.config.custom_icon
-                || old_app.config.desktop_shortcut != new_app.config.desktop_shortcut
-                || old_app.config.start_menu_shortcut != new_app.config.start_menu_shortcut
-                || old_app.install_scope != new_app.install_scope
-            {
-                let mut shell_link =
-                    ShellLink::new(contents_path.join(contents_path.join(&new_app.exe_path)))?;
+    if new_pkg.exe_path.is_some() {
+        if old_pkg.info.icon != new_pkg.info.icon
+            || old_pkg.config.custom_icon != new_pkg.config.custom_icon
+            || old_pkg.config.desktop_shortcut != new_pkg.config.desktop_shortcut
+            || old_pkg.config.start_menu_shortcut != new_pkg.config.start_menu_shortcut
+            || old_pkg.install_scope != new_pkg.install_scope
+        {
+            if let Some(exe_path) = &new_pkg.exe_path {
+                let mut shell_link = ShellLink::new(contents_path.join(exe_path))?;
 
-                if old_app.info.icon != new_app.info.icon
-                    || old_app.config.custom_icon != new_app.config.custom_icon
+                if old_pkg.info.icon != new_pkg.info.icon
+                    || old_pkg.config.custom_icon != new_pkg.config.custom_icon
                 {
-                    if old_app.config.custom_icon {
+                    if old_pkg.config.custom_icon {
                         fs::remove_file(install_path.join("icon.ico")).await?;
                     }
-                    if new_app.config.custom_icon {
-                        shell_link.set_icon_location(Some(
-                            convert_base64_to_ico(&new_app.info.icon, install_path).await?,
-                        ));
+                    if new_pkg.config.custom_icon {
+                        if let Some(icon) = &new_pkg.info.icon {
+                            shell_link.set_icon_location(Some(
+                                convert_base64_to_ico(icon, install_path).await?,
+                            ));
+                        }
                     }
                 }
 
-                if old_app.config.desktop_shortcut != new_app.config.desktop_shortcut
-                    || old_app.config.custom_icon != new_app.config.custom_icon
-                    || old_app.info.icon != new_app.info.icon
+                if old_pkg.config.desktop_shortcut != new_pkg.config.desktop_shortcut
+                    || old_pkg.config.custom_icon != new_pkg.config.custom_icon
+                    || old_pkg.info.icon != new_pkg.info.icon
                 {
-                    if old_app.config.desktop_shortcut {
-                        remove_desktop_shortcut(&old_app.info.name).await?;
+                    if old_pkg.config.desktop_shortcut {
+                        remove_desktop_shortcut(&old_pkg.info.name).await?;
                     }
-                    if new_app.config.desktop_shortcut {
-                        create_desktop_shortcut(&shell_link, &new_app.info.name)?;
+                    if new_pkg.config.desktop_shortcut {
+                        create_desktop_shortcut(&shell_link, &new_pkg.info.name)?;
                     }
                 }
 
-                if old_app.config.start_menu_shortcut != new_app.config.start_menu_shortcut
-                    || old_app.install_scope != new_app.install_scope
-                    || old_app.info.icon != new_app.info.icon
-                    || old_app.config.custom_icon != new_app.config.custom_icon
+                if old_pkg.config.start_menu_shortcut != new_pkg.config.start_menu_shortcut
+                    || old_pkg.install_scope != new_pkg.install_scope
+                    || old_pkg.info.icon != new_pkg.info.icon
+                    || old_pkg.config.custom_icon != new_pkg.config.custom_icon
                 {
-                    if old_app.config.start_menu_shortcut {
-                        remove_start_menu_shortcut(&old_app.install_scope, &old_app.info.name)
+                    if old_pkg.config.start_menu_shortcut {
+                        remove_start_menu_shortcut(&old_pkg.install_scope, &old_pkg.info.name)
                             .await?;
                     }
-                    if new_app.config.start_menu_shortcut {
+                    if new_pkg.config.start_menu_shortcut {
                         create_start_menu_shortcut(
                             &shell_link,
-                            &new_app.install_scope,
-                            &new_app.info.name,
+                            &new_pkg.install_scope,
+                            &new_pkg.info.name,
                         )
                         .await?;
                     }
                 }
             }
+        }
 
-            if old_app.config.registry_key != new_app.config.registry_key
-                || old_app.info.icon != new_app.info.icon
-                || old_app.config.custom_icon != new_app.config.custom_icon
-            {
-                if old_app.config.registry_key {
-                    remove_registry_entries(&old_app.info.name, &old_app.install_scope)?;
-                }
-                if new_app.config.registry_key {
-                    create_registry_entries(&new_app, contents_path)?;
-                }
+        if old_pkg.config.registry_key != new_pkg.config.registry_key
+            || old_pkg.info.icon != new_pkg.info.icon
+            || old_pkg.config.custom_icon != new_pkg.config.custom_icon
+        {
+            if old_pkg.config.registry_key {
+                remove_registry_entries(&old_pkg.info.name, &old_pkg.install_scope)?;
             }
-
-            if old_app.config.path_entries != new_app.config.path_entries {
-                if let Some(old_path) = &old_app.config.path_entries {
-                    remove_from_path(old_path, &old_app.install_scope)?;
-                }
-                if let Some(new_path) = &new_app.config.path_entries {
-                    add_to_path(new_path, &new_app.install_scope)?;
-                }
+            if new_pkg.config.registry_key {
+                create_registry_entries(&new_pkg, contents_path)?;
             }
         }
-        (Package::Tool(new_tool), Package::Tool(old_tool)) => {
-            if old_package.library_path != new_package.library_path {
-                fs::create_dir_all(&new_package.library_path).await?;
-                fs_extra::dir::move_dir(
-                    old_package.library_path.join(&old_tool.id),
-                    &new_package.library_path,
-                    &fs_extra::dir::CopyOptions::new(),
-                )?;
-            }
+    }
 
-            if old_tool.config.path_entries != new_tool.config.path_entries {
-                if let Some(old_path) = &old_tool.config.path_entries {
-                    remove_from_path(old_path, &old_tool.install_scope)?;
-                }
-                if let Some(new_path) = &new_tool.config.path_entries {
-                    add_to_path(new_path, &new_tool.install_scope)?;
-                }
-            }
+    if old_pkg.config.path_entries != new_pkg.config.path_entries {
+        if let Some(old_path) = &old_pkg.config.path_entries {
+            remove_from_path(old_path, &old_pkg.install_scope)?;
         }
-        _ => {
-            return Err(anyhow!("Cannot modify package type"));
+        if let Some(new_path) = &new_pkg.config.path_entries {
+            add_to_path(new_path, &new_pkg.install_scope)?;
         }
     }
 

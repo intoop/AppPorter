@@ -9,47 +9,40 @@ pub async fn repair(id: &str) -> Result<()> {
         .await
         .ok_or(anyhow!("Package with ID {} not found", id))?;
 
-    match &package.package {
-        Package::App(app) => {
-            let install_path = &package.library_path.join(&app.id);
-            let contents_path = &install_path.join("Contents");
+    let pkg = &package.package;
+    let install_path = &package.library_path.join(&pkg.id);
+    let contents_path = &install_path.join("Contents");
 
-            let mut shell_link =
-                ShellLink::new(contents_path.join(contents_path.join(&app.exe_path)))?;
+    if let Some(exe_path) = &pkg.exe_path {
+        let mut shell_link = ShellLink::new(contents_path.join(exe_path))?;
 
-            if app.config.custom_icon {
-                fs::remove_file(install_path.join("icon.ico")).await?;
-                shell_link.set_icon_location(Some(
-                    convert_base64_to_ico(&app.info.icon, install_path).await?,
-                ));
-            }
-
-            if app.config.desktop_shortcut {
-                remove_desktop_shortcut(&app.info.name).await?;
-                create_desktop_shortcut(&shell_link, &app.info.name)?;
-            }
-
-            if app.config.start_menu_shortcut {
-                remove_start_menu_shortcut(&app.install_scope, &app.info.name).await?;
-                create_start_menu_shortcut(&shell_link, &app.install_scope, &app.info.name).await?;
-            }
-
-            if app.config.registry_key {
-                remove_registry_entries(&app.info.name, &app.install_scope)?;
-                create_registry_entries(app, contents_path)?;
-            }
-
-            if let Some(path) = &app.config.path_entries {
-                remove_from_path(path, &app.install_scope)?;
-                add_to_path(path, &app.install_scope)?;
+        if pkg.config.custom_icon {
+            fs::remove_file(install_path.join("icon.ico")).await?;
+            if let Some(icon) = &pkg.info.icon {
+                shell_link
+                    .set_icon_location(Some(convert_base64_to_ico(icon, install_path).await?));
             }
         }
-        Package::Tool(tool) => {
-            if let Some(path) = &tool.config.path_entries {
-                remove_from_path(path, &tool.install_scope)?;
-                add_to_path(path, &tool.install_scope)?;
-            }
+
+        if pkg.config.desktop_shortcut {
+            remove_desktop_shortcut(&pkg.info.name).await?;
+            create_desktop_shortcut(&shell_link, &pkg.info.name)?;
         }
+
+        if pkg.config.start_menu_shortcut {
+            remove_start_menu_shortcut(&pkg.install_scope, &pkg.info.name).await?;
+            create_start_menu_shortcut(&shell_link, &pkg.install_scope, &pkg.info.name).await?;
+        }
+
+        if pkg.config.registry_key {
+            remove_registry_entries(&pkg.info.name, &pkg.install_scope)?;
+            create_registry_entries(&pkg, contents_path)?;
+        }
+    }
+
+    if let Some(path) = &pkg.config.path_entries {
+        remove_from_path(path, &pkg.install_scope)?;
+        add_to_path(path, &pkg.install_scope)?;
     }
 
     Ok(())

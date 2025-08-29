@@ -18,98 +18,70 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
     config.package.package.refresh().await?;
     app_handle.emit("app_install_progress", 0)?;
 
-    match config.package.package.clone() {
-        Package::App(mut app) => {
-            let install_path = &config.package.library_path.join(&app.id);
-            let contents_path = &install_path.join("Contents");
+    let mut package = config.package.package.clone();
+    let install_path = &config.package.library_path.join(&package.id);
+    let contents_path = &install_path.join("Contents");
 
-            fs::create_dir_all(&contents_path).await?;
-            extract_archive_files(
-                &config.zip_path,
-                contents_path,
-                Some(app_handle),
-                app.archive_password.as_deref(),
-                "install_progress",
-            )
-            .await?;
+    fs::create_dir_all(&contents_path).await?;
+    extract_archive_files(
+        &config.zip_path,
+        contents_path,
+        Some(app_handle),
+        package.archive_password.as_deref(),
+        "install_progress",
+    )
+    .await?;
 
-            app.exe_path =
-                super::flatten_nested_folders(contents_path, Some(&config.archive_exe_path))
-                    .await?
-                    .ok_or(anyhow!("Failed to flatten nested folders"))?;
-
-            let mut shell_link =
-                ShellLink::new(contents_path.join(contents_path.join(&app.exe_path)))?;
-            if app.config.custom_icon {
-                let icon_path = convert_base64_to_ico(&app.info.icon, install_path).await?;
-                shell_link.set_icon_location(Some(icon_path));
-            }
-
-            if app.config.desktop_shortcut {
-                create_desktop_shortcut(&shell_link, &app.info.name)?;
-            }
-
-            if app.config.start_menu_shortcut {
-                create_start_menu_shortcut(&shell_link, &app.install_scope, &app.info.name).await?;
-            }
-
-            if app.config.registry_key {
-                create_registry_entries(&app, contents_path)?;
-            }
-
-            if let Some(entries) = app.config.path_entries {
-                let new_entries = if !config.archive_path_entries.is_empty() {
-                    config
-                        .archive_path_entries
-                        .iter()
-                        .map(|p| contents_path.join(p))
-                        .collect()
-                } else if entries.is_empty() {
-                    vec![contents_path.clone()]
-                } else {
-                    entries
-                };
-
-                app.config.path_entries = Some(new_entries.clone());
-                add_to_path(&new_entries, &app.install_scope)?;
-            }
-        }
-        Package::Tool(mut tool) => {
-            let install_path = &config.package.library_path.join(&tool.id);
-            let contents_path = &install_path.join("Contents");
-
-            fs::create_dir_all(&contents_path).await?;
-            extract_archive_files(
-                &config.zip_path,
-                contents_path,
-                Some(app_handle),
-                tool.archive_password.as_deref(),
-                "install_progress",
-            )
-            .await?;
-
+    if package.exe_path.is_some() {
+        package.exe_path =
             super::flatten_nested_folders(contents_path, Some(&config.archive_exe_path))
-                .await?
-                .ok_or(anyhow!("Failed to flatten nested folders"))?;
+                .await?;
 
-            if let Some(entries) = tool.config.path_entries {
-                let new_entries = if !config.archive_path_entries.is_empty() {
-                    config
-                        .archive_path_entries
-                        .iter()
-                        .map(|p| contents_path.join(p))
-                        .collect()
-                } else if entries.is_empty() {
-                    vec![contents_path.clone()]
-                } else {
-                    entries
-                };
+        if let Some(exe_path) = &package.exe_path {
+            let mut shell_link =
+                ShellLink::new(contents_path.join(exe_path))?;
+            if package.config.custom_icon {
+                if let Some(icon) = &package.info.icon {
+                    let icon_path = convert_base64_to_ico(icon, install_path).await?;
+                    shell_link.set_icon_location(Some(icon_path));
+                }
+            }
 
-                tool.config.path_entries = Some(new_entries.clone());
-                add_to_path(&new_entries, &tool.install_scope)?;
+            if package.config.desktop_shortcut {
+                create_desktop_shortcut(&shell_link, &package.info.name)?;
+            }
+
+            if package.config.start_menu_shortcut {
+                create_start_menu_shortcut(&shell_link, &package.install_scope, &package.info.name).await?;
+            }
+
+            if package.config.registry_key {
+                create_registry_entries(&package, contents_path)?;
             }
         }
+    } else {
+        super::flatten_nested_folders(contents_path, Some(&config.archive_exe_path))
+            .await?;
     }
+
+    if let Some(entries) = package.config.path_entries {
+        let new_entries = if !config.archive_path_entries.is_empty() {
+            config
+                .archive_path_entries
+                .iter()
+                .map(|p| contents_path.join(p))
+                .collect()
+        } else if entries.is_empty() {
+            vec![contents_path.clone()]
+        } else {
+            entries
+        };
+
+        package.config.path_entries = Some(new_entries.clone());
+        add_to_path(&new_entries, &package.install_scope)?;
+    }
+
+    config.package.package = package;
 
     Library::add(config.package).await?;
     app_handle.emit("install_progress", 101)?;

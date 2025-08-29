@@ -9,24 +9,16 @@ pub async fn check_for_updates() -> Result<()> {
     let now = Utc::now();
 
     for package in &mut *library {
-        match &mut package.package {
-            Package::App(app) => {
-                if should_skip_check(&app.update_status, &now) {
-                    continue;
-                }
-
-                app.update_status =
-                    check_single_item_update(&client, &app.url, &app.update_status).await?;
-            }
-            Package::Tool(tool) => {
-                if should_skip_check(&tool.update_status, &now) {
-                    continue;
-                }
-
-                tool.update_status =
-                    check_single_item_update(&client, &tool.url, &tool.update_status).await?;
-            }
+        if should_skip_check(&package.package.update_status, &now) {
+            continue;
         }
+
+        package.package.update_status = check_single_item_update(
+            &client,
+            &package.package.url,
+            &package.package.update_status,
+        )
+        .await?;
     }
 
     Ok(())

@@ -20,8 +20,7 @@ pub enum Commands<'a> {
     },
     LoadLibrary,
 
-    NewApp,
-    NewTool,
+    NewPackage,
     HasLink {
         url: &'a str,
     },
@@ -122,11 +121,8 @@ impl<'a> Commands<'a> {
             SaveSettings { settings } => json!(settings.save().await?),
             LoadLibrary => json!(Library::load().await?),
 
-            NewApp => {
-                json!(Package::new_app().await?)
-            }
-            NewTool => {
-                json!(Package::new_tool().await?)
+            NewPackage => {
+                json!(Package::new_package().await?)
             }
             HasLink { url } => json!(Library::load().await?.has_link(url).await),
             GetPackage { id } => {
