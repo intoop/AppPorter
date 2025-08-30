@@ -1,6 +1,7 @@
 pub mod crypto;
 pub mod download;
 pub mod icon;
+pub mod partitions;
 pub mod path;
 pub mod registry;
 pub mod shortcuts;
@@ -8,6 +9,7 @@ pub mod shortcuts;
 pub use crypto::*;
 pub use download::*;
 pub use icon::*;
+pub use partitions::*;
 pub use path::*;
 pub use registry::*;
 pub use shortcuts::*;

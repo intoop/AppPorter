@@ -1,5 +1,5 @@
 use super::*;
-use crate::prelude::*;
+use crate::{prelude::*, utils::get_partitions};
 use std::ops::{Deref, DerefMut};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
@@ -93,12 +93,15 @@ impl DerefMut for Library {
 pub async fn get_libraries() -> Result<Vec<PathBuf>> {
     let mut libraries = Vec::new();
 
-    for drive_letter in 'A'..='Z' {
-        let drive_path = format!(r"{drive_letter}:\");
-        let library_path = PathBuf::from(drive_path).join("PackPorter-Library");
-
-        if library_path.exists() && library_path.is_dir() {
-            libraries.push(library_path);
+    for partition in get_partitions().await? {
+        let library_path = partition.mount_point.join("PackPorter-Library");
+        match fs::read_dir(&library_path).await {
+            Ok(mut dir) => {
+                if let Ok(Some(_)) = dir.next_entry().await {
+                    libraries.push(library_path);
+                }
+            }
+            Err(_) => {}
         }
     }
 
