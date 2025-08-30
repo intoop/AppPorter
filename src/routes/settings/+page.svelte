@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { InstallScope } from '#/InstallScope';
-	import DisksSelect from '$lib/components/DisksSelect.svelte';
+	import DisksSelect from '$lib/components/LibrarySelect.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';
@@ -53,11 +53,6 @@
 			settings.save();
 		}
 	});
-
-	function handleLibrarySelect(libraryPath: string) {
-		$settings.install_config.library_path = libraryPath;
-		initialSettings = $settings;
-	}
 
 	$effect(() => {
 		if (initialSettings && $settings.theme !== initialSettings?.theme) {
@@ -267,6 +262,5 @@
 
 <DisksSelect
 	bind:open={disksSelectOpen}
-	currentLibrary={$settings.install_config.library_path}
-	onSelect={handleLibrarySelect}
+	bind:selectedLibrary={$settings.install_config.library_path}
 />

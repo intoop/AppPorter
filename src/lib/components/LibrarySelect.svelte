@@ -1,17 +1,17 @@
 <script lang="ts">
+	import type { Disk } from '#/Disk';
 	import { Button } from '$lib/components/ui/button';
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
 	import { HardDrive } from '@lucide/svelte';
 	import { invoke } from '@tauri-apps/api/core';
-	import type { Disk } from '../../../src-tauri/bindings/Disk';
+	import { onMount } from 'svelte';
 
 	interface Props {
 		open: boolean;
-		currentLibrary?: string;
-		onSelect: (libraryPath: string) => void;
+		selectedLibrary: string;
 	}
 
-	let { open = $bindable(false), currentLibrary, onSelect }: Props = $props();
+	let { open = $bindable(false), selectedLibrary = $bindable() }: Props = $props();
 
 	let disks = $state<Disk[]>([]);
 	let selectedDisk = $state<Disk | null>(null);
@@ -33,10 +33,9 @@
 
 	function handleSelect() {
 		if (selectedDisk) {
-			const libraryPath = formatLibraryPath(selectedDisk.mount_point.toString());
-			onSelect(libraryPath);
+			selectedLibrary = formatLibraryPath(selectedDisk.mount_point);
+			open = false;
 		}
-		open = false;
 	}
 
 	function handleCancel() {
@@ -58,9 +57,7 @@
 	}
 
 	function formatLibraryPath(mountPoint: string): string {
-		return mountPoint.endsWith('\\')
-			? `${mountPoint}PackPorter-Library`
-			: `${mountPoint}\\PackPorter-Library`;
+		return `${mountPoint}PackPorter-Library`;
 	}
 
 	function findDiskByLibraryPath(libraryPath: string): Disk | null {
@@ -74,21 +71,13 @@
 		);
 	}
 
-	$effect(() => {
-		if (open) {
-			loadDisks();
-		}
+	onMount(() => {
+		loadDisks();
 	});
 
 	$effect(() => {
-		if (disks.length > 0 && currentLibrary && !selectedDisk) {
-			selectedDisk = findDiskByLibraryPath(currentLibrary);
-		}
-	});
-
-	$effect(() => {
-		if (!open) {
-			selectedDisk = null;
+		if (disks.length > 0 && selectedLibrary && !selectedDisk) {
+			selectedDisk = findDiskByLibraryPath(selectedLibrary);
 		}
 	});
 </script>
@@ -99,19 +88,19 @@
 			<Drawer.Header>
 				<Drawer.Title class="flex items-center gap-2">
 					<HardDrive class="size-4" />
-					Select Disk
+					Select Library Location
 				</Drawer.Title>
-				<Drawer.Description>Choose a disk for installation</Drawer.Description>
+				<Drawer.Description>Choose a location for your library</Drawer.Description>
 			</Drawer.Header>
 
 			<div class="flex-1 overflow-y-auto px-4">
 				{#if loading}
 					<div class="flex h-full items-center justify-center">
-						<div class="text-muted-foreground">Loading disks...</div>
+						<div class="text-muted-foreground">Loading locations...</div>
 					</div>
 				{:else if disks.length === 0}
 					<div class="flex h-full items-center justify-center">
-						<div class="text-muted-foreground">No disks found</div>
+						<div class="text-muted-foreground">No locations found</div>
 					</div>
 				{:else}
 					<div class="space-y-2 pb-4">

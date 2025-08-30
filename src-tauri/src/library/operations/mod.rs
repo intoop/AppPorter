@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 
 pub async fn flatten_nested_folders(
     contents_path: &Path,
-    original_exe_path: Option<&Path>,
+    original_exe_path: Option<PathBuf>,
 ) -> Result<Option<PathBuf>> {
     for _ in 0..3 {
         let mut entries = fs::read_dir(contents_path).await?;

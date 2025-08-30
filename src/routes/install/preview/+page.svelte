@@ -21,8 +21,8 @@
 	let isLoading = $state(false);
 
 	function handleNoExecutable() {
-		$installConfig.archive_exe_path = selectedPath;
-		goto('/install/config/tool');
+		$installConfig.archive_exe_path = null;
+		goto('/install/config');
 	}
 
 	async function handleSelectAsInstaller() {
@@ -40,7 +40,7 @@
 
 	function handleSelect() {
 		$installConfig.archive_exe_path = selectedPath;
-		goto('/install/config/app');
+		goto('/install/config');
 	}
 </script>
 

@@ -10,7 +10,7 @@ pub struct InstallConfig {
     #[serde(flatten)]
     pub package: LibraryPackage,
 
-    pub archive_exe_path: PathBuf,
+    pub archive_exe_path: Option<PathBuf>,
     pub archive_path_entries: Vec<PathBuf>,
     pub zip_path: String,
 }
@@ -49,9 +49,9 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
     )
     .await?;
 
-    if package.exe_path.is_some() {
+    if config.archive_exe_path.is_some() {
         package.exe_path =
-            super::flatten_nested_folders(contents_path, Some(&config.archive_exe_path)).await?;
+            super::flatten_nested_folders(contents_path, config.archive_exe_path).await?;
 
         if let Some(exe_path) = &package.exe_path {
             let mut shell_link = ShellLink::new(contents_path.join(exe_path))?;
@@ -76,7 +76,7 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
             }
         }
     } else {
-        super::flatten_nested_folders(contents_path, Some(&config.archive_exe_path)).await?;
+        super::flatten_nested_folders(contents_path, config.archive_exe_path).await?;
     }
 
     if let Some(entries) = package.config.path_entries {
