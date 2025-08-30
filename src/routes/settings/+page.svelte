@@ -54,8 +54,8 @@
 		}
 	});
 
-	function handleLibrarySelect(mountPoint: string) {
-		$settings.install_config.library_path = mountPoint;
+	function handleLibrarySelect(libraryPath: string) {
+		$settings.install_config.library_path = libraryPath;
 		initialSettings = $settings;
 	}
 

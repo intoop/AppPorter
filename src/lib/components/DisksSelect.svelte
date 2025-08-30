@@ -8,7 +8,7 @@
 	interface Props {
 		open: boolean;
 		currentLibrary?: string;
-		onSelect: (mountPoint: string) => void;
+		onSelect: (libraryPath: string) => void;
 	}
 
 	let { open = $bindable(false), currentLibrary, onSelect }: Props = $props();
