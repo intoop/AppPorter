@@ -111,7 +111,7 @@ pub enum Commands<'a> {
     FlattenTree {
         nodes: Vec<FileTreeNode>,
     },
-    GetPartitions,
+    GetDisks,
 }
 
 impl<'a> Commands<'a> {
@@ -196,7 +196,7 @@ impl<'a> Commands<'a> {
                 json!(toggle_node_expansion(tree, target_key)?)
             }
             FlattenTree { nodes } => json!(flatten_tree(&nodes)?),
-            GetPartitions => json!(get_partitions().await?),
+            GetDisks => json!(get_disks().await?),
         }
     }
 }

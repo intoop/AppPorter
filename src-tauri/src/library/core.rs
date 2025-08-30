@@ -1,5 +1,5 @@
 use super::*;
-use crate::{prelude::*, utils::get_partitions};
+use crate::{prelude::*, utils::get_disks};
 use std::ops::{Deref, DerefMut};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
@@ -93,8 +93,8 @@ impl DerefMut for Library {
 pub async fn get_libraries() -> Result<Vec<PathBuf>> {
     let mut libraries = Vec::new();
 
-    for partition in get_partitions().await? {
-        let library_path = partition.mount_point.join("PackPorter-Library");
+    for disk in get_disks().await? {
+        let library_path = disk.mount_point.join("PackPorter-Library");
         match fs::read_dir(&library_path).await {
             Ok(mut dir) => {
                 if let Ok(Some(_)) = dir.next_entry().await {

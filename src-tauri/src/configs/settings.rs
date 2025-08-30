@@ -40,7 +40,7 @@ impl Default for Settings {
             minimize_to_tray_on_close: false,
             run_as_admin: false,
             install_config: DefaultInstallConfig {
-                default_library: PathBuf::from(format!(
+                library: PathBuf::from(format!(
                     r"{}:\{}",
                     Env::default().system_drive_letter.to_string_lossy(),
                     "PackPorter-Library"
@@ -93,7 +93,7 @@ impl Settings {
 #[ts(export)]
 #[serde(default)]
 pub struct DefaultInstallConfig {
-    pub default_library: PathBuf,
+    pub library: PathBuf,
     pub install_scope: InstallScope,
     pub all_users: InstallOptions,
     pub current_user: InstallOptions,

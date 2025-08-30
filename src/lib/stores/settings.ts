@@ -13,7 +13,7 @@ const initialState: Settings = {
 	color: '',
 	run_as_admin: false,
 	install_config: {
-		default_library: 'C:\\PackPorter-Library',
+		library: 'C:\\PackPorter-Library',
 		install_scope: 'current_user',
 		all_users: {
 			create_desktop_shortcut: false,

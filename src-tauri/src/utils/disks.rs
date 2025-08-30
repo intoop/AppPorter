@@ -1,12 +1,12 @@
 use crate::prelude::*;
 use sysinfo::Disks;
 
-pub async fn get_partitions() -> Result<Vec<Partitions>> {
-    let mut partitions = Vec::new();
+pub async fn get_disks() -> Result<Vec<Disk>> {
+    let mut result = Vec::new();
 
     let disks = Disks::new_with_refreshed_list();
     for disk in &disks {
-        partitions.push(Partitions {
+        result.push(Disk {
             mount_point: disk.mount_point().to_path_buf(),
             disk_type: disk.kind().to_string(),
             file_system: disk.file_system().to_string_lossy().to_string(),
@@ -15,13 +15,13 @@ pub async fn get_partitions() -> Result<Vec<Partitions>> {
             total_space: disk.total_space(),
         });
     }
-    Ok(partitions)
+    Ok(result)
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 #[serde(default)]
-pub struct Partitions {
+pub struct Disk {
     pub mount_point: PathBuf,
     pub disk_type: String,
     pub file_system: String,
