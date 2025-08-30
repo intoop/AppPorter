@@ -68,11 +68,13 @@ pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
         "-snl",
     ];
 
-    let mut pw = String::new();
-    if let Some(password) = &input.password {
-        pw = format!("-p{password}");
+    let password_arg = input
+        .password
+        .as_ref()
+        .map(|password| format!("-p{password}"));
+    if let Some(password_str) = &password_arg {
+        args.push(password_str.as_str());
     }
-    args.push(&pw);
 
     let output1 = Command::new(get_7z_path().await?)
         .args(args)

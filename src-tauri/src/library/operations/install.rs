@@ -4,7 +4,7 @@ use crate::utils::*;
 use mslnk::ShellLink;
 use tauri::{AppHandle, Emitter};
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 pub struct InstallConfig {
     #[serde(flatten)]
@@ -13,6 +13,21 @@ pub struct InstallConfig {
     pub archive_exe_path: PathBuf,
     pub archive_path_entries: Vec<PathBuf>,
     pub zip_path: String,
+}
+
+impl InstallConfig {
+    pub async fn new() -> Result<InstallConfig> {
+        let mut package = Package::default();
+        package.refresh().await?;
+        let install_config = InstallConfig {
+            package: LibraryPackage {
+                package,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        Ok(install_config)
+    }
 }
 
 pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()> {

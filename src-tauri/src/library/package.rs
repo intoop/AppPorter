@@ -34,7 +34,7 @@ pub struct Package {
 }
 
 impl Package {
-    pub async fn new_package() -> Result<Package> {
+    pub async fn new() -> Result<Package> {
         let mut package = Package::default();
         package.refresh().await?;
         Ok(package)

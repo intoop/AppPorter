@@ -21,6 +21,7 @@ pub enum Commands<'a> {
     LoadLibrary,
 
     NewPackage,
+    NewInstallConfig,
     HasLink {
         url: &'a str,
     },
@@ -123,7 +124,10 @@ impl<'a> Commands<'a> {
             LoadLibrary => json!(Library::load().await?),
 
             NewPackage => {
-                json!(Package::new_package().await?)
+                json!(Package::new().await?)
+            }
+            NewInstallConfig => {
+                json!(InstallConfig::new().await?)
             }
             HasLink { url } => json!(Library::load().await?.has_link(url).await),
             GetPackage { id } => {
