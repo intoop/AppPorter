@@ -127,15 +127,7 @@
 		pathError = !$installConfig.library_path;
 
 		if (!nameError && !pathError) {
-			try {
-				const validatedPath = await exec<string>('ValidatePath', {
-					path: $installConfig.library_path
-				});
-				$installConfig.library_path = `${validatedPath}\\${$installConfig.info.name}`;
-				showInstallProgress = true;
-			} catch (error) {
-				pathError = true;
-			}
+			showInstallProgress = true;
 		}
 	}
 </script>
@@ -388,4 +380,4 @@
 	onSelect={handleDirectorySelect}
 />
 
-<InstallProgress bind:open={showInstallProgress} type="app" />
+<InstallProgress bind:open={showInstallProgress} />

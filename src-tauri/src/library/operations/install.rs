@@ -31,6 +31,7 @@ impl InstallConfig {
 }
 
 pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()> {
+    println!("{config:#?}");
     let mut config = config;
     config.package.package.refresh().await?;
     app_handle.emit("app_install_progress", 0)?;

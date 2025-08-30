@@ -6,8 +6,7 @@
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
 	import { installConfig } from '$lib/stores/install_config';
 	import { exec } from '$lib/utils/exec';
-	import { type AppInstallProgress, type AppInstallResult } from '$lib/utils/install_app';
-	import { type ToolInstallProgress, type ToolInstallResult } from '$lib/utils/install_tool';
+	import { install, type InstallProgress, type InstallResult } from '$lib/utils/install';
 	import { Archive, CheckCircle, Copy, Folder, Home, Image, Play, X } from '@lucide/svelte';
 
 	interface Props {
@@ -16,7 +15,7 @@
 
 	let { open = $bindable(false) }: Props = $props();
 
-	let progress = $state<AppInstallProgress | ToolInstallProgress>({
+	let progress = $state<InstallProgress>({
 		mode: 'indeterminate',
 		value: 0,
 		status: '',
@@ -24,10 +23,11 @@
 		canClose: false
 	});
 
-	let installResult = $state<AppInstallResult | ToolInstallResult | null>(null);
-	let error = $state<string | null>(null);
+	let installResult = $state<InstallResult | null>(null);
 	let executablePathCopied = $state(false);
 	let installPathCopied = $state(false);
+
+	let hasExe = $derived(() => $installConfig.archive_exe_path !== null);
 
 	$effect(() => {
 		if (open) {
@@ -41,30 +41,18 @@
 				canClose: false
 			};
 			installResult = null;
-			error = null;
 		}
 	});
 
 	async function handleInstall() {
-		try {
-			error = null;
-
-			const result = await install((p) => {
-				progress = p;
-			});
-			installResult = result;
-		} catch (e) {
-			error = e as string;
-			progress = {
-				...progress,
-				status: 'Installation failed',
-				canClose: true
-			};
-		}
+		const result = await install((p) => {
+			progress = p;
+		});
+		installResult = result;
 	}
 
 	async function handleOpenExecutable() {
-		if (type === 'app' && installResult && 'fullPath' in installResult && installResult.fullPath) {
+		if (hasExe() && installResult && 'fullPath' in installResult && installResult.fullPath) {
 			await exec('OpenApp', {
 				path: installResult.fullPath
 			});
@@ -108,16 +96,16 @@
 					<span class={progress.isFinished ? 'text-green-600' : 'text-primary-600'}>
 						{#if progress.isFinished}
 							<CheckCircle class="size-5" />
-						{:else if isApp}
+						{:else if hasExe()}
 							<Play class="size-5" />
 						{:else}
 							<Archive class="size-5" />
 						{/if}
 					</span>
-					{isApp ? 'Installing App' : 'Extracting Tool'}
+					{hasExe() ? 'Installing App' : 'Extracting Tool'}
 				</Drawer.Title>
 				<Drawer.Description>
-					{isApp
+					{hasExe()
 						? 'Installing application with configurations'
 						: 'Extracting files and configuring environment'}
 				</Drawer.Description>
@@ -131,13 +119,13 @@
 								<div
 									class="bg-muted flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
 								>
-									{#if $installConfig.package.info.icon}
+									{#if $installConfig.info.icon}
 										<img
-											src={$installConfig.package.info.icon}
+											src={$installConfig.info.icon}
 											class="size-8 object-contain"
 											alt="App Icon"
 										/>
-									{:else if isApp}
+									{:else if hasExe()}
 										<Image class="text-muted-foreground size-6" />
 									{:else}
 										<Archive class="text-muted-foreground size-6" />
@@ -145,14 +133,14 @@
 								</div>
 								<div class="min-w-0 flex-1">
 									<h3 class="text-base leading-none font-medium">
-										{$installConfig.package.info.name}
+										{$installConfig.info.name}
 									</h3>
 									<p class="text-muted-foreground mt-1 text-xs">
-										{$installConfig.package.info.version}
+										{$installConfig.info.version}
 									</p>
-									{#if $installConfig.package.info.publisher}
+									{#if $installConfig.info.publisher}
 										<p class="text-muted-foreground mt-0.5 text-xs">
-											{$installConfig.package.info.publisher}
+											{$installConfig.info.publisher}
 										</p>
 									{/if}
 								</div>
@@ -186,7 +174,7 @@
 								</div>
 							{/if}
 
-							{#if isApp && installResult && 'fullPath' in installResult && installResult.fullPath}
+							{#if hasExe() && installResult && 'fullPath' in installResult && installResult.fullPath}
 								<div class="space-y-2">
 									<div class="flex items-center justify-between">
 										<div class="flex items-center gap-2">
@@ -198,7 +186,7 @@
 											size="sm"
 											class="h-7 w-8 p-0"
 											onclick={() =>
-												handleCopy((installResult as AppInstallResult).fullPath, 'executable')}
+												handleCopy((installResult as InstallResult).fullPath, 'executable')}
 										>
 											{#if executablePathCopied}
 												<CheckCircle class="size-3 text-green-600" />
@@ -208,14 +196,8 @@
 										</Button>
 									</div>
 									<p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
-										{(installResult as AppInstallResult).fullPath}
+										{(installResult as InstallResult).fullPath}
 									</p>
-								</div>
-							{/if}
-
-							{#if error}
-								<div class="border-destructive bg-destructive/10 rounded-md border p-3">
-									<p class="text-destructive text-sm">{error}</p>
 								</div>
 							{/if}
 						</div>
@@ -225,8 +207,8 @@
 
 			<div class="flex items-center justify-between px-4 py-3">
 				<div class="flex items-center gap-2">
-					{#if progress.isFinished && !error}
-						{#if isApp && installResult && 'fullPath' in installResult && installResult.fullPath}
+					{#if progress.isFinished}
+						{#if hasExe() && installResult && 'fullPath' in installResult && installResult.fullPath}
 							<Button variant="outline" size="sm" onclick={handleOpenExecutable}>
 								<Play class="mr-2 size-4" />
 								Open
@@ -241,12 +223,12 @@
 
 				<Button
 					disabled={!progress.canClose}
-					variant={progress.isFinished && !error ? 'default' : 'destructive'}
+					variant={progress.isFinished ? 'default' : 'destructive'}
 					size="sm"
 					class="w-24"
 					onclick={handleClose}
 				>
-					{#if progress.isFinished && !error}
+					{#if progress.isFinished}
 						<Home class="mr-2 size-4" />
 						Finish
 					{:else}
