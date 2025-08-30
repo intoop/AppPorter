@@ -3,7 +3,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';
-	import { installConfig } from '$lib/stores/install_config';
+	import { installConfig, installConfigService } from '$lib/stores/install_config';
 	import { exec } from '$lib/utils/exec';
 	import { ChevronRight, Download, FolderOpen, HardDriveIcon } from '@lucide/svelte';
 	import { invoke } from '@tauri-apps/api/core';
@@ -13,7 +13,7 @@
 
 	onMount(() => {
 		$installRoute = '/install/home';
-		installConfig.reset();
+		installConfigService.reset();
 	});
 
 	let filePath = $state('');
