@@ -40,23 +40,23 @@ impl Default for Settings {
             minimize_to_tray_on_close: false,
             run_as_admin: false,
             install_config: DefaultInstallConfig {
-                library: PathBuf::from(format!(
+                library_path: PathBuf::from(format!(
                     r"{}:\{}",
                     Env::default().system_drive_letter.to_string_lossy(),
                     "PackPorter-Library"
                 )),
                 install_scope: InstallScope::CurrentUser,
                 all_users: InstallOptions {
-                    create_desktop_shortcut: false,
-                    create_registry_key: true,
-                    create_start_menu_shortcut: true,
-                    add_to_path: false,
+                    desktop_shortcut: false,
+                    registry_key: true,
+                    start_menu_shortcut: true,
+                    path_entries: false,
                 },
                 current_user: InstallOptions {
-                    create_desktop_shortcut: false,
-                    create_registry_key: true,
-                    create_start_menu_shortcut: true,
-                    add_to_path: false,
+                    desktop_shortcut: false,
+                    registry_key: true,
+                    start_menu_shortcut: true,
+                    path_entries: false,
                 },
             },
         }
@@ -93,7 +93,7 @@ impl Settings {
 #[ts(export)]
 #[serde(default)]
 pub struct DefaultInstallConfig {
-    pub library: PathBuf,
+    pub library_path: PathBuf,
     pub install_scope: InstallScope,
     pub all_users: InstallOptions,
     pub current_user: InstallOptions,
@@ -103,10 +103,10 @@ pub struct DefaultInstallConfig {
 #[ts(export)]
 #[serde(default)]
 pub struct InstallOptions {
-    pub create_desktop_shortcut: bool,
-    pub create_registry_key: bool,
-    pub create_start_menu_shortcut: bool,
-    pub add_to_path: bool,
+    pub desktop_shortcut: bool,
+    pub registry_key: bool,
+    pub start_menu_shortcut: bool,
+    pub path_entries: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]

@@ -55,7 +55,7 @@
 	});
 
 	function handleLibrarySelect(mountPoint: string) {
-		$settings.install_config.library = mountPoint;
+		$settings.install_config.library_path = mountPoint;
 		initialSettings = $settings;
 	}
 
@@ -185,7 +185,7 @@
 					</div>
 					<div class="flex items-center gap-2">
 						<Input
-							bind:value={$settings.install_config.library}
+							bind:value={$settings.install_config.library_path}
 							placeholder="Library"
 							class="flex-1"
 							readonly
@@ -211,27 +211,21 @@
 								<div class="flex flex-col gap-3">
 									<div class="flex items-center justify-between">
 										<Label>Desktop Shortcut</Label>
-										<Switch
-											bind:checked={$settings.install_config.current_user.create_desktop_shortcut}
-										/>
+										<Switch bind:checked={$settings.install_config.current_user.desktop_shortcut} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Registry Key</Label>
-										<Switch
-											bind:checked={$settings.install_config.current_user.create_registry_key}
-										/>
+										<Switch bind:checked={$settings.install_config.current_user.registry_key} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Start Menu Shortcut</Label>
 										<Switch
-											bind:checked={
-												$settings.install_config.current_user.create_start_menu_shortcut
-											}
+											bind:checked={$settings.install_config.current_user.start_menu_shortcut}
 										/>
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Add to PATH</Label>
-										<Switch bind:checked={$settings.install_config.current_user.add_to_path} />
+										<Switch bind:checked={$settings.install_config.current_user.path_entries} />
 									</div>
 								</div>
 							</Card.Content>
@@ -247,23 +241,19 @@
 								<div class="flex flex-col gap-3">
 									<div class="flex items-center justify-between">
 										<Label>Desktop Shortcut</Label>
-										<Switch
-											bind:checked={$settings.install_config.all_users.create_desktop_shortcut}
-										/>
+										<Switch bind:checked={$settings.install_config.all_users.desktop_shortcut} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Registry Key</Label>
-										<Switch bind:checked={$settings.install_config.all_users.create_registry_key} />
+										<Switch bind:checked={$settings.install_config.all_users.registry_key} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Start Menu Shortcut</Label>
-										<Switch
-											bind:checked={$settings.install_config.all_users.create_start_menu_shortcut}
-										/>
+										<Switch bind:checked={$settings.install_config.all_users.start_menu_shortcut} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Add to PATH</Label>
-										<Switch bind:checked={$settings.install_config.all_users.add_to_path} />
+										<Switch bind:checked={$settings.install_config.all_users.path_entries} />
 									</div>
 								</div>
 							</Card.Content>
@@ -277,6 +267,6 @@
 
 <DisksSelect
 	bind:open={disksSelectOpen}
-	currentLibrary={$settings.install_config.library}
+	currentLibrary={$settings.install_config.library_path}
 	onSelect={handleLibrarySelect}
 />
