@@ -9,7 +9,7 @@
 			<div class="flex flex-col items-center justify-center">
 				<img src="/app-porter.svg" class="size-24 pb-1" alt="AppPorter" />
 				<h1 class="px-6 text-2xl font-semibold whitespace-nowrap">AppPorter</h1>
-				<p class="pb-2 text-lg">v0.3.0</p>
+				<p class="pb-2 text-lg">v0.4.0</p>
 				<a href="https://github.com/AppPorter/AppPorter" target="_blank">
 					<Badge class="flex items-center px-3 py-1 text-base">
 						<span>GitHub</span>
