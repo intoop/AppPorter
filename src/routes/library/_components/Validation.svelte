@@ -53,7 +53,7 @@
 				</div>
 				<div class="space-y-2">
 					<div class="flex items-center justify-between rounded p-2">
-						<span>File Exists</span>
+						<span>File Exist</span>
 						{#if item.validation_status.files_exist}
 							<Check class="size-4 text-green-500" />
 						{:else}
@@ -62,7 +62,7 @@
 					</div>
 					{#if hasExe() && item.config.registry_key}
 						<div class="flex items-center justify-between rounded p-2">
-							<span>Registry Valid</span>
+							<span>Registry Exist</span>
 							{#if item.validation_status.registry_exist}
 								<Check class="size-4 text-green-500" />
 							{:else}
@@ -72,7 +72,7 @@
 					{/if}
 					{#if item.config.path_entries}
 						<div class="flex items-center justify-between rounded p-2">
-							<span>Path Exists</span>
+							<span>Path Entries Exist</span>
 							{#if item.validation_status.path_entries_exist}
 								<Check class="size-4 text-green-500" />
 							{:else}
