@@ -32,11 +32,13 @@ impl Library {
             }
         }
 
+        println!("{:#?}", result);
         Ok(Library(result))
     }
 
     pub async fn load() -> Result<Library> {
-        let library = Library::read().await?;
+        let mut library = Library::read().await?;
+        library.validate_installs().await?;
         Ok(library)
     }
 

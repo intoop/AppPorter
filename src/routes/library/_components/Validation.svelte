@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Item } from '#/Item';
+	import type { LibraryApp } from '#/LibraryApp';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { exec } from '$lib/utils/exec';
@@ -7,11 +7,12 @@
 	import { createEventDispatcher } from 'svelte';
 
 	interface Props {
-		item: Item;
+		item: LibraryApp;
 		open: boolean;
 	}
 	let { item, open = $bindable(false) }: Props = $props();
-	const { type, content } = item;
+
+	const hasExe = $derived(() => item.exe_path !== null);
 
 	const dispatch = createEventDispatcher<{ loadLibrary: void }>();
 
@@ -24,10 +25,8 @@
 				// TODO: Handle reinstall through store
 				break;
 			case 'repair':
-				const commandName = type === 'app' ? 'RepairApp' : 'RepairTool';
-
-				await exec(commandName, {
-					id: content.id
+				await exec('Repair', {
+					id: item.id
 				});
 				dispatch('loadLibrary');
 		}
@@ -35,7 +34,7 @@
 	}
 
 	function getActionType() {
-		if (!content.validation_status.file_exists) {
+		if (!item.validation_status.files_exist) {
 			return 'reinstall';
 		}
 		return 'repair';
@@ -47,34 +46,34 @@
 		<Dialog.Header>
 			<Dialog.Title>Validation Error</Dialog.Title>
 		</Dialog.Header>
-		{#if content}
+		{#if item}
 			<div class="flex flex-col gap-4">
 				<div>
-					There is an issue with {content.details.info.name}
+					There is an issue with {item.info.name}
 				</div>
 				<div class="space-y-2">
 					<div class="flex items-center justify-between rounded p-2">
 						<span>File Exists</span>
-						{#if content.validation_status.file_exists}
+						{#if item.validation_status.files_exist}
 							<Check class="size-4 text-green-500" />
 						{:else}
 							<X class="size-4 text-red-500" />
 						{/if}
 					</div>
-					{#if type === 'app' && content.details.config.create_registry_key}
+					{#if hasExe() && item.config.registry_key}
 						<div class="flex items-center justify-between rounded p-2">
 							<span>Registry Valid</span>
-							{#if content.validation_status.registry_valid}
+							{#if item.validation_status.registry_exist}
 								<Check class="size-4 text-green-500" />
 							{:else}
 								<X class="size-4 text-red-500" />
 							{/if}
 						</div>
 					{/if}
-					{#if content.details.config.add_to_path}
+					{#if item.config.path_entries}
 						<div class="flex items-center justify-between rounded p-2">
 							<span>Path Exists</span>
-							{#if content.validation_status.path_exists}
+							{#if item.validation_status.path_entries_exist}
 								<Check class="size-4 text-green-500" />
 							{:else}
 								<X class="size-4 text-red-500" />

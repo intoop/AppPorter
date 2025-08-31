@@ -48,13 +48,11 @@
 		document.addEventListener('auxclick', handleAuxClick);
 
 		const handleError = (event: ErrorEvent) => {
-			console.error(event.error || event.message);
 			showError(event.error || event.message);
 		};
 		globalThis.window.addEventListener('error', handleError);
 
 		const handleRejection = (event: PromiseRejectionEvent) => {
-			console.error(event.reason);
 			showError(event.reason);
 		};
 		globalThis.window.addEventListener('unhandledrejection', handleRejection);
