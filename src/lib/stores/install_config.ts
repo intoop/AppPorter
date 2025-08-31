@@ -1,13 +1,13 @@
 import type { FileTreeNode } from '#/FileTreeNode';
 import type { InstallConfig } from '#/InstallConfig';
 import { exec } from '$lib/utils/exec';
-import { writable, type Writable } from 'svelte/store';
+import { writable } from 'svelte/store';
 
 const initialConfigState: InstallConfig = {} as InstallConfig;
-export const installConfig: Writable<InstallConfig> = writable(initialConfigState);
+export const installConfig = writable<InstallConfig>(initialConfigState);
 
 const initialFileTreeState: FileTreeNode[] = [];
-export const fileTree: Writable<FileTreeNode[]> = writable(initialFileTreeState);
+export const fileTree = writable<FileTreeNode[]>(initialFileTreeState);
 
 export const installConfigService = {
 	config: installConfig,

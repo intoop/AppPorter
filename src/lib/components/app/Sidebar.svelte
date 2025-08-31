@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/stores';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
-	import { modifyConfig } from '$lib/stores/modify_config';
+	import { activeState } from '$lib/stores/modify_config';
 	import {
 		CircleFadingArrowUp,
 		Edit,
@@ -30,8 +30,8 @@
 			title: 'Modify',
 			url: '/library/modify',
 			icon: Edit,
-			visible: $modifyConfig.active,
-			include_all: true
+			visible: $activeState,
+			include_all: false
 		},
 		{
 			title: 'Updates',
@@ -63,6 +63,7 @@
 		if (includeAll) {
 			return $page.url.pathname.startsWith(itemUrl + '/');
 		}
+		console.log($page.url.pathname);
 		return $page.url.pathname === itemUrl;
 	};
 </script>

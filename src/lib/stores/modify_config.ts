@@ -1,24 +1,18 @@
 import type { LibraryApp } from '#/LibraryApp';
 import { writable } from 'svelte/store';
 
-interface ModifyConfig {
-	active: boolean;
-	item: LibraryApp;
-}
+const initialConfigState: LibraryApp = {} as LibraryApp;
+export const modifyConfig = writable<LibraryApp>(initialConfigState);
 
-const initialState: ModifyConfig = {
-	active: false,
-	item: {} as LibraryApp
-};
+const initialActiveState: boolean = false;
+export const activeState = writable<boolean>(initialActiveState);
 
-export const modifyConfigStore = writable<ModifyConfig>(initialState);
-
-export const modifyConfig = {
-	subscribe: modifyConfigStore.subscribe,
-	update: modifyConfigStore.update,
-	set: modifyConfigStore.set,
+export const modifyConfigService = {
+	config: modifyConfig,
+	activeState: activeState,
 
 	async reset() {
-		modifyConfigStore.set(initialState);
+		modifyConfig.set(initialConfigState);
+		activeState.set(initialActiveState);
 	}
 };
