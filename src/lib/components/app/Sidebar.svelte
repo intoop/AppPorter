@@ -63,7 +63,6 @@
 		if (includeAll) {
 			return $page.url.pathname.startsWith(itemUrl + '/');
 		}
-		console.log($page.url.pathname);
 		return $page.url.pathname === itemUrl;
 	};
 </script>
