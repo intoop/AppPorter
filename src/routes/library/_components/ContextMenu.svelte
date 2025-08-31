@@ -63,15 +63,16 @@
 
 	async function openApp() {
 		if (hasExe()) {
+			console.log(`${item.library_path}\\${item.id}\\Contents\\${item.exe_path}`);
 			await exec('OpenApp', {
-				path: `${item.library_path}AppPorter-Library\\${item.id}\\Contents\\${item.exe_path}`
+				path: `${item.library_path}\\${item.id}\\Contents\\${item.exe_path}`
 			});
 		}
 	}
 
 	async function openInstallFolder() {
 		await exec('OpenFolder', {
-			path: `${item.library_path}AppPorter-Library\\${item.id}\\Contents`
+			path: `${item.library_path}\\${item.id}\\Contents`
 		});
 	}
 
