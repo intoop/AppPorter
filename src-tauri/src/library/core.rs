@@ -32,7 +32,6 @@ impl Library {
             }
         }
 
-        println!("{:#?}", result);
         Ok(Library(result))
     }
 

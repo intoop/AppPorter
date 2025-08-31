@@ -42,9 +42,7 @@
 	const allItems = $derived(() => {
 		const searchLower = searchValue.toLowerCase();
 		const filtered = searchValue
-			? get(library).filter((item) =>
-					item.content.details.info.name.toLowerCase().includes(searchLower)
-				)
+			? get(library).filter((item) => item.info.name.toLowerCase().includes(searchLower))
 			: get(library);
 
 		return filtered.sort((a, b) => {
