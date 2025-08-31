@@ -10,7 +10,6 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Switch } from '$lib/components/ui/switch';
-	import { installConfig } from '$lib/stores/install_config';
 	import { settings } from '$lib/stores/settings';
 	import { exec } from '$lib/utils/exec';
 	import {
@@ -27,7 +26,7 @@
 	import Install from '@lucide/svelte/icons/package-plus';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';
-	import { installRoute } from '../_store';
+	import { installConfig, installRoute } from '../_store';
 
 	let isLoading = $state(true);
 
@@ -380,4 +379,4 @@
 	onSelect={handleDirectorySelect}
 />
 
-<InstallProgress bind:open={showInstallProgress} />
+<InstallProgress installConfig={$installConfig} bind:open={showInstallProgress} />

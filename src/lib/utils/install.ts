@@ -1,7 +1,6 @@
-import { installConfig } from '$lib/stores/install_config';
+import type { InstallConfig } from '#/InstallConfig';
 import { exec } from '$lib/utils/exec';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-import { get } from 'svelte/store';
 
 export interface InstallProgress {
 	mode: 'determinate' | 'indeterminate';
@@ -19,6 +18,7 @@ export interface InstallResult {
 }
 
 export async function install(
+	installConfig: InstallConfig,
 	onProgress: (progress: InstallProgress) => void
 ): Promise<InstallResult> {
 	let unlisten: UnlistenFn | null = null;
@@ -63,7 +63,7 @@ export async function install(
 		});
 
 		const result = await exec<[string, string]>('Install', {
-			config: get(installConfig)
+			config: installConfig
 		});
 
 		return {

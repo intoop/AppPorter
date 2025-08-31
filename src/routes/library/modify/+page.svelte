@@ -8,7 +8,6 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Switch } from '$lib/components/ui/switch';
-	import { activeState, modifyConfig } from '$lib/stores/modify_config';
 	import { exec } from '$lib/utils/exec';
 	import {
 		ArrowLeft,
@@ -24,6 +23,7 @@
 	} from '@lucide/svelte';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';
+	import { activeState, modifyConfig } from './_store';
 
 	let isLoading = $state(false);
 	let isDirectorySelectOpen = $state(false);

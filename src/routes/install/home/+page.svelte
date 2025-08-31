@@ -3,13 +3,12 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';
-	import { installConfig, installConfigService } from '$lib/stores/install_config';
 	import { exec } from '$lib/utils/exec';
 	import { ChevronRight, Download, FolderOpen, HardDriveIcon } from '@lucide/svelte';
 	import { invoke } from '@tauri-apps/api/core';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';
-	import { installRoute } from '../_store';
+	import { installConfig, installConfigService, installRoute } from '../_store';
 
 	onMount(() => {
 		$installRoute = '/install/home';

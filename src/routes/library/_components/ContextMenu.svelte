@@ -4,10 +4,10 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { library } from '$lib/stores/library';
-	import { activeState, modifyConfig } from '$lib/stores/modify_config';
 	import { exec } from '$lib/utils/exec';
 	import { Edit, Folder, MoreVertical, Play, Settings, Trash2 } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
+	import { activeState, modifyConfig } from '../modify/_store';
 
 	interface Props {
 		item: LibraryApp;

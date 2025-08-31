@@ -1,19 +1,20 @@
 <script lang="ts">
+	import type { InstallConfig } from '#/InstallConfig';
 	import { goto } from '$app/navigation';
 	import Progress from '$lib/components/progress/Progress.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
-	import { installConfig } from '$lib/stores/install_config';
 	import { exec } from '$lib/utils/exec';
 	import { install, type InstallProgress, type InstallResult } from '$lib/utils/install';
 	import { Archive, CheckCircle, Copy, Folder, Home, Image, Play, X } from '@lucide/svelte';
 
 	interface Props {
+		installConfig: InstallConfig;
 		open: boolean;
 	}
 
-	let { open = $bindable(false) }: Props = $props();
+	let { installConfig, open = $bindable(false) }: Props = $props();
 
 	let progress = $state<InstallProgress>({
 		mode: 'indeterminate',
@@ -27,7 +28,7 @@
 	let executablePathCopied = $state(false);
 	let installPathCopied = $state(false);
 
-	let hasExe = $derived(() => $installConfig.archive_exe_path !== null);
+	let hasExe = $derived(() => installConfig.archive_exe_path !== null);
 
 	$effect(() => {
 		if (open) {
@@ -45,7 +46,7 @@
 	});
 
 	async function handleInstall() {
-		const result = await install((p) => {
+		const result = await install(installConfig, (p) => {
 			progress = p;
 		});
 		installResult = result;
@@ -119,9 +120,9 @@
 								<div
 									class="bg-muted flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
 								>
-									{#if $installConfig.info.icon}
+									{#if installConfig.info.icon}
 										<img
-											src={$installConfig.info.icon}
+											src={installConfig.info.icon}
 											class="size-8 object-contain"
 											alt="App Icon"
 										/>
@@ -133,14 +134,14 @@
 								</div>
 								<div class="min-w-0 flex-1">
 									<h3 class="text-base leading-none font-medium">
-										{$installConfig.info.name}
+										{installConfig.info.name}
 									</h3>
 									<p class="text-muted-foreground mt-1 text-xs">
-										{$installConfig.info.version}
+										{installConfig.info.version}
 									</p>
-									{#if $installConfig.info.publisher}
+									{#if installConfig.info.publisher}
 										<p class="text-muted-foreground mt-0.5 text-xs">
-											{$installConfig.info.publisher}
+											{installConfig.info.publisher}
 										</p>
 									{/if}
 								</div>

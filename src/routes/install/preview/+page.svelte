@@ -3,11 +3,10 @@
 	import ArchiveSelect from '$lib/components/archive/ArchiveSelect.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
-	import { installConfig } from '$lib/stores/install_config';
 	import { exec } from '$lib/utils/exec';
 	import { AppWindow, FileSliders, FileTerminal } from '@lucide/svelte';
 	import { onMount } from 'svelte';
-	import { installRoute } from '../_store';
+	import { installConfig, installRoute } from '../_store';
 
 	onMount(() => {
 		$installRoute = '/install/preview';
