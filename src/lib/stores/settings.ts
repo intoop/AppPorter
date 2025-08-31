@@ -13,19 +13,19 @@ const initialState: Settings = {
 	color: '',
 	run_as_admin: false,
 	install_config: {
-		library: 'C:\\PackPorter-Library',
+		library_path: '',
 		install_scope: 'current_user',
 		all_users: {
-			create_desktop_shortcut: false,
-			create_registry_key: false,
-			create_start_menu_shortcut: false,
-			add_to_path: false
+			desktop_shortcut: false,
+			registry_key: false,
+			start_menu_shortcut: false,
+			path_entries: false
 		},
 		current_user: {
-			create_desktop_shortcut: false,
-			create_registry_key: false,
-			create_start_menu_shortcut: false,
-			add_to_path: false
+			desktop_shortcut: false,
+			registry_key: false,
+			start_menu_shortcut: false,
+			path_entries: false
 		}
 	}
 };

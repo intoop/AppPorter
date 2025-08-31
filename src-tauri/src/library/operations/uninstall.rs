@@ -3,13 +3,13 @@ use crate::utils::*;
 
 pub async fn uninstall(id: &str) -> Result<()> {
     let library = Library::load().await?;
-    let package = library
-        .get_package(id)
+    let app = library
+        .get_app(id)
         .await
-        .ok_or(anyhow!("Package with ID {} not found", id))?;
+        .ok_or(anyhow!("App with ID {} not found", id))?;
 
-    let pkg = &package.package;
-    let install_path = &package.library_path.join(&pkg.id);
+    let pkg = &app.app;
+    let install_path = &app.library_path.join(&pkg.id);
 
     if pkg.exe_path.is_some() {
         if pkg.config.desktop_shortcut {

@@ -11,7 +11,7 @@ pub async fn run_installer(
 ) -> Result<()> {
     let timestamp = chrono::Utc::now().timestamp_millis();
     let temp_dir = std::env::temp_dir()
-        .join("PackPorter")
+        .join("AppPorter")
         .join(format!("installer_{timestamp}"));
     fs::create_dir_all(&temp_dir).await?;
 

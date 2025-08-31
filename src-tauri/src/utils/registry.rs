@@ -1,21 +1,21 @@
-use crate::library::{InstallScope, Package};
+use crate::library::{App, InstallScope};
 use crate::prelude::*;
 use std::{env, path::Path};
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
-pub fn create_registry_entries(config: &Package, contents_path: &Path) -> Result<()> {
+pub fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()> {
     let key = match config.install_scope {
         InstallScope::CurrentUser => CURRENT_USER.create(format!(
-            r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PackPorter {}",
+            r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
             config.id
         ))?,
         InstallScope::AllUsers => LOCAL_MACHINE.create(format!(
-            r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PackPorter {}",
+            r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
             config.id
         ))?,
     };
 
-    key.set_string("Comments", "Installed with PackPorter")?;
+    key.set_string("Comments", "Installed with AppPorter")?;
     key.set_string(
         "DisplayIcon",
         contents_path

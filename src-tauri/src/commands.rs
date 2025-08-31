@@ -20,12 +20,12 @@ pub enum Commands<'a> {
     },
     LoadLibrary,
 
-    NewPackage,
+    NewApp,
     NewInstallConfig,
     HasLink {
         url: &'a str,
     },
-    GetPackage {
+    GetApp {
         id: &'a str,
     },
 
@@ -59,7 +59,7 @@ pub enum Commands<'a> {
         zip_path: &'a str,
     },
     Modify {
-        new_package: LibraryPackage,
+        new_app: LibraryApp,
         id: &'a str,
     },
 
@@ -123,20 +123,20 @@ impl<'a> Commands<'a> {
             SaveSettings { settings } => json!(settings.save().await?),
             LoadLibrary => json!(Library::load().await?),
 
-            NewPackage => {
-                json!(Package::new().await?)
+            NewApp => {
+                json!(App::new().await?)
             }
             NewInstallConfig => {
                 json!(InstallConfig::new().await?)
             }
             HasLink { url } => json!(Library::load().await?.has_link(url).await),
-            GetPackage { id } => {
+            GetApp { id } => {
                 json!(
                     Library::load()
                         .await?
-                        .get_package(id)
+                        .get_app(id)
                         .await
-                        .ok_or(anyhow!("Package with ID '{}' not found", id))?
+                        .ok_or(anyhow!("App with ID '{}' not found", id))?
                 )
             }
 
@@ -160,8 +160,8 @@ impl<'a> Commands<'a> {
             Reinstall { id, zip_path } => {
                 json!(reinstall(id, zip_path).await?)
             }
-            Modify { new_package, id } => {
-                json!(modify(new_package, id).await?)
+            Modify { new_app, id } => {
+                json!(modify(new_app, id).await?)
             }
 
             OpenApp { path } => json!(open_app(path).await?),

@@ -7,17 +7,17 @@ use uuid::Uuid;
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 #[serde(default)]
-pub struct LibraryPackage {
+pub struct LibraryApp {
     pub library_path: PathBuf,
 
     #[serde(flatten)]
-    pub package: Package,
+    pub app: App,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 #[serde(default)]
-pub struct Package {
+pub struct App {
     pub id: String,
     pub timestamp_add: String,
     pub timestamp_update: String,
@@ -27,17 +27,17 @@ pub struct Package {
 
     pub exe_path: Option<PathBuf>,
 
-    pub info: PackageInfo,
-    pub config: PackageConfig,
-    pub validation_status: PackageValidationStatus,
+    pub info: AppInfo,
+    pub config: AppConfig,
+    pub validation_status: AppValidationStatus,
     pub update_status: UpdateStatus,
 }
 
-impl Package {
-    pub async fn new() -> Result<Package> {
-        let mut package = Package::default();
-        package.refresh().await?;
-        Ok(package)
+impl App {
+    pub async fn new() -> Result<App> {
+        let mut app = App::default();
+        app.refresh().await?;
+        Ok(app)
     }
 
     pub async fn refresh(&mut self) -> Result<()> {
@@ -55,7 +55,7 @@ impl Package {
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 #[serde(default)]
-pub struct PackageInfo {
+pub struct AppInfo {
     pub name: String,
     pub icon: Option<String>,
     pub publisher: Option<String>,
@@ -65,7 +65,7 @@ pub struct PackageInfo {
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 #[serde(default)]
-pub struct PackageConfig {
+pub struct AppConfig {
     pub custom_icon: bool,
     pub desktop_shortcut: bool,
     pub start_menu_shortcut: bool,
@@ -76,7 +76,7 @@ pub struct PackageConfig {
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 #[serde(default)]
-pub struct PackageValidationStatus {
+pub struct AppValidationStatus {
     pub files_exist: bool,
     pub registry_exist: bool,
     pub path_entries_exist: bool,

@@ -2,23 +2,23 @@ use crate::prelude::*;
 use crate::utils::*;
 use mslnk::ShellLink;
 
-pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
+pub async fn modify(new_app: LibraryApp, id: &str) -> Result<()> {
     let library = Library::load().await?;
-    let old_package = library
-        .get_package(id)
+    let old_app = library
+        .get_app(id)
         .await
-        .ok_or(anyhow!("Package with ID {} not found", id))?;
+        .ok_or(anyhow!("App with ID {} not found", id))?;
 
-    let old_pkg = &old_package.package;
-    let new_pkg = &new_package.package;
-    let install_path = &new_package.library_path.join(&new_pkg.id);
+    let old_pkg = &old_app.app;
+    let new_pkg = &new_app.app;
+    let install_path = &new_app.library_path.join(&new_pkg.id);
     let contents_path = &install_path.join("Contents");
 
-    if old_package.library_path != new_package.library_path {
-        fs::create_dir_all(&new_package.library_path).await?;
+    if old_app.library_path != new_app.library_path {
+        fs::create_dir_all(&new_app.library_path).await?;
         fs_extra::dir::move_dir(
-            old_package.library_path.join(&old_pkg.id),
-            &new_package.library_path,
+            old_app.library_path.join(&old_pkg.id),
+            &new_app.library_path,
             &fs_extra::dir::CopyOptions::new(),
         )?;
     }
@@ -103,7 +103,7 @@ pub async fn modify(new_package: LibraryPackage, id: &str) -> Result<()> {
         }
     }
 
-    Library::add(new_package).await?;
+    Library::add(new_app).await?;
 
     Ok(())
 }

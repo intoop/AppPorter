@@ -1,14 +1,14 @@
-import type { LibraryPackage } from '#/LibraryPackage';
+import type { LibraryApp } from '#/LibraryApp';
 import { writable } from 'svelte/store';
 
 interface ModifyConfig {
 	active: boolean;
-	item: LibraryPackage;
+	item: LibraryApp;
 }
 
 const initialState: ModifyConfig = {
 	active: false,
-	item: {} as LibraryPackage
+	item: {} as LibraryApp
 };
 
 export const modifyConfigStore = writable<ModifyConfig>(initialState);

@@ -76,7 +76,7 @@ pub async fn remove_start_menu_shortcut(
 pub async fn remove_custom_icon(app_name: &str, id: &str) -> Result<()> {
     let icons_dir = dirs::config_local_dir()
         .ok_or(anyhow!("Failed to get local config directory"))?
-        .join("PackPorter")
+        .join("AppPorter")
         .join("icons");
 
     let icon_filename = format!("{app_name}-{id}.ico");

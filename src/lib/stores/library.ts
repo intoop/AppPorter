@@ -1,7 +1,7 @@
+import type { App } from '#/App';
 import type { InstallConfig } from '#/InstallConfig';
 import type { Library } from '#/Library';
-import type { LibraryPackage } from '#/LibraryPackage';
-import type { Package } from '#/Package';
+import type { LibraryApp } from '#/LibraryApp';
 import { exec } from '$lib/utils/exec';
 import { writable } from 'svelte/store';
 
@@ -19,16 +19,16 @@ export const library = {
 		libraryStore.set(result);
 	},
 
-	async newPackage() {
-		return await exec<Package>('NewPackage');
+	async newApp() {
+		return await exec<App>('NewApp');
 	},
 
 	async hasLink(url: string): Promise<boolean> {
 		return await exec<boolean>('HasLink', { url });
 	},
 
-	async getPackage(id: string) {
-		return await exec<LibraryPackage>('GetPackage', { id });
+	async getApp(id: string) {
+		return await exec<LibraryApp>('GetApp', { id });
 	},
 
 	async install(config: InstallConfig) {
@@ -47,7 +47,7 @@ export const library = {
 		await exec('Reinstall', { id });
 	},
 
-	async modify(new_package: LibraryPackage, id: string) {
-		await exec('Modify', { new_package, id });
+	async modify(new_app: LibraryApp, id: string) {
+		await exec('Modify', { new_app, id });
 	}
 };

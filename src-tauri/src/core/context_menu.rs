@@ -10,10 +10,10 @@ pub fn register_context_menu() -> Result<()> {
 
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
-            format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\PackPorter");
+            format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
 
         let shell_key = CURRENT_USER.create(&base_path)?;
-        shell_key.set_string("", "Install using PackPorterr")?;
+        shell_key.set_string("", "Install using AppPorterr")?;
         shell_key.set_string("Icon", &app_path)?;
 
         CURRENT_USER
@@ -27,7 +27,7 @@ pub fn register_context_menu() -> Result<()> {
 pub fn unregister_context_menu() -> Result<()> {
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
-            format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\PackPorterr");
+            format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorterr");
         CURRENT_USER.remove_tree(&base_path)?;
     }
     Ok(())
@@ -39,14 +39,14 @@ pub fn check_and_fix_context_menu() -> Result<bool> {
         .ok_or(anyhow!("Failed to get current exe path"))?
         .to_owned();
     let expected_command = format!(r#""{app_path}" preview "%1""#);
-    let expected_display_name = "Install using PackPorterr";
+    let expected_display_name = "Install using AppPorterr";
 
     let mut any_exists = false;
     let mut needs_fix = false;
 
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
-            format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\PackPorterr");
+            format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorterr");
 
         // Check if registry key exists
         if let Ok(shell_key) = CURRENT_USER.open(&base_path) {

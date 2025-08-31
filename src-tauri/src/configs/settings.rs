@@ -23,7 +23,7 @@ impl ConfigFile for Settings {
     fn get_file_path() -> Result<PathBuf> {
         Ok(dirs::config_dir()
             .ok_or_else(|| anyhow!("Failed to get config directory"))?
-            .join("PackPorter")
+            .join("AppPorter")
             .join("Settings.json"))
     }
 }
@@ -43,7 +43,7 @@ impl Default for Settings {
                 library_path: PathBuf::from(format!(
                     r"{}:\{}",
                     Env::default().system_drive_letter.to_string_lossy(),
-                    "PackPorter-Library"
+                    "AppPorter-Library"
                 )),
                 install_scope: InstallScope::CurrentUser,
                 all_users: InstallOptions {

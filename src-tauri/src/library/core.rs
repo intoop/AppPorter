@@ -5,7 +5,7 @@ use std::ops::{Deref, DerefMut};
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 #[serde(default)]
-pub struct Library(pub(crate) Vec<LibraryPackage>);
+pub struct Library(pub(crate) Vec<LibraryApp>);
 
 impl Library {
     pub async fn read() -> Result<Library> {
@@ -19,12 +19,10 @@ impl Library {
                         let manifest_path = path.join("manifest.json");
                         if manifest_path.exists() {
                             if let Ok(manifest_content) = fs::read_to_string(&manifest_path).await {
-                                if let Ok(package) =
-                                    serde_json::from_str::<Package>(&manifest_content)
-                                {
-                                    result.push(LibraryPackage {
+                                if let Ok(app) = serde_json::from_str::<App>(&manifest_content) {
+                                    result.push(LibraryApp {
                                         library_path: library.clone(),
-                                        package,
+                                        app,
                                     });
                                 }
                             }
@@ -42,11 +40,11 @@ impl Library {
         Ok(library)
     }
 
-    pub async fn add(config: LibraryPackage) -> Result<()> {
+    pub async fn add(config: LibraryApp) -> Result<()> {
         let mut config = config;
-        config.package.refresh().await?;
+        config.app.refresh().await?;
 
-        config.package.validation_status = PackageValidationStatus {
+        config.app.validation_status = AppValidationStatus {
             files_exist: true,
             registry_exist: true,
             path_entries_exist: true,
@@ -55,9 +53,9 @@ impl Library {
         fs::write(
             config
                 .library_path
-                .join(&config.package.id)
+                .join(&config.app.id)
                 .join("manifest.json"),
-            serde_json::to_string_pretty(&config.package)?,
+            serde_json::to_string_pretty(&config.app)?,
         )
         .await?;
 
@@ -65,19 +63,19 @@ impl Library {
     }
 
     pub async fn has_link(&self, url: &str) -> bool {
-        self.iter().any(|x| x.package.url == url)
+        self.iter().any(|x| x.app.url == url)
     }
 
-    pub async fn get_package(&self, id: &str) -> Option<LibraryPackage> {
-        if let Some(package) = self.iter().find(|x| x.package.id == id) {
-            return Some(package.clone());
+    pub async fn get_app(&self, id: &str) -> Option<LibraryApp> {
+        if let Some(app) = self.iter().find(|x| x.app.id == id) {
+            return Some(app.clone());
         }
         None
     }
 }
 
 impl Deref for Library {
-    type Target = Vec<LibraryPackage>;
+    type Target = Vec<LibraryApp>;
 
     fn deref(&self) -> &Self::Target {
         &self.0
@@ -94,7 +92,7 @@ pub async fn get_libraries() -> Result<Vec<PathBuf>> {
     let mut libraries = Vec::new();
 
     for disk in get_disks().await? {
-        let library_path = disk.mount_point.join("PackPorter-Library");
+        let library_path = disk.mount_point.join("AppPorter-Library");
         match fs::read_dir(&library_path).await {
             Ok(mut dir) => {
                 if let Ok(Some(_)) = dir.next_entry().await {

@@ -1,21 +1,21 @@
-use super::{Library, PackageValidationStatus};
+use super::{AppValidationStatus, Library};
 use crate::{library::InstallScope, prelude::*};
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 impl Library {
     pub async fn validate_installs(&mut self) -> Result<()> {
-        for package in &mut **self {
-            let mut package_data = package.package.clone();
-            let install_path = &package.library_path.join(&package_data.id);
+        for app in &mut **self {
+            let mut app_data = app.app.clone();
+            let install_path = &app.library_path.join(&app_data.id);
             let contents_path = &install_path.join("Contents");
 
-            let files_exist = if let Some(exe_path) = &package_data.exe_path {
+            let files_exist = if let Some(exe_path) = &app_data.exe_path {
                 fs::try_exists(&contents_path.join(exe_path))
                     .await
                     .unwrap_or(false)
             } else {
                 true
-            } && if let Some(entries) = &package_data.config.path_entries {
+            } && if let Some(entries) = &app_data.config.path_entries {
                 let mut all = true;
                 for entry in entries {
                     match fs::read_dir(entry).await {
@@ -37,26 +37,26 @@ impl Library {
                 true
             };
 
-            let registry_exist = if package_data.config.registry_key {
-                let key = match package_data.install_scope {
+            let registry_exist = if app_data.config.registry_key {
+                let key = match app_data.install_scope {
                     InstallScope::CurrentUser => windows_registry::CURRENT_USER.open(format!(
                         r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{}",
-                        package_data.info.name
+                        app_data.info.name
                     )),
                     InstallScope::AllUsers => windows_registry::LOCAL_MACHINE.open(format!(
                         r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{}",
-                        package_data.info.name
+                        app_data.info.name
                     )),
                 };
 
                 key.and_then(|key| key.get_string("Comments"))
-                    .is_ok_and(|v| v == "Installed with PackPorter")
+                    .is_ok_and(|v| v == "Installed with AppPorter")
             } else {
                 true
             };
 
-            let path_entries_exist = if let Some(entries) = &package_data.config.path_entries {
-                let (key, path_key) = match package_data.install_scope {
+            let path_entries_exist = if let Some(entries) = &app_data.config.path_entries {
+                let (key, path_key) = match app_data.install_scope {
                     InstallScope::CurrentUser => (CURRENT_USER.create("Environment")?, "Path"),
                     InstallScope::AllUsers => (
                         LOCAL_MACHINE.create(
@@ -77,22 +77,19 @@ impl Library {
                 true
             };
 
-            package_data.validation_status = PackageValidationStatus {
+            app_data.validation_status = AppValidationStatus {
                 files_exist,
                 registry_exist,
                 path_entries_exist,
             };
 
             fs::write(
-                package
-                    .library_path
-                    .join(&package_data.id)
-                    .join("manifest.json"),
-                serde_json::to_string_pretty(&package_data)?,
+                app.library_path.join(&app_data.id).join("manifest.json"),
+                serde_json::to_string_pretty(&app_data)?,
             )
             .await?;
 
-            package.package = package_data;
+            app.app = app_data;
         }
         Ok(())
     }

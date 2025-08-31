@@ -4,13 +4,13 @@ use mslnk::ShellLink;
 
 pub async fn repair(id: &str) -> Result<()> {
     let library = Library::load().await?;
-    let package = library
-        .get_package(id)
+    let app = library
+        .get_app(id)
         .await
-        .ok_or(anyhow!("Package with ID {} not found", id))?;
+        .ok_or(anyhow!("App with ID {} not found", id))?;
 
-    let pkg = &package.package;
-    let install_path = &package.library_path.join(&pkg.id);
+    let pkg = &app.app;
+    let install_path = &app.library_path.join(&pkg.id);
     let contents_path = &install_path.join("Contents");
 
     if let Some(exe_path) = &pkg.exe_path {
