@@ -8,15 +8,15 @@
 	import { invoke } from '@tauri-apps/api/core';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';
-	import { installConfig, installConfigService, installRoute } from '../_store';
+	import { installConfig, installConfigService } from '../_store';
 
 	onMount(() => {
-		$installRoute = '/install/home';
 		installConfigService.reset();
 	});
 
-	let filePath = $state('');
+	let pathInput = $state('');
 	let urlInput = $state('');
+
 	let fileError = $state(false);
 	let urlError = $state(false);
 
@@ -32,21 +32,19 @@
 			]
 		});
 		if (selected) {
-			filePath = selected as string;
+			pathInput = selected;
 			fileError = false;
 		}
 	}
 
 	async function handleFileClick() {
-		if (!filePath) return;
-
 		const isValid = (await exec('ValidateFilePath', {
-			input: filePath
+			input: pathInput
 		})) as boolean;
 
 		if (isValid) {
 			fileError = false;
-			$installConfig.zip_path = filePath;
+			$installConfig.zip_path = pathInput;
 			goto('/install/preview');
 		} else {
 			fileError = true;
@@ -54,8 +52,6 @@
 	}
 
 	async function handleUrlClick() {
-		if (!urlInput) return;
-
 		const isValid = (await exec('ValidateUrl', {
 			input: urlInput
 		})) as boolean;
@@ -83,7 +79,7 @@
 				<div class="flex flex-col gap-4">
 					<div class="flex items-center gap-2">
 						<Input
-							bind:value={filePath}
+							bind:value={pathInput}
 							placeholder="Select or enter archive file path..."
 							class="flex-1"
 							data-invalid={fileError}
@@ -93,7 +89,7 @@
 						</Button>
 					</div>
 					<div class="flex justify-end">
-						<Button onclick={handleFileClick} disabled={!filePath} class="flex items-center gap-2">
+						<Button onclick={handleFileClick} disabled={!pathInput} class="flex items-center gap-2">
 							<ChevronRight class="size-4" />
 							Continue
 						</Button>

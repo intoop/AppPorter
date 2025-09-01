@@ -30,14 +30,21 @@
 
 	let isLoading = $state(true);
 
-	let isDirectorySelectOpen = $state(false);
+	let showDirectorySelect = $state(false);
+	let showDisksSelect = $state(false);
 	let showInstallProgress = $state(false);
+
+	let pathError = $state(false);
+	let nameError = $state(false);
+
+	let currentPathIndex = $state(0);
+	let originalIcon = $installConfig.info.icon;
+
 	let hasExe = $derived(() => $installConfig.archive_exe_path !== null);
-	let disksSelectOpen = $state(false);
 
 	onMount(async () => {
+		isLoading = true;
 		$installRoute = '/install/config';
-
 		updateConfig();
 
 		if (hasExe()) {
@@ -53,28 +60,21 @@
 			$installConfig.info.version = details.version;
 			$installConfig.info.publisher = details.copyright;
 			$installConfig.info.icon = details.icon_data_url;
-		}
 
+			if (!$installConfig.config.custom_icon) {
+				originalIcon = $installConfig.info.icon;
+			}
+		}
 		isLoading = false;
 	});
-
-	let pathError = $state(false);
-	let nameError = $state(false);
-	let originalIcon = $installConfig.info.icon;
 
 	const installModeOptions = [
 		{ label: 'Current User', value: 'current_user', icon: User },
 		{ label: 'All Users', value: 'all_users', icon: Users }
 	];
 
-	$effect(() => {
-		if (!$installConfig.config.custom_icon) {
-			originalIcon = $installConfig.info.icon;
-		}
-	});
-
 	function updateConfig() {
-		$installConfig.install_scope = $installConfig.install_scope;
+		$installConfig.install_scope = $settings.install_config.install_scope;
 		$installConfig.library_path = $settings.install_config.library_path;
 
 		let src;
@@ -102,9 +102,6 @@
 			filters: [{ name: 'Icon Files', extensions: ['ico', 'png', 'exe'] }]
 		});
 		if (selected) {
-			if (!$installConfig.config.custom_icon) {
-				originalIcon = $installConfig.info.icon;
-			}
 			$installConfig.info.icon = await exec<string>('ConvertIconToBase64', {
 				path: selected
 			});
@@ -118,7 +115,9 @@
 	}
 
 	function handleDirectorySelect(path: string) {
-		$installConfig.config.path_entries?.push(path);
+		if ($installConfig.config.path_entries) {
+			$installConfig.config.path_entries[currentPathIndex] = path;
+		}
 	}
 
 	async function handleInstallClick() {
@@ -263,7 +262,7 @@
 									placeholder="Library Path"
 									class={`flex-1 ${pathError ? 'border-destructive' : ''}`}
 								/>
-								<Button variant="outline" size="icon" onclick={() => (disksSelectOpen = true)}>
+								<Button variant="outline" size="icon" onclick={() => (showDisksSelect = true)}>
 									<FolderOpen class="size-4" />
 								</Button>
 							</div>
@@ -309,7 +308,10 @@
 												<Button
 													variant="outline"
 													size="icon"
-													onclick={() => (isDirectorySelectOpen = true)}
+													onclick={() => {
+														currentPathIndex = index;
+														showDirectorySelect = true;
+													}}
 												>
 													<FolderOpen class="size-4" />
 												</Button>
@@ -371,11 +373,11 @@
 	</div>
 </div>
 
-<DisksSelect bind:open={disksSelectOpen} bind:selectedLibrary={$installConfig.library_path} />
+<DisksSelect bind:open={showDisksSelect} bind:selectedLibrary={$installConfig.library_path} />
 
 <DirectorySelect
 	archivePath={$installConfig.zip_path}
-	bind:open={isDirectorySelectOpen}
+	bind:open={showDirectorySelect}
 	onSelect={handleDirectorySelect}
 />
 

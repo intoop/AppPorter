@@ -15,8 +15,8 @@
 		}
 	});
 
-	let isDrawerOpen = $state(false);
 	let selectedPath = $state('');
+	let isDrawerOpen = $state(false);
 	let isLoading = $state(false);
 
 	function handleNoExecutable() {
