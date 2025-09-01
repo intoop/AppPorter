@@ -8,13 +8,13 @@ pub async fn check_for_updates() -> Result<()> {
     let client = Client::new();
     let now = Utc::now();
 
-    for app in &mut *library {
-        if should_skip_check(&app.app.update_status, &now) {
+    for lib_app in &mut *library {
+        if should_skip_check(&lib_app.app.update_status, &now) {
             continue;
         }
 
-        app.app.update_status =
-            check_single_item_update(&client, &app.app.url, &app.app.update_status).await?;
+        lib_app.app.update_status =
+            check_single_item_update(&client, &lib_app.app.url, &lib_app.app.update_status).await?;
     }
 
     Ok(())

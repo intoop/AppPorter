@@ -4,13 +4,11 @@ use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 impl Library {
     pub async fn validate_installs(&mut self) -> Result<()> {
-        for app in &mut **self {
-            let mut app_data = app.app.clone();
-            let install_path = &app.library_path.join(&app_data.id);
-            let contents_path = &install_path.join("Contents");
+        for lib_app in &mut **self {
+            let mut app_data = lib_app.app.clone();
 
             let files_exist = if let Some(exe_path) = &app_data.exe_path {
-                fs::try_exists(&contents_path.join(exe_path))
+                fs::try_exists(&lib_app.contents_path.join(exe_path))
                     .await
                     .unwrap_or(false)
             } else {
@@ -84,12 +82,15 @@ impl Library {
             };
 
             fs::write(
-                app.library_path.join(&app_data.id).join("manifest.json"),
+                lib_app
+                    .library_path
+                    .join(&app_data.id)
+                    .join("manifest.json"),
                 serde_json::to_string_pretty(&app_data)?,
             )
             .await?;
 
-            app.app = app_data;
+            lib_app.app = app_data;
         }
         Ok(())
     }

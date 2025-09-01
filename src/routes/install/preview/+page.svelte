@@ -28,7 +28,7 @@
 		isDrawerOpen = true;
 		await exec('RunInstaller', {
 			path: {
-				zip_path: $installConfig.zip_path,
+				archive_path: $installConfig.archive_path,
 				executable_path: selectedPath,
 				password: $installConfig.archive_password
 			}
@@ -46,7 +46,7 @@
 <div class="flex h-full flex-col">
 	<div class="min-h-0 flex-1">
 		<ArchiveSelect
-			archivePath={$installConfig.zip_path}
+			archivePath={$installConfig.archive_path}
 			filterOptions={[
 				{ name: '.exe', icon: AppWindow, folderOnly: false, filterExtensions: ['exe'] },
 				{

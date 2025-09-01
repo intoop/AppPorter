@@ -63,7 +63,6 @@
 
 	async function openApp() {
 		if (hasExe()) {
-			console.log(`${item.library_path}\\${item.id}\\Contents\\${item.exe_path}`);
 			await exec('OpenApp', {
 				path: `${item.library_path}\\${item.id}\\Contents\\${item.exe_path}`
 			});

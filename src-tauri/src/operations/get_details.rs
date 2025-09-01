@@ -10,7 +10,7 @@ use tokio::process::Command;
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
 #[ts(export)]
 pub struct ExePath {
-    pub zip_path: String,
+    pub archive_path: String,
     pub executable_path: String,
     pub password: Option<String>,
 }
@@ -60,7 +60,7 @@ pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
 
     let mut args = vec![
         "e",
-        &input.zip_path,
+        &input.archive_path,
         &input.executable_path,
         &dir,
         "-y",

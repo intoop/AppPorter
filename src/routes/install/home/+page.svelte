@@ -20,7 +20,7 @@
 	let fileError = $state(false);
 	let urlError = $state(false);
 
-	async function selectZipFile() {
+	async function selectArchiveFile() {
 		const selected = await open({
 			multiple: false,
 			directory: false,
@@ -44,7 +44,7 @@
 
 		if (isValid) {
 			fileError = false;
-			$installConfig.zip_path = pathInput;
+			$installConfig.archive_path = pathInput;
 			goto('/install/preview');
 		} else {
 			fileError = true;
@@ -84,7 +84,7 @@
 							class="flex-1"
 							data-invalid={fileError}
 						/>
-						<Button onclick={selectZipFile} variant="outline" size="icon" class="shrink-0">
+						<Button onclick={selectArchiveFile} variant="outline" size="icon" class="shrink-0">
 							<FolderOpen class="size-4" />
 						</Button>
 					</div>

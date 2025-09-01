@@ -9,6 +9,8 @@ use uuid::Uuid;
 #[serde(default)]
 pub struct LibraryApp {
     pub library_path: PathBuf,
+    pub install_path: PathBuf,
+    pub contents_path: PathBuf,
 
     #[serde(flatten)]
     pub app: App,

@@ -50,7 +50,7 @@
 		if (hasExe()) {
 			const details = await exec<ExeDetails>('GetDetails', {
 				path: {
-					zip_path: $installConfig.zip_path,
+					archive_path: $installConfig.archive_path,
 					executable_path: $installConfig.archive_exe_path,
 					password: $installConfig.archive_password
 				}
@@ -140,7 +140,7 @@
 						App Details
 					</Card.Title>
 					<Card.Description class="text-sm">
-						Selected file: <span class="font-medium">{$installConfig.zip_path}</span>
+						Selected file: <span class="font-medium">{$installConfig.archive_path}</span>
 						{#if hasExe()}
 							<br />Executable path:
 							<span class="font-medium">{$installConfig.archive_exe_path}</span>
@@ -376,7 +376,7 @@
 <DisksSelect bind:open={showDisksSelect} bind:selectedLibrary={$installConfig.library_path} />
 
 <DirectorySelect
-	archivePath={$installConfig.zip_path}
+	archivePath={$installConfig.archive_path}
 	bind:open={showDirectorySelect}
 	onSelect={handleDirectorySelect}
 />

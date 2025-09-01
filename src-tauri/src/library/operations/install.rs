@@ -8,11 +8,11 @@ use tauri::{AppHandle, Emitter};
 #[ts(export)]
 pub struct InstallConfig {
     #[serde(flatten)]
-    pub app: LibraryApp,
+    pub lib_app: LibraryApp,
 
     pub archive_exe_path: Option<PathBuf>,
     pub archive_path_entries: Vec<PathBuf>,
-    pub zip_path: String,
+    pub archive_path: String,
 }
 
 impl InstallConfig {
@@ -20,7 +20,7 @@ impl InstallConfig {
         let mut app = App::default();
         app.refresh().await?;
         let install_config = InstallConfig {
-            app: LibraryApp {
+            lib_app: LibraryApp {
                 app,
                 ..Default::default()
             },
@@ -31,19 +31,16 @@ impl InstallConfig {
 }
 
 pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()> {
-    println!("{config:#?}");
     let mut config = config;
-    config.app.app.refresh().await?;
+    config.lib_app.app.refresh().await?;
     app_handle.emit("app_install_progress", 0)?;
 
-    let mut app = config.app.app.clone();
-    let install_path = &config.app.library_path.join(&app.id);
-    let contents_path = &install_path.join("Contents");
+    let mut app = config.lib_app.app.clone();
 
-    fs::create_dir_all(&contents_path).await?;
+    fs::create_dir_all(&config.lib_app.contents_path).await?;
     extract_archive_files(
-        &config.zip_path,
-        contents_path,
+        &config.archive_path,
+        &config.lib_app.contents_path,
         Some(app_handle),
         app.archive_password.as_deref(),
         "install_progress",
@@ -52,13 +49,15 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
 
     if config.archive_exe_path.is_some() {
         app.exe_path =
-            super::flatten_nested_folders(contents_path, config.archive_exe_path).await?;
+            super::flatten_nested_folders(&config.lib_app.contents_path, config.archive_exe_path)
+                .await?;
 
         if let Some(exe_path) = &app.exe_path {
-            let mut shell_link = ShellLink::new(contents_path.join(exe_path))?;
+            let mut shell_link = ShellLink::new(config.lib_app.contents_path.join(exe_path))?;
             if app.config.custom_icon {
                 if let Some(icon) = &app.info.icon {
-                    let icon_path = convert_base64_to_ico(icon, install_path).await?;
+                    let icon_path =
+                        convert_base64_to_ico(icon, &config.lib_app.install_path).await?;
                     shell_link.set_icon_location(Some(icon_path));
                 }
             }
@@ -72,11 +71,12 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
             }
 
             if app.config.registry_key {
-                create_registry_entries(&app, contents_path)?;
+                create_registry_entries(&app, &config.lib_app.contents_path)?;
             }
         }
     } else {
-        super::flatten_nested_folders(contents_path, config.archive_exe_path).await?;
+        super::flatten_nested_folders(&config.lib_app.contents_path, config.archive_exe_path)
+            .await?;
     }
 
     if let Some(entries) = app.config.path_entries {
@@ -84,10 +84,10 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
             config
                 .archive_path_entries
                 .iter()
-                .map(|p| contents_path.join(p))
+                .map(|p| config.lib_app.contents_path.join(p))
                 .collect()
         } else if entries.is_empty() {
-            vec![contents_path.clone()]
+            vec![config.lib_app.contents_path.clone()]
         } else {
             entries
         };
@@ -96,9 +96,9 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<()
         add_to_path(&new_entries, &app.install_scope)?;
     }
 
-    config.app.app = app;
+    config.lib_app.app = app;
 
-    Library::add(config.app).await?;
+    Library::add(config.lib_app).await?;
     app_handle.emit("install_progress", 101)?;
 
     Ok(())

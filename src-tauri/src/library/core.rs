@@ -22,6 +22,8 @@ impl Library {
                                 if let Ok(app) = serde_json::from_str::<App>(&manifest_content) {
                                     result.push(LibraryApp {
                                         library_path: library.clone(),
+                                        install_path: library.join(&app.id),
+                                        contents_path: library.join(&app.id).join("Contents"),
                                         app,
                                     });
                                 }

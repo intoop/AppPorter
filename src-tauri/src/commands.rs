@@ -56,7 +56,7 @@ pub enum Commands<'a> {
     },
     Reinstall {
         id: &'a str,
-        zip_path: &'a str,
+        archive_path: &'a str,
     },
     Modify {
         new_app: LibraryApp,
@@ -157,8 +157,8 @@ impl<'a> Commands<'a> {
             }
             Uninstall { id } => json!(uninstall(id).await?),
             Repair { id } => json!(repair(id).await?),
-            Reinstall { id, zip_path } => {
-                json!(reinstall(id, zip_path).await?)
+            Reinstall { id, archive_path } => {
+                json!(reinstall(id, archive_path).await?)
             }
             Modify { new_app, id } => {
                 json!(modify(new_app, id).await?)
@@ -174,7 +174,7 @@ impl<'a> Commands<'a> {
             GetDetails { path } => json!(get_details(path).await?),
             RunInstaller { path } => json!(
                 run_installer(
-                    &path.zip_path,
+                    &path.archive_path,
                     &path.executable_path,
                     path.password.as_deref(),
                     &app_handle,

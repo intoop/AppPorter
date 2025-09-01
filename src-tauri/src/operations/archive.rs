@@ -67,9 +67,9 @@ pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<V
 }
 
 pub async fn extract_archive_files(
-    zip_path: &str,
+    archive_path: &str,
     install_path: &Path,
-    app: Option<&AppHandle>,
+    app_handle: Option<&AppHandle>,
     password: Option<&str>,
     event_name: &str,
 ) -> Result<()> {
@@ -77,7 +77,7 @@ pub async fn extract_archive_files(
     let password_arg = format!("-p{}", password.unwrap_or(""));
 
     let output = Command::new(&path_7z)
-        .args(["l", zip_path, "-y", &password_arg])
+        .args(["l", archive_path, "-y", &password_arg])
         .creation_flags(0x08000000)
         .output()
         .await?;
@@ -111,7 +111,15 @@ pub async fn extract_archive_files(
     }
 
     let output_dir = format!("-o{}", install_path.to_string_lossy());
-    let mut extract_args = vec!["-bsp2", "x", zip_path, &output_dir, "-y", "-aoa", "-snl"];
+    let mut extract_args = vec![
+        "-bsp2",
+        "x",
+        archive_path,
+        &output_dir,
+        "-y",
+        "-aoa",
+        "-snl",
+    ];
 
     if password.is_some() {
         extract_args.push(&password_arg);
@@ -128,7 +136,7 @@ pub async fn extract_archive_files(
         .take()
         .ok_or(anyhow!("Failed to capture stderr"))?;
     let mut buffer = [0; 1024];
-    let app_clone = app.cloned();
+    let app_handle_clone = app_handle.cloned();
     let event_name = event_name.to_owned();
 
     let handle = std::thread::spawn(move || {
@@ -139,8 +147,8 @@ pub async fn extract_archive_files(
             if let Ok(output) = String::from_utf8(buffer[..n].to_vec()) {
                 if let Some(percent_str) = output.split('%').next() {
                     if let Ok(percent) = percent_str.trim().parse::<u32>() {
-                        if let Some(app) = app_clone.clone() {
-                            let _ = app.emit(&event_name, percent);
+                        if let Some(app_handle) = app_handle_clone.clone() {
+                            let _ = app_handle.emit(&event_name, percent);
                         }
                     }
                 }

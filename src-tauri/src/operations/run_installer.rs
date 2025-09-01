@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 use tauri::AppHandle;
 
 pub async fn run_installer(
-    zip_path: &str,
+    archive_path: &str,
     executable_path: &str,
     password: Option<&str>,
     app: &AppHandle,
@@ -16,7 +16,7 @@ pub async fn run_installer(
     fs::create_dir_all(&temp_dir).await?;
 
     extract_archive_files(
-        zip_path,
+        archive_path,
         &temp_dir,
         Some(app),
         password,

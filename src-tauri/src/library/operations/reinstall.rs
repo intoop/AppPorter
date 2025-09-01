@@ -2,38 +2,34 @@ use crate::operations::extract_archive_files;
 use crate::prelude::*;
 use fs_extra::dir::move_dir;
 
-pub async fn reinstall(id: &str, zip_path: &str) -> Result<()> {
+pub async fn reinstall(id: &str, archive_path: &str) -> Result<()> {
     let library = Library::load().await?;
-    let app = library
+    let lib_app = library
         .get_app(id)
         .await
         .ok_or(anyhow!("App with ID {} not found", id))?;
 
-    let pkg = &app.app;
-    let install_path = &app.library_path.join(&pkg.id);
-    let contents_path = &install_path.join("Contents");
-
     let temp_dir = std::env::temp_dir()
         .join("AppPorter")
         .join("Reinstall")
-        .join(&pkg.id);
+        .join(&lib_app.app.id);
 
     fs::create_dir_all(&temp_dir).await?;
     extract_archive_files(
-        zip_path,
+        archive_path,
         &temp_dir,
         None,
-        pkg.archive_password.as_deref(),
+        lib_app.app.archive_password.as_deref(),
         "",
     )
     .await?;
 
     super::flatten_nested_folders(&temp_dir, None).await?;
 
-    fs::create_dir_all(contents_path).await?;
+    fs::create_dir_all(&lib_app.contents_path).await?;
     move_dir(
         &temp_dir,
-        contents_path,
+        lib_app.contents_path,
         &fs_extra::dir::CopyOptions::new()
             .overwrite(true)
             .content_only(true),
