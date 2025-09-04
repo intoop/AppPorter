@@ -20,12 +20,7 @@ impl Library {
                         if manifest_path.exists() {
                             if let Ok(manifest_content) = fs::read_to_string(&manifest_path).await {
                                 if let Ok(app) = serde_json::from_str::<App>(&manifest_content) {
-                                    result.push(LibraryApp {
-                                        library_path: library.clone(),
-                                        install_path: library.join(&app.id),
-                                        contents_path: library.join(&app.id).join("Contents"),
-                                        app,
-                                    });
+                                    result.push(LibraryApp::from(app, &library).await?);
                                 }
                             }
                         }
@@ -45,7 +40,7 @@ impl Library {
 
     pub async fn add(config: LibraryApp) -> Result<()> {
         let mut config = config;
-        config.app.refresh().await?;
+        config.refresh().await?;
 
         config.app.validation_status = AppValidationStatus {
             files_exist: true,

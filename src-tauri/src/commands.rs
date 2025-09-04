@@ -28,6 +28,9 @@ pub enum Commands<'a> {
     GetApp {
         id: &'a str,
     },
+    RefreshInstallConfig {
+        config: InstallConfig,
+    },
 
     Cli,
     RegisterContextMenu,
@@ -138,6 +141,11 @@ impl<'a> Commands<'a> {
                         .await
                         .ok_or(anyhow!("App with ID '{}' not found", id))?
                 )
+            }
+            RefreshInstallConfig { config } => {
+                let mut config = config;
+                config.refresh().await?;
+                json!(config)
             }
 
             Cli => json!(cli(&app_handle).await?),

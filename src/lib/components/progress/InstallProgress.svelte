@@ -6,8 +6,9 @@
 	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
 	import { exec } from '$lib/utils/exec';
-	import { install, type InstallProgress, type InstallResult } from '$lib/utils/install';
 	import { Archive, CheckCircle, Copy, Folder, Home, Image, Play, X } from '@lucide/svelte';
+	import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+	import type { LibraryApp } from '#/LibraryApp';
 
 	interface Props {
 		installConfig: InstallConfig;
@@ -15,6 +16,75 @@
 	}
 
 	let { installConfig, open = $bindable(false) }: Props = $props();
+
+	interface InstallProgress {
+		mode: 'determinate' | 'indeterminate';
+		value: number;
+		status: string;
+		isFinished: boolean;
+		canClose: boolean;
+	}
+
+	async function install() {
+		let unlisten: UnlistenFn | null = null;
+
+		try {
+			progress = {
+				mode: 'indeterminate',
+				value: 0,
+				status: 'Preparing...',
+				isFinished: false,
+				canClose: false
+			};
+
+			unlisten = await listen<number>('install_progress', (event) => {
+				const payload = event.payload;
+
+				if (payload === 0) {
+					progress = {
+						mode: 'indeterminate',
+						value: 0,
+						status: 'Preparing extraction...',
+						isFinished: false,
+						canClose: false
+					};
+				} else if (payload === 101) {
+					progress = {
+						mode: 'determinate',
+						value: 100,
+						status: '',
+						isFinished: true,
+						canClose: true
+					};
+				} else if (payload > 0 && payload <= 100) {
+					progress = {
+						mode: 'determinate',
+						value: payload,
+						status: `Extracting... ${payload}%`,
+						isFinished: false,
+						canClose: false
+					};
+				}
+			});
+
+			installResult = await exec<LibraryApp>('Install', {
+				config: installConfig
+			});
+		} catch (error) {
+			progress = {
+				mode: 'determinate',
+				value: 0,
+				status: 'Installation failed',
+				isFinished: false,
+				canClose: true
+			};
+			throw error;
+		} finally {
+			if (unlisten) {
+				unlisten();
+			}
+		}
+	}
 
 	let progress = $state<InstallProgress>({
 		mode: 'indeterminate',
@@ -24,7 +94,7 @@
 		canClose: false
 	});
 
-	let installResult = $state<InstallResult | null>(null);
+	let installResult = $state<LibraryApp | null>(null);
 	let executablePathCopied = $state(false);
 	let installPathCopied = $state(false);
 
@@ -33,39 +103,23 @@
 	$effect(() => {
 		if (open) {
 			handleInstall();
-		} else {
-			progress = {
-				mode: 'indeterminate',
-				value: 0,
-				status: '',
-				isFinished: false,
-				canClose: false
-			};
-			installResult = null;
 		}
 	});
 
 	async function handleInstall() {
-		const result = await install(installConfig, (p) => {
-			progress = p;
-		});
-		installResult = result;
+		await install();
 	}
 
 	async function handleOpenExecutable() {
-		if (hasExe() && installResult && 'fullPath' in installResult && installResult.fullPath) {
-			await exec('OpenApp', {
-				path: installResult.fullPath
-			});
-		}
+		await exec('OpenApp', {
+			path: installConfig.exe_path
+		});
 	}
 
 	async function handleOpenInstallFolder() {
-		if (installResult) {
-			await exec('OpenFolder', {
-				path: installResult.installPath
-			});
-		}
+		await exec('OpenFolder', {
+			path: installResult!.install_path
+		});
 	}
 
 	async function handleCopy(text: string, type: 'executable' | 'install') {
@@ -128,8 +182,6 @@
 										/>
 									{:else if hasExe()}
 										<Image class="text-muted-foreground size-6" />
-									{:else}
-										<Archive class="text-muted-foreground size-6" />
 									{/if}
 								</div>
 								<div class="min-w-0 flex-1">
@@ -149,7 +201,7 @@
 
 							<Progress mode={progress.mode} value={progress.value} status={progress.status} />
 
-							{#if installResult}
+							{#if progress.isFinished && installResult}
 								<div class="space-y-2">
 									<div class="flex items-center justify-between">
 										<div class="flex items-center gap-2">
@@ -160,7 +212,7 @@
 											variant="outline"
 											size="sm"
 											class="h-7 w-8 p-0"
-											onclick={() => handleCopy(installResult!.installPath, 'install')}
+											onclick={() => handleCopy(installResult!.install_path, 'install')}
 										>
 											{#if installPathCopied}
 												<CheckCircle class="size-3 text-green-600" />
@@ -170,12 +222,12 @@
 										</Button>
 									</div>
 									<p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
-										{installResult.installPath}
+										{installResult.install_path}
 									</p>
 								</div>
 							{/if}
 
-							{#if hasExe() && installResult && 'fullPath' in installResult && installResult.fullPath}
+							{#if installResult?.install_path && progress.isFinished}
 								<div class="space-y-2">
 									<div class="flex items-center justify-between">
 										<div class="flex items-center gap-2">
@@ -186,8 +238,7 @@
 											variant="outline"
 											size="sm"
 											class="h-7 w-8 p-0"
-											onclick={() =>
-												handleCopy((installResult as InstallResult).fullPath, 'executable')}
+											onclick={() => handleCopy(installResult!.install_path, 'executable')}
 										>
 											{#if executablePathCopied}
 												<CheckCircle class="size-3 text-green-600" />
@@ -197,7 +248,7 @@
 										</Button>
 									</div>
 									<p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
-										{(installResult as InstallResult).fullPath}
+										{installResult.full_exe_path}
 									</p>
 								</div>
 							{/if}
@@ -209,7 +260,7 @@
 			<div class="flex items-center justify-between px-4 py-3">
 				<div class="flex items-center gap-2">
 					{#if progress.isFinished}
-						{#if hasExe() && installResult && 'fullPath' in installResult && installResult.fullPath}
+						{#if hasExe() && progress.isFinished}
 							<Button variant="outline" size="sm" onclick={handleOpenExecutable}>
 								<Play class="mr-2 size-4" />
 								Open

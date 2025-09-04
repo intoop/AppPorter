@@ -64,14 +64,14 @@
 	async function openApp() {
 		if (hasExe()) {
 			await exec('OpenApp', {
-				path: `${item.library_path}\\${item.id}\\Contents\\${item.exe_path}`
+				path: item.full_exe_path
 			});
 		}
 	}
 
 	async function openInstallFolder() {
 		await exec('OpenFolder', {
-			path: `${item.library_path}\\${item.id}\\Contents`
+			path: item.contents_path
 		});
 	}
 

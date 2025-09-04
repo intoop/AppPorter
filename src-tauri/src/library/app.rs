@@ -11,9 +11,54 @@ pub struct LibraryApp {
     pub library_path: PathBuf,
     pub install_path: PathBuf,
     pub contents_path: PathBuf,
+    pub full_exe_path: Option<PathBuf>,
 
     #[serde(flatten)]
     pub app: App,
+}
+
+impl LibraryApp {
+    pub async fn new() -> Result<LibraryApp> {
+        let mut lib_app = LibraryApp::default();
+        lib_app.app.refresh().await?;
+        Ok(lib_app)
+    }
+
+    pub async fn from(app: App, library_path: &Path) -> Result<LibraryApp> {
+        let mut lib_app = LibraryApp {
+            library_path: library_path.to_path_buf(),
+            app,
+            ..Default::default()
+        };
+        lib_app.refresh().await?;
+
+        Ok(lib_app)
+    }
+
+    pub async fn refresh(&mut self) -> Result<()> {
+        self.app.refresh().await?;
+
+        let install_path = self.library_path.join(&self.app.id);
+        let contents_path = install_path.join("Contents");
+        let full_exe_path = if self.app.exe_path.is_some() {
+            Some(
+                contents_path.join(
+                    &self
+                        .app
+                        .exe_path
+                        .clone()
+                        .ok_or(anyhow!("Unable to determine full_exe_path"))?,
+                ),
+            )
+        } else {
+            None
+        };
+
+        self.install_path = install_path;
+        self.contents_path = contents_path;
+        self.full_exe_path = full_exe_path;
+        Ok(())
+    }
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
