@@ -112,7 +112,7 @@
 
 	async function handleOpenExecutable() {
 		await exec('OpenApp', {
-			path: installConfig.exe_path
+			path: installResult!.full_exe_path
 		});
 	}
 
@@ -208,18 +208,25 @@
 											<Folder class="size-4" />
 											<span class="text-sm font-medium">Install Path</span>
 										</div>
-										<Button
-											variant="outline"
-											size="sm"
-											class="h-7 w-8 p-0"
-											onclick={() => handleCopy(installResult!.install_path, 'install')}
-										>
-											{#if installPathCopied}
-												<CheckCircle class="size-3 text-green-600" />
-											{:else}
-												<Copy class="size-3" />
-											{/if}
-										</Button>
+										<div class="flex items-center gap-1">
+											<Button
+												variant="outline"
+												size="sm"
+												onclick={() => handleCopy(installResult!.install_path, 'install')}
+											>
+												{#if installPathCopied}
+													<CheckCircle class="mr-1 size-3 text-green-600" />
+													Copied
+												{:else}
+													<Copy class="mr-1 size-3" />
+													Copy
+												{/if}
+											</Button>
+											<Button variant="outline" size="sm" onclick={handleOpenInstallFolder}>
+												<Folder class="mr-1 size-3" />
+												Open Folder
+											</Button>
+										</div>
 									</div>
 									<p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
 										{installResult.install_path}
@@ -234,18 +241,27 @@
 											<Play class="size-4" />
 											<span class="text-sm font-medium">Executable Path</span>
 										</div>
-										<Button
-											variant="outline"
-											size="sm"
-											class="h-7 w-8 p-0"
-											onclick={() => handleCopy(installResult!.install_path, 'executable')}
-										>
-											{#if executablePathCopied}
-												<CheckCircle class="size-3 text-green-600" />
-											{:else}
-												<Copy class="size-3" />
+										<div class="flex items-center gap-1">
+											<Button
+												variant="outline"
+												size="sm"
+												onclick={() => handleCopy(installResult!.install_path, 'executable')}
+											>
+												{#if executablePathCopied}
+													<CheckCircle class="mr-1 size-3 text-green-600" />
+													Copied
+												{:else}
+													<Copy class="mr-1 size-3" />
+													Copy
+												{/if}
+											</Button>
+											{#if hasExe()}
+												<Button variant="outline" size="sm" onclick={handleOpenExecutable}>
+													<Play class="mr-1 size-3" />
+													Open
+												</Button>
 											{/if}
-										</Button>
+										</div>
 									</div>
 									<p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
 										{installResult.full_exe_path}
@@ -257,22 +273,7 @@
 				</Card.Root>
 			</div>
 
-			<div class="flex items-center justify-between px-4 py-3">
-				<div class="flex items-center gap-2">
-					{#if progress.isFinished}
-						{#if hasExe() && progress.isFinished}
-							<Button variant="outline" size="sm" onclick={handleOpenExecutable}>
-								<Play class="mr-2 size-4" />
-								Open
-							</Button>
-						{/if}
-						<Button variant="outline" size="sm" onclick={handleOpenInstallFolder}>
-							<Folder class="mr-2 size-4" />
-							Open Folder
-						</Button>
-					{/if}
-				</div>
-
+			<div class="flex items-center justify-end px-4 py-3">
 				<Button
 					disabled={!progress.canClose}
 					variant={progress.isFinished ? 'default' : 'destructive'}
