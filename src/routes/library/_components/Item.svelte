@@ -51,7 +51,7 @@
 	}
 </script>
 
-<Card.Root class="w-full p-3 {isValidationError() ? 'border-red-500 bg-red-50' : ''}">
+<Card.Root class="w-full p-3 {isValidationError() ? 'border-red-500 dark:border-red-900 ' : ''}">
 	<Card.Content class="p-0">
 		<div
 			class="flex items-center p-2"
