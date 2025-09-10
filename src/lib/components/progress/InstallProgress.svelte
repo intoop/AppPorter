@@ -143,7 +143,7 @@
 	}
 </script>
 
-<Drawer.Root {open}>
+<Drawer.Root {open} dismissible={false}>
 	<Drawer.Content class="h-full">
 		<div class="flex h-[95%] flex-col">
 			<Drawer.Header>
