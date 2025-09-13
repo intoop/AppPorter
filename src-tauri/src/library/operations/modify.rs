@@ -67,7 +67,6 @@ pub async fn modify(new_lib_app: LibraryApp, id: &str) -> Result<()> {
                         remove_start_menu_shortcut(
                             &old_lib_app.app.install_scope,
                             &old_lib_app.app.id,
-                            &old_lib_app.app.info.name,
                         )
                         .await?;
                     }

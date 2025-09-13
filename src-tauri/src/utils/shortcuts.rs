@@ -21,23 +21,24 @@ pub async fn create_start_menu_shortcut(
     app_name: &str,
 ) -> Result<()> {
     let env = Env::read().await?;
-    let lnk_path = match install_scope {
+
+    let path = match install_scope {
         InstallScope::CurrentUser => format!(
-            r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter\{}\{}.lnk",
+            r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}",
             env.system_drive_letter.to_string_lossy(),
             env.username,
-            app_id,
-            app_name
+            app_id
         ),
         InstallScope::AllUsers => format!(
-            r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\AppPorter\{}\{}.lnk",
+            r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}",
             env.system_drive_letter.to_string_lossy(),
-            app_id,
-            app_name
+            app_id
         ),
     };
 
-    shell_link.create_lnk(lnk_path)?;
+    fs::create_dir_all(&path).await?;
+
+    shell_link.create_lnk(format!(r"{}\{}.lnk", path, app_name))?;
     Ok(())
 }
 
@@ -51,25 +52,19 @@ pub async fn remove_desktop_shortcut(app_name: &str) -> Result<()> {
     Ok(())
 }
 
-pub async fn remove_start_menu_shortcut(
-    install_scope: &InstallScope,
-    app_id: &str,
-    app_name: &str,
-) -> Result<()> {
+pub async fn remove_start_menu_shortcut(install_scope: &InstallScope, app_id: &str) -> Result<()> {
     let env = Env::read().await?;
     let start_menu_path = match install_scope {
         InstallScope::CurrentUser => format!(
-            r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter\{}\{}.lnk",
+            r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}",
             env.system_drive_letter.to_string_lossy(),
             env.username,
-            app_id,
-            app_name
+            app_id
         ),
         InstallScope::AllUsers => format!(
-            r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\AppPorter\{}\{}.lnk",
+            r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}",
             env.system_drive_letter.to_string_lossy(),
-            app_id,
-            app_name
+            app_id
         ),
     };
     let start_menu_shortcut = Path::new(&start_menu_path);
