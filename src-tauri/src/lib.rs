@@ -1,6 +1,6 @@
+pub mod app;
 pub mod commands;
 pub mod configs;
-pub mod core;
 pub mod library;
 pub mod operations;
 pub mod utils;

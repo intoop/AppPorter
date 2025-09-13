@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use app_porter_lib::{commands, configs::*, core::*, prelude::*};
+use app_porter_lib::{app::*, commands, configs::*, prelude::*};
 use tauri::Manager;
 use windows::Win32::{
     Foundation::HWND,

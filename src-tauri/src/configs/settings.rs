@@ -1,5 +1,5 @@
+use crate::app::{context_menu, startup};
 use crate::configs::{ConfigFile, env::Env};
-use crate::core::{context_menu, startup};
 use crate::library::InstallScope;
 use crate::prelude::*;
 
