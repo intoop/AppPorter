@@ -167,7 +167,7 @@
 			</Drawer.Header>
 
 			<div class="flex-1 overflow-auto px-4">
-				<Card.Root>
+				<Card.Root class="p-0">
 					<Card.Content class="p-4">
 						<div class="space-y-4">
 							<div class="flex items-center gap-3">
