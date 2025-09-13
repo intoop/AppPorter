@@ -38,7 +38,7 @@ pub async fn repair(id: &str) -> Result<()> {
         }
 
         if lib_app.app.config.registry_key {
-            remove_registry_entries(&lib_app.app.info.name, &lib_app.app.install_scope)?;
+            remove_registry_entries(&lib_app.app.id, &lib_app.app.install_scope)?;
             create_registry_entries(&lib_app.app, &lib_app.contents_path)?;
         }
     }

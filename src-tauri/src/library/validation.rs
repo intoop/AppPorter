@@ -38,12 +38,12 @@ impl Library {
             let registry_exist = if app_data.config.registry_key {
                 let key = match app_data.install_scope {
                     InstallScope::CurrentUser => windows_registry::CURRENT_USER.open(format!(
-                        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{}",
-                        app_data.info.name
+                        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
+                        app_data.id
                     )),
                     InstallScope::AllUsers => windows_registry::LOCAL_MACHINE.open(format!(
-                        r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{}",
-                        app_data.info.name
+                        r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
+                        app_data.id
                     )),
                 };
 

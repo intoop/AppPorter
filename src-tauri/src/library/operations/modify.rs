@@ -88,10 +88,7 @@ pub async fn modify(new_lib_app: LibraryApp, id: &str) -> Result<()> {
             || old_lib_app.app.config.custom_icon != new_lib_app.app.config.custom_icon
         {
             if old_lib_app.app.config.registry_key {
-                remove_registry_entries(
-                    &old_lib_app.app.info.name,
-                    &old_lib_app.app.install_scope,
-                )?;
+                remove_registry_entries(&old_lib_app.app.id, &old_lib_app.app.install_scope)?;
             }
             if new_lib_app.app.config.registry_key {
                 create_registry_entries(&new_lib_app.app, &new_lib_app.contents_path)?;

@@ -18,7 +18,7 @@ pub async fn uninstall(id: &str) -> Result<()> {
         }
 
         if lib_app.app.config.registry_key {
-            remove_registry_entries(&lib_app.app.info.name, &lib_app.app.install_scope)?;
+            remove_registry_entries(&lib_app.app.id, &lib_app.app.install_scope)?;
         }
     }
 

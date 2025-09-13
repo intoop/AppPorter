@@ -45,18 +45,20 @@ pub fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()>
     Ok(())
 }
 
-pub fn remove_registry_entries(app_name: &str, install_scope: &InstallScope) -> Result<()> {
+pub fn remove_registry_entries(app_id: &str, install_scope: &InstallScope) -> Result<()> {
     let key;
 
     match install_scope {
         InstallScope::CurrentUser => {
-            key = format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{app_name}");
+            key =
+                format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
             if CURRENT_USER.open(&key).is_ok() {
                 CURRENT_USER.remove_tree(&key)?;
             }
         }
         InstallScope::AllUsers => {
-            key = format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{app_name}");
+            key =
+                format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
             if LOCAL_MACHINE.open(&key).is_ok() {
                 LOCAL_MACHINE.remove_tree(&key)?;
             }
