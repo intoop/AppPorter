@@ -69,7 +69,7 @@ pub async fn remove_start_menu_shortcut(install_scope: &InstallScope, app_id: &s
     };
     let start_menu_shortcut = Path::new(&start_menu_path);
     if start_menu_shortcut.exists() {
-        fs::remove_file(start_menu_shortcut).await?;
+        fs::remove_dir_all(start_menu_shortcut).await?;
     }
     Ok(())
 }
