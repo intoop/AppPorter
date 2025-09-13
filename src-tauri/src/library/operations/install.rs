@@ -67,6 +67,7 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<Li
                 create_start_menu_shortcut(
                     &shell_link,
                     &config.lib_app.app.install_scope,
+                    &config.lib_app.app.id,
                     &config.lib_app.app.info.name,
                 )
                 .await?;

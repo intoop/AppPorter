@@ -27,10 +27,16 @@ pub async fn repair(id: &str) -> Result<()> {
         }
 
         if lib_app.app.config.start_menu_shortcut {
-            remove_start_menu_shortcut(&lib_app.app.install_scope, &lib_app.app.info.name).await?;
+            remove_start_menu_shortcut(
+                &lib_app.app.install_scope,
+                &lib_app.app.id,
+                &lib_app.app.info.name,
+            )
+            .await?;
             create_start_menu_shortcut(
                 &shell_link,
                 &lib_app.app.install_scope,
+                &lib_app.app.id,
                 &lib_app.app.info.name,
             )
             .await?;

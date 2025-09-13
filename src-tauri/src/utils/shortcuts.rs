@@ -17,19 +17,22 @@ pub fn create_desktop_shortcut(shell_link: &ShellLink, app_name: &str) -> Result
 pub async fn create_start_menu_shortcut(
     shell_link: &ShellLink,
     install_scope: &InstallScope,
+    app_id: &str,
     app_name: &str,
 ) -> Result<()> {
     let env = Env::read().await?;
     let lnk_path = match install_scope {
         InstallScope::CurrentUser => format!(
-            r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\{}.lnk",
+            r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter\{}\{}.lnk",
             env.system_drive_letter.to_string_lossy(),
             env.username,
+            app_id,
             app_name
         ),
         InstallScope::AllUsers => format!(
-            r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\{}.lnk",
+            r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\AppPorter\{}\{}.lnk",
             env.system_drive_letter.to_string_lossy(),
+            app_id,
             app_name
         ),
     };
@@ -50,19 +53,22 @@ pub async fn remove_desktop_shortcut(app_name: &str) -> Result<()> {
 
 pub async fn remove_start_menu_shortcut(
     install_scope: &InstallScope,
+    app_id: &str,
     app_name: &str,
 ) -> Result<()> {
     let env = Env::read().await?;
     let start_menu_path = match install_scope {
         InstallScope::CurrentUser => format!(
-            r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\{}.lnk",
+            r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter\{}\{}.lnk",
             env.system_drive_letter.to_string_lossy(),
             env.username,
+            app_id,
             app_name
         ),
         InstallScope::AllUsers => format!(
-            r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\{}.lnk",
+            r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\AppPorter\{}\{}.lnk",
             env.system_drive_letter.to_string_lossy(),
+            app_id,
             app_name
         ),
     };
