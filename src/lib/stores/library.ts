@@ -1,4 +1,4 @@
-import { commands, type App } from '$lib/bindings';
+import { commands } from '$lib/bindings';
 import type { InstallConfig } from '$lib/bindings';
 import type { Library } from '$lib/bindings';
 import type { LibraryApp } from '$lib/bindings';

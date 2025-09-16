@@ -23,7 +23,7 @@
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';
 	import { activeState, modifyConfig } from './_store';
-	import { commands, InstallScope } from '$lib/bindings';
+	import { commands, type InstallScope } from '$lib/bindings';
 
 	let isLoading = $state(false);
 	let isDirectorySelectOpen = $state(false);

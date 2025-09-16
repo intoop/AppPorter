@@ -25,7 +25,7 @@
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';
 	import { installConfig, installRoute } from '../_store';
-	import { commands, InstallScope } from '$lib/bindings';
+	import { commands, type InstallScope } from '$lib/bindings';
 
 	let isLoading = $state(true);
 
@@ -49,7 +49,7 @@
 		if (hasExe()) {
 			const details = await commands.getDetails({
 				archive_path: $installConfig.archive_path,
-				executable_path: $installConfig.archive_exe_path,
+				executable_path: $installConfig.archive_exe_path!,
 				password: $installConfig.archive_password
 			});
 

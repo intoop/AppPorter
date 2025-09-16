@@ -63,7 +63,7 @@
 
 	async function openApp() {
 		if (hasExe()) {
-			await commands.openApp(item.full_exe_path);
+			await commands.openApp(item.full_exe_path!);
 		}
 	}
 

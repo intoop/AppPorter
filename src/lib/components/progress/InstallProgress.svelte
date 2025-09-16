@@ -107,7 +107,7 @@
 	}
 
 	async function handleOpenExecutable() {
-		await commands.openApp(installResult!.full_exe_path);
+		await commands.openApp(installResult!.full_exe_path!);
 	}
 
 	async function handleOpenInstallFolder() {
