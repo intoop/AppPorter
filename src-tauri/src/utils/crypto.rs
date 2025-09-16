@@ -38,7 +38,7 @@ pub fn encrypt_data_with_key(data: &str, key: &[u8; 32]) -> Result<(String, Stri
 
     let ciphertext = cipher
         .encrypt(nonce, data.as_bytes())
-        .map_err(|e| anyhow!("Encryption failed: {}", e))?;
+        .map_err(|e| err!("Encryption failed: {}", e))?;
 
     let encrypted_b64 = general_purpose::STANDARD.encode(&ciphertext);
     let nonce_b64 = general_purpose::STANDARD.encode(nonce_bytes);
@@ -59,7 +59,7 @@ pub fn decrypt_data_with_key(
 
     let plaintext = cipher
         .decrypt(nonce, ciphertext.as_ref())
-        .map_err(|e| anyhow!("Decryption failed: {}", e))?;
+        .map_err(|e| err!("Decryption failed: {}", e))?;
 
     Ok(String::from_utf8(plaintext)?)
 }

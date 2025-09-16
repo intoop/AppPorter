@@ -8,10 +8,7 @@ use serde_json::{Value, json};
 use tauri::AppHandle;
 use tauri::Emitter;
 use tokio::net::{TcpListener, TcpStream};
-use tokio_tungstenite::{
-    accept_async,
-    tungstenite::{Error as WsError, Message},
-};
+use tokio_tungstenite::{accept_async, tungstenite::Message};
 
 // Starts WebSocket server on port 7535 for browser extension communication
 pub async fn start_websocket_server(app: &AppHandle) -> Result<()> {
@@ -22,15 +19,7 @@ pub async fn start_websocket_server(app: &AppHandle) -> Result<()> {
         let app = app.clone();
         tokio::spawn(async move {
             if let Err(e) = handle_connection(&app, stream).await {
-                // Only log unexpected errors
-                if !matches!(
-                    e.downcast_ref::<WsError>(),
-                    Some(WsError::ConnectionClosed)
-                        | Some(WsError::Protocol(_))
-                        | Some(WsError::Utf8(_))
-                ) {
-                    eprintln!("Error processing connection: {e}");
-                }
+                eprintln!("Error processing connection: {e}");
             }
         });
     }
@@ -72,7 +61,7 @@ async fn handle_extension_message(app: &AppHandle, msg: Message) -> Result<Messa
             {
                 let mut sessions = SESSIONS
                     .lock()
-                    .map_err(|e| anyhow!("Failed to lock sessions: {}", e))?;
+                    .map_err(|e| err!("Failed to lock sessions: {}", e))?;
                 sessions.insert(session_id.clone(), session_key);
             }
 
@@ -93,21 +82,21 @@ async fn handle_extension_message(app: &AppHandle, msg: Message) -> Result<Messa
         if parsed["type"] == "encrypted_url" {
             let session_id = parsed["session_id"]
                 .as_str()
-                .ok_or(anyhow!("Missing session ID"))?;
+                .ok_or(err!("Missing session ID"))?;
             let encrypted_data = parsed["data"]
                 .as_str()
-                .ok_or(anyhow!("Missing encrypted data"))?;
-            let nonce_str = parsed["nonce"].as_str().ok_or(anyhow!("Missing nonce"))?;
+                .ok_or(err!("Missing encrypted data"))?;
+            let nonce_str = parsed["nonce"].as_str().ok_or(err!("Missing nonce"))?;
 
             // Get session key
             let session_key = {
                 let sessions = SESSIONS
                     .lock()
-                    .map_err(|e| anyhow!("Failed to lock sessions: {}", e))?;
+                    .map_err(|e| err!("Failed to lock sessions: {}", e))?;
                 sessions
                     .get(session_id)
                     .copied()
-                    .ok_or(anyhow!("Invalid session ID"))?
+                    .ok_or(err!("Invalid session ID"))?
             };
 
             // Decrypt the URL using session key
@@ -136,7 +125,7 @@ async fn handle_extension_message(app: &AppHandle, msg: Message) -> Result<Messa
         }
 
         // Handle legacy unencrypted messages for backward compatibility
-        preview_url(app, message_data).await?;
+        preview_url(app.clone(), message_data).await?;
 
         Ok(Message::text("Success"))
     } else {

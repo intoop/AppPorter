@@ -53,18 +53,18 @@ pub async fn flatten_nested_folders(
     if let Some(exe_path) = original_exe_path {
         let exe_name = exe_path
             .file_name()
-            .ok_or(anyhow!("Failed to get executable file name"))?
+            .ok_or(err!("Failed to get executable file name"))?
             .to_string_lossy()
             .to_string();
 
         let actual_exe_path = find_executable_in_directory(contents_path, &exe_name)
             .await?
-            .ok_or(anyhow!("Executable file not found after flattening"))?;
+            .ok_or(err!("Executable file not found after flattening"))?;
 
         let relative_path = actual_exe_path
             .strip_prefix(contents_path)
             .map(|p| p.to_path_buf())
-            .map_err(|_| anyhow!("Failed to compute relative path"))?;
+            .map_err(|_| err!("Failed to compute relative path"))?;
 
         Ok(Some(relative_path))
     } else {

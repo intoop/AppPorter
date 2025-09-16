@@ -45,7 +45,7 @@ impl LibraryApp {
                         .app
                         .exe_path
                         .clone()
-                        .ok_or(anyhow!("Unable to determine full_exe_path"))?,
+                        .ok_or(err!("Unable to determine full_exe_path"))?,
                 ),
             )
         } else {
@@ -144,4 +144,10 @@ impl Default for InstallScope {
     fn default() -> Self {
         Self::AllUsers
     }
+}
+
+#[command(async)]
+#[specta]
+pub async fn new_app() -> Result<App> {
+    App::new().await
 }

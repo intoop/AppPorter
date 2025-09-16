@@ -3,7 +3,9 @@ use crate::utils::download_file;
 use tauri::{AppHandle, Emitter};
 use uuid::Uuid;
 
-pub async fn preview_url(app: &AppHandle, url: &str) -> Result<()> {
+#[command(async)]
+#[specta]
+pub async fn preview_url(app: AppHandle, url: &str) -> Result<()> {
     let downloaded = download_file(url).await?;
     app.emit(
         "preview_url",

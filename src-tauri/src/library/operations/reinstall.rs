@@ -2,12 +2,14 @@ use crate::operations::extract_archive_files;
 use crate::prelude::*;
 use fs_extra::dir::move_dir;
 
+#[command(async)]
+#[specta]
 pub async fn reinstall(id: &str, archive_path: &str) -> Result<()> {
     let library = Library::load().await?;
     let lib_app = library
         .get_app(id)
         .await
-        .ok_or(anyhow!("App with ID {} not found", id))?;
+        ?;
 
     let temp_dir = std::env::temp_dir()
         .join("AppPorter")

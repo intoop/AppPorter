@@ -11,7 +11,7 @@ pub async fn get_7z_path() -> Result<PathBuf> {
     let current_exe = env::current_exe()?;
     let current_dir = current_exe
         .parent()
-        .ok_or_else(|| anyhow!("Failed to get exe directory"))?;
+        .ok_or_else(|| err!("Failed to get exe directory"))?;
 
     let files = vec![
         (
@@ -42,13 +42,15 @@ pub fn sanitize_path(path: &str) -> String {
         .join("\\")
 }
 
+#[command(async)]
+#[specta]
 pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<Vec<String>> {
     let output = Command::new(get_7z_path().await?)
         .args([
             "l",
             path,
             "-y",
-            &format!("-p{}", password.ok_or(anyhow!("Failed to get password"))?),
+            &format!("-p{}", password.ok_or(err!("Failed to get password"))?),
         ])
         .creation_flags(0x08000000)
         .output()
@@ -57,9 +59,9 @@ pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<V
     if !output.status.success() {
         let error_str = String::from_utf8_lossy(&output.stderr);
         if error_str.contains("Cannot open encrypted archive. Wrong password?") {
-            return Err(anyhow!("Wrong password"));
+            return Err(err!("Wrong password"));
         }
-        return Err(anyhow!("{}", error_str));
+        return Err(err!("{}", error_str));
     }
 
     let output_str = String::from_utf8_lossy(&output.stdout);
@@ -86,9 +88,9 @@ pub async fn extract_archive_files(
         let error_str = String::from_utf8_lossy(&output.stderr);
         return Err(
             if error_str.contains("Cannot open encrypted archive. Wrong password?") {
-                anyhow!("Wrong password")
+                err!("Wrong password")
             } else {
-                anyhow!("Failed to list archive contents")
+                err!("Failed to list archive contents")
             },
         );
     }
@@ -102,7 +104,7 @@ pub async fn extract_archive_files(
             fs::canonicalize(target_path.parent().unwrap_or(Path::new(install_path))).await
         {
             if !canonical_path.starts_with(&canonical_install_path) {
-                return Err(anyhow!(
+                return Err(err!(
                     "Security violation: Path traversal detected in archive: {}",
                     path
                 ));
@@ -134,7 +136,7 @@ pub async fn extract_archive_files(
     let mut stderr = child
         .stderr
         .take()
-        .ok_or(anyhow!("Failed to capture stderr"))?;
+        .ok_or(err!("Failed to capture stderr"))?;
     let mut buffer = [0; 1024];
     let app_handle_clone = app_handle.cloned();
     let event_name = event_name.to_owned();
@@ -158,9 +160,9 @@ pub async fn extract_archive_files(
 
     let status = child.wait()?;
     if !status.success() {
-        return Err(anyhow!("7-Zip extraction failed"));
+        return Err(err!("7-Zip extraction failed"));
     }
-    handle.join().map_err(|_| anyhow!("Thread join failed"))?;
+    handle.join().map_err(|_| err!("Thread join failed"))?;
 
     Ok(())
 }

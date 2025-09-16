@@ -1,5 +1,7 @@
 use crate::prelude::*;
 
+#[command(async)]
+#[specta]
 pub async fn exit(code: i32) -> Result<()> {
     let temp_dir = std::env::temp_dir().join("AppPorter");
     if fs::metadata(&temp_dir).await.is_ok() {

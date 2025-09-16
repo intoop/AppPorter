@@ -22,6 +22,8 @@ pub struct ExeDetails {
     pub icon_data_url: String,
 }
 
+#[command(async)]
+#[specta]
 pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
     let temp_dir = tempdir()?;
 
@@ -41,7 +43,7 @@ pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
 
     if let Some(parent_path) = parent_canonical {
         if !parent_path.starts_with(&temp_dir_canonical) {
-            return Err(anyhow!(
+            return Err(err!(
                 "Security violation: Path traversal detected in executable path: {}",
                 input.executable_path
             ));
@@ -53,7 +55,7 @@ pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
         temp_dir
             .path()
             .to_str()
-            .ok_or(anyhow!("Failed to convert temp dir to str"))?
+            .ok_or(err!("Failed to convert temp dir to str"))?
     );
 
     let mut args = vec![
@@ -82,26 +84,26 @@ pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
     if !output1.status.success() {
         let error_str = String::from_utf8_lossy(&output1.stderr).to_string();
         if error_str.contains("Cannot open encrypted archive. Wrong password?") {
-            return Err(anyhow!("Wrong password"));
+            return Err(err!("Wrong password"));
         }
-        return Err(anyhow!("{}", String::from_utf8_lossy(&output1.stderr)));
+        return Err(err!("{}", String::from_utf8_lossy(&output1.stderr)));
     }
 
     let file_name = Path::new(&sanitized_path)
         .file_name()
-        .ok_or(anyhow!("Failed to get file name"))?;
+        .ok_or(err!("Failed to get file name"))?;
 
     let extracted_file = temp_dir.path().join(file_name);
 
     if !extracted_file.exists() {
-        return Err(anyhow!(
+        return Err(err!(
             "Failed to find executable '{}' in archive",
             input.executable_path
         ));
     }
 
     let raw_icon = get_icon(&extracted_file.to_string_lossy(), 64)
-        .map_err(|e| anyhow!("Failed to extract icon from extracted file: {:?}", e))?;
+        .map_err(|e| err!("Failed to extract icon from extracted file: {:?}", e))?;
     let icon_data_url = format!("data:image/png;base64,{}", STANDARD.encode(&raw_icon));
 
     let extracted_file_str = extracted_file.to_string_lossy();
@@ -142,7 +144,7 @@ pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
         .await?;
 
     if !output2.status.success() {
-        return Err(anyhow!("{}", String::from_utf8_lossy(&output2.stderr)));
+        return Err(err!("{}", String::from_utf8_lossy(&output2.stderr)));
     }
 
     let output_str = String::from_utf8_lossy(&output2.stdout);

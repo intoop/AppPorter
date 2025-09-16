@@ -12,21 +12,23 @@ lazy_static! {
     ) = broadcast::channel(1);
 }
 
-pub async fn cli(app: &AppHandle) -> Result<()> {
+#[command(async)]
+#[specta]
+pub async fn cli(app: AppHandle) -> Result<()> {
     let init_args: Vec<String> = std::env::args().collect();
     let args: Vec<String> = init_args
         .into_iter()
         .filter(|arg| arg != "--silent")
         .collect();
     if args.len() == 3 || args.len() == 4 {
-        match_cases(app, args).await?;
+        match_cases(&app, args).await?;
     }
 
     let mut receiver = CHANNEL.1.resubscribe();
     loop {
         if let Ok(new_args) = receiver.recv().await {
             if new_args.len() == 3 || new_args.len() == 4 {
-                match_cases(app, new_args).await?;
+                match_cases(&app, new_args).await?;
             }
         }
     }

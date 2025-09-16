@@ -3,6 +3,8 @@ use crate::prelude::*;
 use chrono::{DateTime, Duration, Utc};
 use reqwest::Client;
 
+#[command(async)]
+#[specta]
 pub async fn check_for_updates() -> Result<()> {
     let mut library = Library::load().await?;
     let client = Client::new();
@@ -109,7 +111,7 @@ async fn check_single_item_update(
                 Ok(new_status)
             }
         }
-        400..=599 => Err(anyhow::anyhow!("HTTP error: {status_code}")),
+        400..=599 => Err(err!("HTTP error: {status_code}")),
         _ => {
             new_status.update_available = false;
             Ok(new_status)

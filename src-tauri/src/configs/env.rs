@@ -58,8 +58,14 @@ impl Env {
             .await?;
 
         if !output.status.success() {
-            return Err(anyhow!("{}", String::from_utf8_lossy(&output.stderr)));
+            return Err(err!("{}", String::from_utf8_lossy(&output.stderr)));
         }
         Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
     }
+}
+
+#[command(async)]
+#[specta]
+pub async fn read_env() -> Result<Env> {
+    Env::read().await
 }

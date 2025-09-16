@@ -7,7 +7,7 @@ pub fn create_desktop_shortcut(shell_link: &ShellLink, app_name: &str) -> Result
     shell_link.create_lnk(format!(
         r"{}\{}.lnk",
         dirs::desktop_dir()
-            .ok_or(anyhow!("Failed to get desktop directory"))?
+            .ok_or(err!("Failed to get desktop directory"))?
             .to_string_lossy(),
         app_name
     ))?;
@@ -76,7 +76,7 @@ pub async fn remove_start_menu_shortcut(install_scope: &InstallScope, app_id: &s
 
 pub async fn remove_custom_icon(app_name: &str, id: &str) -> Result<()> {
     let icons_dir = dirs::config_local_dir()
-        .ok_or(anyhow!("Failed to get local config directory"))?
+        .ok_or(err!("Failed to get local config directory"))?
         .join("AppPorter")
         .join("icons");
 

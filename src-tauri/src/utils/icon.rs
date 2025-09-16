@@ -2,23 +2,25 @@ use crate::prelude::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use systemicons::get_icon;
 
+#[command(async)]
+#[specta]
 pub async fn convert_icon_to_base64(path: &str) -> Result<String> {
     let path = Path::new(&path);
 
     if !path.exists() {
-        return Err(anyhow!("Icon file does not exist"));
+        return Err(err!("Icon file does not exist"));
     }
 
     let extension = path
         .extension()
         .and_then(|ext| ext.to_str())
         .map(|ext| ext.to_lowercase())
-        .ok_or(anyhow!("Failed to get file extension"))?;
+        .ok_or(err!("Failed to get file extension"))?;
 
     match extension.as_str() {
         "exe" => {
             let raw_icon = get_icon(&path.to_string_lossy(), 64)
-                .map_err(|e| anyhow!("Failed to extract icon from exe: {:?}", e))?;
+                .map_err(|e| err!("Failed to extract icon from exe: {:?}", e))?;
             Ok(format!(
                 "data:image/png;base64,{}",
                 STANDARD.encode(&raw_icon)
@@ -38,7 +40,7 @@ pub async fn convert_icon_to_base64(path: &str) -> Result<String> {
                 STANDARD.encode(&icon_data)
             ))
         }
-        _ => Err(anyhow!(
+        _ => Err(err!(
             "Unsupported icon format. Only .ico, .png, and .exe files are supported"
         )),
     }
@@ -49,7 +51,7 @@ pub async fn convert_base64_to_ico(base64_data: &str, install_path: &Path) -> Re
         base64_data
             .split(',')
             .nth(1)
-            .ok_or(anyhow!("Invalid base64 data URL format"))?
+            .ok_or(err!("Invalid base64 data URL format"))?
             .to_owned()
     } else {
         base64_data.to_owned()
@@ -57,7 +59,7 @@ pub async fn convert_base64_to_ico(base64_data: &str, install_path: &Path) -> Re
 
     let image_data = STANDARD
         .decode(&base64_clean)
-        .map_err(|e| anyhow!("Failed to decode base64 data: {}", e))?;
+        .map_err(|e| err!("Failed to decode base64 data: {}", e))?;
 
     let output_path = install_path.join("icon.ico");
 

@@ -28,7 +28,9 @@ impl InstallConfig {
     }
 }
 
-pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<LibraryApp> {
+#[command(async)]
+#[specta]
+pub async fn install(config: InstallConfig, app_handle: AppHandle) -> Result<LibraryApp> {
     let mut config = config;
     config.lib_app.refresh().await?;
     app_handle.emit("app_install_progress", 0)?;
@@ -37,7 +39,7 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<Li
     extract_archive_files(
         &config.archive_path,
         &config.lib_app.contents_path,
-        Some(app_handle),
+        Some(&app_handle),
         config.lib_app.app.archive_password.as_deref(),
         "install_progress",
     )
@@ -103,4 +105,17 @@ pub async fn install(config: InstallConfig, app_handle: &AppHandle) -> Result<Li
     app_handle.emit("install_progress", 101)?;
 
     Ok(config.lib_app)
+}
+
+#[command(async)]
+#[specta]
+pub async fn new_install_config() -> Result<InstallConfig> {
+    InstallConfig::new().await
+}
+
+#[command(async)]
+#[specta]
+pub async fn refresh_install_config(mut config: InstallConfig) -> Result<InstallConfig> {
+    config.refresh().await?;
+    Ok(config)
 }

@@ -21,7 +21,7 @@ pub struct Settings {
 impl ConfigFile for Settings {
     fn get_file_path() -> Result<PathBuf> {
         Ok(dirs::config_dir()
-            .ok_or_else(|| anyhow!("Failed to get config directory"))?
+            .ok_or_else(|| err!("Failed to get config directory"))?
             .join("AppPorter")
             .join("Settings.json"))
     }
@@ -140,4 +140,16 @@ impl Default for ThemeType {
     fn default() -> Self {
         Self::System
     }
+}
+
+#[command(async)]
+#[specta]
+pub async fn read_settings() -> Result<Settings> {
+    Settings::read().await
+}
+
+#[command(async)]
+#[specta]
+pub async fn save_settings(settings: Settings) -> Result<()> {
+    settings.save().await
 }

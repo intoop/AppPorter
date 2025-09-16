@@ -2,12 +2,11 @@ use crate::prelude::*;
 use crate::utils::*;
 use mslnk::ShellLink;
 
+#[command(async)]
+#[specta]
 pub async fn modify(new_lib_app: LibraryApp, id: &str) -> Result<()> {
     let library = Library::load().await?;
-    let old_lib_app = library
-        .get_app(id)
-        .await
-        .ok_or(anyhow!("App with ID {} not found", id))?;
+    let old_lib_app = library.get_app(id).await?;
 
     if old_lib_app.library_path != new_lib_app.library_path {
         fs::create_dir_all(&new_lib_app.library_path).await?;

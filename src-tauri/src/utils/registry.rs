@@ -19,7 +19,7 @@ pub fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()>
     key.set_string(
         "DisplayIcon",
         contents_path
-            .join(&config.exe_path.clone().ok_or(anyhow!("Missing exe_path"))?)
+            .join(&config.exe_path.clone().ok_or(err!("Missing exe_path"))?)
             .to_string_lossy()
             .to_string(),
     )?;

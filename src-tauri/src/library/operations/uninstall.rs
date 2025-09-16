@@ -1,12 +1,14 @@
 use crate::prelude::*;
 use crate::utils::*;
 
+#[command(async)]
+#[specta]
 pub async fn uninstall(id: &str) -> Result<()> {
     let library = Library::load().await?;
     let lib_app = library
         .get_app(id)
         .await
-        .ok_or(anyhow!("App with ID {} not found", id))?;
+        ?;
 
     if lib_app.app.exe_path.is_some() {
         if lib_app.app.config.desktop_shortcut {

@@ -2,7 +2,8 @@ use crate::configs::env::Env;
 use crate::prelude::*;
 use tokio::process::Command;
 
-// Modifies Windows registry to enable/disable application elevation privileges
+#[command(async)]
+#[specta]
 pub async fn elevate(revert: bool) -> Result<()> {
     let env = Env::read().await?;
 
@@ -38,7 +39,7 @@ pub async fn elevate(revert: bool) -> Result<()> {
         .await?;
 
     if !output.status.success() {
-        return Err(anyhow!("{}", String::from_utf8_lossy(&output.stderr)));
+        return Err(err!("{}", String::from_utf8_lossy(&output.stderr)));
     }
     Ok(())
 }

@@ -20,6 +20,8 @@ pub fn init_global_app_handle(handle: AppHandle<Wry>) {
     GLOBAL_APP_HANDLE.set(Mutex::new(Some(handle))).unwrap();
 }
 
+#[command(async)]
+#[specta]
 pub fn get_accent_color() -> Result<String> {
     let key = CURRENT_USER.open(r"Software\Microsoft\Windows\DWM")?;
     let color = key.get_u32("AccentColor")?;

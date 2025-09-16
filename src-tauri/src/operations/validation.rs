@@ -7,6 +7,8 @@ pub enum InputType {
     Invalid,
 }
 
+#[command(async)]
+#[specta]
 pub async fn validate_file_path(input: &str) -> Result<bool> {
     let trimmed = input.trim();
 
@@ -18,6 +20,8 @@ pub async fn validate_file_path(input: &str) -> Result<bool> {
     Ok(chars.len() >= 3 && chars[0].is_ascii_alphabetic() && chars[1] == ':' && chars[2] == '\\')
 }
 
+#[command(async)]
+#[specta]
 pub async fn validate_url(input: &str) -> Result<bool> {
     let trimmed = input.trim();
 
@@ -46,13 +50,15 @@ pub async fn validate_url(input: &str) -> Result<bool> {
     Ok(false)
 }
 
+#[command(async)]
+#[specta]
 pub async fn validate_path(path: &str) -> Result<String> {
     let chars: Vec<char> = path.chars().collect();
     if !(chars.first().is_some_and(|c| c.is_ascii_alphabetic())
         && chars.get(1).is_some_and(|c| *c == ':')
         && chars.get(2).is_some_and(|c| *c == '\\'))
     {
-        return Err(anyhow!("Invalid drive letter or path format"));
+        return Err(err!("Invalid drive letter or path format"));
     }
 
     let normalized_path = path
@@ -72,15 +78,17 @@ pub async fn validate_path(path: &str) -> Result<String> {
 
     match fs::metadata(&normalized_path).await {
         Ok(metadata) if metadata.is_dir() => Ok(normalized_path),
-        Ok(_) => Err(anyhow!("Path exists but is not a directory")),
-        Err(e) => Err(anyhow!("Directory does not exist: {}", e)),
+        Ok(_) => Err(err!("Path exists but is not a directory")),
+        Err(e) => Err(err!("Directory does not exist: {}", e)),
     }
 }
 
+#[command(async)]
+#[specta]
 pub async fn check_path_empty(path: &str) -> Result<()> {
     if let Ok(mut entries) = fs::read_dir(path).await {
         if entries.next_entry().await?.is_some() {
-            return Err(anyhow!("Directory is not empty"));
+            return Err(err!("Directory is not empty"));
         }
     }
 

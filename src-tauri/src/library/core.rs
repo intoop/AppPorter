@@ -63,11 +63,12 @@ impl Library {
         self.iter().any(|x| x.app.url == url)
     }
 
-    pub async fn get_app(&self, id: &str) -> Option<LibraryApp> {
+    pub async fn get_app(&self, id: &str) -> Result<LibraryApp> {
         if let Some(app) = self.iter().find(|x| x.app.id == id) {
-            return Some(app.clone());
+            Ok(app.clone())
+        } else {
+            Err(err!("App with ID '{}' not found", id))
         }
-        None
     }
 }
 
@@ -101,4 +102,16 @@ pub async fn get_libraries() -> Result<Vec<PathBuf>> {
     }
 
     Ok(libraries)
+}
+
+#[command(async)]
+#[specta]
+pub async fn load_library() -> Result<Library> {
+    Library::load().await
+}
+
+#[command(async)]
+#[specta]
+pub async fn has_link(url: &str) -> Result<bool> {
+    Ok(Library::load().await?.has_link(url).await)
 }

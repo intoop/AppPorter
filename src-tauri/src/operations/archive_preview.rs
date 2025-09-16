@@ -14,6 +14,8 @@ pub struct FileTreeNode {
     pub has_children: bool,
 }
 
+#[command(async)]
+#[specta]
 pub async fn build_file_tree(path: &str, password: Option<&str>) -> Result<Vec<FileTreeNode>> {
     fn sort_nodes(nodes: &mut Vec<FileTreeNode>) {
         nodes.sort_by(|a, b| {
@@ -125,6 +127,8 @@ pub async fn build_file_tree(path: &str, password: Option<&str>) -> Result<Vec<F
     Ok(root_nodes)
 }
 
+#[command(async)]
+#[specta]
 pub fn toggle_node_expansion(
     mut tree: Vec<FileTreeNode>,
     target_key: &str,
@@ -148,8 +152,10 @@ pub fn toggle_node_expansion(
     Ok(tree)
 }
 
-pub fn flatten_tree(nodes: &[FileTreeNode]) -> Result<Vec<FileTreeNode>> {
-    fn flat(nodes: &[FileTreeNode]) -> Vec<FileTreeNode> {
+#[command]
+#[specta]
+pub fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>> {
+    fn flat(nodes: Vec<FileTreeNode>) -> Vec<FileTreeNode> {
         let mut res = Vec::new();
         let exts = [".exe", ".bat", ".cmd", ".ps1", ".sh", ".jar"];
         let mut sorted = nodes.to_vec();
@@ -178,7 +184,7 @@ pub fn flatten_tree(nodes: &[FileTreeNode]) -> Result<Vec<FileTreeNode>> {
             res.push(n.clone());
             if n.node_type == "directory" && n.expanded {
                 if let Some(c) = &n.children {
-                    res.extend(flat(c));
+                    res.extend(flat(c.clone()));
                 }
             }
         }

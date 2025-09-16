@@ -5,7 +5,7 @@ use tokio::io::AsyncWriteExt;
 
 pub async fn download_file(url: &str) -> Result<String> {
     if !check_download_url(url).await? {
-        return Err(anyhow!("URL is not a valid download link"));
+        return Err(err!("URL is not a valid download link"));
     }
 
     let temp_dir = std::env::temp_dir().join("AppPorter").join("Downloads");
@@ -14,7 +14,7 @@ pub async fn download_file(url: &str) -> Result<String> {
     let url_path = url
         .split('/')
         .next_back()
-        .ok_or(anyhow!("Failed to extract filename"))?;
+        .ok_or(err!("Failed to extract filename"))?;
     let file_path = temp_dir.join(url_path);
     let file_path_str = file_path.to_string_lossy().to_string();
 
@@ -23,7 +23,7 @@ pub async fn download_file(url: &str) -> Result<String> {
     let res = client.get(url).send().await?;
     let total_size = res
         .content_length()
-        .ok_or(anyhow!("Failed to get content length"))?;
+        .ok_or(err!("Failed to get content length"))?;
 
     let mut file = fs::File::create(&file_path).await?;
     let mut downloaded: u64 = 0;

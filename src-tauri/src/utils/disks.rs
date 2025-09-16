@@ -1,6 +1,8 @@
 use crate::prelude::*;
 use sysinfo::Disks;
 
+#[command(async)]
+#[specta]
 pub async fn get_disks() -> Result<Vec<Disk>> {
     let mut result = Vec::new();
 

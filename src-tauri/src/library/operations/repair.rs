@@ -2,12 +2,11 @@ use crate::prelude::*;
 use crate::utils::*;
 use mslnk::ShellLink;
 
+#[command(async)]
+#[specta]
 pub async fn repair(id: &str) -> Result<()> {
     let library = Library::load().await?;
-    let lib_app = library
-        .get_app(id)
-        .await
-        .ok_or(anyhow!("App with ID {} not found", id))?;
+    let lib_app = library.get_app(id).await?;
 
     if let Some(exe_path) = &lib_app.app.exe_path {
         let mut shell_link = ShellLink::new(lib_app.contents_path.join(exe_path))?;
