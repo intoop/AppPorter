@@ -8,12 +8,13 @@
 	import { library } from '$lib/stores/library';
 	import { settings } from '$lib/stores/settings';
 	import { showError } from '$lib/utils/error';
-	import { exec } from '$lib/utils/exec';
+
 	import { applyTheme } from '$lib/utils/theme.js';
 	import { listen } from '@tauri-apps/api/event';
 	import { ModeWatcher } from 'mode-watcher';
 	import { onMount } from 'svelte';
 	import '../app.css';
+	import { commands } from '$lib/bindings';
 
 	let { children } = $props();
 
@@ -58,7 +59,7 @@
 		globalThis.window.addEventListener('unhandledrejection', handleRejection);
 
 		const applySystemTheme = async () => {
-			const accentColor = await exec('GetAccentColor');
+			const accentColor = await commands.getAccentColor();
 			if (accentColor && typeof accentColor === 'string' && accentColor.startsWith('#')) {
 				applyTheme(accentColor);
 			}
@@ -93,7 +94,7 @@
 			unlistenThemeChange = unlisten;
 		});
 
-		exec('GetAccentColor');
+		commands.getAccentColor();
 
 		return () => {
 			document.removeEventListener('auxclick', handleAuxClick);

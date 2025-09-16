@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { InstallScope } from '#/InstallScope';
 	import { goto } from '$app/navigation';
 	import DirectorySelect from '$lib/components/archive/DirectorySelect.svelte';
 	import DisksSelect from '$lib/components/LibrarySelect.svelte';
@@ -8,7 +7,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Switch } from '$lib/components/ui/switch';
-	import { exec } from '$lib/utils/exec';
+
 	import {
 		ArrowLeft,
 		FolderOpen,
@@ -24,6 +23,7 @@
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';
 	import { activeState, modifyConfig } from './_store';
+	import { commands, InstallScope } from '$lib/bindings';
 
 	let isLoading = $state(false);
 	let isDirectorySelectOpen = $state(false);
@@ -60,9 +60,7 @@
 			if (!$modifyConfig.config.custom_icon) {
 				originalIcon = $modifyConfig.info.icon;
 			}
-			$modifyConfig.info.icon = await exec<string>('ConvertIconToBase64', {
-				path: selected
-			});
+			$modifyConfig.info.icon = await commands.convertIconToBase64(selected);
 			$modifyConfig.config.custom_icon = true;
 		}
 	}
@@ -83,10 +81,7 @@
 		if (!nameError && !pathError) {
 			isLoading = true;
 			try {
-				await exec('Modify', {
-					new_app: $modifyConfig,
-					id: $modifyConfig.id
-				});
+				commands.modify($modifyConfig, $modifyConfig.id);
 				goto('/library');
 			} catch (error) {
 				console.error('Failed to modify app:', error);

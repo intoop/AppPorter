@@ -1,10 +1,9 @@
 <script lang="ts">
-	import type { FileTreeNode } from '#/FileTreeNode';
+	import { commands, type FileTreeNode } from '$lib/bindings';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { cn } from '$lib/utils';
 	import { showError } from '$lib/utils/error';
-	import { exec } from '$lib/utils/exec';
 	import { ChevronDown, ChevronRight, File, Folder, FolderOpen, Loader2, X } from '@lucide/svelte';
 
 	interface Props {
@@ -30,7 +29,7 @@
 	async function loadFileTree() {
 		status = 'loading';
 		try {
-			const result = await exec('BuildFileTree', { path: archivePath, password: '' });
+			const result = await commands.buildFileTree(archivePath, '');
 			fileTree = result as FileTreeNode[];
 			status = 'ready';
 		} catch (err) {
@@ -47,7 +46,7 @@
 			return;
 		}
 		try {
-			const result = await exec('FlattenTree', { nodes: fileTree });
+			const result = await commands.flattenTree(fileTree);
 			flattenedTree = result as FileTreeNode[];
 		} catch (err) {
 			flattenedTree = [];
@@ -86,10 +85,7 @@
 	function handleToggleNode(node: FileTreeNode) {
 		async function toggleNodeExpansion() {
 			try {
-				const result = await exec('ToggleNodeExpansion', {
-					tree: fileTree,
-					target_key: node.key
-				});
+				const result = await commands.toggleNodeExpansion(fileTree, node.key);
 				fileTree = result as FileTreeNode[];
 			} catch (err) {
 				console.error(err);

@@ -1,6 +1,4 @@
 <script lang="ts">
-	import type { ExeDetails } from '#/ExeDetails';
-	import type { InstallScope } from '#/InstallScope';
 	import { goto } from '$app/navigation';
 	import DirectorySelect from '$lib/components/archive/DirectorySelect.svelte';
 	import DisksSelect from '$lib/components/LibrarySelect.svelte';
@@ -11,7 +9,7 @@
 	import { Label } from '$lib/components/ui/label';
 	import { Switch } from '$lib/components/ui/switch';
 	import { settings } from '$lib/stores/settings';
-	import { exec } from '$lib/utils/exec';
+
 	import {
 		ArrowLeft,
 		FolderOpen,
@@ -27,6 +25,7 @@
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';
 	import { installConfig, installRoute } from '../_store';
+	import { commands, InstallScope } from '$lib/bindings';
 
 	let isLoading = $state(true);
 
@@ -48,12 +47,10 @@
 		updateConfig();
 
 		if (hasExe()) {
-			const details = await exec<ExeDetails>('GetDetails', {
-				path: {
-					archive_path: $installConfig.archive_path,
-					executable_path: $installConfig.archive_exe_path,
-					password: $installConfig.archive_password
-				}
+			const details = await commands.getDetails({
+				archive_path: $installConfig.archive_path,
+				executable_path: $installConfig.archive_exe_path,
+				password: $installConfig.archive_password
 			});
 
 			$installConfig.info.name = details.product_name;
@@ -102,9 +99,7 @@
 			filters: [{ name: 'Icon Files', extensions: ['ico', 'png', 'exe'] }]
 		});
 		if (selected) {
-			$installConfig.info.icon = await exec<string>('ConvertIconToBase64', {
-				path: selected
-			});
+			$installConfig.info.icon = await commands.convertIconToBase64(selected);
 			$installConfig.config.custom_icon = true;
 		}
 	}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { LibraryApp } from '#/LibraryApp';
+	import type { LibraryApp } from '$lib/bindings';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { AlertTriangle, Check } from '@lucide/svelte';

@@ -1,6 +1,5 @@
-import type { FileTreeNode } from '#/FileTreeNode';
-import type { InstallConfig } from '#/InstallConfig';
-import { exec } from '$lib/utils/exec';
+import { commands, type FileTreeNode, type InstallConfig } from '$lib/bindings';
+
 import { get, writable } from 'svelte/store';
 
 export type installRoute = '/install/home' | '/install/preview' | '/install/config';
@@ -16,13 +15,11 @@ export const installConfigService = {
 
 	async reset() {
 		installRoute.set('/install/home');
-		installConfig.set(await exec<InstallConfig>('NewInstallConfig'));
+		installConfig.set(await commands.newInstallConfig());
 		fileTree.set([]);
 	},
 
 	async refresh() {
-		installConfig.set(
-			await exec<InstallConfig>('RefreshInstallConfig', { config: get(installConfig) })
-		);
+		installConfig.set(await commands.refreshInstallConfig(get(installConfig)));
 	}
 };

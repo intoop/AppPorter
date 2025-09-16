@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { commands } from '$lib/bindings';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { settingsStore } from '$lib/stores/settings';
 	import { window as tauriWindow } from '$lib/utils';
-	import { exec } from '$lib/utils/exec';
 	import { onMount } from 'svelte';
 
 	let isMaximized = $state(false);
@@ -30,9 +30,7 @@
 		if ($settingsStore.minimize_to_tray_on_close) {
 			tauriWindow.hide();
 		} else {
-			exec('Exit', {
-				code: 0
-			});
+			commands.exit(0);
 		}
 	}
 </script>

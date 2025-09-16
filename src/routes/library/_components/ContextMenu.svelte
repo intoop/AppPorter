@@ -1,13 +1,13 @@
 <script lang="ts">
-	import type { LibraryApp } from '#/LibraryApp';
 	import { goto } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { library } from '$lib/stores/library';
-	import { exec } from '$lib/utils/exec';
+
 	import { Edit, Folder, MoreVertical, Play, Settings, Trash2 } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 	import { activeState, modifyConfig } from '../modify/_store';
+	import { commands, type LibraryApp } from '$lib/bindings';
 
 	interface Props {
 		item: LibraryApp;
@@ -63,24 +63,17 @@
 
 	async function openApp() {
 		if (hasExe()) {
-			await exec('OpenApp', {
-				path: item.full_exe_path
-			});
+			await commands.openApp(item.full_exe_path);
 		}
 	}
 
 	async function openInstallFolder() {
-		await exec('OpenFolder', {
-			path: item.contents_path
-		});
+		await commands.openFolder(item.contents_path);
 	}
 
 	async function openRegistry() {
 		if (hasExe()) {
-			await exec('OpenRegistry', {
-				app_name: item.info.name,
-				install_scope: item.install_scope
-			});
+			await commands.openRegistry(item.info.name, item.install_scope);
 		}
 	}
 

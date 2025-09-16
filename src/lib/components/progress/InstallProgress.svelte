@@ -1,14 +1,12 @@
 <script lang="ts">
-	import type { InstallConfig } from '#/InstallConfig';
 	import { goto } from '$app/navigation';
 	import Progress from '$lib/components/progress/Progress.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
-	import { exec } from '$lib/utils/exec';
 	import { Archive, CheckCircle, Copy, Folder, Home, Image, Play, X } from '@lucide/svelte';
 	import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-	import type { LibraryApp } from '#/LibraryApp';
+	import { commands, type InstallConfig, type LibraryApp } from '$lib/bindings';
 
 	interface Props {
 		installConfig: InstallConfig;
@@ -67,9 +65,7 @@
 				}
 			});
 
-			installResult = await exec<LibraryApp>('Install', {
-				config: installConfig
-			});
+			installResult = await commands.install(installConfig);
 		} catch (error) {
 			progress = {
 				mode: 'determinate',
@@ -111,15 +107,11 @@
 	}
 
 	async function handleOpenExecutable() {
-		await exec('OpenApp', {
-			path: installResult!.full_exe_path
-		});
+		await commands.openApp(installResult!.full_exe_path);
 	}
 
 	async function handleOpenInstallFolder() {
-		await exec('OpenFolder', {
-			path: installResult!.install_path
-		});
+		await commands.openFolder(installResult!.install_path);
 	}
 
 	async function handleCopy(text: string, type: 'executable' | 'install') {

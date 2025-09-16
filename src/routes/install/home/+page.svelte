@@ -3,12 +3,11 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';
-	import { exec } from '$lib/utils/exec';
 	import { ChevronRight, Download, FolderOpen, HardDriveIcon } from '@lucide/svelte';
-	import { invoke } from '@tauri-apps/api/core';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';
 	import { installConfig, installConfigService } from '../_store';
+	import { commands } from '$lib/bindings';
 
 	onMount(() => {
 		installConfigService.reset();
@@ -38,9 +37,7 @@
 	}
 
 	async function handleFileClick() {
-		const isValid = (await exec('ValidateFilePath', {
-			input: pathInput
-		})) as boolean;
+		const isValid = await commands.validateFilePath(pathInput);
 
 		if (isValid) {
 			fileError = false;
@@ -52,14 +49,12 @@
 	}
 
 	async function handleUrlClick() {
-		const isValid = (await exec('ValidateUrl', {
-			input: urlInput
-		})) as boolean;
+		const isValid = await commands.validateUrl(urlInput);
 
 		if (isValid) {
 			urlError = false;
 			$installConfig.url = urlInput;
-			await invoke('exec', { cmd: { name: 'PreviewUrl', url: $installConfig.url } });
+			await commands.previewUrl($installConfig.url);
 		} else {
 			urlError = true;
 		}

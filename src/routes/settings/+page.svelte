@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { InstallScope } from '#/InstallScope';
+	import { commands, type InstallScope } from '$lib/bindings';
 	import DisksSelect from '$lib/components/LibrarySelect.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
@@ -8,7 +8,7 @@
 	import * as Select from '$lib/components/ui/select/index.js';
 	import { Switch } from '$lib/components/ui/switch';
 	import { settings } from '$lib/stores/settings';
-	import { exec } from '$lib/utils/exec';
+
 	import { HardDrive, MonitorDown, Settings, User, Users } from '@lucide/svelte';
 	import { setMode } from 'mode-watcher';
 	import { onMount } from 'svelte';
@@ -64,9 +64,9 @@
 	$effect(() => {
 		if (initialSettings && $settings.context_menu !== initialSettings.context_menu) {
 			if ($settings.context_menu) {
-				exec('RegisterContextMenu');
+				commands.registerContextMenu();
 			} else {
-				exec('UnregisterContextMenu');
+				commands.unregisterContextMenu();
 			}
 			initialSettings = $settings;
 		}
@@ -75,9 +75,9 @@
 	$effect(() => {
 		if (initialSettings && $settings.auto_startup !== initialSettings.auto_startup) {
 			if ($settings.auto_startup) {
-				exec('SetStartup');
+				commands.setStartup();
 			} else {
-				exec('RemoveStartup');
+				commands.removeStartup();
 			}
 			initialSettings = $settings;
 		}

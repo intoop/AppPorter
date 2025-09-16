@@ -1,5 +1,4 @@
-import type { Settings } from '#/Settings';
-import { exec } from '$lib/utils/exec';
+import { commands, type Settings } from '$lib/bindings';
 import { setMode } from 'mode-watcher';
 import { get, writable } from 'svelte/store';
 
@@ -38,13 +37,11 @@ export const settings = {
 	set: settingsStore.set,
 
 	async load() {
-		settingsStore.set(await exec<Settings>('LoadSettings'));
+		settingsStore.set(await commands.readSettings());
 		setMode(get(settingsStore).theme);
 	},
 
 	async save() {
-		await exec('SaveSettings', {
-			settings: get(settingsStore)
-		});
+		await commands.saveSettings(get(settingsStore));
 	}
 };

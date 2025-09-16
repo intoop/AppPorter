@@ -1,11 +1,11 @@
 <script lang="ts">
-	import type { LibraryApp } from '#/LibraryApp';
 	import * as Card from '$lib/components/ui/card';
 	import { AppWindow } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 	import ContextMenu from './ContextMenu.svelte';
 	import StatusTag from './StatusTag.svelte';
 	import Validation from './Validation.svelte';
+	import type { LibraryApp } from '$lib/bindings';
 
 	interface Props {
 		item: LibraryApp;

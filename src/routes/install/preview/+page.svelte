@@ -3,10 +3,11 @@
 	import ArchiveSelect from '$lib/components/archive/ArchiveSelect.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
-	import { exec } from '$lib/utils/exec';
+
 	import { AppWindow, FileSliders, FileTerminal } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { installConfig, installRoute } from '../_store';
+	import { commands } from '$lib/bindings';
 
 	onMount(() => {
 		$installRoute = '/install/preview';
@@ -26,13 +27,11 @@
 
 	async function handleSelectAsInstaller() {
 		isDrawerOpen = true;
-		await exec('RunInstaller', {
-			path: {
-				archive_path: $installConfig.archive_path,
-				executable_path: selectedPath,
-				password: $installConfig.archive_password
-			}
-		});
+		await commands.runInstaller(
+			$installConfig.archive_path,
+			selectedPath,
+			$installConfig.archive_password
+		);
 		isDrawerOpen = false;
 		goto('/install/home');
 	}

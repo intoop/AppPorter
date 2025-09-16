@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { LibraryApp } from '#/LibraryApp';
+	import { commands, type LibraryApp } from '$lib/bindings';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import { exec } from '$lib/utils/exec';
+
 	import { Check, X } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 
@@ -25,9 +25,7 @@
 				// TODO: Handle reinstall through store
 				break;
 			case 'repair':
-				await exec('Repair', {
-					id: item.id
-				});
+				await commands.repair(item.id);
 				dispatch('loadLibrary');
 		}
 		open = false;

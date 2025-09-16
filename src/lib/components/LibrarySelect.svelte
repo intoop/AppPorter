@@ -1,9 +1,8 @@
 <script lang="ts">
-	import type { Disk } from '#/Disk';
+	import { commands, type Disk } from '$lib/bindings';
 	import { Button } from '$lib/components/ui/button';
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
 	import { HardDrive } from '@lucide/svelte';
-	import { invoke } from '@tauri-apps/api/core';
 	import { onMount } from 'svelte';
 
 	interface Props {
@@ -20,10 +19,8 @@
 	async function loadDisks() {
 		try {
 			loading = true;
-			const result = await invoke('exec', {
-				cmd: { name: 'GetDisks' }
-			});
-			disks = JSON.parse(result as string);
+			const result = await commands.getDisks();
+			disks = result;
 		} catch (error) {
 			console.error('Failed to load disks:', error);
 		} finally {

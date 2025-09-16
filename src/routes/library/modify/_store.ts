@@ -1,4 +1,4 @@
-import type { LibraryApp } from '#/LibraryApp';
+import type { LibraryApp } from '$lib/bindings';
 import { writable } from 'svelte/store';
 
 const initialConfigState: LibraryApp = {} as LibraryApp;
