@@ -1,7 +1,6 @@
 use crate::prelude::*;
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub enum InputType {
     Url,
     File,

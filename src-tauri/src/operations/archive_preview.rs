@@ -2,8 +2,7 @@ use crate::operations::get_archive_content;
 use crate::prelude::*;
 use std::collections::HashMap;
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct FileTreeNode {
     pub key: String,
     pub name: String,

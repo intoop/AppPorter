@@ -4,8 +4,7 @@ use crate::utils::*;
 use mslnk::ShellLink;
 use tauri::{AppHandle, Emitter};
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 pub struct InstallConfig {
     #[serde(flatten)]
     pub lib_app: LibraryApp,

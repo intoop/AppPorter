@@ -9,8 +9,7 @@ macro_rules! json {
     };
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(tag = "name")]
 pub enum Commands<'a> {
     LoadEnv,

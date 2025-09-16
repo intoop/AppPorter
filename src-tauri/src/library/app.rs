@@ -1,11 +1,9 @@
 use crate::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use ts_rs::TS;
 use uuid::Uuid;
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct LibraryApp {
     pub library_path: PathBuf,
@@ -61,8 +59,7 @@ impl LibraryApp {
     }
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct App {
     pub id: String,
@@ -99,8 +96,7 @@ impl App {
     }
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct AppInfo {
     pub name: String,
@@ -109,8 +105,7 @@ pub struct AppInfo {
     pub version: Option<String>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct AppConfig {
     pub custom_icon: bool,
@@ -120,8 +115,7 @@ pub struct AppConfig {
     pub path_entries: Option<Vec<PathBuf>>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct AppValidationStatus {
     pub files_exist: bool,
@@ -129,8 +123,7 @@ pub struct AppValidationStatus {
     pub path_entries_exist: bool,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct UpdateStatus {
     pub update_available: bool,
@@ -140,8 +133,7 @@ pub struct UpdateStatus {
     pub last_check: String,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum InstallScope {
     CurrentUser,

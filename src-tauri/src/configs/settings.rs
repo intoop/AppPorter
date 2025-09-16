@@ -3,8 +3,7 @@ use crate::configs::{ConfigFile, env::Env};
 use crate::library::InstallScope;
 use crate::prelude::*;
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct Settings {
     pub first_run: bool,
@@ -89,8 +88,7 @@ impl Settings {
     }
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct DefaultInstallConfig {
     pub library_path: PathBuf,
@@ -99,8 +97,7 @@ pub struct DefaultInstallConfig {
     pub current_user: InstallOptions,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct InstallOptions {
     pub desktop_shortcut: bool,
@@ -109,8 +106,7 @@ pub struct InstallOptions {
     pub path_entries: bool,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "lowercase")]
 pub enum LanguageType {
     En,
@@ -132,8 +128,7 @@ impl Default for LanguageType {
     }
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "lowercase")]
 pub enum ThemeType {
     System,

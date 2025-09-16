@@ -3,8 +3,7 @@ use check_elevation::is_elevated;
 use std::sync::OnceLock;
 use tokio::process::Command;
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct Env {
     pub debug: bool,

@@ -2,8 +2,7 @@ use super::*;
 use crate::{prelude::*, utils::get_disks};
 use std::ops::{Deref, DerefMut};
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct Library(pub(crate) Vec<LibraryApp>);
 

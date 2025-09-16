@@ -18,8 +18,7 @@ pub async fn get_disks() -> Result<Vec<Disk>> {
     Ok(result)
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct Disk {
     pub mount_point: PathBuf,

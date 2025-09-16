@@ -7,16 +7,14 @@ use systemicons::get_icon;
 use tempfile::tempdir;
 use tokio::process::Command;
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct ExePath {
     pub archive_path: String,
     pub executable_path: String,
     pub password: Option<String>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct ExeDetails {
     pub product_name: String,
     pub version: String,
