@@ -1,6 +1,7 @@
 pub use crate::{
-    Result, err,
+    err,
     library::{App, Library, LibraryApp},
+    utils::error::Result,
 };
 pub use serde::{Deserialize, Serialize};
 pub use specta::{Type, specta};

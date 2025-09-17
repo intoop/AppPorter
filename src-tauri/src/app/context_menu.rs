@@ -2,7 +2,7 @@ use crate::SUPPORTED_EXTENSIONS;
 use crate::prelude::*;
 use windows_registry::CURRENT_USER;
 
-#[command]
+#[command(async)]
 #[specta]
 pub fn register_context_menu() -> Result<()> {
     let app_path = std::env::current_exe()?
@@ -26,7 +26,7 @@ pub fn register_context_menu() -> Result<()> {
     Ok(())
 }
 
-#[command]
+#[command(async)]
 #[specta]
 pub fn unregister_context_menu() -> Result<()> {
     for ext in SUPPORTED_EXTENSIONS {

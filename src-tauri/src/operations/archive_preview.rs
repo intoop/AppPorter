@@ -152,7 +152,7 @@ pub fn toggle_node_expansion(
     Ok(tree)
 }
 
-#[command]
+#[command(async)]
 #[specta]
 pub fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>> {
     fn flat(nodes: Vec<FileTreeNode>) -> Vec<FileTreeNode> {
