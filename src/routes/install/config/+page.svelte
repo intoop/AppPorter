@@ -9,7 +9,6 @@
 	import { Label } from '$lib/components/ui/label';
 	import { Switch } from '$lib/components/ui/switch';
 	import { settings } from '$lib/stores/settings';
-
 	import {
 		ArrowLeft,
 		FolderOpen,

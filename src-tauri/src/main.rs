@@ -60,7 +60,6 @@ async fn run() -> Result<()> {
             new_app,
             new_install_config,
             has_link,
-            new_app,
             refresh_install_config,
             get_timestamp
         ]);

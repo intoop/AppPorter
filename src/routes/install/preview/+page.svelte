@@ -3,7 +3,6 @@
 	import ArchiveSelect from '$lib/components/archive/ArchiveSelect.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
-
 	import { AppWindow, FileSliders, FileTerminal } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { installConfig, installRoute } from '../_store';

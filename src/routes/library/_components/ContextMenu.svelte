@@ -3,7 +3,6 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { library } from '$lib/stores/library';
-
 	import { Edit, Folder, MoreVertical, Play, Settings, Trash2 } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 	import { activeState, modifyConfig } from '../modify/_store';

@@ -2,7 +2,6 @@
 	import { commands, type LibraryApp } from '$lib/bindings';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
-
 	import { Check, X } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 

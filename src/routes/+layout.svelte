@@ -8,7 +8,6 @@
 	import { library } from '$lib/stores/library';
 	import { settings } from '$lib/stores/settings';
 	import { showError } from '$lib/utils/error';
-
 	import { applyTheme } from '$lib/utils/theme.js';
 	import { listen } from '@tauri-apps/api/event';
 	import { ModeWatcher } from 'mode-watcher';

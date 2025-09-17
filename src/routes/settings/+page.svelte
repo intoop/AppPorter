@@ -8,7 +8,6 @@
 	import * as Select from '$lib/components/ui/select/index.js';
 	import { Switch } from '$lib/components/ui/switch';
 	import { settings } from '$lib/stores/settings';
-
 	import { HardDrive, MonitorDown, Settings, User, Users } from '@lucide/svelte';
 	import { setMode } from 'mode-watcher';
 	import { onMount } from 'svelte';

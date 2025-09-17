@@ -1,5 +1,4 @@
 import { commands, type FileTreeNode, type InstallConfig } from '$lib/bindings';
-
 import { get, writable } from 'svelte/store';
 
 export type installRoute = '/install/home' | '/install/preview' | '/install/config';
