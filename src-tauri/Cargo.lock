@@ -147,6 +147,7 @@ dependencies = [
  "tokio-tungstenite",
  "toml 0.9.5",
  "ts-rs",
+ "url",
  "uuid",
  "windows 0.62.0",
  "windows-registry 0.6.0",

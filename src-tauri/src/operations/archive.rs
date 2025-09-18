@@ -42,8 +42,6 @@ pub fn sanitize_path(path: &str) -> String {
         .join("\\")
 }
 
-#[command(async)]
-#[specta]
 pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<Vec<String>> {
     let output = Command::new(get_7z_path().await?)
         .args([

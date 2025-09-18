@@ -37,7 +37,7 @@
 	}
 
 	async function handleFileClick() {
-		const isValid = await commands.validateFilePath(pathInput);
+		const isValid = await commands.isFile(pathInput);
 
 		if (isValid) {
 			fileError = false;
@@ -49,7 +49,7 @@
 	}
 
 	async function handleUrlClick() {
-		const isValid = await commands.validateUrl(urlInput);
+		const isValid = await commands.checkUrl(urlInput);
 
 		if (isValid) {
 			urlError = false;
