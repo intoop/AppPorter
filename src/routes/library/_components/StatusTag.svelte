@@ -1,32 +1,21 @@
 <script lang="ts">
-	import type { Item } from '#/Item';
+	import type { LibraryApp } from '$lib/bindings';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import { AlertTriangle, Check, Download } from '@lucide/svelte';
+	import { AlertTriangle, Check } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 
 	interface Props {
-		item: Item;
+		item: LibraryApp;
 		error: boolean;
 		onclick?: (item: Props['item']) => void;
 	}
 
 	const { item, error, onclick }: Props = $props();
-	const { content } = item;
 
 	const dispatch = createEventDispatcher<{ click: typeof item }>();
 
 	function getLibraryStatus() {
-		if (!content.installed) {
-			return {
-				icon: Download,
-				variant: 'outline' as const,
-				class: 'bg-orange-500 text-white',
-				value: 'Not Installed',
-				isValidationError: false
-			};
-		}
-
 		if (!error) {
 			return {
 				icon: Check,

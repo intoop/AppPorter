@@ -1,7 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use anyhow::Result;
-use app_porter_lib::{commands, configs::*, core::*};
+use app_porter_lib::{app::*, configs::*, library::*, operations::*, prelude::*, utils::*};
 use tauri::Manager;
 use windows::Win32::{
     Foundation::HWND,
@@ -21,8 +20,61 @@ async fn run() -> Result<()> {
     Env::read().await?;
     Settings::initialize().await?;
 
+    let builder = tauri_specta::Builder::<tauri::Wry>::new()
+        .error_handling(tauri_specta::ErrorHandlingMode::Throw)
+        .commands(tauri_specta::collect_commands![
+            get_disks,
+            flatten_tree,
+            toggle_node_expansion,
+            cli,
+            register_context_menu,
+            unregister_context_menu,
+            elevate,
+            exit,
+            set_startup,
+            remove_startup,
+            get_accent_color,
+            preview_url,
+            install,
+            uninstall,
+            repair,
+            reinstall,
+            modify,
+            open_app,
+            open_folder,
+            open_registry,
+            get_details,
+            run_installer,
+            convert_icon_to_base64,
+            is_file,
+            check_url,
+            check_for_updates,
+            build_file_tree,
+            read_env,
+            read_settings,
+            save_settings,
+            load_library,
+            new_app,
+            new_install_config,
+            has_link,
+            refresh_install_config,
+            get_timestamp
+        ]);
+
+    #[cfg(debug_assertions)]
+    builder
+        .export(
+            specta_typescript::Typescript::default()
+                .bigint(specta_typescript::BigIntExportBehavior::BigInt),
+            "../src/lib/bindings.ts",
+        )
+        .expect("Failed to export typescript bindings");
+
     tauri::Builder::default()
-        .setup(|app| {
+        .invoke_handler(builder.invoke_handler())
+        .setup(move |app| {
+            builder.mount_events(app);
+
             theme::init_global_app_handle(app.handle().clone());
 
             let window = app
@@ -74,7 +126,6 @@ async fn run() -> Result<()> {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_prevent_default::init())
-        .invoke_handler(tauri::generate_handler![commands::exec])
         .run(tauri::generate_context!())?;
     Ok(())
 }

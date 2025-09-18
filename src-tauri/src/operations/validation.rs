@@ -1,91 +1,43 @@
-use anyhow::{Result, anyhow};
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
+use crate::prelude::*;
+use reqwest::StatusCode;
+use url::Url;
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
-pub enum InputType {
-    Url,
-    File,
-    Invalid,
+#[command(async)]
+#[specta]
+pub fn is_file(input: &str) -> bool {
+    Path::new(input).is_file()
 }
 
-pub async fn validate_file_path(input: &str) -> Result<bool> {
-    let trimmed = input.trim();
-
-    if trimmed.is_empty() {
-        return Ok(false);
-    }
-
-    let chars: Vec<char> = trimmed.chars().collect();
-    Ok(chars.len() >= 3 && chars[0].is_ascii_alphabetic() && chars[1] == ':' && chars[2] == '\\')
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+pub enum UrlStatus {
+    Valid,
+    NotFound,
+    Forbidden,
+    Redirected,
+    ServerError,
+    RequestError(String),
+    InvalidUrl(String),
 }
 
-pub async fn validate_url(input: &str) -> Result<bool> {
-    let trimmed = input.trim();
+#[command(async)]
+#[specta]
+pub async fn check_url(url_str: &str) -> Result<UrlStatus> {
+    let url = match Url::parse(url_str) {
+        Ok(url) => url,
+        Err(e) => return Ok(UrlStatus::InvalidUrl(e.to_string())),
+    };
 
-    if trimmed.is_empty() {
-        return Ok(false);
-    }
+    let client = reqwest::Client::new();
 
-    if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
-        return Ok(true);
-    }
-
-    if trimmed.starts_with("www.") {
-        return Ok(true);
-    }
-
-    if trimmed.contains('.') && !trimmed.contains('\\') && !trimmed.contains(':') {
-        let parts: Vec<&str> = trimmed.split('.').collect();
-        if parts.len() >= 2 {
-            let last_part = parts.last().unwrap();
-            if last_part.len() >= 2 && last_part.chars().all(|c| c.is_ascii_alphabetic()) {
-                return Ok(true);
-            }
-        }
-    }
-
-    Ok(false)
-}
-
-pub async fn validate_path(path: &str) -> Result<String> {
-    let chars: Vec<char> = path.chars().collect();
-    if !(chars.first().is_some_and(|c| c.is_ascii_alphabetic())
-        && chars.get(1).is_some_and(|c| *c == ':')
-        && chars.get(2).is_some_and(|c| *c == '\\'))
-    {
-        return Err(anyhow!("Invalid drive letter or path format"));
-    }
-
-    let normalized_path = path
-        .chars()
-        .fold(String::new(), |mut acc, c| {
-            if c == '\\' {
-                if !acc.ends_with('\\') {
-                    acc.push(c);
-                }
-            } else {
-                acc.push(c);
-            }
-            acc
-        })
-        .trim_end_matches('\\')
-        .to_owned();
-
-    match tokio::fs::metadata(&normalized_path).await {
-        Ok(metadata) if metadata.is_dir() => Ok(normalized_path),
-        Ok(_) => Err(anyhow!("Path exists but is not a directory")),
-        Err(e) => Err(anyhow!("Directory does not exist: {}", e)),
-    }
-}
-
-pub async fn check_path_empty(path: &str) -> Result<()> {
-    if let Ok(mut entries) = tokio::fs::read_dir(path).await {
-        if entries.next_entry().await?.is_some() {
-            return Err(anyhow!("Directory is not empty"));
-        }
-    }
-
-    Ok(())
+    Ok(match client.head(url).send().await {
+        Ok(response) => match response.status() {
+            s if s.is_success() => UrlStatus::Valid,
+            s if s.is_redirection() => UrlStatus::Redirected,
+            StatusCode::NOT_FOUND => UrlStatus::NotFound,
+            StatusCode::FORBIDDEN => UrlStatus::Forbidden,
+            s if s.is_server_error() => UrlStatus::ServerError,
+            _ => UrlStatus::RequestError(response.error_for_status().unwrap_err().to_string()),
+        },
+        Err(e) => UrlStatus::RequestError(e.to_string()),
+    })
 }

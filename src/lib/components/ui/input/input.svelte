@@ -37,6 +37,7 @@
 				bind:files
 				bind:value
 				{...restProps}
+				autocomplete="off"
 			/>
 		{:else}
 			<input
@@ -51,6 +52,7 @@
 				{type}
 				bind:value
 				{...restProps}
+				autocomplete="off"
 			/>
 		{/if}
 	</ContextMenu.Trigger>

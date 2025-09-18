@@ -3,25 +3,23 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';
-	import { installConfig } from '$lib/stores/install_config';
-	import { exec } from '$lib/utils/exec';
 	import { ChevronRight, Download, FolderOpen, HardDriveIcon } from '@lucide/svelte';
-	import { invoke } from '@tauri-apps/api/core';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';
-	import { installRoute } from '../_store';
+	import { installConfig, installConfigService } from '../_store';
+	import { commands } from '$lib/bindings';
 
 	onMount(() => {
-		$installRoute = '/install/home';
-		installConfig.reset();
+		installConfigService.reset();
 	});
 
-	let filePath = $state('');
+	let pathInput = $state('');
 	let urlInput = $state('');
+
 	let fileError = $state(false);
 	let urlError = $state(false);
 
-	async function selectZipFile() {
+	async function selectArchiveFile() {
 		const selected = await open({
 			multiple: false,
 			directory: false,
@@ -33,21 +31,17 @@
 			]
 		});
 		if (selected) {
-			filePath = selected as string;
+			pathInput = selected;
 			fileError = false;
 		}
 	}
 
 	async function handleFileClick() {
-		if (!filePath) return;
-
-		const isValid = (await exec('ValidateFilePath', {
-			input: filePath
-		})) as boolean;
+		const isValid = await commands.isFile(pathInput);
 
 		if (isValid) {
 			fileError = false;
-			$installConfig.zip_path = filePath;
+			$installConfig.archive_path = pathInput;
 			goto('/install/preview');
 		} else {
 			fileError = true;
@@ -55,16 +49,12 @@
 	}
 
 	async function handleUrlClick() {
-		if (!urlInput) return;
-
-		const isValid = (await exec('ValidateUrl', {
-			input: urlInput
-		})) as boolean;
+		const isValid = await commands.checkUrl(urlInput);
 
 		if (isValid) {
 			urlError = false;
 			$installConfig.url = urlInput;
-			await invoke('exec', { cmd: { name: 'PreviewUrl', url: $installConfig.url } });
+			await commands.previewUrl($installConfig.url);
 		} else {
 			urlError = true;
 		}
@@ -84,17 +74,17 @@
 				<div class="flex flex-col gap-4">
 					<div class="flex items-center gap-2">
 						<Input
-							bind:value={filePath}
+							bind:value={pathInput}
 							placeholder="Select or enter archive file path..."
 							class="flex-1"
 							data-invalid={fileError}
 						/>
-						<Button onclick={selectZipFile} variant="outline" size="icon" class="shrink-0">
+						<Button onclick={selectArchiveFile} variant="outline" size="icon" class="shrink-0">
 							<FolderOpen class="size-4" />
 						</Button>
 					</div>
 					<div class="flex justify-end">
-						<Button onclick={handleFileClick} disabled={!filePath} class="flex items-center gap-2">
+						<Button onclick={handleFileClick} disabled={!pathInput} class="flex items-center gap-2">
 							<ChevronRight class="size-4" />
 							Continue
 						</Button>

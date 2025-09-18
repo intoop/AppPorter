@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { commands } from '$lib/bindings';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { settingsStore } from '$lib/stores/settings';
 	import { window as tauriWindow } from '$lib/utils';
-	import { exec } from '$lib/utils/exec';
 	import { onMount } from 'svelte';
 
 	let isMaximized = $state(false);
@@ -30,9 +30,7 @@
 		if ($settingsStore.minimize_to_tray_on_close) {
 			tauriWindow.hide();
 		} else {
-			exec('Exit', {
-				code: 0
-			});
+			commands.exit(0);
 		}
 	}
 </script>
@@ -43,8 +41,8 @@
 >
 	<div class="flex h-full w-full items-center gap-2 px-4">
 		<div class="fixed left-3 flex items-center gap-2">
-			<img src="/packporter.svg" class="size-6" alt="PackPorter" />
-			<span class="font-semibold">PackPorter</span>
+			<img src="/app-porter.svg" class="size-6" alt="AppPorter" />
+			<span class="font-semibold">AppPorter</span>
 		</div>
 		<div class="fixed top-0 right-0 flex h-7" style="-webkit-app-region: no-drag">
 			<Button

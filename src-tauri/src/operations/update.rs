@@ -1,34 +1,24 @@
-use crate::configs::{
-    ConfigFile,
-    library::structs::{Library, UpdateStatus},
-};
-use anyhow::Result;
+use crate::library::UpdateStatus;
+use crate::prelude::*;
 use chrono::{DateTime, Duration, Utc};
 use reqwest::Client;
 
+#[command(async)]
+#[specta]
 pub async fn check_for_updates() -> Result<()> {
     let mut library = Library::load().await?;
     let client = Client::new();
     let now = Utc::now();
 
-    for app in &mut library.apps {
-        if should_skip_check(&app.update_status, &now) {
+    for lib_app in &mut *library {
+        if should_skip_check(&lib_app.app.update_status, &now) {
             continue;
         }
 
-        app.update_status = check_single_item_update(&client, &app.url, &app.update_status).await?;
+        lib_app.app.update_status =
+            check_single_item_update(&client, &lib_app.app.url, &lib_app.app.update_status).await?;
     }
 
-    for tool in &mut library.tools {
-        if should_skip_check(&tool.update_status, &now) {
-            continue;
-        }
-
-        tool.update_status =
-            check_single_item_update(&client, &tool.url, &tool.update_status).await?;
-    }
-
-    library.save().await?;
     Ok(())
 }
 
@@ -61,7 +51,7 @@ async fn check_single_item_update(
         .head(target_url)
         .header(
             "User-Agent",
-            "PackPorter/1.0 (+https://github.com/your-repo)",
+            "AppPorter/1.0 (+https://github.com/your-repo)",
         )
         .timeout(std::time::Duration::from_secs(15));
 
@@ -121,7 +111,7 @@ async fn check_single_item_update(
                 Ok(new_status)
             }
         }
-        400..=599 => Err(anyhow::anyhow!("HTTP error: {status_code}")),
+        400..=599 => Err(err!("HTTP error: {status_code}")),
         _ => {
             new_status.update_available = false;
             Ok(new_status)

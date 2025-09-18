@@ -8,12 +8,12 @@
 	import { library } from '$lib/stores/library';
 	import { settings } from '$lib/stores/settings';
 	import { showError } from '$lib/utils/error';
-	import { exec } from '$lib/utils/exec';
 	import { applyTheme } from '$lib/utils/theme.js';
 	import { listen } from '@tauri-apps/api/event';
 	import { ModeWatcher } from 'mode-watcher';
 	import { onMount } from 'svelte';
 	import '../app.css';
+	import { commands } from '$lib/bindings';
 
 	let { children } = $props();
 
@@ -22,8 +22,7 @@
 			'/install': 'Install',
 			'/install/home': 'Install',
 			'/install/preview': 'Preview',
-			'/install/config/app': 'App Config',
-			'/install/config/tool': 'Tool Config',
+			'/install/config': 'Config',
 			'/library': 'Library',
 			'/library/modify/app': 'App Modify',
 			'/library/modify/tool': 'Tool Modify',
@@ -36,7 +35,7 @@
 			return routeTitleMap[pathname];
 		}
 
-		return 'PackPorter';
+		return 'AppPorter';
 	};
 	const currentTitle = $derived(getPageTitle($page.url.pathname));
 
@@ -49,19 +48,17 @@
 		document.addEventListener('auxclick', handleAuxClick);
 
 		const handleError = (event: ErrorEvent) => {
-			console.error(event.error || event.message);
 			showError(event.error || event.message);
 		};
 		globalThis.window.addEventListener('error', handleError);
 
 		const handleRejection = (event: PromiseRejectionEvent) => {
-			console.error(event.reason);
 			showError(event.reason);
 		};
 		globalThis.window.addEventListener('unhandledrejection', handleRejection);
 
 		const applySystemTheme = async () => {
-			const accentColor = await exec('GetAccentColor');
+			const accentColor = await commands.getAccentColor();
 			if (accentColor && typeof accentColor === 'string' && accentColor.startsWith('#')) {
 				applyTheme(accentColor);
 			}
@@ -96,7 +93,7 @@
 			unlistenThemeChange = unlisten;
 		});
 
-		exec('GetAccentColor');
+		commands.getAccentColor();
 
 		return () => {
 			document.removeEventListener('auxclick', handleAuxClick);

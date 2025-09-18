@@ -1,54 +1,64 @@
-use anyhow::Result;
+use crate::{library::InstallScope, prelude::*};
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
-pub fn add_to_path(path_directory: &str, current_user_only: bool) -> Result<()> {
-    let (key, path_key) = if current_user_only {
-        (CURRENT_USER.create("Environment")?, "Path")
-    } else {
-        (
+pub fn add_to_path(path_entries: &[PathBuf], install_scope: &InstallScope) -> Result<()> {
+    let (key, path_key) = match install_scope {
+        InstallScope::CurrentUser => (CURRENT_USER.create("Environment")?, "Path"),
+        InstallScope::AllUsers => (
             LOCAL_MACHINE
                 .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")?,
             "path",
-        )
+        ),
     };
 
     let current_path = key.get_string(path_key)?;
 
-    if !current_path
+    let filtered_entries = current_path
         .split(';')
-        .any(|p| p.trim() == path_directory.trim())
-    {
-        let new_path = format!("{current_path};{path_directory}");
-        key.set_expand_string(path_key, new_path)?;
-    }
+        .filter(|p| {
+            !path_entries
+                .iter()
+                .any(|entry| entry.to_string_lossy().trim() == p.trim())
+        })
+        .collect::<Vec<_>>()
+        .join(";");
+
+    let new_entries = path_entries
+        .iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join(";");
+
+    let entries_to_add = format!("{filtered_entries};{new_entries}");
+
+    key.set_expand_string(path_key, entries_to_add)?;
 
     Ok(())
 }
 
-pub fn remove_from_path(path_to_remove: &str, current_user_only: bool) -> Result<()> {
-    if current_user_only {
-        let key = CURRENT_USER.create("Environment")?;
-        if let Ok(current_path) = key.get_string("Path") {
-            let new_path = current_path
-                .split(';')
-                .filter(|p| p.trim() != path_to_remove.trim())
-                .collect::<Vec<&str>>()
-                .join(";");
+pub fn remove_from_path(path_entries: &[PathBuf], install_scope: &InstallScope) -> Result<()> {
+    let (key, path_key) = match install_scope {
+        InstallScope::CurrentUser => (CURRENT_USER.create("Environment")?, "Path"),
+        InstallScope::AllUsers => (
+            LOCAL_MACHINE
+                .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")?,
+            "path",
+        ),
+    };
 
-            key.set_expand_string("Path", new_path)?;
-        }
-    } else {
-        let key = LOCAL_MACHINE
-            .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")?;
-        if let Ok(current_path) = key.get_string("path") {
-            let new_path = current_path
-                .split(';')
-                .filter(|p| p.trim() != path_to_remove.trim())
-                .collect::<Vec<&str>>()
-                .join(";");
+    let current_path = key.get_string(path_key)?;
 
-            key.set_expand_string("path", new_path)?;
-        }
-    }
+    let filtered_entries = current_path
+        .split(';')
+        .filter(|p| {
+            !path_entries
+                .iter()
+                .any(|entry| entry.to_string_lossy().trim() == p.trim())
+        })
+        .collect::<Vec<_>>()
+        .join(";");
+
+    key.set_expand_string(path_key, filtered_entries)?;
+
     Ok(())
 }

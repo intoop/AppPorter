@@ -1,5 +1,4 @@
-import type { Env } from '#/Env';
-import { exec } from '$lib/utils/exec';
+import { commands, type Env } from '$lib/bindings';
 import { writable } from 'svelte/store';
 
 const initialState: Env = {
@@ -18,6 +17,6 @@ export const env = {
 	set: envStore.set,
 
 	async load() {
-		envStore.set(await exec<Env>('LoadEnv'));
+		envStore.set(await commands.readEnv());
 	}
 };

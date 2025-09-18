@@ -3,11 +3,10 @@
 	import ArchiveSelect from '$lib/components/archive/ArchiveSelect.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
-	import { installConfig } from '$lib/stores/install_config';
-	import { exec } from '$lib/utils/exec';
 	import { AppWindow, FileSliders, FileTerminal } from '@lucide/svelte';
 	import { onMount } from 'svelte';
-	import { installRoute } from '../_store';
+	import { installConfig, installRoute } from '../_store';
+	import { commands } from '$lib/bindings';
 
 	onMount(() => {
 		$installRoute = '/install/preview';
@@ -16,38 +15,36 @@
 		}
 	});
 
-	let isDrawerOpen = $state(false);
 	let selectedPath = $state('');
+	let isDrawerOpen = $state(false);
 	let isLoading = $state(false);
 
 	function handleNoExecutable() {
-		$installConfig.archive_exe_path = selectedPath;
-		goto('/install/config/tool');
+		$installConfig.archive_exe_path = null;
+		goto('/install/config');
 	}
 
 	async function handleSelectAsInstaller() {
 		isDrawerOpen = true;
-		await exec('RunInstaller', {
-			path: {
-				zip_path: $installConfig.zip_path,
-				executable_path: selectedPath,
-				password: $installConfig.archive_password
-			}
-		});
+		await commands.runInstaller(
+			$installConfig.archive_path,
+			selectedPath,
+			$installConfig.archive_password
+		);
 		isDrawerOpen = false;
 		goto('/install/home');
 	}
 
 	function handleSelect() {
 		$installConfig.archive_exe_path = selectedPath;
-		goto('/install/config/app');
+		goto('/install/config');
 	}
 </script>
 
 <div class="flex h-full flex-col">
 	<div class="min-h-0 flex-1">
 		<ArchiveSelect
-			archivePath={$installConfig.zip_path}
+			archivePath={$installConfig.archive_path}
 			filterOptions={[
 				{ name: '.exe', icon: AppWindow, folderOnly: false, filterExtensions: ['exe'] },
 				{

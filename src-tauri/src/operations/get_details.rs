@@ -1,25 +1,20 @@
 use super::get_7z_path;
 use super::sanitize_path;
-use anyhow::{Result, anyhow};
+use crate::prelude::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::path::Path;
 use systemicons::get_icon;
 use tempfile::tempdir;
 use tokio::process::Command;
-use ts_rs::TS;
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct ExePath {
-    pub zip_path: String,
+    pub archive_path: String,
     pub executable_path: String,
     pub password: Option<String>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct ExeDetails {
     pub product_name: String,
     pub version: String,
@@ -27,6 +22,8 @@ pub struct ExeDetails {
     pub icon_data_url: String,
 }
 
+#[command(async)]
+#[specta]
 pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
     let temp_dir = tempdir()?;
 
@@ -34,23 +31,23 @@ pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
     let temp_exe_path = temp_dir.path().join(&sanitized_path);
 
     if let Some(parent) = temp_exe_path.parent() {
-        tokio::fs::create_dir_all(parent).await?;
+        fs::create_dir_all(parent).await?;
     };
 
-    let temp_dir_canonical = std::fs::canonicalize(temp_dir.path())?;
+    let temp_dir_canonical = fs::canonicalize(temp_dir.path()).await?;
     let parent_canonical = if let Some(parent) = temp_exe_path.parent() {
-        std::fs::canonicalize(parent).ok()
+        fs::canonicalize(parent).await.ok()
     } else {
         Some(temp_dir_canonical.clone())
     };
 
-    if let Some(parent_path) = parent_canonical {
-        if !parent_path.starts_with(&temp_dir_canonical) {
-            return Err(anyhow!(
-                "Security violation: Path traversal detected in executable path: {}",
-                input.executable_path
-            ));
-        }
+    if let Some(parent_path) = parent_canonical
+        && !parent_path.starts_with(&temp_dir_canonical)
+    {
+        return Err(err!(
+            "Security violation: Path traversal detected in executable path: {}",
+            input.executable_path
+        ));
     }
 
     let dir = format!(
@@ -58,12 +55,12 @@ pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
         temp_dir
             .path()
             .to_str()
-            .ok_or(anyhow!("Failed to convert temp dir to str"))?
+            .ok_or(err!("Failed to convert temp dir to str"))?
     );
 
     let mut args = vec![
         "e",
-        &input.zip_path,
+        &input.archive_path,
         &input.executable_path,
         &dir,
         "-y",
@@ -71,11 +68,13 @@ pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
         "-snl",
     ];
 
-    let mut pw = String::new();
-    if let Some(password) = &input.password {
-        pw = format!("-p{password}");
+    let password_arg = input
+        .password
+        .as_ref()
+        .map(|password| format!("-p{password}"));
+    if let Some(password_str) = &password_arg {
+        args.push(password_str.as_str());
     }
-    args.push(&pw);
 
     let output1 = Command::new(get_7z_path().await?)
         .args(args)
@@ -85,26 +84,26 @@ pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
     if !output1.status.success() {
         let error_str = String::from_utf8_lossy(&output1.stderr).to_string();
         if error_str.contains("Cannot open encrypted archive. Wrong password?") {
-            return Err(anyhow!("Wrong password"));
+            return Err(err!("Wrong password"));
         }
-        return Err(anyhow!("{}", String::from_utf8_lossy(&output1.stderr)));
+        return Err(err!("{}", String::from_utf8_lossy(&output1.stderr)));
     }
 
     let file_name = Path::new(&sanitized_path)
         .file_name()
-        .ok_or(anyhow!("Failed to get file name"))?;
+        .ok_or(err!("Failed to get file name"))?;
 
     let extracted_file = temp_dir.path().join(file_name);
 
     if !extracted_file.exists() {
-        return Err(anyhow!(
+        return Err(err!(
             "Failed to find executable '{}' in archive",
             input.executable_path
         ));
     }
 
     let raw_icon = get_icon(&extracted_file.to_string_lossy(), 64)
-        .map_err(|e| anyhow!("Failed to extract icon from extracted file: {:?}", e))?;
+        .map_err(|e| err!("Failed to extract icon from extracted file: {:?}", e))?;
     let icon_data_url = format!("data:image/png;base64,{}", STANDARD.encode(&raw_icon));
 
     let extracted_file_str = extracted_file.to_string_lossy();
@@ -145,7 +144,7 @@ pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
         .await?;
 
     if !output2.status.success() {
-        return Err(anyhow!("{}", String::from_utf8_lossy(&output2.stderr)));
+        return Err(err!("{}", String::from_utf8_lossy(&output2.stderr)));
     }
 
     let output_str = String::from_utf8_lossy(&output2.stdout);

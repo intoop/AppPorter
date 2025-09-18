@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { commands, type InstallScope } from '$lib/bindings';
+	import DisksSelect from '$lib/components/LibrarySelect.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Input } from '$lib/components/ui/input';
@@ -6,13 +8,12 @@
 	import * as Select from '$lib/components/ui/select/index.js';
 	import { Switch } from '$lib/components/ui/switch';
 	import { settings } from '$lib/stores/settings';
-	import { exec } from '$lib/utils/exec';
-	import { FolderOpen, MonitorDown, Settings, User, Users, Wrench } from '@lucide/svelte';
-	import { open } from '@tauri-apps/plugin-dialog';
+	import { HardDrive, MonitorDown, Settings, User, Users } from '@lucide/svelte';
 	import { setMode } from 'mode-watcher';
 	import { onMount } from 'svelte';
 
 	let initialSettings: typeof $settings | null = $state(null);
+	let disksSelectOpen = $state(false);
 
 	const isSettingsChanged = $derived(() => {
 		if (!initialSettings) return false;
@@ -37,9 +38,9 @@
 		{ label: 'Dark', value: 'dark' }
 	];
 
-	const installModeOptions = [
-		{ label: 'Current User', value: true, icon: User },
-		{ label: 'All Users', value: false, icon: Users }
+	const installModeOptions: { label: string; value: InstallScope; icon: any }[] = [
+		{ label: 'Current User', value: 'current_user', icon: User },
+		{ label: 'All Users', value: 'all_users', icon: Users }
 	];
 
 	onMount(async () => {
@@ -52,31 +53,6 @@
 		}
 	});
 
-	async function selectAppInstallPath(userType: 'current_user' | 'all_users') {
-		const selected = (await open({
-			directory: true
-		})) as string;
-
-		if (selected) {
-			if (userType === 'current_user') {
-				$settings.app_install.current_user.install_path = selected;
-			} else {
-				$settings.app_install.all_users.install_path = selected;
-			}
-			initialSettings = $settings;
-		}
-	}
-
-	async function selectToolInstallPath() {
-		const selected = (await open({
-			directory: true
-		})) as string;
-		if (selected) {
-			$settings.tool_install.install_path = selected;
-			initialSettings = $settings;
-		}
-	}
-
 	$effect(() => {
 		if (initialSettings && $settings.theme !== initialSettings?.theme) {
 			setMode($settings.theme);
@@ -87,9 +63,9 @@
 	$effect(() => {
 		if (initialSettings && $settings.context_menu !== initialSettings.context_menu) {
 			if ($settings.context_menu) {
-				exec('RegisterContextMenu');
+				commands.registerContextMenu();
 			} else {
-				exec('UnregisterContextMenu');
+				commands.unregisterContextMenu();
 			}
 			initialSettings = $settings;
 		}
@@ -98,9 +74,9 @@
 	$effect(() => {
 		if (initialSettings && $settings.auto_startup !== initialSettings.auto_startup) {
 			if ($settings.auto_startup) {
-				exec('SetStartup');
+				commands.setStartup();
 			} else {
-				exec('RemoveStartup');
+				commands.removeStartup();
 			}
 			initialSettings = $settings;
 		}
@@ -188,11 +164,11 @@
 						<div class="flex gap-2">
 							{#each installModeOptions as option}
 								<Button
-									variant={$settings.app_install.current_user_only === option.value
+									variant={$settings.install_config.install_scope === option.value
 										? 'default'
 										: 'outline'}
 									size="sm"
-									onclick={() => ($settings.app_install.current_user_only = option.value)}
+									onclick={() => ($settings.install_config.install_scope = option.value)}
 									class="flex items-center gap-2"
 								>
 									<option.icon class="size-4" />
@@ -200,6 +176,22 @@
 								</Button>
 							{/each}
 						</div>
+					</div>
+					<div class="flex items-center gap-2">
+						<Input
+							bind:value={$settings.install_config.library_path}
+							placeholder="Library"
+							class="flex-1"
+							readonly
+						/>
+						<Button
+							onclick={() => (disksSelectOpen = true)}
+							variant="outline"
+							size="icon"
+							class="shrink-0"
+						>
+							<HardDrive class="size-4" />
+						</Button>
 					</div>
 					<div class="flex flex-col gap-4 md:flex-row">
 						<Card.Root class="flex-1">
@@ -213,34 +205,21 @@
 								<div class="flex flex-col gap-3">
 									<div class="flex items-center justify-between">
 										<Label>Desktop Shortcut</Label>
-										<Switch
-											bind:checked={$settings.app_install.current_user.create_desktop_shortcut}
-										/>
+										<Switch bind:checked={$settings.install_config.current_user.desktop_shortcut} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Registry Key</Label>
-										<Switch bind:checked={$settings.app_install.current_user.create_registry_key} />
+										<Switch bind:checked={$settings.install_config.current_user.registry_key} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Start Menu Shortcut</Label>
 										<Switch
-											bind:checked={$settings.app_install.current_user.create_start_menu_shortcut}
+											bind:checked={$settings.install_config.current_user.start_menu_shortcut}
 										/>
 									</div>
-									<div class="flex items-center gap-2">
-										<Input
-											bind:value={$settings.app_install.current_user.install_path}
-											placeholder="Install Path"
-											class="flex-1"
-										/>
-										<Button
-											onclick={() => selectAppInstallPath('current_user')}
-											variant="outline"
-											size="icon"
-											class="shrink-0"
-										>
-											<FolderOpen class="size-4" />
-										</Button>
+									<div class="flex items-center justify-between">
+										<Label>Add to PATH</Label>
+										<Switch bind:checked={$settings.install_config.current_user.path_entries} />
 									</div>
 								</div>
 							</Card.Content>
@@ -256,34 +235,19 @@
 								<div class="flex flex-col gap-3">
 									<div class="flex items-center justify-between">
 										<Label>Desktop Shortcut</Label>
-										<Switch
-											bind:checked={$settings.app_install.all_users.create_desktop_shortcut}
-										/>
+										<Switch bind:checked={$settings.install_config.all_users.desktop_shortcut} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Registry Key</Label>
-										<Switch bind:checked={$settings.app_install.all_users.create_registry_key} />
+										<Switch bind:checked={$settings.install_config.all_users.registry_key} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Start Menu Shortcut</Label>
-										<Switch
-											bind:checked={$settings.app_install.all_users.create_start_menu_shortcut}
-										/>
+										<Switch bind:checked={$settings.install_config.all_users.start_menu_shortcut} />
 									</div>
-									<div class="flex items-center gap-2">
-										<Input
-											bind:value={$settings.app_install.all_users.install_path}
-											placeholder="Install Path"
-											class="flex-1"
-										/>
-										<Button
-											onclick={() => selectAppInstallPath('all_users')}
-											variant="outline"
-											size="icon"
-											class="shrink-0"
-										>
-											<FolderOpen class="size-4" />
-										</Button>
+									<div class="flex items-center justify-between">
+										<Label>Add to PATH</Label>
+										<Switch bind:checked={$settings.install_config.all_users.path_entries} />
 									</div>
 								</div>
 							</Card.Content>
@@ -292,32 +256,10 @@
 				</div>
 			</Card.Content>
 		</Card.Root>
-
-		<Card.Root>
-			<Card.Header>
-				<Card.Title class="flex items-center gap-2 text-lg font-semibold">
-					<Wrench class="mr-2 size-4" />
-					Tool Installation
-				</Card.Title>
-			</Card.Header>
-			<Card.Content>
-				<div class="flex flex-col gap-4">
-					<div class="flex items-center gap-2">
-						<Input
-							bind:value={$settings.tool_install.install_path}
-							placeholder="Install Path"
-							class="flex-1"
-						/>
-						<Button onclick={selectToolInstallPath} variant="outline" size="icon" class="shrink-0">
-							<FolderOpen class="size-4" />
-						</Button>
-					</div>
-					<div class="flex items-center justify-between">
-						<Label>Add to PATH</Label>
-						<Switch bind:checked={$settings.tool_install.add_to_path} />
-					</div>
-				</div>
-			</Card.Content>
-		</Card.Root>
 	</div>
 </div>
+
+<DisksSelect
+	bind:open={disksSelectOpen}
+	bind:selectedLibrary={$settings.install_config.library_path}
+/>

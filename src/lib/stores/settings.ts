@@ -1,5 +1,4 @@
-import type { Settings } from '#/Settings';
-import { exec } from '$lib/utils/exec';
+import { commands, type Settings } from '$lib/bindings';
 import { setMode } from 'mode-watcher';
 import { get, writable } from 'svelte/store';
 
@@ -12,26 +11,21 @@ const initialState: Settings = {
 	auto_startup: false,
 	color: '',
 	run_as_admin: false,
-	app_install: {
-		current_user_only: false,
+	install_config: {
+		library_path: '',
+		install_scope: 'current_user',
 		all_users: {
-			create_desktop_shortcut: false,
-			create_registry_key: false,
-			create_start_menu_shortcut: false,
-			install_path: '',
-			add_to_path: false
+			desktop_shortcut: false,
+			registry_key: false,
+			start_menu_shortcut: false,
+			path_entries: false
 		},
 		current_user: {
-			create_desktop_shortcut: false,
-			create_registry_key: false,
-			create_start_menu_shortcut: false,
-			install_path: '',
-			add_to_path: false
+			desktop_shortcut: false,
+			registry_key: false,
+			start_menu_shortcut: false,
+			path_entries: false
 		}
-	},
-	tool_install: {
-		install_path: '',
-		add_to_path: false
 	}
 };
 
@@ -43,13 +37,11 @@ export const settings = {
 	set: settingsStore.set,
 
 	async load() {
-		settingsStore.set(await exec<Settings>('LoadSettings'));
+		settingsStore.set(await commands.readSettings());
 		setMode(get(settingsStore).theme);
 	},
 
 	async save() {
-		await exec('SaveSettings', {
-			settings: get(settingsStore)
-		});
+		await commands.saveSettings(get(settingsStore));
 	}
 };

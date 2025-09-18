@@ -1,13 +1,15 @@
-use anyhow::{Result, anyhow};
+use crate::{library::InstallScope, prelude::*};
 use tokio::process::Command;
 
+#[command(async)]
+#[specta]
 pub async fn open_app(path: &str) -> Result<()> {
     let output = Command::new(path)
         .creation_flags(0x08000000)
         .output()
         .await?;
     if !output.stderr.is_empty() {
-        return Err(anyhow!(
+        return Err(err!(
             "Failed to open app: {}",
             String::from_utf8_lossy(&output.stderr)
         ));
@@ -15,6 +17,8 @@ pub async fn open_app(path: &str) -> Result<()> {
     Ok(())
 }
 
+#[command(async)]
+#[specta]
 pub async fn open_folder(path: &str) -> Result<()> {
     let output = Command::new("explorer")
         .arg(path)
@@ -22,7 +26,7 @@ pub async fn open_folder(path: &str) -> Result<()> {
         .output()
         .await?;
     if !output.stderr.is_empty() {
-        return Err(anyhow!(
+        return Err(err!(
             "Failed to open folder: {}",
             String::from_utf8_lossy(&output.stderr)
         ));
@@ -30,11 +34,16 @@ pub async fn open_folder(path: &str) -> Result<()> {
     Ok(())
 }
 
-pub async fn open_registry(name: &str, current_user_only: bool) -> Result<()> {
-    let regpath = if current_user_only {
-        r"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\"
-    } else {
-        r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\"
+#[command(async)]
+#[specta]
+pub async fn open_registry(name: &str, install_scope: InstallScope) -> Result<()> {
+    let regpath = match install_scope {
+        InstallScope::CurrentUser => {
+            r"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\"
+        }
+        InstallScope::AllUsers => {
+            r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\"
+        }
     };
 
     let ps_command = format!(
@@ -58,7 +67,7 @@ pub async fn open_registry(name: &str, current_user_only: bool) -> Result<()> {
         .await?;
 
     if !output.status.success() {
-        return Err(anyhow!(
+        return Err(err!(
             "Failed to open registry: {}",
             String::from_utf8_lossy(&output.stderr)
         ));
