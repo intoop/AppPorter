@@ -41,13 +41,13 @@ pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
         Some(temp_dir_canonical.clone())
     };
 
-    if let Some(parent_path) = parent_canonical {
-        if !parent_path.starts_with(&temp_dir_canonical) {
-            return Err(err!(
-                "Security violation: Path traversal detected in executable path: {}",
-                input.executable_path
-            ));
-        }
+    if let Some(parent_path) = parent_canonical
+        && !parent_path.starts_with(&temp_dir_canonical)
+    {
+        return Err(err!(
+            "Security violation: Path traversal detected in executable path: {}",
+            input.executable_path
+        ));
     }
 
     let dir = format!(

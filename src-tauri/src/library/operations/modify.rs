@@ -18,66 +18,61 @@ pub async fn modify(new_lib_app: LibraryApp, id: &str) -> Result<()> {
     }
 
     if new_lib_app.app.exe_path.is_some() {
-        if old_lib_app.app.info.icon != new_lib_app.app.info.icon
+        if (old_lib_app.app.info.icon != new_lib_app.app.info.icon
             || old_lib_app.app.config.custom_icon != new_lib_app.app.config.custom_icon
             || old_lib_app.app.config.desktop_shortcut != new_lib_app.app.config.desktop_shortcut
             || old_lib_app.app.config.start_menu_shortcut
                 != new_lib_app.app.config.start_menu_shortcut
-            || old_lib_app.app.install_scope != new_lib_app.app.install_scope
+            || old_lib_app.app.install_scope != new_lib_app.app.install_scope)
+            && let Some(exe_path) = &new_lib_app.app.exe_path
         {
-            if let Some(exe_path) = &new_lib_app.app.exe_path {
-                let mut shell_link = ShellLink::new(new_lib_app.contents_path.join(exe_path))?;
+            let mut shell_link = ShellLink::new(new_lib_app.contents_path.join(exe_path))?;
 
-                if old_lib_app.app.info.icon != new_lib_app.app.info.icon
-                    || old_lib_app.app.config.custom_icon != new_lib_app.app.config.custom_icon
-                {
-                    if old_lib_app.app.config.custom_icon {
-                        fs::remove_file(new_lib_app.install_path.join("icon.ico")).await?;
-                    }
-                    if new_lib_app.app.config.custom_icon {
-                        if let Some(icon) = &new_lib_app.app.info.icon {
-                            shell_link.set_icon_location(Some(
-                                convert_base64_to_ico(icon, &new_lib_app.install_path).await?,
-                            ));
-                        }
-                    }
+            if old_lib_app.app.info.icon != new_lib_app.app.info.icon
+                || old_lib_app.app.config.custom_icon != new_lib_app.app.config.custom_icon
+            {
+                if old_lib_app.app.config.custom_icon {
+                    fs::remove_file(new_lib_app.install_path.join("icon.ico")).await?;
                 }
-
-                if old_lib_app.app.config.desktop_shortcut
-                    != new_lib_app.app.config.desktop_shortcut
-                    || old_lib_app.app.config.custom_icon != new_lib_app.app.config.custom_icon
-                    || old_lib_app.app.info.icon != new_lib_app.app.info.icon
+                if new_lib_app.app.config.custom_icon
+                    && let Some(icon) = &new_lib_app.app.info.icon
                 {
-                    if old_lib_app.app.config.desktop_shortcut {
-                        remove_desktop_shortcut(&old_lib_app.app.info.name).await?;
-                    }
-                    if new_lib_app.app.config.desktop_shortcut {
-                        create_desktop_shortcut(&shell_link, &new_lib_app.app.info.name)?;
-                    }
+                    shell_link.set_icon_location(Some(
+                        convert_base64_to_ico(icon, &new_lib_app.install_path).await?,
+                    ));
                 }
+            }
 
-                if old_lib_app.app.config.start_menu_shortcut
-                    != new_lib_app.app.config.start_menu_shortcut
-                    || old_lib_app.app.install_scope != new_lib_app.app.install_scope
-                    || old_lib_app.app.info.icon != new_lib_app.app.info.icon
-                    || old_lib_app.app.config.custom_icon != new_lib_app.app.config.custom_icon
-                {
-                    if old_lib_app.app.config.start_menu_shortcut {
-                        remove_start_menu_shortcut(
-                            &old_lib_app.app.install_scope,
-                            &old_lib_app.app.id,
-                        )
+            if old_lib_app.app.config.desktop_shortcut != new_lib_app.app.config.desktop_shortcut
+                || old_lib_app.app.config.custom_icon != new_lib_app.app.config.custom_icon
+                || old_lib_app.app.info.icon != new_lib_app.app.info.icon
+            {
+                if old_lib_app.app.config.desktop_shortcut {
+                    remove_desktop_shortcut(&old_lib_app.app.info.name).await?;
+                }
+                if new_lib_app.app.config.desktop_shortcut {
+                    create_desktop_shortcut(&shell_link, &new_lib_app.app.info.name)?;
+                }
+            }
+
+            if old_lib_app.app.config.start_menu_shortcut
+                != new_lib_app.app.config.start_menu_shortcut
+                || old_lib_app.app.install_scope != new_lib_app.app.install_scope
+                || old_lib_app.app.info.icon != new_lib_app.app.info.icon
+                || old_lib_app.app.config.custom_icon != new_lib_app.app.config.custom_icon
+            {
+                if old_lib_app.app.config.start_menu_shortcut {
+                    remove_start_menu_shortcut(&old_lib_app.app.install_scope, &old_lib_app.app.id)
                         .await?;
-                    }
-                    if new_lib_app.app.config.start_menu_shortcut {
-                        create_start_menu_shortcut(
-                            &shell_link,
-                            &new_lib_app.app.install_scope,
-                            &new_lib_app.app.id,
-                            &new_lib_app.app.info.name,
-                        )
-                        .await?;
-                    }
+                }
+                if new_lib_app.app.config.start_menu_shortcut {
+                    create_start_menu_shortcut(
+                        &shell_link,
+                        &new_lib_app.app.install_scope,
+                        &new_lib_app.app.id,
+                        &new_lib_app.app.info.name,
+                    )
+                    .await?;
                 }
             }
         }

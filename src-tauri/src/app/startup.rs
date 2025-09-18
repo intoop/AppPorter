@@ -32,13 +32,13 @@ pub fn check_and_fix_startup() -> Result<bool> {
         .ok_or(err!("Failed to get current exe path"))?;
     let expected_value = format!("\"{app_path}\" --silent");
 
-    if let Ok(shell_key) = CURRENT_USER.open(r"Software\Microsoft\Windows\CurrentVersion\Run") {
-        if let Ok(current_value) = shell_key.get_string("AppPorter") {
-            if current_value != expected_value {
-                set_startup()?;
-            }
-            return Ok(true);
+    if let Ok(shell_key) = CURRENT_USER.open(r"Software\Microsoft\Windows\CurrentVersion\Run")
+        && let Ok(current_value) = shell_key.get_string("AppPorter")
+    {
+        if current_value != expected_value {
+            set_startup()?;
         }
+        return Ok(true);
     }
 
     Ok(false)

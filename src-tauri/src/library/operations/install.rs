@@ -52,12 +52,11 @@ pub async fn install(config: InstallConfig, app_handle: AppHandle) -> Result<Lib
 
         if let Some(exe_path) = &config.lib_app.app.exe_path {
             let mut shell_link = ShellLink::new(config.lib_app.contents_path.join(exe_path))?;
-            if config.lib_app.app.config.custom_icon {
-                if let Some(icon) = &config.lib_app.app.info.icon {
-                    let icon_path =
-                        convert_base64_to_ico(icon, &config.lib_app.install_path).await?;
-                    shell_link.set_icon_location(Some(icon_path));
-                }
+            if config.lib_app.app.config.custom_icon
+                && let Some(icon) = &config.lib_app.app.info.icon
+            {
+                let icon_path = convert_base64_to_ico(icon, &config.lib_app.install_path).await?;
+                shell_link.set_icon_location(Some(icon_path));
             }
 
             if config.lib_app.app.config.desktop_shortcut {

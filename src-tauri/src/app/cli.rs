@@ -26,10 +26,10 @@ pub async fn cli(app: AppHandle) -> Result<()> {
 
     let mut receiver = CHANNEL.1.resubscribe();
     loop {
-        if let Ok(new_args) = receiver.recv().await {
-            if new_args.len() == 3 || new_args.len() == 4 {
-                match_cases(&app, new_args).await?;
-            }
+        if let Ok(new_args) = receiver.recv().await
+            && (new_args.len() == 3 || new_args.len() == 4)
+        {
+            match_cases(&app, new_args).await?;
         }
     }
 
@@ -40,10 +40,9 @@ pub async fn cli(app: AppHandle) -> Result<()> {
                 if let Some(extension) = std::path::Path::new(&value)
                     .extension()
                     .and_then(|ext| ext.to_str())
+                    && SUPPORTED_EXTENSIONS.contains(&extension.to_lowercase().as_str())
                 {
-                    if SUPPORTED_EXTENSIONS.contains(&extension.to_lowercase().as_str()) {
-                        app.emit("preview", (value, Uuid::new_v4().to_string()))?;
-                    }
+                    app.emit("preview", (value, Uuid::new_v4().to_string()))?;
                 }
             }
             "uninstall_app" => {

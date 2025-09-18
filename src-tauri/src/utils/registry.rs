@@ -20,14 +20,13 @@ pub fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()>
         "DisplayIcon",
         contents_path
             .join(&config.exe_path.clone().ok_or(err!("Missing exe_path"))?)
-            .to_string_lossy()
-            .to_string(),
+            .to_string_lossy(),
     )?;
     key.set_string("DisplayName", &config.info.name)?;
     if let Some(version) = &config.info.version {
         key.set_string("DisplayVersion", version)?;
     }
-    key.set_string("InstallLocation", &contents_path.to_string_lossy())?;
+    key.set_string("InstallLocation", contents_path.to_string_lossy())?;
     key.set_u32("NoModify", 0)?;
     key.set_u32("NoRemove", 0)?;
     key.set_u32("NoRepair", 0)?;

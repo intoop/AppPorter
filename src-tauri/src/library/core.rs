@@ -16,12 +16,11 @@ impl Library {
                     let path = entry.path();
                     if path.is_dir() {
                         let manifest_path = path.join("manifest.json");
-                        if manifest_path.exists() {
-                            if let Ok(manifest_content) = fs::read_to_string(&manifest_path).await {
-                                if let Ok(app) = serde_json::from_str::<App>(&manifest_content) {
-                                    result.push(LibraryApp::from(app, &library).await?);
-                                }
-                            }
+                        if manifest_path.exists()
+                            && let Ok(manifest_content) = fs::read_to_string(&manifest_path).await
+                            && let Ok(app) = serde_json::from_str::<App>(&manifest_content)
+                        {
+                            result.push(LibraryApp::from(app, &library).await?);
                         }
                     }
                 }
@@ -91,13 +90,10 @@ pub async fn get_libraries() -> Result<Vec<PathBuf>> {
 
     for disk in get_disks().await? {
         let library_path = disk.mount_point.join("AppPorter-Library");
-        match fs::read_dir(&library_path).await {
-            Ok(mut dir) => {
-                if let Ok(Some(_)) = dir.next_entry().await {
-                    libraries.push(library_path);
-                }
-            }
-            Err(_) => {}
+        if let Ok(mut dir) = fs::read_dir(&library_path).await
+            && let Ok(Some(_)) = dir.next_entry().await
+        {
+            libraries.push(library_path);
         }
     }
 

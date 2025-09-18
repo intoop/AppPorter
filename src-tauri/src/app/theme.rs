@@ -55,14 +55,12 @@ pub unsafe extern "system" fn sub_wnd_proc(
                     let last_time = LAST_THEME_CHANGE_TIME.load(Ordering::SeqCst);
                     if current_time - last_time > 500 {
                         LAST_THEME_CHANGE_TIME.store(current_time, Ordering::SeqCst);
-                        if let Some(global_handle) = GLOBAL_APP_HANDLE.get() {
-                            if let Ok(handle_guard) = global_handle.lock() {
-                                if let Some(app_handle) = handle_guard.as_ref() {
-                                    if let Ok(color) = get_accent_color() {
-                                        let _ = app_handle.emit("theme-color-changed", color);
-                                    }
-                                }
-                            }
+                        if let Some(global_handle) = GLOBAL_APP_HANDLE.get()
+                            && let Ok(handle_guard) = global_handle.lock()
+                            && let Some(app_handle) = handle_guard.as_ref()
+                            && let Ok(color) = get_accent_color()
+                        {
+                            let _ = app_handle.emit("theme-color-changed", color);
                         }
                     }
                 }

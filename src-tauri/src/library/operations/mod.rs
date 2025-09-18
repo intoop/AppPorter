@@ -85,10 +85,10 @@ fn find_executable_in_directory<'a>(
 
             if path.is_file() && file_name.eq_ignore_ascii_case(exe_name) {
                 return Ok(Some(path));
-            } else if path.is_dir() {
-                if let Ok(Some(found_path)) = find_executable_in_directory(&path, exe_name).await {
-                    return Ok(Some(found_path));
-                }
+            } else if path.is_dir()
+                && let Ok(Some(found_path)) = find_executable_in_directory(&path, exe_name).await
+            {
+                return Ok(Some(found_path));
             }
         }
 

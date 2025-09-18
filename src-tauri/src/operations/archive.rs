@@ -100,13 +100,12 @@ pub async fn extract_archive_files(
         let target_path = Path::new(install_path).join(sanitize_path(path));
         if let Ok(canonical_path) =
             fs::canonicalize(target_path.parent().unwrap_or(Path::new(install_path))).await
+            && !canonical_path.starts_with(&canonical_install_path)
         {
-            if !canonical_path.starts_with(&canonical_install_path) {
-                return Err(err!(
-                    "Security violation: Path traversal detected in archive: {}",
-                    path
-                ));
-            }
+            return Err(err!(
+                "Security violation: Path traversal detected in archive: {}",
+                path
+            ));
         }
     }
 
@@ -144,14 +143,12 @@ pub async fn extract_archive_files(
             if n == 0 {
                 break;
             }
-            if let Ok(output) = String::from_utf8(buffer[..n].to_vec()) {
-                if let Some(percent_str) = output.split('%').next() {
-                    if let Ok(percent) = percent_str.trim().parse::<u32>() {
-                        if let Some(app_handle) = app_handle_clone.clone() {
-                            let _ = app_handle.emit(&event_name, percent);
-                        }
-                    }
-                }
+            if let Ok(output) = String::from_utf8(buffer[..n].to_vec())
+                && let Some(percent_str) = output.split('%').next()
+                && let Ok(percent) = percent_str.trim().parse::<u32>()
+                && let Some(app_handle) = app_handle_clone.clone()
+            {
+                let _ = app_handle.emit(&event_name, percent);
             }
         }
     });

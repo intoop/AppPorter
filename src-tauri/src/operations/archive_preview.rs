@@ -30,10 +30,10 @@ pub async fn build_file_tree(path: &str, password: Option<&str>) -> Result<Vec<F
             }
         });
         for n in nodes {
-            if let Some(ref mut c) = n.children {
-                if !c.is_empty() {
-                    sort_nodes(c);
-                }
+            if let Some(ref mut c) = n.children
+                && !c.is_empty()
+            {
+                sort_nodes(c);
             }
         }
     }
@@ -98,13 +98,12 @@ pub async fn build_file_tree(path: &str, password: Option<&str>) -> Result<Vec<F
     for key in sorted_keys {
         if let Some(node) = nodes_map.remove(&key) {
             let parent_key = key.rsplit_once('\\').map(|x| x.0);
-            if let Some(parent_key) = parent_key {
-                if let Some(parent_node) = nodes_map.get_mut(parent_key) {
-                    if let Some(children) = &mut parent_node.children {
-                        children.push(node);
-                        continue;
-                    }
-                }
+            if let Some(parent_key) = parent_key
+                && let Some(parent_node) = nodes_map.get_mut(parent_key)
+                && let Some(children) = &mut parent_node.children
+            {
+                children.push(node);
+                continue;
             }
             root_nodes.push(node);
         }
@@ -139,10 +138,10 @@ pub fn toggle_node_expansion(
                 n.expanded = !n.expanded;
                 return true;
             }
-            if let Some(ref mut c) = n.children {
-                if update(c, key) {
-                    return true;
-                }
+            if let Some(ref mut c) = n.children
+                && update(c, key)
+            {
+                return true;
             }
         }
         false
@@ -182,10 +181,11 @@ pub fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>> {
         });
         for n in sorted {
             res.push(n.clone());
-            if n.node_type == "directory" && n.expanded {
-                if let Some(c) = &n.children {
-                    res.extend(flat(c.clone()));
-                }
+            if n.node_type == "directory"
+                && n.expanded
+                && let Some(c) = &n.children
+            {
+                res.extend(flat(c.clone()));
             }
         }
         res
