@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use app_porter_lib::{app::*, configs::*, library::*, operations::*, prelude::*, utils::*};
+use app_porter_lib::{app::*, core::*, prelude::*};
 use tauri::Manager;
 use windows::Win32::{
     Foundation::HWND,
@@ -34,7 +34,6 @@ async fn run() -> Result<()> {
             set_startup,
             remove_startup,
             get_accent_color,
-            preview_url,
             install,
             uninstall,
             repair,
@@ -102,13 +101,6 @@ async fn run() -> Result<()> {
                     .set(std::mem::transmute::<isize, WNDPROC>(old_proc))
                     .unwrap();
             }
-
-            let handle = app.handle().clone();
-            tokio::spawn(async move {
-                if let Err(e) = start_websocket_server(&handle).await {
-                    eprintln!("WebSocket server error: {e}");
-                }
-            });
 
             Ok(())
         })
