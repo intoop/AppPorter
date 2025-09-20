@@ -35,7 +35,7 @@
     tauri-plugin-opener = "2.5.0"
 
     aes-gcm = "0.10.3"
-    anyhow = "1.0.99"
+    anyhow = "1.0.100"
     async-trait = "0.1.89"
     base64 = "0.22.1"
     check_elevation = "0.2.7"
@@ -61,6 +61,7 @@
     tauri-plugin-dialog = "2.4.0"
     tauri-plugin-prevent-default = "3.0.1"
     tauri-plugin-shell = "2.3.1"
+    tauri-plugin-window-state = "2.4.0"
     tauri-specta = { version = "2.0.0-rc.21", features = [
         "derive",
         "typescript",
@@ -70,7 +71,7 @@
         "full",
     ] }
     tokio-tungstenite = "0.27.0"
-    toml = "0.9.6"
+    toml = "0.9.7"
     url = "2.5.7"
     uuid = { version = "1.18.1", features = [
         "v4",

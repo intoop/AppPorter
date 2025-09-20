@@ -126,6 +126,7 @@ async fn run() -> Result<()> {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_prevent_default::init())
+        .plugin(tauri_plugin_window_state::Builder::default().build())
         .run(tauri::generate_context!())?;
     Ok(())
 }
