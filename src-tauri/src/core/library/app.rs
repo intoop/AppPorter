@@ -99,12 +99,6 @@ pub(crate) struct App {
 }
 
 impl App {
-    pub(crate) async fn new() -> Result<App> {
-        let mut app = App::default();
-        app.refresh().await?;
-        Ok(app)
-    }
-
     pub(crate) async fn refresh(&mut self) -> Result<()> {
         if self.id.is_empty() {
             self.id = Uuid::new_v4().to_string();
@@ -165,12 +159,6 @@ impl Default for InstallScope {
     fn default() -> Self {
         Self::AllUsers
     }
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn new_app() -> Result<App> {
-    App::new().await
 }
 
 #[command(async)]

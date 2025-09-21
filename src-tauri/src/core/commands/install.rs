@@ -20,11 +20,6 @@ impl InstallConfig {
             ..Default::default()
         })
     }
-
-    pub(crate) async fn refresh(&mut self) -> Result<()> {
-        self.lib_app.refresh().await?;
-        Ok(())
-    }
 }
 
 #[command(async)]
@@ -108,11 +103,4 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
 #[specta]
 pub(crate) async fn new_install_config() -> Result<InstallConfig> {
     InstallConfig::new().await
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn refresh_install_config(mut config: InstallConfig) -> Result<InstallConfig> {
-    config.refresh().await?;
-    Ok(config)
 }

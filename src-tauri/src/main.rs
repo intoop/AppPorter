@@ -52,11 +52,8 @@ async fn run() -> Result<()> {
             read_settings,
             save_settings,
             load_library,
-            new_app,
             new_install_config,
             has_link,
-            refresh_install_config,
-            get_timestamp
         ]);
 
     #[cfg(debug_assertions)]
