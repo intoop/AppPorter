@@ -2,7 +2,6 @@
 	import { goto } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-	import { library } from '$lib/stores/library';
 	import { Edit, Folder, MoreVertical, Play, Settings, Trash2 } from '@lucide/svelte';
 	import { createEventDispatcher } from 'svelte';
 	import { activeState, modifyConfig } from '../modify/_store';
@@ -62,17 +61,17 @@
 
 	async function openApp() {
 		if (hasExe()) {
-			await commands.openApp(item.full_exe_path!);
+			await commands.openApp(item);
 		}
 	}
 
 	async function openInstallFolder() {
-		await commands.openFolder(item.contents_path);
+		await commands.openContentsFolder(item);
 	}
 
 	async function openRegistry() {
 		if (hasExe()) {
-			await commands.openRegistry(item.info.name, item.install_scope);
+			await commands.openAppRegistry(item);
 		}
 	}
 

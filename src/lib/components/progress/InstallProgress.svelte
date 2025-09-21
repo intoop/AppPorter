@@ -107,11 +107,11 @@
 	}
 
 	async function handleOpenExecutable() {
-		await commands.openApp(installResult!.full_exe_path!);
+		await commands.openApp(installResult!);
 	}
 
 	async function handleOpenInstallFolder() {
-		await commands.openFolder(installResult!.install_path);
+		await commands.openContentsFolder(installResult!);
 	}
 
 	async function handleCopy(text: string, type: 'executable' | 'install') {
