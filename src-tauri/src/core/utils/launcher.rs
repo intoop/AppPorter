@@ -1,9 +1,7 @@
 use crate::{core::library::InstallScope, prelude::*};
 use tokio::process::Command;
 
-#[command(async)]
-#[specta]
-pub(crate) async fn open_app(path: &str) -> Result<()> {
+pub(crate) async fn open_program(path: &Path) -> Result<()> {
     let output = Command::new(path)
         .creation_flags(0x08000000)
         .output()
@@ -17,9 +15,7 @@ pub(crate) async fn open_app(path: &str) -> Result<()> {
     Ok(())
 }
 
-#[command(async)]
-#[specta]
-pub(crate) async fn open_folder(path: &str) -> Result<()> {
+pub(crate) async fn open_folder(path: &Path) -> Result<()> {
     let output = Command::new("explorer")
         .arg(path)
         .creation_flags(0x08000000)
@@ -34,9 +30,7 @@ pub(crate) async fn open_folder(path: &str) -> Result<()> {
     Ok(())
 }
 
-#[command(async)]
-#[specta]
-pub(crate) async fn open_registry(name: &str, install_scope: InstallScope) -> Result<()> {
+pub(crate) async fn open_registry(name: &str, install_scope: &InstallScope) -> Result<()> {
     let regpath = match install_scope {
         InstallScope::CurrentUser => {
             r"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\"

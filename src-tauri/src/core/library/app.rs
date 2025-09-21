@@ -1,4 +1,4 @@
-use crate::prelude::*;
+use crate::{core::launcher, prelude::*};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use uuid::Uuid;
@@ -55,6 +55,27 @@ impl LibraryApp {
         self.install_path = install_path;
         self.contents_path = contents_path;
         self.full_exe_path = full_exe_path;
+        Ok(())
+    }
+
+    pub(crate) async fn open_app(&self) -> Result<()> {
+        launcher::open_program(
+            &self
+                .full_exe_path
+                .clone()
+                .ok_or(err!("Cannot open app: exe_path is not set"))?,
+        )
+        .await?;
+        Ok(())
+    }
+
+    pub(crate) async fn open_contents_folder(&self) -> Result<()> {
+        launcher::open_folder(&self.contents_path).await?;
+        Ok(())
+    }
+
+    pub(crate) async fn open_registry(&self) -> Result<()> {
+        launcher::open_registry(&self.app.id, &self.app.install_scope).await?;
         Ok(())
     }
 }
@@ -150,4 +171,25 @@ impl Default for InstallScope {
 #[specta]
 pub(crate) async fn new_app() -> Result<App> {
     App::new().await
+}
+
+#[command(async)]
+#[specta]
+pub(crate) async fn open_app(app: LibraryApp) -> Result<()> {
+    app.open_app().await?;
+    Ok(())
+}
+
+#[command(async)]
+#[specta]
+pub(crate) async fn open_contents_folder(app: LibraryApp) -> Result<()> {
+    app.open_contents_folder().await?;
+    Ok(())
+}
+
+#[command(async)]
+#[specta]
+pub(crate) async fn open_app_registry(app: LibraryApp) -> Result<()> {
+    app.open_registry().await?;
+    Ok(())
 }
