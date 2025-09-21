@@ -1,9 +1,9 @@
-pub mod commands;
-pub mod integration;
-pub mod settings;
-pub mod utils;
+pub(crate) mod commands;
+pub(crate) mod integration;
+pub(crate) mod settings;
+pub(crate) mod utils;
 
-pub use commands::*;
-pub use integration::*;
-pub use settings::*;
-pub use utils::*;
+pub(crate) use commands::*;
+pub(crate) use integration::*;
+pub(crate) use settings::*;
+pub(crate) use utils::*;

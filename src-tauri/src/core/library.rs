@@ -1,9 +1,9 @@
-pub mod app;
-pub mod update;
-pub mod validation;
+pub(crate) mod app;
+pub(crate) mod update;
+pub(crate) mod validation;
 
-pub use app::*;
-pub use update::*;
+pub(crate) use app::*;
+pub(crate) use update::*;
 
 use super::*;
 use crate::{core::utils::get_disks, prelude::*};
@@ -11,10 +11,10 @@ use std::ops::{Deref, DerefMut};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct Library(pub(crate) Vec<LibraryApp>);
+pub(crate) struct Library(pub(crate) Vec<LibraryApp>);
 
 impl Library {
-    pub async fn read() -> Result<Library> {
+    pub(crate) async fn read() -> Result<Library> {
         let mut result = Vec::new();
 
         for library in get_libraries().await? {
@@ -37,13 +37,13 @@ impl Library {
         Ok(Library(result))
     }
 
-    pub async fn load() -> Result<Library> {
+    pub(crate) async fn load() -> Result<Library> {
         let mut library = Library::read().await?;
         library.validate_installs().await?;
         Ok(library)
     }
 
-    pub async fn add(config: LibraryApp) -> Result<()> {
+    pub(crate) async fn add(config: LibraryApp) -> Result<()> {
         let mut config = config;
         config.refresh().await?;
 
@@ -65,11 +65,11 @@ impl Library {
         Ok(())
     }
 
-    pub async fn has_link(&self, url: &str) -> bool {
+    pub(crate) async fn has_link(&self, url: &str) -> bool {
         self.iter().any(|x| x.app.url == url)
     }
 
-    pub async fn get_app(&self, id: &str) -> Result<LibraryApp> {
+    pub(crate) async fn get_app(&self, id: &str) -> Result<LibraryApp> {
         if let Some(app) = self.iter().find(|x| x.app.id == id) {
             Ok(app.clone())
         } else {
@@ -92,7 +92,7 @@ impl DerefMut for Library {
     }
 }
 
-pub async fn get_libraries() -> Result<Vec<PathBuf>> {
+pub(crate) async fn get_libraries() -> Result<Vec<PathBuf>> {
     let mut libraries = Vec::new();
 
     for disk in get_disks().await? {
@@ -109,12 +109,12 @@ pub async fn get_libraries() -> Result<Vec<PathBuf>> {
 
 #[command(async)]
 #[specta]
-pub async fn load_library() -> Result<Library> {
+pub(crate) async fn load_library() -> Result<Library> {
     Library::load().await
 }
 
 #[command(async)]
 #[specta]
-pub async fn has_link(url: &str) -> Result<bool> {
+pub(crate) async fn has_link(url: &str) -> Result<bool> {
     Ok(Library::load().await?.has_link(url).await)
 }

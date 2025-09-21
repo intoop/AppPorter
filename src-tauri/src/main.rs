@@ -1,6 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use app_porter_lib::{app::*, core::*, prelude::*};
+pub(crate) mod app;
+pub(crate) mod core;
+pub(crate) mod prelude;
+
+use crate::{app::*, core::*};
 use tauri::Manager;
 use windows::Win32::{
     Foundation::HWND,
@@ -17,7 +21,6 @@ async fn main() -> Result<()> {
 }
 
 async fn run() -> Result<()> {
-    Env::read().await?;
     Settings::initialize().await?;
 
     let builder = tauri_specta::Builder::<tauri::Wry>::new()
@@ -74,7 +77,7 @@ async fn run() -> Result<()> {
         .setup(move |app| {
             builder.mount_events(app);
 
-            theme::init_global_app_handle(app.handle().clone());
+            init_global_app_handle(app.handle().clone());
 
             let window = app
                 .get_webview_window("main")
@@ -89,9 +92,7 @@ async fn run() -> Result<()> {
 
             let hwnd = window.hwnd().unwrap();
             let hwnd = HWND(hwnd.0);
-            let state = Box::new(AppState {
-                app_handle: app.handle().clone(),
-            });
+            let state = Box::new(app.handle().clone());
             let state_ptr = Box::into_raw(state) as isize;
             unsafe {
                 SetWindowLongPtrW(hwnd, GWLP_USERDATA, state_ptr);
@@ -121,4 +122,33 @@ async fn run() -> Result<()> {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .run(tauri::generate_context!())?;
     Ok(())
+}
+
+#[derive(Debug, serde::Serialize, specta::Type)]
+pub(crate) struct Error {
+    message: String,
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.message)
+    }
+}
+
+impl<E: Into<anyhow::Error>> From<E> for Error {
+    fn from(err: E) -> Self {
+        Error {
+            message: err.into().to_string(),
+        }
+    }
+}
+
+pub(crate) type Result<T, E = Error> = std::result::Result<T, E>;
+
+#[macro_export]
+macro_rules! err {
+    ($($arg:tt)*) => {{
+        let anyhow_err = anyhow::anyhow!($($arg)*);
+        $crate::Error::from(anyhow_err)
+    }};
 }

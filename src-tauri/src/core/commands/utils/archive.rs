@@ -7,7 +7,7 @@ use std::process::Stdio;
 use tauri::{AppHandle, Emitter};
 use tokio::process::Command;
 
-pub async fn get_7z_path() -> Result<PathBuf> {
+pub(crate) async fn get_7z_path() -> Result<PathBuf> {
     let current_exe = env::current_exe()?;
     let current_dir = current_exe
         .parent()
@@ -34,7 +34,7 @@ pub async fn get_7z_path() -> Result<PathBuf> {
     Ok(current_dir.join("7z.exe"))
 }
 
-pub fn sanitize_path(path: &str) -> String {
+pub(crate) fn sanitize_path(path: &str) -> String {
     path.replace('/', "\\")
         .split('\\')
         .filter(|part| !part.is_empty() && *part != "." && *part != ".." && !part.contains(':'))
@@ -42,7 +42,7 @@ pub fn sanitize_path(path: &str) -> String {
         .join("\\")
 }
 
-pub async fn extract_archive_files(
+pub(crate) async fn extract_archive_files(
     archive_path: &str,
     install_path: &Path,
     app_handle: Option<&AppHandle>,
@@ -138,7 +138,7 @@ pub async fn extract_archive_files(
     Ok(())
 }
 
-pub fn parse_7z_list_output(output: &str) -> Vec<String> {
+pub(crate) fn parse_7z_list_output(output: &str) -> Vec<String> {
     let mut result = Vec::new();
     let mut is_output_section = false;
 

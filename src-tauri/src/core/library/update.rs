@@ -5,7 +5,7 @@ use reqwest::Client;
 
 #[command(async)]
 #[specta]
-pub async fn check_for_updates() -> Result<()> {
+pub(crate) async fn check_for_updates() -> Result<()> {
     let mut library = Library::load().await?;
     let client = Client::new();
     let now = Utc::now();

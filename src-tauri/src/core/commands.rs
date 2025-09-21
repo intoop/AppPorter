@@ -1,13 +1,13 @@
-pub mod install;
-pub mod modify;
-pub mod reinstall;
-pub mod repair;
-pub mod uninstall;
-pub mod utils;
+pub(crate) mod install;
+pub(crate) mod modify;
+pub(crate) mod reinstall;
+pub(crate) mod repair;
+pub(crate) mod uninstall;
+pub(crate) mod utils;
 
-pub use install::*;
-pub use modify::*;
-pub use reinstall::*;
-pub use repair::*;
-pub use uninstall::*;
-pub use utils::*;
+pub(crate) use install::*;
+pub(crate) use modify::*;
+pub(crate) use reinstall::*;
+pub(crate) use repair::*;
+pub(crate) use uninstall::*;
+pub(crate) use utils::*;

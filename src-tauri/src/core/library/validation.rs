@@ -5,7 +5,7 @@ use crate::{
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 impl Library {
-    pub async fn validate_installs(&mut self) -> Result<()> {
+    pub(crate) async fn validate_installs(&mut self) -> Result<()> {
         for lib_app in &mut **self {
             let mut app_data = lib_app.app.clone();
 

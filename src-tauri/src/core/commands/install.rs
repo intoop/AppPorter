@@ -4,24 +4,24 @@ use mslnk::ShellLink;
 use tauri::{AppHandle, Emitter};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
-pub struct InstallConfig {
+pub(crate) struct InstallConfig {
     #[serde(flatten)]
-    pub lib_app: LibraryApp,
+    pub(crate) lib_app: LibraryApp,
 
-    pub archive_exe_path: Option<PathBuf>,
-    pub archive_path_entries: Vec<PathBuf>,
-    pub archive_path: String,
+    pub(crate) archive_exe_path: Option<PathBuf>,
+    pub(crate) archive_path_entries: Vec<PathBuf>,
+    pub(crate) archive_path: String,
 }
 
 impl InstallConfig {
-    pub async fn new() -> Result<InstallConfig> {
+    pub(crate) async fn new() -> Result<InstallConfig> {
         Ok(InstallConfig {
             lib_app: LibraryApp::new().await?,
             ..Default::default()
         })
     }
 
-    pub async fn refresh(&mut self) -> Result<()> {
+    pub(crate) async fn refresh(&mut self) -> Result<()> {
         self.lib_app.refresh().await?;
         Ok(())
     }
@@ -29,7 +29,7 @@ impl InstallConfig {
 
 #[command(async)]
 #[specta]
-pub async fn install(config: InstallConfig, app_handle: AppHandle) -> Result<LibraryApp> {
+pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Result<LibraryApp> {
     let mut config = config;
     config.lib_app.refresh().await?;
     app_handle.emit("app_install_progress", 0)?;
@@ -106,13 +106,13 @@ pub async fn install(config: InstallConfig, app_handle: AppHandle) -> Result<Lib
 
 #[command(async)]
 #[specta]
-pub async fn new_install_config() -> Result<InstallConfig> {
+pub(crate) async fn new_install_config() -> Result<InstallConfig> {
     InstallConfig::new().await
 }
 
 #[command(async)]
 #[specta]
-pub async fn refresh_install_config(mut config: InstallConfig) -> Result<InstallConfig> {
+pub(crate) async fn refresh_install_config(mut config: InstallConfig) -> Result<InstallConfig> {
     config.refresh().await?;
     Ok(config)
 }

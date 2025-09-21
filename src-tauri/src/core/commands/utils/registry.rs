@@ -3,7 +3,7 @@ use crate::prelude::*;
 use std::{env, path::Path};
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
-pub fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()> {
+pub(crate) fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()> {
     let key = match config.install_scope {
         InstallScope::CurrentUser => CURRENT_USER.create(format!(
             r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
@@ -44,7 +44,7 @@ pub fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()>
     Ok(())
 }
 
-pub fn remove_registry_entries(app_id: &str, install_scope: &InstallScope) -> Result<()> {
+pub(crate) fn remove_registry_entries(app_id: &str, install_scope: &InstallScope) -> Result<()> {
     let key;
 
     match install_scope {

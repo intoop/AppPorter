@@ -3,7 +3,7 @@ use windows_registry::CURRENT_USER;
 
 #[command(async)]
 #[specta]
-pub fn set_startup() -> Result<()> {
+pub(crate) fn set_startup() -> Result<()> {
     let shell_key = CURRENT_USER.create(r"Software\Microsoft\Windows\CurrentVersion\Run")?;
     shell_key.set_string(
         "AppPorter",
@@ -19,13 +19,13 @@ pub fn set_startup() -> Result<()> {
 
 #[command(async)]
 #[specta]
-pub fn remove_startup() -> Result<()> {
+pub(crate) fn remove_startup() -> Result<()> {
     let shell_key = CURRENT_USER.create(r"Software\Microsoft\Windows\CurrentVersion\Run")?;
     shell_key.remove_value("AppPorter")?;
     Ok(())
 }
 
-pub fn check_and_fix_startup() -> Result<bool> {
+pub(crate) fn check_and_fix_startup() -> Result<bool> {
     let current_exe = std::env::current_exe()?;
     let app_path = current_exe
         .to_str()

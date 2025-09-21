@@ -1,7 +1,7 @@
 use crate::{core::library::InstallScope, prelude::*};
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
-pub fn add_to_path(path_entries: &[PathBuf], install_scope: &InstallScope) -> Result<()> {
+pub(crate) fn add_to_path(path_entries: &[PathBuf], install_scope: &InstallScope) -> Result<()> {
     let (key, path_key) = match install_scope {
         InstallScope::CurrentUser => (CURRENT_USER.create("Environment")?, "Path"),
         InstallScope::AllUsers => (
@@ -36,7 +36,7 @@ pub fn add_to_path(path_entries: &[PathBuf], install_scope: &InstallScope) -> Re
     Ok(())
 }
 
-pub fn remove_from_path(path_entries: &[PathBuf], install_scope: &InstallScope) -> Result<()> {
+pub(crate) fn remove_from_path(path_entries: &[PathBuf], install_scope: &InstallScope) -> Result<()> {
     let (key, path_key) = match install_scope {
         InstallScope::CurrentUser => (CURRENT_USER.create("Environment")?, "Path"),
         InstallScope::AllUsers => (

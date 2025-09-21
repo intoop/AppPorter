@@ -4,7 +4,7 @@ use mslnk::ShellLink;
 
 #[command(async)]
 #[specta]
-pub async fn modify(new_lib_app: LibraryApp, id: &str) -> Result<()> {
+pub(crate) async fn modify(new_lib_app: LibraryApp, id: &str) -> Result<()> {
     let library = Library::load().await?;
     let old_lib_app = library.get_app(id).await?;
 

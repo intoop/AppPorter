@@ -4,7 +4,7 @@ use fs_extra::dir::move_dir;
 
 #[command(async)]
 #[specta]
-pub async fn reinstall(id: &str, archive_path: &str) -> Result<()> {
+pub(crate) async fn reinstall(id: &str, archive_path: &str) -> Result<()> {
     let library = Library::load().await?;
     let lib_app = library.get_app(id).await?;
 

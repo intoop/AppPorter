@@ -1,13 +1,13 @@
-pub mod cli;
-pub mod context_menu;
-pub mod elevate;
-pub mod exit;
-pub mod startup;
-pub mod theme;
+pub(crate) mod cli;
+pub(crate) mod context_menu;
+pub(crate) mod elevate;
+pub(crate) mod exit;
+pub(crate) mod startup;
+pub(crate) mod theme;
 
-pub use cli::*;
-pub use context_menu::*;
-pub use elevate::*;
-pub use exit::*;
-pub use startup::*;
-pub use theme::*;
+pub(crate) use cli::*;
+pub(crate) use context_menu::*;
+pub(crate) use elevate::*;
+pub(crate) use exit::*;
+pub(crate) use startup::*;
+pub(crate) use theme::*;

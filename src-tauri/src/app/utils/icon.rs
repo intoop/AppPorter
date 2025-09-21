@@ -4,7 +4,7 @@ use systemicons::get_icon;
 
 #[command(async)]
 #[specta]
-pub async fn convert_icon_to_base64(path: &str) -> Result<String> {
+pub(crate) async fn convert_icon_to_base64(path: &str) -> Result<String> {
     let path = Path::new(&path);
 
     if !path.exists() {

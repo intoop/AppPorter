@@ -2,7 +2,7 @@ use crate::prelude::*;
 use futures_util::future::BoxFuture;
 use std::path::{Path, PathBuf};
 
-pub async fn flatten_nested_folders(
+pub(crate) async fn flatten_nested_folders(
     contents_path: &Path,
     original_exe_path: Option<PathBuf>,
 ) -> Result<Option<PathBuf>> {

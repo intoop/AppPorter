@@ -5,12 +5,12 @@ use tokio::process::Command;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct Env {
-    pub debug: bool,
-    pub elevated: bool,
-    pub system_drive_letter: PathBuf,
-    pub user_sid: String,
-    pub username: String,
+pub(crate) struct Env {
+    pub(crate) debug: bool,
+    pub(crate) elevated: bool,
+    pub(crate) system_drive_letter: PathBuf,
+    pub(crate) user_sid: String,
+    pub(crate) username: String,
 }
 
 static CACHED_ENV: OnceLock<Env> = OnceLock::new();
@@ -31,7 +31,7 @@ impl Default for Env {
 }
 
 impl Env {
-    pub async fn read() -> Result<Env> {
+    pub(crate) async fn read() -> Result<Env> {
         if let Some(cached) = CACHED_ENV.get() {
             return Ok(cached.clone());
         }
@@ -66,6 +66,6 @@ impl Env {
 
 #[command(async)]
 #[specta]
-pub async fn read_env() -> Result<Env> {
+pub(crate) async fn read_env() -> Result<Env> {
     Env::read().await
 }

@@ -5,7 +5,7 @@ const SUPPORTED_EXTENSIONS: [&str; 8] = ["zip", "7z", "rar", "tar", "gz", "bz2",
 
 #[command(async)]
 #[specta]
-pub fn register_context_menu() -> Result<()> {
+pub(crate) fn register_context_menu() -> Result<()> {
     let app_path = std::env::current_exe()?
         .to_str()
         .ok_or(err!("Failed to get current exe path"))?
@@ -29,7 +29,7 @@ pub fn register_context_menu() -> Result<()> {
 
 #[command(async)]
 #[specta]
-pub fn unregister_context_menu() -> Result<()> {
+pub(crate) fn unregister_context_menu() -> Result<()> {
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
             format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
@@ -38,7 +38,7 @@ pub fn unregister_context_menu() -> Result<()> {
     Ok(())
 }
 
-pub fn check_and_fix_context_menu() -> Result<bool> {
+pub(crate) fn check_and_fix_context_menu() -> Result<bool> {
     let app_path = std::env::current_exe()?
         .to_str()
         .ok_or(err!("Failed to get current exe path"))?

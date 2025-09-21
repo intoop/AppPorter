@@ -7,16 +7,16 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct Settings {
-    pub first_run: bool,
-    pub language: LanguageType,
-    pub theme: ThemeType,
-    pub minimize_to_tray_on_close: bool,
-    pub context_menu: bool,
-    pub auto_startup: bool,
-    pub color: String,
-    pub run_as_admin: bool,
-    pub install_config: DefaultInstallConfig,
+pub(crate) struct Settings {
+    pub(crate) first_run: bool,
+    pub(crate) language: LanguageType,
+    pub(crate) theme: ThemeType,
+    pub(crate) minimize_to_tray_on_close: bool,
+    pub(crate) context_menu: bool,
+    pub(crate) auto_startup: bool,
+    pub(crate) color: String,
+    pub(crate) run_as_admin: bool,
+    pub(crate) install_config: DefaultInstallConfig,
 }
 
 #[async_trait::async_trait]
@@ -65,7 +65,7 @@ impl Default for Settings {
 }
 
 impl Settings {
-    pub async fn initialize() -> Result<()> {
+    pub(crate) async fn initialize() -> Result<()> {
         let mut settings = Settings::read().await?;
         let env = Env::read().await?;
 
@@ -92,25 +92,25 @@ impl Settings {
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct DefaultInstallConfig {
-    pub library_path: PathBuf,
-    pub install_scope: InstallScope,
-    pub all_users: InstallOptions,
-    pub current_user: InstallOptions,
+pub(crate) struct DefaultInstallConfig {
+    pub(crate) library_path: PathBuf,
+    pub(crate) install_scope: InstallScope,
+    pub(crate) all_users: InstallOptions,
+    pub(crate) current_user: InstallOptions,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct InstallOptions {
-    pub desktop_shortcut: bool,
-    pub registry_key: bool,
-    pub start_menu_shortcut: bool,
-    pub path_entries: bool,
+pub(crate) struct InstallOptions {
+    pub(crate) desktop_shortcut: bool,
+    pub(crate) registry_key: bool,
+    pub(crate) start_menu_shortcut: bool,
+    pub(crate) path_entries: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "lowercase")]
-pub enum LanguageType {
+pub(crate) enum LanguageType {
     En,
     #[serde(rename = "zh-hans")]
     ZhHans,
@@ -132,7 +132,7 @@ impl Default for LanguageType {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "lowercase")]
-pub enum ThemeType {
+pub(crate) enum ThemeType {
     System,
     Light,
     Dark,
@@ -146,18 +146,20 @@ impl Default for ThemeType {
 
 #[command(async)]
 #[specta]
-pub async fn read_settings() -> Result<Settings> {
+pub(crate) async fn read_settings() -> Result<Settings> {
     Settings::read().await
 }
 
 #[command(async)]
 #[specta]
-pub async fn save_settings(settings: Settings) -> Result<()> {
+pub(crate) async fn save_settings(settings: Settings) -> Result<()> {
     settings.save().await
 }
 
 #[async_trait::async_trait]
-pub trait ConfigFile: DeserializeOwned + Serialize + Default + Clone + Send + 'static {
+pub(crate) trait ConfigFile:
+    DeserializeOwned + Serialize + Default + Clone + Send + 'static
+{
     fn get_file_path() -> Result<PathBuf>;
 
     async fn create_default() -> Result<Self> {

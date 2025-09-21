@@ -5,24 +5,24 @@ use uuid::Uuid;
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct LibraryApp {
-    pub library_path: PathBuf,
-    pub install_path: PathBuf,
-    pub contents_path: PathBuf,
-    pub full_exe_path: Option<PathBuf>,
+pub(crate) struct LibraryApp {
+    pub(crate) library_path: PathBuf,
+    pub(crate) install_path: PathBuf,
+    pub(crate) contents_path: PathBuf,
+    pub(crate) full_exe_path: Option<PathBuf>,
 
     #[serde(flatten)]
-    pub app: App,
+    pub(crate) app: App,
 }
 
 impl LibraryApp {
-    pub async fn new() -> Result<LibraryApp> {
+    pub(crate) async fn new() -> Result<LibraryApp> {
         let mut lib_app = LibraryApp::default();
         lib_app.app.refresh().await?;
         Ok(lib_app)
     }
 
-    pub async fn from(app: App, library_path: &Path) -> Result<LibraryApp> {
+    pub(crate) async fn from(app: App, library_path: &Path) -> Result<LibraryApp> {
         let mut lib_app = LibraryApp {
             library_path: library_path.to_path_buf(),
             app,
@@ -33,7 +33,7 @@ impl LibraryApp {
         Ok(lib_app)
     }
 
-    pub async fn refresh(&mut self) -> Result<()> {
+    pub(crate) async fn refresh(&mut self) -> Result<()> {
         self.app.refresh().await?;
 
         let install_path = self.library_path.join(&self.app.id);
@@ -61,30 +61,30 @@ impl LibraryApp {
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct App {
-    pub id: String,
-    pub timestamp_add: String,
-    pub timestamp_update: String,
-    pub url: String,
-    pub archive_password: Option<String>,
-    pub install_scope: InstallScope,
+pub(crate) struct App {
+    pub(crate) id: String,
+    pub(crate) timestamp_add: String,
+    pub(crate) timestamp_update: String,
+    pub(crate) url: String,
+    pub(crate) archive_password: Option<String>,
+    pub(crate) install_scope: InstallScope,
 
-    pub exe_path: Option<PathBuf>,
+    pub(crate) exe_path: Option<PathBuf>,
 
-    pub info: AppInfo,
-    pub config: AppConfig,
-    pub validation_status: AppValidationStatus,
-    pub update_status: UpdateStatus,
+    pub(crate) info: AppInfo,
+    pub(crate) config: AppConfig,
+    pub(crate) validation_status: AppValidationStatus,
+    pub(crate) update_status: UpdateStatus,
 }
 
 impl App {
-    pub async fn new() -> Result<App> {
+    pub(crate) async fn new() -> Result<App> {
         let mut app = App::default();
         app.refresh().await?;
         Ok(app)
     }
 
-    pub async fn refresh(&mut self) -> Result<()> {
+    pub(crate) async fn refresh(&mut self) -> Result<()> {
         if self.id.is_empty() {
             self.id = Uuid::new_v4().to_string();
         }
@@ -98,44 +98,44 @@ impl App {
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct AppInfo {
-    pub name: String,
-    pub icon: Option<String>,
-    pub publisher: Option<String>,
-    pub version: Option<String>,
+pub(crate) struct AppInfo {
+    pub(crate) name: String,
+    pub(crate) icon: Option<String>,
+    pub(crate) publisher: Option<String>,
+    pub(crate) version: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct AppConfig {
-    pub custom_icon: bool,
-    pub desktop_shortcut: bool,
-    pub start_menu_shortcut: bool,
-    pub registry_key: bool,
-    pub path_entries: Option<Vec<PathBuf>>,
+pub(crate) struct AppConfig {
+    pub(crate) custom_icon: bool,
+    pub(crate) desktop_shortcut: bool,
+    pub(crate) start_menu_shortcut: bool,
+    pub(crate) registry_key: bool,
+    pub(crate) path_entries: Option<Vec<PathBuf>>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct AppValidationStatus {
-    pub files_exist: bool,
-    pub registry_exist: bool,
-    pub path_entries_exist: bool,
+pub(crate) struct AppValidationStatus {
+    pub(crate) files_exist: bool,
+    pub(crate) registry_exist: bool,
+    pub(crate) path_entries_exist: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct UpdateStatus {
-    pub update_available: bool,
-    pub last_final_url: String,
-    pub last_etag: String,
-    pub last_modify: String,
-    pub last_check: String,
+pub(crate) struct UpdateStatus {
+    pub(crate) update_available: bool,
+    pub(crate) last_final_url: String,
+    pub(crate) last_etag: String,
+    pub(crate) last_modify: String,
+    pub(crate) last_check: String,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum InstallScope {
+pub(crate) enum InstallScope {
     CurrentUser,
     AllUsers,
 }
@@ -148,6 +148,6 @@ impl Default for InstallScope {
 
 #[command(async)]
 #[specta]
-pub async fn new_app() -> Result<App> {
+pub(crate) async fn new_app() -> Result<App> {
     App::new().await
 }

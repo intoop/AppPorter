@@ -5,7 +5,7 @@ use tokio::sync::broadcast;
 use uuid::Uuid;
 
 lazy_static! {
-    pub static ref CHANNEL: (
+    pub(crate) static ref CHANNEL: (
         broadcast::Sender<Vec<String>>,
         broadcast::Receiver<Vec<String>>
     ) = broadcast::channel(1);
@@ -13,7 +13,7 @@ lazy_static! {
 
 #[command(async)]
 #[specta]
-pub async fn cli(app: AppHandle) -> Result<()> {
+pub(crate) async fn cli(app: AppHandle) -> Result<()> {
     let init_args: Vec<String> = std::env::args().collect();
     let args: Vec<String> = init_args
         .into_iter()

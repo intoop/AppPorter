@@ -5,7 +5,7 @@ use tauri::AppHandle;
 
 #[command(async)]
 #[specta]
-pub async fn run_installer(
+pub(crate) async fn run_installer(
     archive_path: &str,
     executable_path: &str,
     password: Option<&str>,

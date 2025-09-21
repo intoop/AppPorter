@@ -3,7 +3,7 @@ use crate::prelude::*;
 
 #[command(async)]
 #[specta]
-pub async fn uninstall(id: &str) -> Result<()> {
+pub(crate) async fn uninstall(id: &str) -> Result<()> {
     let library = Library::load().await?;
     let lib_app = library.get_app(id).await?;
 

@@ -6,20 +6,20 @@ use std::collections::HashMap;
 use tokio::process::Command;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct FileTreeNode {
-    pub key: String,
-    pub name: String,
-    pub path: String,
-    pub node_type: String,
-    pub children: Option<Vec<FileTreeNode>>,
-    pub expanded: bool,
-    pub level: u32,
-    pub has_children: bool,
+pub(crate) struct FileTreeNode {
+    pub(crate) key: String,
+    pub(crate) name: String,
+    pub(crate) path: String,
+    pub(crate) node_type: String,
+    pub(crate) children: Option<Vec<FileTreeNode>>,
+    pub(crate) expanded: bool,
+    pub(crate) level: u32,
+    pub(crate) has_children: bool,
 }
 
 #[command(async)]
 #[specta]
-pub async fn build_file_tree(path: &str, password: Option<&str>) -> Result<Vec<FileTreeNode>> {
+pub(crate) async fn build_file_tree(path: &str, password: Option<&str>) -> Result<Vec<FileTreeNode>> {
     fn sort_nodes(nodes: &mut Vec<FileTreeNode>) {
         nodes.sort_by(|a, b| {
             if a.node_type != b.node_type {
@@ -131,7 +131,7 @@ pub async fn build_file_tree(path: &str, password: Option<&str>) -> Result<Vec<F
 
 #[command(async)]
 #[specta]
-pub fn toggle_node_expansion(
+pub(crate) fn toggle_node_expansion(
     mut tree: Vec<FileTreeNode>,
     target_key: &str,
 ) -> Result<Vec<FileTreeNode>> {
@@ -156,7 +156,7 @@ pub fn toggle_node_expansion(
 
 #[command(async)]
 #[specta]
-pub fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>> {
+pub(crate) fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>> {
     fn flat(nodes: Vec<FileTreeNode>) -> Vec<FileTreeNode> {
         let mut res = Vec::new();
         let exts = [".exe", ".bat", ".cmd", ".ps1", ".sh", ".jar"];
@@ -197,7 +197,7 @@ pub fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>> {
     Ok(flat(nodes))
 }
 
-pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<Vec<String>> {
+pub(crate) async fn get_archive_content(path: &str, password: Option<&str>) -> Result<Vec<String>> {
     let output = Command::new(get_7z_path().await?)
         .args([
             "l",

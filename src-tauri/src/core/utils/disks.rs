@@ -3,7 +3,7 @@ use sysinfo::Disks;
 
 #[command(async)]
 #[specta]
-pub async fn get_disks() -> Result<Vec<Disk>> {
+pub(crate) async fn get_disks() -> Result<Vec<Disk>> {
     let mut result = Vec::new();
 
     let disks = Disks::new_with_refreshed_list();
@@ -22,11 +22,11 @@ pub async fn get_disks() -> Result<Vec<Disk>> {
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct Disk {
-    pub mount_point: PathBuf,
-    pub disk_type: String,
-    pub file_system: String,
-    pub removable: bool,
-    pub available_space: u64,
-    pub total_space: u64,
+pub(crate) struct Disk {
+    pub(crate) mount_point: PathBuf,
+    pub(crate) disk_type: String,
+    pub(crate) file_system: String,
+    pub(crate) removable: bool,
+    pub(crate) available_space: u64,
+    pub(crate) total_space: u64,
 }

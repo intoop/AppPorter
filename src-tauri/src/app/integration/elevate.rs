@@ -4,7 +4,7 @@ use tokio::process::Command;
 
 #[command(async)]
 #[specta]
-pub async fn elevate(revert: bool) -> Result<()> {
+pub(crate) async fn elevate(revert: bool) -> Result<()> {
     let env = Env::read().await?;
 
     let operation = if !revert {

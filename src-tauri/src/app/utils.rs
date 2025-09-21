@@ -1,9 +1,9 @@
-pub mod download;
-pub mod icon;
-pub mod timestamp;
-pub mod validation;
+pub(crate) mod download;
+pub(crate) mod icon;
+pub(crate) mod timestamp;
+pub(crate) mod validation;
 
-pub use download::*;
-pub use icon::*;
-pub use timestamp::*;
-pub use validation::*;
+pub(crate) use download::*;
+pub(crate) use icon::*;
+pub(crate) use timestamp::*;
+pub(crate) use validation::*;

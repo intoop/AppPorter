@@ -8,21 +8,17 @@ use windows::Win32::UI::WindowsAndMessaging::{CallWindowProcW, WM_SETTINGCHANGE,
 use windows::core::PCWSTR;
 use windows_registry::CURRENT_USER;
 
-pub static OLD_WNDPROC: OnceCell<WNDPROC> = OnceCell::new();
+pub(crate) static OLD_WNDPROC: OnceCell<WNDPROC> = OnceCell::new();
 static LAST_THEME_CHANGE_TIME: AtomicU64 = AtomicU64::new(0);
 static GLOBAL_APP_HANDLE: OnceCell<Mutex<Option<AppHandle<Wry>>>> = OnceCell::new();
 
-pub struct AppState {
-    pub app_handle: AppHandle<Wry>,
-}
-
-pub fn init_global_app_handle(handle: AppHandle<Wry>) {
+pub(crate) fn init_global_app_handle(handle: AppHandle<Wry>) {
     GLOBAL_APP_HANDLE.set(Mutex::new(Some(handle))).unwrap();
 }
 
 #[command(async)]
 #[specta]
-pub fn get_accent_color() -> Result<String> {
+pub(crate) fn get_accent_color() -> Result<String> {
     let key = CURRENT_USER.open(r"Software\Microsoft\Windows\DWM")?;
     let color = key.get_u32("AccentColor")?;
 
@@ -33,7 +29,7 @@ pub fn get_accent_color() -> Result<String> {
 }
 
 #[allow(clippy::missing_safety_doc)]
-pub unsafe extern "system" fn sub_wnd_proc(
+pub(crate) unsafe extern "system" fn sub_wnd_proc(
     hwnd: HWND,
     msg: u32,
     wparam: WPARAM,

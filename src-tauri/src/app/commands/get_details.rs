@@ -8,23 +8,23 @@ use tempfile::tempdir;
 use tokio::process::Command;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct ExePath {
-    pub archive_path: String,
-    pub executable_path: String,
-    pub password: Option<String>,
+pub(crate) struct ExePath {
+    pub(crate) archive_path: String,
+    pub(crate) executable_path: String,
+    pub(crate) password: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct ExeDetails {
-    pub product_name: String,
-    pub version: String,
-    pub copyright: String,
-    pub icon_data_url: String,
+pub(crate) struct ExeDetails {
+    pub(crate) product_name: String,
+    pub(crate) version: String,
+    pub(crate) copyright: String,
+    pub(crate) icon_data_url: String,
 }
 
 #[command(async)]
 #[specta]
-pub async fn get_details(input: ExePath) -> Result<ExeDetails> {
+pub(crate) async fn get_details(input: ExePath) -> Result<ExeDetails> {
     let temp_dir = tempdir()?;
 
     let sanitized_path = sanitize_path(&input.executable_path);

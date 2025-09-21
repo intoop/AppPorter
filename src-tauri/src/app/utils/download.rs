@@ -3,7 +3,7 @@ use futures_util::StreamExt;
 use std::cmp::min;
 use tokio::io::AsyncWriteExt;
 
-pub async fn download_file(url: &str) -> Result<String> {
+pub(crate) async fn download_file(url: &str) -> Result<String> {
     if !check_download_url(url).await? {
         return Err(err!("URL is not a valid download link"));
     }

@@ -4,12 +4,12 @@ use url::Url;
 
 #[command(async)]
 #[specta]
-pub fn is_file(input: &str) -> bool {
+pub(crate) fn is_file(input: &str) -> bool {
     Path::new(input).is_file()
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub enum UrlStatus {
+pub(crate) enum UrlStatus {
     Valid,
     NotFound,
     Forbidden,
@@ -21,7 +21,7 @@ pub enum UrlStatus {
 
 #[command(async)]
 #[specta]
-pub async fn check_url(url_str: &str) -> Result<UrlStatus> {
+pub(crate) async fn check_url(url_str: &str) -> Result<UrlStatus> {
     let url = match Url::parse(url_str) {
         Ok(url) => url,
         Err(e) => return Ok(UrlStatus::InvalidUrl(e.to_string())),
