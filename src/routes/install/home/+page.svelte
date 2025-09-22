@@ -37,11 +37,11 @@
 	}
 
 	async function handleFileClick() {
-		const isValid = await commands.isFile(pathInput);
+		const normalizedPath = await commands.isFile(pathInput);
 
-		if (isValid) {
+		if (normalizedPath) {
 			fileError = false;
-			$installConfig.archive_path = pathInput;
+			$installConfig.archive_path = normalizedPath;
 			goto('/install/preview');
 		} else {
 			fileError = true;
@@ -49,12 +49,12 @@
 	}
 
 	async function handleUrlClick() {
-		const isValid = await commands.checkUrl(urlInput);
+		const result = await commands.checkUrl(urlInput);
 
-		if (isValid) {
+		if (result[0] === 'Valid') {
 			urlError = false;
-			$installConfig.url = urlInput;
-			await commands.previewUrl($installConfig.url);
+			$installConfig.url = result[1];
+			goto('/install/preview');
 		} else {
 			urlError = true;
 		}

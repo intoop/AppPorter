@@ -71,10 +71,10 @@ async runInstaller(archivePath: string, executablePath: string, password: string
 async convertIconToBase64(path: string) : Promise<string> {
     return await TAURI_INVOKE("convert_icon_to_base64", { path });
 },
-async isFile(input: string) : Promise<boolean> {
+async isFile(input: string) : Promise<string | null> {
     return await TAURI_INVOKE("is_file", { input });
 },
-async checkUrl(urlStr: string) : Promise<UrlStatus> {
+async checkUrl(urlStr: string) : Promise<[UrlStatus, string]> {
     return await TAURI_INVOKE("check_url", { urlStr });
 },
 async checkForUpdates() : Promise<null> {
@@ -100,6 +100,9 @@ async newInstallConfig() : Promise<InstallConfig> {
 },
 async hasLink(url: string) : Promise<boolean> {
     return await TAURI_INVOKE("has_link", { url });
+},
+async downloadFile(url: string) : Promise<string> {
+    return await TAURI_INVOKE("download_file", { url });
 }
 }
 
@@ -132,7 +135,7 @@ export type LibraryApp = ({ id: string; timestamp_add: string; timestamp_update:
 export type Settings = { first_run: boolean; language: LanguageType; theme: ThemeType; minimize_to_tray_on_close: boolean; context_menu: boolean; auto_startup: boolean; color: string; run_as_admin: boolean; install_config: DefaultInstallConfig }
 export type ThemeType = "system" | "light" | "dark"
 export type UpdateStatus = { update_available: boolean; last_final_url: string; last_etag: string; last_modify: string; last_check: string }
-export type UrlStatus = "Valid" | "NotFound" | "Forbidden" | "Redirected" | "ServerError" | { RequestError: string } | { InvalidUrl: string }
+export type UrlStatus = "Valid" | "ValidDownload" | "NotDownloadable" | "NotFound" | "Forbidden" | "Redirected" | "ServerError" | { RequestError: string } | { InvalidUrl: string }
 
 /** tauri-specta globals **/
 

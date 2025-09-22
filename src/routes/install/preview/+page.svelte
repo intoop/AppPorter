@@ -8,10 +8,12 @@
 	import { installConfig, installRoute } from '../_store';
 	import { commands } from '$lib/bindings';
 
-	onMount(() => {
+	onMount(async () => {
 		$installRoute = '/install/preview';
 		if ($installConfig.archive_exe_path) {
 			selectedPath = $installConfig.archive_exe_path;
+		} else {
+			selectedPath = await commands.downloadFile($installConfig.url);
 		}
 	});
 

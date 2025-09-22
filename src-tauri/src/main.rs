@@ -54,6 +54,7 @@ async fn run() -> Result<()> {
             load_library,
             new_install_config,
             has_link,
+            download_file,
         ]);
 
     #[cfg(debug_assertions)]
