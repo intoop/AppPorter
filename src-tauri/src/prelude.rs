@@ -1,10 +1,10 @@
-pub use crate::{
+pub(crate) use crate::{
+    Result,
+    core::library::{Library, LibraryApp},
     err,
-    library::{App, Library, LibraryApp},
-    utils::error::Result,
 };
-pub use serde::{Deserialize, Serialize};
-pub use specta::{Type, specta};
-pub use std::path::{Path, PathBuf};
-pub use tauri::command;
-pub use tokio::fs;
+pub(crate) use serde::{Deserialize, Serialize};
+pub(crate) use specta::{Type, specta};
+pub(crate) use std::path::{Path, PathBuf};
+pub(crate) use tauri::command;
+pub(crate) use tokio::fs;

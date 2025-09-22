@@ -1,11 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use app_porter_lib::{app::*, configs::*, library::*, operations::*, prelude::*, utils::*};
+pub(crate) mod app;
+pub(crate) mod core;
+pub(crate) mod prelude;
+
+use crate::{app::*, core::*};
 use tauri::Manager;
-use windows::Win32::{
-    Foundation::HWND,
-    UI::WindowsAndMessaging::{GWLP_USERDATA, GWLP_WNDPROC, SetWindowLongPtrW, WNDPROC},
-};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -17,7 +17,6 @@ async fn main() -> Result<()> {
 }
 
 async fn run() -> Result<()> {
-    Env::read().await?;
     Settings::initialize().await?;
 
     let builder = tauri_specta::Builder::<tauri::Wry>::new()
@@ -34,15 +33,14 @@ async fn run() -> Result<()> {
             set_startup,
             remove_startup,
             get_accent_color,
-            preview_url,
             install,
             uninstall,
             repair,
             reinstall,
             modify,
             open_app,
-            open_folder,
-            open_registry,
+            open_contents_folder,
+            open_app_registry,
             get_details,
             run_installer,
             convert_icon_to_base64,
@@ -54,11 +52,8 @@ async fn run() -> Result<()> {
             read_settings,
             save_settings,
             load_library,
-            new_app,
             new_install_config,
             has_link,
-            refresh_install_config,
-            get_timestamp
         ]);
 
     #[cfg(debug_assertions)]
@@ -75,11 +70,11 @@ async fn run() -> Result<()> {
         .setup(move |app| {
             builder.mount_events(app);
 
-            theme::init_global_app_handle(app.handle().clone());
-
             let window = app
                 .get_webview_window("main")
                 .ok_or("Failed to get main window")?;
+
+            init_theme(app.handle().clone(), window.clone());
 
             let args: Vec<String> = std::env::args().collect();
             if !args.contains(&"--silent".to_owned()) {
@@ -87,28 +82,6 @@ async fn run() -> Result<()> {
                 window.unminimize()?;
                 window.set_focus()?;
             }
-
-            let hwnd = window.hwnd().unwrap();
-            let hwnd = HWND(hwnd.0);
-            let state = Box::new(AppState {
-                app_handle: app.handle().clone(),
-            });
-            let state_ptr = Box::into_raw(state) as isize;
-            unsafe {
-                SetWindowLongPtrW(hwnd, GWLP_USERDATA, state_ptr);
-                let old_proc =
-                    SetWindowLongPtrW(hwnd, GWLP_WNDPROC, sub_wnd_proc as usize as isize);
-                OLD_WNDPROC
-                    .set(std::mem::transmute::<isize, WNDPROC>(old_proc))
-                    .unwrap();
-            }
-
-            let handle = app.handle().clone();
-            tokio::spawn(async move {
-                if let Err(e) = start_websocket_server(&handle).await {
-                    eprintln!("WebSocket server error: {e}");
-                }
-            });
 
             Ok(())
         })
@@ -126,6 +99,36 @@ async fn run() -> Result<()> {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_prevent_default::init())
+        .plugin(tauri_plugin_window_state::Builder::default().build())
         .run(tauri::generate_context!())?;
     Ok(())
+}
+
+#[derive(Debug, serde::Serialize, specta::Type)]
+pub(crate) struct Error {
+    message: String,
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.message)
+    }
+}
+
+impl<E: Into<anyhow::Error>> From<E> for Error {
+    fn from(err: E) -> Self {
+        Error {
+            message: err.into().to_string(),
+        }
+    }
+}
+
+pub(crate) type Result<T, E = Error> = std::result::Result<T, E>;
+
+#[macro_export]
+macro_rules! err {
+    ($($arg:tt)*) => {{
+        let anyhow_err = anyhow::anyhow!($($arg)*);
+        $crate::Error::from(anyhow_err)
+    }};
 }

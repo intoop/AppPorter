@@ -1,0 +1,183 @@
+use crate::{core::launcher, prelude::*};
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use uuid::Uuid;
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[serde(default)]
+pub(crate) struct LibraryApp {
+    pub(crate) library_path: PathBuf,
+    pub(crate) install_path: PathBuf,
+    pub(crate) contents_path: PathBuf,
+    pub(crate) full_exe_path: Option<PathBuf>,
+
+    #[serde(flatten)]
+    pub(crate) app: App,
+}
+
+impl LibraryApp {
+    pub(crate) async fn new() -> Result<LibraryApp> {
+        let mut lib_app = LibraryApp::default();
+        lib_app.app.refresh().await?;
+        Ok(lib_app)
+    }
+
+    pub(crate) async fn from(app: App, library_path: &Path) -> Result<LibraryApp> {
+        let mut lib_app = LibraryApp {
+            library_path: library_path.to_path_buf(),
+            app,
+            ..Default::default()
+        };
+        lib_app.refresh().await?;
+
+        Ok(lib_app)
+    }
+
+    pub(crate) async fn refresh(&mut self) -> Result<()> {
+        self.app.refresh().await?;
+
+        let install_path = self.library_path.join(&self.app.id);
+        let contents_path = install_path.join("Contents");
+        let full_exe_path = if self.app.exe_path.is_some() {
+            Some(
+                contents_path.join(
+                    &self
+                        .app
+                        .exe_path
+                        .clone()
+                        .ok_or(err!("Unable to determine full_exe_path"))?,
+                ),
+            )
+        } else {
+            None
+        };
+
+        self.install_path = install_path;
+        self.contents_path = contents_path;
+        self.full_exe_path = full_exe_path;
+        Ok(())
+    }
+
+    pub(crate) async fn open_app(&self) -> Result<()> {
+        launcher::open_program(
+            &self
+                .full_exe_path
+                .clone()
+                .ok_or(err!("Cannot open app: exe_path is not set"))?,
+        )
+        .await?;
+        Ok(())
+    }
+
+    pub(crate) async fn open_contents_folder(&self) -> Result<()> {
+        launcher::open_folder(&self.contents_path).await?;
+        Ok(())
+    }
+
+    pub(crate) async fn open_registry(&self) -> Result<()> {
+        launcher::open_registry(&self.app.id, &self.app.install_scope).await?;
+        Ok(())
+    }
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[serde(default)]
+pub(crate) struct App {
+    pub(crate) id: String,
+    pub(crate) timestamp_add: String,
+    pub(crate) timestamp_update: String,
+    pub(crate) url: String,
+    pub(crate) archive_password: Option<String>,
+    pub(crate) install_scope: InstallScope,
+
+    pub(crate) exe_path: Option<PathBuf>,
+
+    pub(crate) info: AppInfo,
+    pub(crate) config: AppConfig,
+    pub(crate) validation_status: AppValidationStatus,
+    pub(crate) update_status: UpdateStatus,
+}
+
+impl App {
+    pub(crate) async fn refresh(&mut self) -> Result<()> {
+        if self.id.is_empty() {
+            self.id = Uuid::new_v4().to_string();
+        }
+        if self.timestamp_add.is_empty() {
+            self.timestamp_add = chrono::Utc::now().to_rfc3339();
+        }
+        self.timestamp_update = chrono::Utc::now().to_rfc3339();
+        Ok(())
+    }
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[serde(default)]
+pub(crate) struct AppInfo {
+    pub(crate) name: String,
+    pub(crate) icon: Option<String>,
+    pub(crate) publisher: Option<String>,
+    pub(crate) version: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[serde(default)]
+pub(crate) struct AppConfig {
+    pub(crate) custom_icon: bool,
+    pub(crate) desktop_shortcut: bool,
+    pub(crate) start_menu_shortcut: bool,
+    pub(crate) registry_key: bool,
+    pub(crate) path_entries: Option<Vec<PathBuf>>,
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[serde(default)]
+pub(crate) struct AppValidationStatus {
+    pub(crate) files_exist: bool,
+    pub(crate) registry_exist: bool,
+    pub(crate) path_entries_exist: bool,
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[serde(default)]
+pub(crate) struct UpdateStatus {
+    pub(crate) update_available: bool,
+    pub(crate) last_final_url: String,
+    pub(crate) last_etag: String,
+    pub(crate) last_modify: String,
+    pub(crate) last_check: String,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum InstallScope {
+    CurrentUser,
+    AllUsers,
+}
+
+impl Default for InstallScope {
+    fn default() -> Self {
+        Self::AllUsers
+    }
+}
+
+#[command(async)]
+#[specta]
+pub(crate) async fn open_app(app: LibraryApp) -> Result<()> {
+    app.open_app().await?;
+    Ok(())
+}
+
+#[command(async)]
+#[specta]
+pub(crate) async fn open_contents_folder(app: LibraryApp) -> Result<()> {
+    app.open_contents_folder().await?;
+    Ok(())
+}
+
+#[command(async)]
+#[specta]
+pub(crate) async fn open_app_registry(app: LibraryApp) -> Result<()> {
+    app.open_registry().await?;
+    Ok(())
+}

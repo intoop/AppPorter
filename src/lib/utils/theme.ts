@@ -134,6 +134,6 @@ export function applyTheme(accentColor: string): void {
 	});
 }
 
-export function isDark(): boolean {
+function isDark(): boolean {
 	return document.documentElement.classList.contains('dark');
 }

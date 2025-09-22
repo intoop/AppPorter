@@ -1,0 +1,9 @@
+{
+	"ignore": [
+		"src-tauri/**",
+		"src/lib/components/ui/**/*",
+		"src/locales/i18n.ts",
+		"src/lib/bindings.ts"
+	],
+	"ignoreDependencies": ["svelte-i18n"]
+}

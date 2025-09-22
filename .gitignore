@@ -12,4 +12,3 @@ vite.config.ts.timestamp-*
 components.d.ts
 /.github/instructions/
 /.github/prompts/
-/src/lib/bindings.ts
