@@ -10,4 +10,3 @@ pub(crate) use modify::*;
 pub(crate) use reinstall::*;
 pub(crate) use repair::*;
 pub(crate) use uninstall::*;
-use utils::*;

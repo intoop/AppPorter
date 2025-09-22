@@ -71,8 +71,7 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
             }
         }
     } else {
-        super::flatten_nested_folders(&config.lib_app.contents_path, config.archive_exe_path)
-            .await?;
+        flatten_nested_folders(&config.lib_app.contents_path, config.archive_exe_path).await?;
     }
 
     if let Some(entries) = config.lib_app.app.config.path_entries {
