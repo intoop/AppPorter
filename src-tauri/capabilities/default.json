@@ -15,7 +15,6 @@
 		"core:window:allow-set-focus",
 		"core:window:allow-show",
 
-		"shell:default",
 		"dialog:default",
 		"clipboard-manager:allow-read-text"
 	]
