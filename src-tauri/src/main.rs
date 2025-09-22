@@ -95,7 +95,6 @@ async fn run() -> Result<()> {
             window.unminimize().expect("window failed to unminimize");
             window.set_focus().expect("window failed to focus");
         }))
-        .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_prevent_default::init())
