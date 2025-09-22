@@ -5,5 +5,5 @@
 		"src/locales/i18n.ts",
 		"src/lib/bindings.ts"
 	],
-	"ignoreDependencies": ["svelte-i18n"]
+	"ignoreDependencies": ["svelte-i18n", "tw-animate-css"]
 }
