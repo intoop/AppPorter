@@ -4,7 +4,7 @@ import { writable } from 'svelte/store';
 
 const initialState: Library = [];
 
-export const libraryStore = writable<Library>(initialState);
+const libraryStore = writable<Library>(initialState);
 
 export const library = {
 	subscribe: libraryStore.subscribe,

@@ -9,7 +9,7 @@ const initialState: Env = {
 	username: ''
 };
 
-export const envStore = writable<Env>(initialState);
+const envStore = writable<Env>(initialState);
 
 export const env = {
 	subscribe: envStore.subscribe,

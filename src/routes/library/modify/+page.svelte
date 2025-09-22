@@ -21,7 +21,7 @@
 	} from '@lucide/svelte';
 	import { open } from '@tauri-apps/plugin-dialog';
 	import { onMount } from 'svelte';
-	import { activeState, modifyConfig } from './_store';
+	import { activeState, modifyConfig, modifyConfigService } from './_store';
 	import { commands, type InstallScope } from '$lib/bindings';
 
 	let isLoading = $state(false);
@@ -86,6 +86,7 @@
 				console.error('Failed to modify app:', error);
 			} finally {
 				isLoading = false;
+				modifyConfigService.reset();
 			}
 		}
 	}
