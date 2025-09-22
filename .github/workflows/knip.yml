@@ -18,4 +18,4 @@ jobs:
         with:
           version: 9
       - run: pnpm install --frozen-lockfile
-      - run: pnpm knip --config knip.config.js
+      - run: pnpm knip
