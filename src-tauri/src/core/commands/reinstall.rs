@@ -1,5 +1,5 @@
 use super::utils::*;
-use crate::prelude::*;
+use crate::{core::utils::extract_archive_files, prelude::*};
 use fs_extra::dir::move_dir;
 
 #[command(async)]

@@ -1,5 +1,5 @@
 use crate::{
-    core::{AppValidationStatus, InstallScope},
+    core::library::{AppValidationStatus, InstallScope},
     prelude::*,
 };
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};

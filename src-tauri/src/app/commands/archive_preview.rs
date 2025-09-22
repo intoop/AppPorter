@@ -1,5 +1,5 @@
 use crate::{
-    core::{get_7z_path, parse_7z_list_output},
+    core::utils::{get_7z_path, parse_7z_list_output},
     prelude::*,
 };
 use std::collections::HashMap;
@@ -19,7 +19,10 @@ pub(crate) struct FileTreeNode {
 
 #[command(async)]
 #[specta]
-pub(crate) async fn build_file_tree(path: &str, password: Option<&str>) -> Result<Vec<FileTreeNode>> {
+pub(crate) async fn build_file_tree(
+    path: &str,
+    password: Option<&str>,
+) -> Result<Vec<FileTreeNode>> {
     fn sort_nodes(nodes: &mut Vec<FileTreeNode>) {
         nodes.sort_by(|a, b| {
             if a.node_type != b.node_type {

@@ -1,11 +1,9 @@
-pub(crate) mod archive;
-pub(crate) mod folder;
-pub(crate) mod icon;
-pub(crate) mod path;
-pub(crate) mod registry;
-pub(crate) mod shortcuts;
+mod folder;
+mod icon;
+mod path;
+mod registry;
+mod shortcuts;
 
-pub(crate) use archive::*;
 pub(crate) use folder::*;
 pub(crate) use icon::*;
 pub(crate) use path::*;

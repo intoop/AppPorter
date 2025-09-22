@@ -1,5 +1,5 @@
 use super::utils::*;
-use crate::prelude::*;
+use crate::{core::utils::extract_archive_files, prelude::*};
 use mslnk::ShellLink;
 use tauri::{AppHandle, Emitter};
 

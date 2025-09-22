@@ -1,6 +1,7 @@
-use crate::core::get_7z_path;
-use crate::core::sanitize_path;
-use crate::prelude::*;
+use crate::{
+    core::utils::{get_7z_path, sanitize_path},
+    prelude::*,
+};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::Value;
 use systemicons::get_icon;

@@ -1,5 +1,5 @@
-use crate::core::env::Env;
 use crate::core::library::InstallScope;
+use crate::core::utils::Env;
 use crate::prelude::*;
 use mslnk::ShellLink;
 

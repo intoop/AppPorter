@@ -4,57 +4,56 @@ pub(crate) mod app;
 pub(crate) mod core;
 pub(crate) mod prelude;
 
-use crate::{app::*, core::*};
 use tauri::Manager;
 
 #[tokio::main]
 async fn main() -> Result<()> {
     if let Err(e) = run().await {
         eprintln!("Application error: {e}");
-        exit(1).await?;
+        app::integration::exit(1).await?;
     }
     Ok(())
 }
 
 async fn run() -> Result<()> {
-    Settings::initialize().await?;
+    app::settings::Settings::initialize().await?;
 
     let builder = tauri_specta::Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
         .commands(tauri_specta::collect_commands![
-            get_disks,
-            flatten_tree,
-            toggle_node_expansion,
-            cli,
-            register_context_menu,
-            unregister_context_menu,
-            elevate,
-            exit,
-            set_startup,
-            remove_startup,
-            get_accent_color,
-            install,
-            uninstall,
-            repair,
-            reinstall,
-            modify,
-            open_app,
-            open_contents_folder,
-            open_app_registry,
-            get_details,
-            run_installer,
-            convert_icon_to_base64,
-            is_file,
-            check_url,
-            check_for_updates,
-            build_file_tree,
-            read_env,
-            read_settings,
-            save_settings,
-            load_library,
-            new_install_config,
-            has_link,
-            download_file,
+            core::utils::get_disks,
+            app::commands::flatten_tree,
+            app::commands::toggle_node_expansion,
+            app::integration::cli,
+            app::integration::register_context_menu,
+            app::integration::unregister_context_menu,
+            app::integration::elevate,
+            app::integration::exit,
+            app::integration::set_startup,
+            app::integration::remove_startup,
+            app::integration::get_accent_color,
+            core::commands::install,
+            core::commands::uninstall,
+            core::commands::repair,
+            core::commands::reinstall,
+            core::commands::modify,
+            core::library::open_app,
+            core::library::open_contents_folder,
+            core::library::open_app_registry,
+            app::commands::get_details,
+            app::commands::run_installer,
+            app::utils::convert_icon_to_base64,
+            app::utils::is_file,
+            app::utils::check_url,
+            core::library::check_for_updates,
+            app::commands::build_file_tree,
+            core::utils::read_env,
+            app::settings::read_settings,
+            app::settings::save_settings,
+            core::library::load_library,
+            core::commands::new_install_config,
+            core::library::has_link,
+            core::utils::download_file,
         ]);
 
     #[cfg(debug_assertions)]
@@ -75,7 +74,7 @@ async fn run() -> Result<()> {
                 .get_webview_window("main")
                 .ok_or("Failed to get main window")?;
 
-            init_theme(app.handle().clone(), window.clone());
+            app::integration::init_theme(app.handle().clone(), window.clone());
 
             let args: Vec<String> = std::env::args().collect();
             if !args.contains(&"--silent".to_owned()) {
@@ -88,7 +87,10 @@ async fn run() -> Result<()> {
         })
         .plugin(tauri_plugin_single_instance::init(move |app, args, _| {
             tokio::spawn(async move {
-                CHANNEL.0.send(args).expect("Failed to send args");
+                app::integration::CHANNEL
+                    .0
+                    .send(args)
+                    .expect("Failed to send args");
             });
 
             let window = app.get_webview_window("main").expect("no main window");

@@ -1,5 +1,5 @@
-pub(crate) mod icon;
-pub(crate) mod validation;
+mod icon;
+mod validation;
 
 pub(crate) use icon::*;
 pub(crate) use validation::*;

@@ -1,4 +1,4 @@
-use crate::{core::launcher, prelude::*};
+use crate::{core::utils, prelude::*};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use uuid::Uuid;
@@ -59,7 +59,7 @@ impl LibraryApp {
     }
 
     pub(crate) async fn open_app(&self) -> Result<()> {
-        launcher::open_program(
+        utils::open_program(
             &self
                 .full_exe_path
                 .clone()
@@ -70,12 +70,12 @@ impl LibraryApp {
     }
 
     pub(crate) async fn open_contents_folder(&self) -> Result<()> {
-        launcher::open_folder(&self.contents_path).await?;
+        utils::open_folder(&self.contents_path).await?;
         Ok(())
     }
 
     pub(crate) async fn open_registry(&self) -> Result<()> {
-        launcher::open_registry(&self.app.id, &self.app.install_scope).await?;
+        utils::open_registry(&self.app.id, &self.app.install_scope).await?;
         Ok(())
     }
 }

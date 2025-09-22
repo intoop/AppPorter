@@ -16,11 +16,11 @@ pub(crate) async fn get_7z_path() -> Result<PathBuf> {
     let files = vec![
         (
             "7z.dll",
-            include_bytes!("../../../../resources/7z.dll").as_slice(),
+            include_bytes!("../../../resources/7z.dll").as_slice(),
         ),
         (
             "7z.exe",
-            include_bytes!("../../../../resources/7z.exe").as_slice(),
+            include_bytes!("../../../resources/7z.exe").as_slice(),
         ),
     ];
 
