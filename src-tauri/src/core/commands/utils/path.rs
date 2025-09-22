@@ -36,7 +36,10 @@ pub(crate) fn add_to_path(path_entries: &[PathBuf], install_scope: &InstallScope
     Ok(())
 }
 
-pub(crate) fn remove_from_path(path_entries: &[PathBuf], install_scope: &InstallScope) -> Result<()> {
+pub(crate) fn remove_from_path(
+    path_entries: &[PathBuf],
+    install_scope: &InstallScope,
+) -> Result<()> {
     let (key, path_key) = match install_scope {
         InstallScope::CurrentUser => (CURRENT_USER.create("Environment")?, "Path"),
         InstallScope::AllUsers => (
