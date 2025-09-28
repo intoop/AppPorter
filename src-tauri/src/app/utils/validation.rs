@@ -16,7 +16,6 @@ pub(crate) fn is_file(input: &str) -> Option<PathBuf> {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) enum UrlStatus {
     Valid,
-    ValidDownload,
     NotDownloadable,
     NotFound,
     Forbidden,
@@ -55,7 +54,7 @@ pub(crate) async fn check_url(url_str: &str) -> Result<(UrlStatus, String)> {
                     if content_disposition.contains("attachment")
                         || content_disposition.contains("filename")
                     {
-                        return Ok((UrlStatus::ValidDownload, url.to_string()));
+                        return Ok((UrlStatus::Valid, url.to_string()));
                     }
 
                     let downloadable_types = [
@@ -69,7 +68,7 @@ pub(crate) async fn check_url(url_str: &str) -> Result<(UrlStatus, String)> {
 
                     for download_type in &downloadable_types {
                         if content_type.contains(download_type) {
-                            return Ok((UrlStatus::ValidDownload, url.to_string()));
+                            return Ok((UrlStatus::Valid, url.to_string()));
                         }
                     }
 
@@ -78,7 +77,7 @@ pub(crate) async fn check_url(url_str: &str) -> Result<(UrlStatus, String)> {
                     {
                         UrlStatus::NotDownloadable
                     } else {
-                        UrlStatus::ValidDownload
+                        UrlStatus::Valid
                     }
                 }
                 s if s.is_redirection() => UrlStatus::Redirected,

@@ -135,7 +135,7 @@ export type LibraryApp = ({ id: string; timestamp_add: string; timestamp_update:
 export type Settings = { first_run: boolean; language: LanguageType; theme: ThemeType; minimize_to_tray_on_close: boolean; context_menu: boolean; auto_startup: boolean; color: string; run_as_admin: boolean; install_config: DefaultInstallConfig }
 export type ThemeType = "system" | "light" | "dark"
 export type UpdateStatus = { update_available: boolean; last_final_url: string; last_etag: string; last_modify: string; last_check: string }
-export type UrlStatus = "Valid" | "ValidDownload" | "NotDownloadable" | "NotFound" | "Forbidden" | "Redirected" | "ServerError" | { RequestError: string } | { InvalidUrl: string }
+export type UrlStatus = "Valid" | "NotDownloadable" | "NotFound" | "Forbidden" | "Redirected" | "ServerError" | { RequestError: string } | { InvalidUrl: string }
 
 /** tauri-specta globals **/
 
