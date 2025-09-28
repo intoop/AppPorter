@@ -10,14 +10,14 @@
 	}
 
 	interface Props {
-		archivePath: string;
+		path: string;
 		filterOptions?: FilterOptions[];
 		selectExtensions?: string[];
 		selectedPath?: string;
 	}
 
 	let {
-		archivePath,
+		path,
 		filterOptions = [],
 		selectExtensions,
 		selectedPath = $bindable('')
@@ -60,7 +60,7 @@
 
 	<div class="mx-4 mb-4 h-full min-h-0">
 		<ArchivePreview
-			{archivePath}
+			{path}
 			folderOnly={currentFilter()?.folderOnly}
 			filterExtensions={currentFilter()?.filterExtensions}
 			{selectExtensions}

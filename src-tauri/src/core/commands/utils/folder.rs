@@ -60,7 +60,7 @@ pub(crate) async fn flatten_nested_folders(
     }
 }
 
-fn find_executable_in_directory<'a>(
+pub(crate) fn find_executable_in_directory<'a>(
     dir_path: &'a Path,
     exe_name: &'a str,
 ) -> BoxFuture<'a, Result<Option<PathBuf>>> {

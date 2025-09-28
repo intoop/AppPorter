@@ -10,12 +10,13 @@
 
 	onMount(async () => {
 		$installRoute = '/install/preview';
-		if ($installConfig.archive_exe_path) {
-			selectedPath = $installConfig.archive_exe_path;
-			status = 'Idle';
-		} else {
+		if ($installConfig.exe_path) {
+			selectedPath = $installConfig.exe_path;
+		}
+
+		if (!$installConfig.path) {
 			status = 'Downloading';
-			selectedPath = await commands.downloadFile($installConfig.url);
+			$installConfig.path = await commands.downloadFile($installConfig.url);
 			status = 'Idle';
 		}
 	});
@@ -25,23 +26,19 @@
 	let status = $state<'Loading' | 'Downloading' | 'Idle'>('Loading');
 
 	function handleNoExecutable() {
-		$installConfig.archive_exe_path = null;
+		$installConfig.exe_path = null;
 		goto('/install/config');
 	}
 
 	async function handleSelectAsInstaller() {
 		isDrawerOpen = true;
-		await commands.runInstaller(
-			$installConfig.archive_path,
-			selectedPath,
-			$installConfig.archive_password
-		);
+		await commands.runInstaller($installConfig.path, selectedPath, $installConfig.archive_password);
 		isDrawerOpen = false;
 		goto('/install/home');
 	}
 
 	function handleSelect() {
-		$installConfig.archive_exe_path = selectedPath;
+		$installConfig.exe_path = selectedPath;
 		goto('/install/config');
 	}
 </script>
@@ -76,7 +73,7 @@
 			</div>
 		{:else}
 			<ArchiveSelect
-				archivePath={$installConfig.archive_path}
+				path={$installConfig.path}
 				filterOptions={[
 					{ name: '.exe', icon: AppWindow, folderOnly: false, filterExtensions: ['exe'] },
 					{

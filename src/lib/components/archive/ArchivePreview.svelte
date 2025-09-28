@@ -7,7 +7,7 @@
 	import { ChevronDown, ChevronRight, File, Folder, FolderOpen, Loader2, X } from '@lucide/svelte';
 
 	interface Props {
-		archivePath: string;
+		path: string;
 		folderOnly?: boolean;
 		filterExtensions?: string[];
 		selectExtensions?: string[];
@@ -15,7 +15,7 @@
 	}
 
 	let {
-		archivePath,
+		path,
 		folderOnly,
 		filterExtensions,
 		selectExtensions,
@@ -29,8 +29,7 @@
 	async function loadFileTree() {
 		status = 'loading';
 		try {
-			const result = await commands.buildFileTree(archivePath, '');
-			fileTree = result as FileTreeNode[];
+			fileTree = await commands.buildFileTree(path, '');
 			status = 'ready';
 		} catch (err) {
 			status = 'error';
