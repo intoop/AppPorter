@@ -94,7 +94,17 @@
 	let executablePathCopied = $state(false);
 	let installPathCopied = $state(false);
 
-	let hasExe = $derived(() => installConfig.archive_exe_path !== null);
+	let hasExe = $derived(() => {
+		const source = installConfig.source;
+		if ('Archive' in source) {
+			return source.Archive.exe_path !== null;
+		} else if ('Folder' in source) {
+			return source.Folder.exe_path !== null;
+		} else if ('Executable' in source) {
+			return true;
+		}
+		return false;
+	});
 
 	$effect(() => {
 		if (open) {
