@@ -6,5 +6,6 @@ pub(crate) use crate::{
 pub(crate) use serde::{Deserialize, Serialize};
 pub(crate) use specta::{Type, specta};
 pub(crate) use std::path::{Path, PathBuf};
+pub(crate) use tauri::AppHandle;
 pub(crate) use tauri::command;
 pub(crate) use tokio::fs;

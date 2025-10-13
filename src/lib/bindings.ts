@@ -74,7 +74,7 @@ async convertIconToBase64(path: string) : Promise<string> {
 async isFile(input: string) : Promise<string | null> {
     return await TAURI_INVOKE("is_file", { input });
 },
-async checkUrl(urlStr: string) : Promise<[UrlStatus, string]> {
+async checkUrl(urlStr: string) : Promise<UrlStatus> {
     return await TAURI_INVOKE("check_url", { urlStr });
 },
 async checkForUpdates() : Promise<null> {
@@ -103,6 +103,9 @@ async hasLink(url: string) : Promise<boolean> {
 },
 async downloadFile(url: string) : Promise<string> {
     return await TAURI_INVOKE("download_file", { url });
+},
+async inferSource(input: string) : Promise<[InstallSource, string | null] | null> {
+    return await TAURI_INVOKE("infer_source", { input });
 }
 }
 
@@ -126,17 +129,18 @@ export type Error = { message: string }
 export type ExeDetails = { product_name: string; version: string; copyright: string; icon_data_url: string }
 export type ExePath = { archive_path: string; executable_path: string; password: string | null }
 export type FileTreeNode = { key: string; name: string; path: string; node_type: string; children: FileTreeNode[] | null; expanded: boolean; level: number; has_children: boolean }
-export type InstallConfig = (({ id: string; timestamp_add: string; timestamp_update: string; url: string; archive_password: string | null; install_scope: InstallScope; exe_path: string | null; info: AppInfo; config: AppConfig; validation_status: AppValidationStatus; update_status: UpdateStatus }) & { library_path: string; install_path: string; contents_path: string; full_exe_path: string | null }) & { source: InstallSource; exe_path: string | null; path_entries: string[]; path: string }
+export type InstallConfig = (({ id: string; timestamp_add: string; timestamp_update: string; url: string; archive_password: string | null; install_scope: InstallScope; exe_path: string | null; info: AppInfo; config: AppConfig; validation_status: AppValidationStatus; update_status: UpdateStatus }) & { library_path: string; install_path: string; contents_path: string; full_exe_path: string | null }) & { source: InstallSource }
 export type InstallOptions = { desktop_shortcut: boolean; registry_key: boolean; start_menu_shortcut: boolean; path_entries: boolean }
 export type InstallScope = "current_user" | "all_users"
-export type InstallSource = "Folder" | "Archive"
+export type InstallSource = { Executable: string } | { Archive: SourceConfig } | { Folder: SourceConfig }
 export type LanguageType = "en" | "zh-hans" | "zh-hant" | "fr" | "de" | "es" | "ja" | "ko" | "ru"
 export type Library = LibraryApp[]
 export type LibraryApp = ({ id: string; timestamp_add: string; timestamp_update: string; url: string; archive_password: string | null; install_scope: InstallScope; exe_path: string | null; info: AppInfo; config: AppConfig; validation_status: AppValidationStatus; update_status: UpdateStatus }) & { library_path: string; install_path: string; contents_path: string; full_exe_path: string | null }
 export type Settings = { first_run: boolean; language: LanguageType; theme: ThemeType; minimize_to_tray_on_close: boolean; context_menu: boolean; auto_startup: boolean; color: string; run_as_admin: boolean; install_config: DefaultInstallConfig }
+export type SourceConfig = { exe_path: string | null; path_entries: string[]; path: string }
 export type ThemeType = "system" | "light" | "dark"
 export type UpdateStatus = { update_available: boolean; last_final_url: string; last_etag: string; last_modify: string; last_check: string }
-export type UrlStatus = "Valid" | "NotDownloadable" | "NotFound" | "Forbidden" | "Redirected" | "ServerError" | { RequestError: string } | { InvalidUrl: string }
+export type UrlStatus = { Valid: string } | "NotDownloadable" | "NotFound" | "Forbidden" | "Redirected" | "ServerError" | { RequestError: string } | { InvalidUrl: string }
 
 /** tauri-specta globals **/
 

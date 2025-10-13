@@ -1,6 +1,5 @@
 use crate::{core::utils::extract_archive_files, prelude::*};
 use std::process::{Command, Stdio};
-use tauri::AppHandle;
 
 #[command(async)]
 #[specta]

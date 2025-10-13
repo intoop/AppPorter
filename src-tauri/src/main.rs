@@ -54,6 +54,7 @@ async fn run() -> Result<()> {
             core::commands::new_install_config,
             core::library::has_link,
             core::utils::download_file,
+            app::utils::infer_source,
         ]);
 
     #[cfg(debug_assertions)]

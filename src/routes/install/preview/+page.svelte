@@ -10,83 +10,71 @@
 
 	onMount(async () => {
 		$installRoute = '/install/preview';
-		if ($installConfig.exe_path) {
-			selectedPath = $installConfig.exe_path;
-		}
-
-		if (!$installConfig.path) {
-			status = 'Downloading';
-			$installConfig.path = await commands.downloadFile($installConfig.url);
-			status = 'Idle';
+		if ('Archive' in $installConfig.source && $installConfig.source.Archive.exe_path) {
+			selectedPath = $installConfig.source.Archive.exe_path;
+		} else if ('Folder' in $installConfig.source && $installConfig.source.Folder.exe_path) {
+			selectedPath = $installConfig.source.Folder.exe_path;
 		}
 	});
 
 	let selectedPath = $state('');
 	let isDrawerOpen = $state(false);
-	let status = $state<'Loading' | 'Downloading' | 'Idle'>('Loading');
 
 	function handleNoExecutable() {
-		$installConfig.exe_path = null;
+		if ('Archive' in $installConfig.source) {
+			$installConfig.source.Archive.exe_path = null;
+		} else if ('Folder' in $installConfig.source) {
+			$installConfig.source.Folder.exe_path = null;
+		}
 		goto('/install/config');
 	}
 
 	async function handleSelectAsInstaller() {
 		isDrawerOpen = true;
-		await commands.runInstaller($installConfig.path, selectedPath, $installConfig.archive_password);
+		const source = $installConfig.source;
+		let path: string;
+		if ('Executable' in source) {
+			path = source.Executable;
+		} else if ('Archive' in source) {
+			path = source.Archive.path;
+		} else {
+			path = source.Folder.path;
+		}
+		await commands.runInstaller(path, selectedPath, $installConfig.archive_password);
 		isDrawerOpen = false;
 		goto('/install/home');
 	}
 
 	function handleSelect() {
-		$installConfig.exe_path = selectedPath;
+		if ('Archive' in $installConfig.source) {
+			$installConfig.source.Archive.exe_path = selectedPath;
+		} else if ('Folder' in $installConfig.source) {
+			$installConfig.source.Folder.exe_path = selectedPath;
+		}
 		goto('/install/config');
 	}
 </script>
 
 <div class="flex h-full flex-col">
 	<div class="min-h-0 flex-1">
-		{#if status === 'Downloading'}
-			<div class="flex h-full items-center justify-center">
-				<div class="flex flex-col items-center gap-4">
-					<div
-						class="border-primary size-12 animate-spin rounded-full border-4 border-t-transparent"
-					></div>
-					<div class="text-center">
-						<h2 class="text-xl font-semibold">Downloading...</h2>
-						<p class="text-muted-foreground text-sm">
-							Please wait while the file is being downloaded
-						</p>
-					</div>
-				</div>
-			</div>
-		{:else if status === 'Loading'}
-			<div class="flex h-full items-center justify-center">
-				<div class="flex flex-col items-center gap-4">
-					<div
-						class="border-primary size-12 animate-spin rounded-full border-4 border-t-transparent"
-					></div>
-					<div class="text-center">
-						<h2 class="text-xl font-semibold">Loading...</h2>
-						<p class="text-muted-foreground text-sm">Preparing archive</p>
-					</div>
-				</div>
-			</div>
-		{:else}
-			<ArchiveSelect
-				path={$installConfig.path}
-				filterOptions={[
-					{ name: '.exe', icon: AppWindow, folderOnly: false, filterExtensions: ['exe'] },
-					{
-						name: 'Executable',
-						icon: FileTerminal,
-						folderOnly: false,
-						filterExtensions: ['exe', 'bat', 'cmd', 'ps1', 'sh', 'jar']
-					}
-				]}
-				selectExtensions={['*']}
-				bind:selectedPath
-			/>
-		{/if}
+		<ArchiveSelect
+			path={'Executable' in $installConfig.source
+				? $installConfig.source.Executable
+				: 'Archive' in $installConfig.source
+					? $installConfig.source.Archive.path
+					: $installConfig.source.Folder.path}
+			filterOptions={[
+				{ name: '.exe', icon: AppWindow, folderOnly: false, filterExtensions: ['exe'] },
+				{
+					name: 'Executable',
+					icon: FileTerminal,
+					folderOnly: false,
+					filterExtensions: ['exe', 'bat', 'cmd', 'ps1', 'sh', 'jar']
+				}
+			]}
+			selectExtensions={['*']}
+			bind:selectedPath
+		/>
 	</div>
 
 	<div class="px-4 pb-4">
@@ -96,18 +84,11 @@
 			>
 
 			<div class="flex gap-2">
-				<Button
-					variant="secondary"
-					onclick={handleNoExecutable}
-					class="h-8 text-sm"
-					disabled={status === 'Downloading' || status === 'Loading'}
-				>
-					Skip
-				</Button>
+				<Button variant="secondary" onclick={handleNoExecutable} class="h-8 text-sm">Skip</Button>
 
 				<Button
 					variant="outline"
-					disabled={selectedPath === '' || status === 'Downloading' || status === 'Loading'}
+					disabled={selectedPath === ''}
 					onclick={handleSelectAsInstaller}
 					class="h-8 text-sm"
 				>
@@ -117,20 +98,12 @@
 
 				<Button
 					variant="default"
-					disabled={selectedPath === '' || status === 'Downloading' || status === 'Loading'}
+					disabled={selectedPath === ''}
 					onclick={handleSelect}
 					class="h-8 text-sm"
 				>
-					<div class="flex items-center gap-2">
-						{#if status === 'Loading'}
-							<span
-								class="size-4 animate-spin rounded-full border-2 border-white border-t-transparent"
-							></span>
-						{:else}
-							<FileTerminal />
-						{/if}
-						<span>Main Exe</span>
-					</div>
+					<FileTerminal />
+					<span>Main Exe</span>
 				</Button>
 			</div>
 		</div>
