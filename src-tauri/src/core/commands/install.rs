@@ -35,7 +35,7 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
         }
         InstallSource::Archive(ref source_config) => {
             extract_archive_files(
-                &source_config.path.to_string_lossy().as_ref(),
+                source_config.path.to_string_lossy().as_ref(),
                 &config.lib_app.contents_path,
                 Some(&app_handle),
                 config.lib_app.app.archive_password.as_deref(),

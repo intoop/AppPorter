@@ -138,21 +138,21 @@ pub(crate) async fn infer_source(
 
     let mut url = None;
     let mut downloaded_path = None;
-    if let Ok(status) = check_url(&input).await {
-        if let UrlStatus::Valid(valid_url) = status {
-            downloaded_path = Some(download_file(&valid_url, app_handle).await?);
-            url = Some(valid_url);
-        }
+    if let Ok(status) = check_url(&input).await
+        && let UrlStatus::Valid(valid_url) = status
+    {
+        downloaded_path = Some(download_file(&valid_url, app_handle).await?);
+        url = Some(valid_url);
     }
 
     if let Some(downloaded_path) = downloaded_path {
         input = downloaded_path.to_string_lossy().to_string();
     }
 
-    if let Some(path) = is_file(&input) {
-        if let Some(source) = classify_file(path) {
-            return Ok(Some((source, url)));
-        }
+    if let Some(path) = is_file(&input)
+        && let Some(source) = classify_file(path)
+    {
+        return Ok(Some((source, url)));
     }
 
     if let Some(path) = is_folder(&input) {
