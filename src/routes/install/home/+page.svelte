@@ -123,6 +123,18 @@
 								source.Folder.exe_path = exeFiles[0].path;
 							}
 							$installConfig.source = source;
+
+							const details = await commands.getDetails({
+								archive_path: path,
+								executable_path: exeFiles[0].path,
+								password: $installConfig.archive_password
+							});
+
+							$installConfig.info.name = details.product_name;
+							$installConfig.info.version = details.version;
+							$installConfig.info.publisher = details.copyright;
+							$installConfig.info.icon = details.icon_data_url;
+
 							goto('/install/config');
 						} else {
 							goto('/install/preview');

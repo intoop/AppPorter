@@ -38,27 +38,64 @@
 	let currentPathIndex = $state(0);
 	let originalIcon = $installConfig.info.icon;
 
-	let hasExe = $derived(() => $installConfig.archive_exe_path !== null);
+	let hasExe = $derived(() => {
+		const source = $installConfig.source;
+		if ('Archive' in source) {
+			return source.Archive.exe_path !== null;
+		} else if ('Folder' in source) {
+			return source.Folder.exe_path !== null;
+		} else if ('Executable' in source) {
+			return true;
+		}
+		return false;
+	});
+
+	let archivePath = $derived(() => {
+		const source = $installConfig.source;
+		if ('Archive' in source) {
+			return source.Archive.path;
+		} else if ('Folder' in source) {
+			return source.Folder.path;
+		} else if ('Executable' in source) {
+			return source.Executable;
+		}
+		return '';
+	});
+
+	let exePath = $derived(() => {
+		const source = $installConfig.source;
+		if ('Archive' in source) {
+			return source.Archive.exe_path;
+		} else if ('Folder' in source) {
+			return source.Folder.exe_path;
+		} else if ('Executable' in source) {
+			return source.Executable;
+		}
+		return null;
+	});
 
 	onMount(async () => {
 		isLoading = true;
 		$installRoute = '/install/config';
 		updateConfig();
 
-		if (hasExe()) {
-			const details = await commands.getDetails({
-				archive_path: $installConfig.archive_path,
-				executable_path: $installConfig.archive_exe_path!,
-				password: $installConfig.archive_password
-			});
+		if (hasExe() && $installConfig.info.name === '') {
+			const ep = exePath();
+			if (ep) {
+				const details = await commands.getDetails({
+					archive_path: archivePath(),
+					executable_path: ep,
+					password: $installConfig.archive_password
+				});
 
-			$installConfig.info.name = details.product_name;
-			$installConfig.info.version = details.version;
-			$installConfig.info.publisher = details.copyright;
-			$installConfig.info.icon = details.icon_data_url;
+				$installConfig.info.name = details.product_name;
+				$installConfig.info.version = details.version;
+				$installConfig.info.publisher = details.copyright;
+				$installConfig.info.icon = details.icon_data_url;
 
-			if (!$installConfig.config.custom_icon) {
-				originalIcon = $installConfig.info.icon;
+				if (!$installConfig.config.custom_icon) {
+					originalIcon = $installConfig.info.icon;
+				}
 			}
 		}
 		isLoading = false;
@@ -134,10 +171,10 @@
 						App Details
 					</Card.Title>
 					<Card.Description class="text-sm">
-						Selected file: <span class="font-medium">{$installConfig.archive_path}</span>
-						{#if hasExe()}
+						Selected file: <span class="font-medium">{archivePath()}</span>
+						{#if hasExe() && exePath() && !('Executable' in $installConfig.source)}
 							<br />Executable path:
-							<span class="font-medium">{$installConfig.archive_exe_path}</span>
+							<span class="font-medium">{exePath()}</span>
 						{/if}
 					</Card.Description>
 				</Card.Header>
@@ -370,7 +407,7 @@
 <DisksSelect bind:open={showDisksSelect} bind:selectedLibrary={$installConfig.library_path} />
 
 <DirectorySelect
-	archivePath={$installConfig.archive_path}
+	archivePath={archivePath()}
 	bind:open={showDirectorySelect}
 	onSelect={handleDirectorySelect}
 />
