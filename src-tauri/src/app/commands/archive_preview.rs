@@ -30,56 +30,33 @@ pub(crate) async fn build_file_tree(
     path: &str,
     password: Option<&str>,
 ) -> Result<Vec<FileTreeNode>> {
-    println!("[DEBUG] build_file_tree called with path: {}", path);
     let source_type = determine_path_source(path).await?;
-    println!("[DEBUG] determined source_type: {:?}", source_type);
 
     match source_type {
-        PathSource::Archive => {
-            println!("[DEBUG] processing as archive");
-            build_archive_file_tree(path, password).await
-        }
-        PathSource::Folder => {
-            println!("[DEBUG] processing as folder");
-            build_folder_file_tree(path).await
-        }
+        PathSource::Archive => build_archive_file_tree(path, password).await,
+        PathSource::Folder => build_folder_file_tree(path).await,
     }
 }
 
 async fn determine_path_source(path: &str) -> Result<PathSource> {
     let path_buf = PathBuf::from(path);
-    println!(
-        "[DEBUG] determine_path_source: checking path_buf: {:?}",
-        path_buf
-    );
 
     let metadata = match fs::metadata(&path_buf).await {
-        Ok(metadata) => {
-            println!("[DEBUG] metadata retrieved successfully");
-            metadata
-        }
+        Ok(metadata) => metadata,
         Err(e) => {
-            println!("[DEBUG] failed to get metadata: {:?}", e);
             return Err(err!("Failed to get metadata: {}", e));
         }
     };
 
     if metadata.is_dir() {
-        println!("[DEBUG] path is directory");
         Ok(PathSource::Folder)
     } else {
-        println!("[DEBUG] path is file (archive)");
         Ok(PathSource::Archive)
     }
 }
 
 async fn build_archive_file_tree(path: &str, password: Option<&str>) -> Result<Vec<FileTreeNode>> {
-    println!("[DEBUG] build_archive_file_tree: getting archive content");
     let paths = get_archive_content(path, password).await?;
-    println!(
-        "[DEBUG] build_archive_file_tree: found {} paths",
-        paths.len()
-    );
     let mut dir_map = HashMap::new();
     let mut all_nodes = HashMap::new();
     for path in &paths {
@@ -154,27 +131,14 @@ async fn build_archive_file_tree(path: &str, password: Option<&str>) -> Result<V
     if root_nodes.len() == 1 && root_nodes[0].children.is_some() {
         root_nodes[0].expanded = true;
     }
-    println!(
-        "[DEBUG] build_archive_file_tree: returning {} root nodes",
-        root_nodes.len()
-    );
     Ok(root_nodes)
 }
 
 async fn build_folder_file_tree(path: &str) -> Result<Vec<FileTreeNode>> {
-    println!(
-        "[DEBUG] build_folder_file_tree: processing folder: {}",
-        path
-    );
     let root_path = PathBuf::from(path);
     let mut all_nodes = HashMap::new();
 
-    println!("[DEBUG] build_folder_file_tree: collecting folder nodes");
     collect_folder_nodes(&root_path, &root_path, &mut all_nodes).await?;
-    println!(
-        "[DEBUG] build_folder_file_tree: collected {} nodes",
-        all_nodes.len()
-    );
 
     let mut root_nodes = Vec::new();
     let mut sorted_keys: Vec<_> = all_nodes.keys().cloned().collect();
@@ -199,10 +163,6 @@ async fn build_folder_file_tree(path: &str) -> Result<Vec<FileTreeNode>> {
     if root_nodes.len() == 1 && root_nodes[0].children.is_some() {
         root_nodes[0].expanded = true;
     }
-    println!(
-        "[DEBUG] build_folder_file_tree: returning {} root nodes",
-        root_nodes.len()
-    );
     Ok(root_nodes)
 }
 
@@ -212,35 +172,19 @@ fn collect_folder_nodes<'a>(
     all_nodes: &'a mut HashMap<String, FileTreeNode>,
 ) -> BoxFuture<'a, Result<()>> {
     Box::pin(async move {
-        println!(
-            "[DEBUG] collect_folder_nodes: reading directory: {:?}",
-            current_path
-        );
         let mut entries = match fs::read_dir(current_path).await {
             Ok(entries) => entries,
             Err(e) => {
-                println!(
-                    "[DEBUG] collect_folder_nodes: failed to read directory: {:?}",
-                    e
-                );
                 return Err(err!("Failed to read directory: {}", e));
             }
         };
 
         while let Some(entry) = entries.next_entry().await? {
             let entry_path = entry.path();
-            println!(
-                "[DEBUG] collect_folder_nodes: processing entry: {:?}",
-                entry_path
-            );
             let relative_path = entry_path
                 .strip_prefix(root_path)
                 .map_err(|_| err!("Failed to compute relative path"))?;
             let relative_str = relative_path.to_string_lossy().replace('/', "\\");
-            println!(
-                "[DEBUG] collect_folder_nodes: relative_str: {}",
-                relative_str
-            );
 
             let is_dir = entry_path.is_dir();
             let level = relative_str.matches('\\').count() as u32;
@@ -261,17 +205,8 @@ fn collect_folder_nodes<'a>(
             };
 
             all_nodes.insert(relative_str.clone(), node);
-            println!(
-                "[DEBUG] collect_folder_nodes: added node: {} (type: {})",
-                relative_str,
-                if is_dir { "directory" } else { "file" }
-            );
 
             if is_dir {
-                println!(
-                    "[DEBUG] collect_folder_nodes: recursing into directory: {:?}",
-                    entry_path
-                );
                 collect_folder_nodes(&entry_path, root_path, all_nodes).await?;
             }
         }
@@ -381,12 +316,6 @@ pub(crate) fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>
 }
 
 pub(crate) async fn get_archive_content(path: &str, password: Option<&str>) -> Result<Vec<String>> {
-    println!("[DEBUG] get_archive_content: processing archive: {}", path);
-    println!(
-        "[DEBUG] get_archive_content: password provided: {}",
-        password.is_some()
-    );
-
     let output = Command::new(get_7z_path().await?)
         .args(["l", path, "-y", &format!("-p{}", password.unwrap_or(""))])
         .creation_flags(0x08000000)
@@ -395,10 +324,6 @@ pub(crate) async fn get_archive_content(path: &str, password: Option<&str>) -> R
 
     if !output.status.success() {
         let error_str = String::from_utf8_lossy(&output.stderr);
-        println!(
-            "[DEBUG] get_archive_content: 7z command failed: {}",
-            error_str
-        );
         if error_str.contains("Cannot open encrypted archive. Wrong password?") {
             return Err(err!("Wrong password"));
         }
@@ -406,11 +331,6 @@ pub(crate) async fn get_archive_content(path: &str, password: Option<&str>) -> R
     }
 
     let output_str = String::from_utf8_lossy(&output.stdout);
-    println!(
-        "[DEBUG] get_archive_content: 7z output length: {}",
-        output_str.len()
-    );
     let paths = parse_7z_list_output(&output_str);
-    println!("[DEBUG] get_archive_content: parsed {} paths", paths.len());
     Ok(paths)
 }
