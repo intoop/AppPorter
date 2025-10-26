@@ -8,6 +8,7 @@ use uuid::Uuid;
 pub(crate) struct LibraryApp {
     pub(crate) library_path: PathBuf,
     pub(crate) install_path: PathBuf,
+    pub(crate) temp_path: PathBuf,
     pub(crate) contents_path: PathBuf,
     pub(crate) full_exe_path: Option<PathBuf>,
 
@@ -37,6 +38,7 @@ impl LibraryApp {
         self.app.refresh().await?;
 
         let install_path = self.library_path.join(&self.app.id);
+        let temp_path = install_path.join("Temp");
         let contents_path = install_path.join("Contents");
         let full_exe_path = if self.app.exe_path.is_some() {
             Some(
@@ -53,8 +55,21 @@ impl LibraryApp {
         };
 
         self.install_path = install_path;
+        self.temp_path = temp_path;
         self.contents_path = contents_path;
         self.full_exe_path = full_exe_path;
+        Ok(())
+    }
+
+    pub(crate) async fn update_manifest(&mut self) -> Result<()> {
+        self.refresh().await?;
+
+        fs::write(
+            self.library_path.join(&self.app.id).join("manifest.json"),
+            serde_json::to_string_pretty(&self.app)?,
+        )
+        .await?;
+
         Ok(())
     }
 
@@ -94,8 +109,10 @@ pub(crate) struct App {
 
     pub(crate) info: AppInfo,
     pub(crate) config: AppConfig,
+
     pub(crate) validation_status: AppValidationStatus,
     pub(crate) update_status: UpdateStatus,
+    pub(crate) operation_status: Option<OperationStatus>,
 }
 
 impl App {
@@ -146,6 +163,17 @@ pub(crate) struct UpdateStatus {
     pub(crate) last_etag: String,
     pub(crate) last_modify: String,
     pub(crate) last_check: String,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum OperationStatus {
+    Install,
+    Uninstall,
+    Update,
+    Repair,
+    Modify,
+    Reinstall,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]

@@ -1,6 +1,9 @@
 use super::utils::*;
-use crate::{app::utils::InstallSource, core::utils::extract_archive_files, prelude::*};
-use futures_util::future::BoxFuture;
+use crate::{
+    app::utils::InstallSource,
+    core::{commands::uninstall, library::OperationStatus, utils::extract_archive_files},
+    prelude::*,
+};
 use mslnk::ShellLink;
 use tauri::{AppHandle, Emitter};
 
@@ -24,24 +27,39 @@ impl InstallConfig {
 #[specta]
 pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Result<LibraryApp> {
     let mut config = config;
-    config.lib_app.refresh().await?;
 
-    app_handle.emit("app_install_progress", 0)?;
+    match install_process(&mut config, app_handle).await {
+        Ok(lib_app) => Ok(lib_app),
+        Err(err) => {
+            uninstall(&config.lib_app.app.id).await?;
+            Err(err)
+        }
+    }
+}
 
-    fs::create_dir_all(&config.lib_app.contents_path).await?;
+async fn install_process(config: &mut InstallConfig, app_handle: AppHandle) -> Result<LibraryApp> {
+    config.lib_app.app.operation_status = Some(OperationStatus::Install);
+    config.lib_app.update_manifest().await?;
+    app_handle.emit("install_progress", 1)?;
+
+    if config.lib_app.install_path.exists() {
+        fs::remove_dir_all(&config.lib_app.install_path).await?;
+    }
+
+    fs::create_dir_all(&config.lib_app.temp_path).await?;
 
     match config.source {
         InstallSource::Executable(ref path) => {
             let file_name = path
                 .file_name()
                 .ok_or_else(|| anyhow::anyhow!("Invalid executable path"))?;
-            let target_path = config.lib_app.contents_path.join(file_name);
+            let target_path = config.lib_app.temp_path.join(file_name);
             fs::copy(path, &target_path).await?;
         }
         InstallSource::Archive(ref source_config) => {
             extract_archive_files(
                 source_config.path.to_string_lossy().as_ref(),
-                &config.lib_app.contents_path,
+                &config.lib_app.temp_path,
                 Some(&app_handle),
                 config.lib_app.app.archive_password.as_deref(),
                 "install_progress",
@@ -54,7 +72,7 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
 
             while let Some(entry) = entries.next_entry().await? {
                 let source = entry.path();
-                let target = config.lib_app.contents_path.join(entry.file_name());
+                let target = config.lib_app.temp_path.join(entry.file_name());
 
                 if source.is_dir() {
                     copy_dir_recursive(source.to_path_buf(), target.to_path_buf()).await?;
@@ -64,7 +82,13 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
             }
         }
     }
-    app_handle.emit("install_progress", 100)?;
+
+    app_handle.emit("install_progress", 99)?;
+
+    fs::remove_dir_all(&config.lib_app.contents_path).await?;
+    fs::rename(&config.lib_app.temp_path, &config.lib_app.contents_path).await?;
+
+    app_handle.emit("install_progress", 99)?;
 
     match &config.source {
         InstallSource::Folder(source_config) | InstallSource::Archive(source_config) => {
@@ -114,7 +138,7 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
 
     match &config.source {
         InstallSource::Folder(source_config) | InstallSource::Archive(source_config) => {
-            if let Some(entries) = config.lib_app.app.config.path_entries {
+            if let Some(entries) = &config.lib_app.app.config.path_entries {
                 let new_entries = if !source_config.path_entries.is_empty() {
                     source_config
                         .path_entries
@@ -124,7 +148,7 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
                 } else if entries.is_empty() {
                     vec![config.lib_app.contents_path.clone()]
                 } else {
-                    entries
+                    entries.clone()
                 };
 
                 config.lib_app.app.config.path_entries = Some(new_entries.clone());
@@ -139,33 +163,11 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
         }
     }
 
-    config.lib_app.refresh().await?;
-
-    Library::add(config.lib_app.clone()).await?;
-
+    config.lib_app.app.operation_status = None;
+    config.lib_app.update_manifest().await?;
     app_handle.emit("install_progress", 101)?;
 
-    Ok(config.lib_app)
-}
-
-fn copy_dir_recursive(src: PathBuf, dst: PathBuf) -> BoxFuture<'static, Result<()>> {
-    Box::pin(async move {
-        fs::create_dir_all(&dst).await?;
-        let mut entries = fs::read_dir(&src).await?;
-
-        while let Some(entry) = entries.next_entry().await? {
-            let source_path = entry.path();
-            let target_path = dst.join(entry.file_name());
-
-            if source_path.is_dir() {
-                copy_dir_recursive(source_path, target_path).await?;
-            } else {
-                fs::copy(&source_path, &target_path).await?;
-            }
-        }
-
-        Ok(())
-    })
+    Ok(config.lib_app.clone())
 }
 
 #[command(async)]

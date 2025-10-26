@@ -83,3 +83,23 @@ pub(crate) fn find_executable_in_directory<'a>(
         Ok(None)
     })
 }
+
+pub(crate) fn copy_dir_recursive(src: PathBuf, dst: PathBuf) -> BoxFuture<'static, Result<()>> {
+    Box::pin(async move {
+        fs::create_dir_all(&dst).await?;
+        let mut entries = fs::read_dir(&src).await?;
+
+        while let Some(entry) = entries.next_entry().await? {
+            let source_path = entry.path();
+            let target_path = dst.join(entry.file_name());
+
+            if source_path.is_dir() {
+                copy_dir_recursive(source_path, target_path).await?;
+            } else {
+                fs::copy(&source_path, &target_path).await?;
+            }
+        }
+
+        Ok(())
+    })
+}

@@ -42,28 +42,6 @@ impl Library {
         Ok(library)
     }
 
-    pub(crate) async fn add(config: LibraryApp) -> Result<()> {
-        let mut config = config;
-        config.refresh().await?;
-
-        config.app.validation_status = AppValidationStatus {
-            files_exist: true,
-            registry_exist: true,
-            path_entries_exist: true,
-        };
-
-        fs::write(
-            config
-                .library_path
-                .join(&config.app.id)
-                .join("manifest.json"),
-            serde_json::to_string_pretty(&config.app)?,
-        )
-        .await?;
-
-        Ok(())
-    }
-
     pub(crate) async fn has_link(&self, url: &str) -> bool {
         self.iter().any(|x| x.app.url == url)
     }
