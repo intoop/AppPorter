@@ -1,5 +1,8 @@
 use super::utils::*;
-use crate::prelude::*;
+use crate::{
+    core::{commands::uninstall, library::OperationStatus},
+    prelude::*,
+};
 use mslnk::ShellLink;
 
 #[command(async)]
@@ -8,13 +11,21 @@ pub(crate) async fn modify(new_lib_app: LibraryApp, id: &str) -> Result<()> {
     let library = Library::load().await?;
     let old_lib_app = library.get_app(id).await?;
 
+    match modify_process(new_lib_app.clone(), old_lib_app.clone()).await {
+        Ok(_) => Ok(()),
+        Err(err) => {
+            uninstall(&new_lib_app.app.id).await?;
+            Err(err)
+        }
+    }
+}
+
+async fn modify_process(mut new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {
+    new_lib_app.app.operation_status = Some(OperationStatus::Modify);
+    new_lib_app.update_manifest().await?;
+
     if old_lib_app.library_path != new_lib_app.library_path {
-        fs::create_dir_all(&new_lib_app.library_path).await?;
-        fs_extra::dir::move_dir(
-            old_lib_app.library_path.join(&old_lib_app.app.id),
-            &new_lib_app.library_path,
-            &fs_extra::dir::CopyOptions::new(),
-        )?;
+        copy_dir_recursive(old_lib_app.contents_path, new_lib_app.library_path.clone()).await?;
     }
 
     if new_lib_app.app.exe_path.is_some() {
@@ -28,78 +39,42 @@ pub(crate) async fn modify(new_lib_app: LibraryApp, id: &str) -> Result<()> {
         {
             let mut shell_link = ShellLink::new(new_lib_app.contents_path.join(exe_path))?;
 
-            if old_lib_app.app.info.icon != new_lib_app.app.info.icon
-                || old_lib_app.app.config.custom_icon != new_lib_app.app.config.custom_icon
+            if new_lib_app.app.config.custom_icon
+                && let Some(icon) = &new_lib_app.app.info.icon
             {
-                if old_lib_app.app.config.custom_icon {
-                    fs::remove_file(new_lib_app.install_path.join("icon.ico")).await?;
-                }
-                if new_lib_app.app.config.custom_icon
-                    && let Some(icon) = &new_lib_app.app.info.icon
-                {
-                    shell_link.set_icon_location(Some(
-                        convert_base64_to_ico(icon, &new_lib_app.install_path).await?,
-                    ));
-                }
+                shell_link.set_icon_location(Some(
+                    convert_base64_to_ico(icon, &new_lib_app.install_path).await?,
+                ));
             }
 
-            if old_lib_app.app.config.desktop_shortcut != new_lib_app.app.config.desktop_shortcut
-                || old_lib_app.app.config.custom_icon != new_lib_app.app.config.custom_icon
-                || old_lib_app.app.info.icon != new_lib_app.app.info.icon
-            {
-                if old_lib_app.app.config.desktop_shortcut {
-                    remove_desktop_shortcut(&old_lib_app.app.info.name).await?;
-                }
-                if new_lib_app.app.config.desktop_shortcut {
-                    create_desktop_shortcut(&shell_link, &new_lib_app.app.info.name)?;
-                }
+            if new_lib_app.app.config.desktop_shortcut {
+                create_desktop_shortcut(&shell_link, &new_lib_app.app.info.name)?;
             }
 
-            if old_lib_app.app.config.start_menu_shortcut
-                != new_lib_app.app.config.start_menu_shortcut
-                || old_lib_app.app.install_scope != new_lib_app.app.install_scope
-                || old_lib_app.app.info.icon != new_lib_app.app.info.icon
-                || old_lib_app.app.config.custom_icon != new_lib_app.app.config.custom_icon
-            {
-                if old_lib_app.app.config.start_menu_shortcut {
-                    remove_start_menu_shortcut(&old_lib_app.app.install_scope, &old_lib_app.app.id)
-                        .await?;
-                }
-                if new_lib_app.app.config.start_menu_shortcut {
-                    create_start_menu_shortcut(
-                        &shell_link,
-                        &new_lib_app.app.install_scope,
-                        &new_lib_app.app.id,
-                        &new_lib_app.app.info.name,
-                    )
-                    .await?;
-                }
+            if new_lib_app.app.config.start_menu_shortcut {
+                create_start_menu_shortcut(
+                    &shell_link,
+                    &new_lib_app.app.install_scope,
+                    &new_lib_app.app.id,
+                    &new_lib_app.app.info.name,
+                )
+                .await?;
             }
         }
 
-        if old_lib_app.app.config.registry_key != new_lib_app.app.config.registry_key
-            || old_lib_app.app.info.icon != new_lib_app.app.info.icon
-            || old_lib_app.app.config.custom_icon != new_lib_app.app.config.custom_icon
-        {
-            if old_lib_app.app.config.registry_key {
-                remove_registry_entries(&old_lib_app.app.id, &old_lib_app.app.install_scope)?;
-            }
-            if new_lib_app.app.config.registry_key {
-                create_registry_entries(&new_lib_app.app, &new_lib_app.contents_path)?;
-            }
+        if new_lib_app.app.config.registry_key {
+            create_registry_entries(&new_lib_app.app, &new_lib_app.contents_path)?;
         }
     }
 
-    if old_lib_app.app.config.path_entries != new_lib_app.app.config.path_entries {
-        if let Some(old_path) = &old_lib_app.app.config.path_entries {
-            remove_from_path(old_path, &old_lib_app.app.install_scope)?;
-        }
-        if let Some(new_path) = &new_lib_app.app.config.path_entries {
-            add_to_path(new_path, &new_lib_app.app.install_scope)?;
-        }
+    if let Some(new_path) = &new_lib_app.app.config.path_entries {
+        add_to_path(new_path, &new_lib_app.app.install_scope)?;
     }
 
-    Library::add(new_lib_app).await?;
+    new_lib_app.app.operation_status = None;
+    new_lib_app.update_manifest().await?;
+
+    uninstall(&old_lib_app.app.id).await?;
 
     Ok(())
 }
