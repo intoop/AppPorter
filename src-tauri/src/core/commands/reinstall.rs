@@ -1,40 +1,93 @@
 use super::utils::*;
-use crate::{core::utils::extract_archive_files, prelude::*};
-use fs_extra::dir::move_dir;
+use crate::{
+    app::utils::InstallSource,
+    core::{library::OperationStatus, utils::extract_archive_files},
+    prelude::*,
+};
 
 #[command(async)]
 #[specta]
-pub(crate) async fn reinstall(id: &str, archive_path: &str) -> Result<()> {
+pub(crate) async fn reinstall_id(
+    id: &str,
+    source: InstallSource,
+    app_handle: AppHandle,
+) -> Result<()> {
     let library = Library::load().await?;
     let lib_app = library.get_app(id).await?;
 
-    let temp_dir = std::env::temp_dir()
-        .join("AppPorter")
-        .join("Reinstall")
-        .join(&lib_app.app.id);
+    reinstall(lib_app.clone(), source, app_handle).await
+}
 
-    fs::create_dir_all(&temp_dir).await?;
-    extract_archive_files(
-        archive_path,
-        &temp_dir,
-        None,
-        lib_app.app.archive_password.as_deref(),
-        "",
-    )
-    .await?;
+pub(crate) async fn reinstall(
+    lib_app: LibraryApp,
+    source: InstallSource,
+    app_handle: AppHandle,
+) -> Result<()> {
+    match reinstall_process(lib_app.clone(), source, app_handle).await {
+        Ok(_) => Ok(()),
+        Err(err) => {
+            fs::remove_dir_all(&lib_app.temp_path).await?;
+            Err(err)
+        }
+    }
+}
 
-    flatten_nested_folders(&temp_dir, None).await?;
+async fn reinstall_process(
+    mut lib_app: LibraryApp,
+    source: InstallSource,
+    app_handle: AppHandle,
+) -> Result<()> {
+    lib_app.app.operation_status = Some(OperationStatus::Reinstall);
+    lib_app.update_manifest().await?;
+    app_handle.emit("reinstall_progress", 1)?;
 
-    fs::create_dir_all(&lib_app.contents_path).await?;
-    move_dir(
-        &temp_dir,
-        lib_app.contents_path,
-        &fs_extra::dir::CopyOptions::new()
-            .overwrite(true)
-            .content_only(true),
-    )?;
+    match source {
+        InstallSource::Executable(ref path) => {
+            let file_name = path
+                .file_name()
+                .ok_or_else(|| anyhow::anyhow!("Invalid executable path"))?;
+            let target_path = lib_app.temp_path.join(file_name);
+            fs::copy(path, &target_path).await?;
+        }
+        InstallSource::Archive(ref source_config) => {
+            extract_archive_files(
+                source_config.path.to_string_lossy().as_ref(),
+                &lib_app.temp_path,
+                Some(&app_handle),
+                lib_app.app.archive_password.as_deref(),
+                "reinstall_progress",
+            )
+            .await?;
+        }
+        InstallSource::Folder(ref source_config) => {
+            let source_path = PathBuf::from(&source_config.path);
+            let mut entries = fs::read_dir(&source_path).await?;
 
-    super::repair(id).await?;
+            while let Some(entry) = entries.next_entry().await? {
+                let source = entry.path();
+                let target = lib_app.temp_path.join(entry.file_name());
+
+                if source.is_dir() {
+                    copy_dir_recursive(source.to_path_buf(), target.to_path_buf()).await?;
+                } else {
+                    fs::copy(&source, &target).await?;
+                }
+            }
+        }
+    }
+
+    app_handle.emit("reinstall_progress", 99)?;
+
+    fs::remove_dir_all(&lib_app.contents_path).await?;
+    fs::rename(&lib_app.temp_path, &lib_app.contents_path).await?;
+
+    app_handle.emit("reinstall_progress", 100)?;
+
+    super::repair(lib_app.clone()).await?;
+
+    lib_app.app.operation_status = None;
+    lib_app.update_manifest().await?;
+    app_handle.emit("reinstall_progress", 101)?;
 
     Ok(())
 }

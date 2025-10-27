@@ -3,10 +3,21 @@ use crate::prelude::*;
 
 #[command(async)]
 #[specta]
-pub(crate) async fn uninstall(id: &str) -> Result<()> {
+pub(crate) async fn uninstall_id(id: &str) -> Result<()> {
     let library = Library::load().await?;
     let lib_app = library.get_app(id).await?;
 
+    uninstall(lib_app).await
+}
+
+pub(crate) async fn uninstall(lib_app: LibraryApp) -> Result<()> {
+    match uninstall_process(lib_app.clone()).await {
+        Ok(_) => Ok(()),
+        Err(err) => Err(err),
+    }
+}
+
+async fn uninstall_process(lib_app: LibraryApp) -> Result<()> {
     if lib_app.app.exe_path.is_some() {
         if lib_app.app.config.desktop_shortcut {
             remove_desktop_shortcut(&lib_app.app.info.name).await?;

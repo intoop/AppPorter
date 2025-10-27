@@ -1,12 +1,23 @@
 use super::utils::*;
-use crate::prelude::*;
+use crate::{core::library::OperationStatus, prelude::*};
 use mslnk::ShellLink;
 
 #[command(async)]
 #[specta]
-pub(crate) async fn repair(id: &str) -> Result<()> {
+pub(crate) async fn repair_id(id: &str) -> Result<()> {
     let library = Library::load().await?;
     let lib_app = library.get_app(id).await?;
+
+    repair(lib_app.clone()).await
+}
+
+pub(crate) async fn repair(lib_app: LibraryApp) -> Result<()> {
+    repair_process(lib_app.clone()).await
+}
+
+async fn repair_process(mut lib_app: LibraryApp) -> Result<()> {
+    lib_app.app.operation_status = Some(OperationStatus::Repair);
+    lib_app.update_manifest().await?;
 
     if let Some(exe_path) = &lib_app.app.exe_path {
         let mut shell_link = ShellLink::new(lib_app.contents_path.join(exe_path))?;
@@ -46,6 +57,9 @@ pub(crate) async fn repair(id: &str) -> Result<()> {
         remove_from_path(path, &lib_app.app.install_scope)?;
         add_to_path(path, &lib_app.app.install_scope)?;
     }
+
+    lib_app.app.operation_status = None;
+    lib_app.update_manifest().await?;
 
     Ok(())
 }

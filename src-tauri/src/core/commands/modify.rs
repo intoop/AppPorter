@@ -7,14 +7,18 @@ use mslnk::ShellLink;
 
 #[command(async)]
 #[specta]
-pub(crate) async fn modify(new_lib_app: LibraryApp, id: &str) -> Result<()> {
+pub(crate) async fn modify_id(new_lib_app: LibraryApp, id: &str) -> Result<()> {
     let library = Library::load().await?;
     let old_lib_app = library.get_app(id).await?;
 
+    modify(new_lib_app, old_lib_app).await
+}
+
+pub(crate) async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {
     match modify_process(new_lib_app.clone(), old_lib_app.clone()).await {
         Ok(_) => Ok(()),
         Err(err) => {
-            uninstall(&new_lib_app.app.id).await?;
+            uninstall(new_lib_app).await?;
             Err(err)
         }
     }
@@ -25,7 +29,11 @@ async fn modify_process(mut new_lib_app: LibraryApp, old_lib_app: LibraryApp) ->
     new_lib_app.update_manifest().await?;
 
     if old_lib_app.library_path != new_lib_app.library_path {
-        copy_dir_recursive(old_lib_app.contents_path, new_lib_app.library_path.clone()).await?;
+        copy_dir_recursive(
+            old_lib_app.contents_path.clone(),
+            new_lib_app.library_path.clone(),
+        )
+        .await?;
     }
 
     if new_lib_app.app.exe_path.is_some() {
@@ -74,7 +82,7 @@ async fn modify_process(mut new_lib_app: LibraryApp, old_lib_app: LibraryApp) ->
     new_lib_app.app.operation_status = None;
     new_lib_app.update_manifest().await?;
 
-    uninstall(&old_lib_app.app.id).await?;
+    uninstall(old_lib_app).await?;
 
     Ok(())
 }

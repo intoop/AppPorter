@@ -30,7 +30,7 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
     match install_process(&mut config, app_handle).await {
         Ok(lib_app) => Ok(lib_app),
         Err(err) => {
-            uninstall(&config.lib_app.app.id).await?;
+            uninstall(config.lib_app).await?;
             Err(err)
         }
     }
