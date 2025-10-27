@@ -1,7 +1,6 @@
 use crate::prelude::*;
 use futures_util::StreamExt;
 use std::cmp::min;
-use tauri::Emitter;
 use tokio::io::AsyncWriteExt;
 
 #[derive(Debug, Serialize, Clone, Type)]

@@ -1,7 +1,7 @@
 use crate::prelude::*;
 use once_cell::sync::OnceCell;
 use std::sync::atomic::{AtomicU64, Ordering};
-use tauri::{AppHandle, Emitter, Wry};
+use tauri::Wry;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
     CallWindowProcW, GWLP_WNDPROC, SetWindowLongPtrW, WM_SETTINGCHANGE, WNDPROC,

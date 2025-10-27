@@ -1,6 +1,5 @@
 use crate::prelude::*;
 use lazy_static::lazy_static;
-use tauri::{AppHandle, Emitter};
 use tokio::sync::broadcast;
 use uuid::Uuid;
 

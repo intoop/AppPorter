@@ -5,7 +5,6 @@ use crate::{
     prelude::*,
 };
 use mslnk::ShellLink;
-use tauri::{AppHandle, Emitter};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 pub(crate) struct InstallConfig {
@@ -88,7 +87,7 @@ async fn install_process(config: &mut InstallConfig, app_handle: AppHandle) -> R
     fs::remove_dir_all(&config.lib_app.contents_path).await?;
     fs::rename(&config.lib_app.temp_path, &config.lib_app.contents_path).await?;
 
-    app_handle.emit("install_progress", 99)?;
+    app_handle.emit("install_progress", 100)?;
 
     match &config.source {
         InstallSource::Folder(source_config) | InstallSource::Archive(source_config) => {
