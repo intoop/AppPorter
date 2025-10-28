@@ -39,6 +39,7 @@ impl Library {
     pub(crate) async fn load() -> Result<Library> {
         let mut library = Library::read().await?;
         library.validate_installs().await?;
+        library.clean_failed_operations().await?;
         Ok(library)
     }
 

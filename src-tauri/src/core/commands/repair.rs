@@ -16,7 +16,7 @@ pub(crate) async fn repair(lib_app: LibraryApp) -> Result<()> {
 }
 
 async fn repair_process(mut lib_app: LibraryApp) -> Result<()> {
-    lib_app.app.operation_status = Some(OperationStatus::Repair);
+    lib_app.app.operation_status = Some(OperationStatus::Repairing);
     lib_app.update_manifest().await?;
 
     if let Some(exe_path) = &lib_app.app.exe_path {

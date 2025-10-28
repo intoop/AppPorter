@@ -37,7 +37,7 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
 }
 
 async fn install_process(config: &mut InstallConfig, app_handle: AppHandle) -> Result<LibraryApp> {
-    config.lib_app.app.operation_status = Some(OperationStatus::Install);
+    config.lib_app.app.operation_status = Some(OperationStatus::Installing);
     config.lib_app.update_manifest().await?;
     app_handle.emit("install_progress", 1)?;
 

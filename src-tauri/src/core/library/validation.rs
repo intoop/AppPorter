@@ -1,5 +1,8 @@
 use crate::{
-    core::library::{AppValidationStatus, InstallScope},
+    core::{
+        commands,
+        library::{AppValidationStatus, InstallScope, OperationStatus},
+    },
     prelude::*,
 };
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
@@ -94,6 +97,28 @@ impl Library {
 
             lib_app.app = app_data;
         }
+        Ok(())
+    }
+
+    pub(crate) async fn clean_failed_operations(&mut self) -> Result<()> {
+        for lib_app in &**self {
+            if let Some(operation_status) = &lib_app.app.operation_status {
+                match operation_status {
+                    OperationStatus::Installing => {
+                        commands::uninstall(lib_app.clone()).await?;
+                    }
+                    OperationStatus::Uninstalling => {}
+                    OperationStatus::Updating => {}
+                    OperationStatus::Repairing => {}
+                    OperationStatus::Modifying => {
+                        commands::uninstall(lib_app.clone()).await?;
+                    }
+                    OperationStatus::Reinstalling => {}
+                }
+            }
+            fs::remove_dir_all(&lib_app.temp_path).await?;
+        }
+
         Ok(())
     }
 }

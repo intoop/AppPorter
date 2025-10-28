@@ -166,12 +166,12 @@ pub(crate) struct UpdateStatus {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum OperationStatus {
-    Install,
-    Uninstall,
-    Update,
-    Repair,
-    Modify,
-    Reinstall,
+    Installing,
+    Uninstalling,
+    Updating,
+    Repairing,
+    Modifying,
+    Reinstalling,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]

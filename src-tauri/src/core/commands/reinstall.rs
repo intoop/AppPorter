@@ -37,7 +37,7 @@ async fn reinstall_process(
     source: InstallSource,
     app_handle: AppHandle,
 ) -> Result<()> {
-    lib_app.app.operation_status = Some(OperationStatus::Reinstall);
+    lib_app.app.operation_status = Some(OperationStatus::Reinstalling);
     lib_app.update_manifest().await?;
     app_handle.emit("reinstall_progress", 1)?;
 

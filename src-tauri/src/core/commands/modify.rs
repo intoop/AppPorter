@@ -25,7 +25,7 @@ pub(crate) async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> 
 }
 
 async fn modify_process(mut new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {
-    new_lib_app.app.operation_status = Some(OperationStatus::Modify);
+    new_lib_app.app.operation_status = Some(OperationStatus::Modifying);
     new_lib_app.update_manifest().await?;
 
     if old_lib_app.library_path != new_lib_app.library_path {
