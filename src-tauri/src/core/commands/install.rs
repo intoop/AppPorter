@@ -84,7 +84,10 @@ async fn install_process(config: &mut InstallConfig, app_handle: AppHandle) -> R
 
     app_handle.emit("install_progress", 99)?;
 
-    fs::remove_dir_all(&config.lib_app.contents_path).await?;
+    if config.lib_app.contents_path.exists() {
+        fs::remove_dir_all(&config.lib_app.contents_path).await?;
+    }
+
     fs::rename(&config.lib_app.temp_path, &config.lib_app.contents_path).await?;
 
     app_handle.emit("install_progress", 100)?;
@@ -117,21 +120,21 @@ async fn install_process(config: &mut InstallConfig, app_handle: AppHandle) -> R
         }
 
         if config.lib_app.app.config.desktop_shortcut {
-            create_desktop_shortcut(&shell_link, &config.lib_app.app.info.name)?;
+            let _ = create_desktop_shortcut(&shell_link, &config.lib_app.app.info.name);
         }
 
         if config.lib_app.app.config.start_menu_shortcut {
-            create_start_menu_shortcut(
+            let _ = create_start_menu_shortcut(
                 &shell_link,
                 &config.lib_app.app.install_scope,
                 &config.lib_app.app.id,
                 &config.lib_app.app.info.name,
             )
-            .await?;
+            .await;
         }
 
         if config.lib_app.app.config.registry_key {
-            create_registry_entries(&config.lib_app.app, &config.lib_app.contents_path)?;
+            let _ = create_registry_entries(&config.lib_app.app, &config.lib_app.contents_path);
         }
     }
 
@@ -151,14 +154,14 @@ async fn install_process(config: &mut InstallConfig, app_handle: AppHandle) -> R
                 };
 
                 config.lib_app.app.config.path_entries = Some(new_entries.clone());
-                add_to_path(&new_entries, &config.lib_app.app.install_scope)?;
+                let _ = add_to_path(&new_entries, &config.lib_app.app.install_scope);
             }
         }
         InstallSource::Executable(_) => {
             let new_entries = vec![config.lib_app.contents_path.clone()];
 
             config.lib_app.app.config.path_entries = Some(new_entries.clone());
-            add_to_path(&new_entries, &config.lib_app.app.install_scope)?;
+            let _ = add_to_path(&new_entries, &config.lib_app.app.install_scope);
         }
     }
 
