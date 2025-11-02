@@ -18,7 +18,8 @@ pub(crate) async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> 
     match modify_process(new_lib_app.clone(), old_lib_app.clone()).await {
         Ok(_) => Ok(()),
         Err(err) => {
-            uninstall(new_lib_app).await?;
+            let _ = uninstall(new_lib_app.clone()).await;
+            let _ = fs::remove_dir_all(&new_lib_app.temp_path).await;
             Err(err)
         }
     }
@@ -31,7 +32,7 @@ async fn modify_process(mut new_lib_app: LibraryApp, old_lib_app: LibraryApp) ->
     if old_lib_app.library_path != new_lib_app.library_path {
         copy_dir_recursive(
             old_lib_app.contents_path.clone(),
-            new_lib_app.library_path.clone(),
+            new_lib_app.contents_path.clone(),
         )
         .await?;
     }
@@ -56,10 +57,14 @@ async fn modify_process(mut new_lib_app: LibraryApp, old_lib_app: LibraryApp) ->
             }
 
             if new_lib_app.app.config.desktop_shortcut {
+                let _ = remove_desktop_shortcut(&old_lib_app.app.info.name).await;
                 create_desktop_shortcut(&shell_link, &new_lib_app.app.info.name)?;
             }
 
             if new_lib_app.app.config.start_menu_shortcut {
+                let _ =
+                    remove_start_menu_shortcut(&old_lib_app.app.install_scope, &old_lib_app.app.id)
+                        .await;
                 create_start_menu_shortcut(
                     &shell_link,
                     &new_lib_app.app.install_scope,
@@ -71,11 +76,15 @@ async fn modify_process(mut new_lib_app: LibraryApp, old_lib_app: LibraryApp) ->
         }
 
         if new_lib_app.app.config.registry_key {
+            let _ = remove_registry_entries(&old_lib_app.app.id, &old_lib_app.app.install_scope);
             create_registry_entries(&new_lib_app.app, &new_lib_app.contents_path)?;
         }
     }
 
     if let Some(new_path) = &new_lib_app.app.config.path_entries {
+        if let Some(old_path) = &old_lib_app.app.config.path_entries {
+            let _ = remove_from_path(old_path, &old_lib_app.app.install_scope);
+        }
         add_to_path(new_path, &new_lib_app.app.install_scope)?;
     }
 

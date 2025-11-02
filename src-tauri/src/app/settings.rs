@@ -109,7 +109,9 @@ pub(crate) struct InstallOptions {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub(crate) enum LanguageType {
+    #[default]
     En,
     #[serde(rename = "zh-hans")]
     ZhHans,
@@ -123,24 +125,14 @@ pub(crate) enum LanguageType {
     Ru,
 }
 
-impl Default for LanguageType {
-    fn default() -> Self {
-        Self::En
-    }
-}
-
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub(crate) enum ThemeType {
+    #[default]
     System,
     Light,
     Dark,
-}
-
-impl Default for ThemeType {
-    fn default() -> Self {
-        Self::System
-    }
 }
 
 #[command(async)]

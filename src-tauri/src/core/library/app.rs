@@ -7,6 +7,7 @@ pub(crate) struct LibraryApp {
     pub(crate) library_path: PathBuf,
     pub(crate) install_path: PathBuf,
     pub(crate) temp_path: PathBuf,
+    pub(crate) backup_path: PathBuf,
     pub(crate) contents_path: PathBuf,
     pub(crate) full_exe_path: Option<PathBuf>,
 
@@ -37,6 +38,7 @@ impl LibraryApp {
 
         let install_path = self.library_path.join(&self.app.id);
         let temp_path = install_path.join("Temp");
+        let backup_path = install_path.join("Backup");
         let contents_path = install_path.join("Contents");
         let full_exe_path = if self.app.exe_path.is_some() {
             Some(
@@ -54,6 +56,7 @@ impl LibraryApp {
 
         self.install_path = install_path;
         self.temp_path = temp_path;
+        self.backup_path = backup_path;
         self.contents_path = contents_path;
         self.full_exe_path = full_exe_path;
         Ok(())
@@ -176,15 +179,11 @@ pub(crate) enum OperationStatus {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
+#[derive(Default)]
 pub(crate) enum InstallScope {
     CurrentUser,
+    #[default]
     AllUsers,
-}
-
-impl Default for InstallScope {
-    fn default() -> Self {
-        Self::AllUsers
-    }
 }
 
 #[command(async)]

@@ -105,18 +105,39 @@ impl Library {
             if let Some(operation_status) = &lib_app.app.operation_status {
                 match operation_status {
                     OperationStatus::Installing => {
-                        commands::uninstall(lib_app.clone()).await?;
+                        let _ = commands::uninstall(lib_app.clone()).await;
                     }
-                    OperationStatus::Uninstalling => {}
+                    OperationStatus::Uninstalling => {
+                        let _ = commands::uninstall(lib_app.clone()).await;
+                    }
                     OperationStatus::Updating => {}
-                    OperationStatus::Repairing => {}
-                    OperationStatus::Modifying => {
-                        commands::uninstall(lib_app.clone()).await?;
+                    OperationStatus::Repairing => {
+                        let _ = fs::remove_dir_all(&lib_app.temp_path).await;
+
+                        let mut updated_lib_app = lib_app.clone();
+                        updated_lib_app.app.operation_status = None;
+                        let _ = updated_lib_app.update_manifest().await;
                     }
-                    OperationStatus::Reinstalling => {}
+                    OperationStatus::Modifying => {
+                        let _ = commands::uninstall(lib_app.clone()).await;
+                    }
+                    OperationStatus::Reinstalling => {
+                        if lib_app.backup_path.exists() && !lib_app.contents_path.exists() {
+                            let _ = fs::rename(&lib_app.backup_path, &lib_app.contents_path).await;
+                        }
+
+                        let _ = fs::remove_dir_all(&lib_app.temp_path).await;
+                        let _ = fs::remove_dir_all(&lib_app.backup_path).await;
+
+                        let mut updated_lib_app = lib_app.clone();
+                        updated_lib_app.app.operation_status = None;
+                        let _ = updated_lib_app.update_manifest().await;
+                    }
                 }
             }
-            fs::remove_dir_all(&lib_app.temp_path).await?;
+
+            let _ = fs::remove_dir_all(&lib_app.temp_path).await;
+            let _ = fs::remove_dir_all(&lib_app.backup_path).await;
         }
 
         Ok(())

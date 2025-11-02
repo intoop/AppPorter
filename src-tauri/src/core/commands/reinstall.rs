@@ -24,9 +24,17 @@ pub(crate) async fn reinstall(
     app_handle: AppHandle,
 ) -> Result<()> {
     match reinstall_process(lib_app.clone(), source, app_handle).await {
-        Ok(_) => Ok(()),
+        Ok(_) => {
+            let _ = fs::remove_dir_all(&lib_app.backup_path).await;
+            Ok(())
+        }
         Err(err) => {
-            fs::remove_dir_all(&lib_app.temp_path).await?;
+            let _ = fs::remove_dir_all(&lib_app.temp_path).await;
+
+            if lib_app.backup_path.exists() && !lib_app.contents_path.exists() {
+                let _ = fs::rename(&lib_app.backup_path, &lib_app.contents_path).await;
+            }
+
             Err(err)
         }
     }
@@ -40,6 +48,18 @@ async fn reinstall_process(
     lib_app.app.operation_status = Some(OperationStatus::Reinstalling);
     lib_app.update_manifest().await?;
     app_handle.emit("reinstall_progress", 1)?;
+
+    if lib_app.contents_path.exists() {
+        if lib_app.backup_path.exists() {
+            fs::remove_dir_all(&lib_app.backup_path).await?;
+        }
+        fs::rename(&lib_app.contents_path, &lib_app.backup_path).await?;
+    }
+
+    if lib_app.temp_path.exists() {
+        fs::remove_dir_all(&lib_app.temp_path).await?;
+    }
+    fs::create_dir_all(&lib_app.temp_path).await?;
 
     match source {
         InstallSource::Executable(ref path) => {
@@ -78,12 +98,15 @@ async fn reinstall_process(
 
     app_handle.emit("reinstall_progress", 99)?;
 
-    fs::remove_dir_all(&lib_app.contents_path).await?;
     fs::rename(&lib_app.temp_path, &lib_app.contents_path).await?;
 
     app_handle.emit("reinstall_progress", 100)?;
 
     super::repair(lib_app.clone()).await?;
+
+    if lib_app.backup_path.exists() {
+        fs::remove_dir_all(&lib_app.backup_path).await?;
+    }
 
     lib_app.app.operation_status = None;
     lib_app.update_manifest().await?;
