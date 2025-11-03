@@ -1,3 +1,6 @@
+use mslnk::ShellLink;
+use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
+
 use crate::{
     core::{
         commands::{self, utils::*},
@@ -5,8 +8,6 @@ use crate::{
     },
     prelude::*,
 };
-use mslnk::ShellLink;
-use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 impl Library {
     pub(crate) async fn validate_installs(&mut self) -> Result<()> {

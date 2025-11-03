@@ -1,6 +1,7 @@
-use crate::prelude::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use systemicons::get_icon;
+
+use crate::prelude::*;
 
 #[command(async)]
 #[specta]

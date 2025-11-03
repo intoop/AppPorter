@@ -1,7 +1,8 @@
-use crate::prelude::*;
 use lazy_static::lazy_static;
 use tokio::sync::broadcast;
 use uuid::Uuid;
+
+use crate::prelude::*;
 
 lazy_static! {
     pub(crate) static ref CHANNEL: (

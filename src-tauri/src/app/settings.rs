@@ -1,8 +1,10 @@
-use crate::app::integration;
-use crate::core::library::InstallScope;
-use crate::core::utils::Env;
-use crate::prelude::*;
 use serde::de::DeserializeOwned;
+
+use crate::{
+    app::integration,
+    core::{library::InstallScope, utils::Env},
+    prelude::*,
+};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(default)]

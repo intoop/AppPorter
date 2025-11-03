@@ -1,9 +1,10 @@
+use mslnk::ShellLink;
+
 use super::utils::*;
 use crate::{
     core::library::{App, OperationStatus},
     prelude::*,
 };
-use mslnk::ShellLink;
 
 #[command(async)]
 #[specta]

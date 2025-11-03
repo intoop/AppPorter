@@ -1,6 +1,6 @@
-use crate::core::utils::Env;
-use crate::prelude::*;
 use tokio::process::Command;
+
+use crate::{core::utils::Env, prelude::*};
 
 #[command(async)]
 #[specta]

@@ -1,5 +1,6 @@
-use crate::prelude::*;
 use sysinfo::Disks;
+
+use crate::prelude::*;
 
 #[command(async)]
 #[specta]

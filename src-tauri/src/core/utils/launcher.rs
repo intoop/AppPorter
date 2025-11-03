@@ -1,5 +1,6 @@
-use crate::{core::library::InstallScope, prelude::*};
 use tokio::process::Command;
+
+use crate::{core::library::InstallScope, prelude::*};
 
 pub(crate) async fn open_program(path: &Path) -> Result<()> {
     let output = Command::new(path)

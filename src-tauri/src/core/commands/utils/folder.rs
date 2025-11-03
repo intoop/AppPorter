@@ -1,5 +1,6 @@
-use crate::prelude::*;
 use futures_util::future::BoxFuture;
+
+use crate::prelude::*;
 
 pub(crate) async fn ensure_clean_dir(path: &Path) -> Result<()> {
     if path.exists() {

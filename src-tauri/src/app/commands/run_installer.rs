@@ -1,5 +1,6 @@
-use crate::{core::utils::extract_archive_files, prelude::*};
 use std::process::{Command, Stdio};
+
+use crate::{core::utils::extract_archive_files, prelude::*};
 
 #[command(async)]
 #[specta]

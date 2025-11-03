@@ -1,12 +1,13 @@
-use crate::{
-    core::utils::{get_7z_path, sanitize_path},
-    prelude::*,
-};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::Value;
 use systemicons::get_icon;
 use tempfile::tempdir;
 use tokio::process::Command;
+
+use crate::{
+    core::utils::{get_7z_path, sanitize_path},
+    prelude::*,
+};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) struct ExePath {

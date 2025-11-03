@@ -1,5 +1,6 @@
-use crate::{core::utils, prelude::*};
 use uuid::Uuid;
+
+use crate::{core::utils, prelude::*};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]

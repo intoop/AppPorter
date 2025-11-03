@@ -1,5 +1,6 @@
-use crate::prelude::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
+
+use crate::prelude::*;
 
 pub(crate) async fn convert_base64_to_ico(
     base64_data: &str,

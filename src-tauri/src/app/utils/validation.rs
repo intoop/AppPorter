@@ -1,6 +1,7 @@
-use crate::{core::utils::download_file, prelude::*};
 use reqwest::StatusCode;
 use url::Url;
+
+use crate::{core::utils::download_file, prelude::*};
 
 #[command(async)]
 #[specta]

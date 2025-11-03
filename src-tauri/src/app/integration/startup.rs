@@ -1,5 +1,6 @@
-use crate::prelude::*;
 use windows_registry::CURRENT_USER;
+
+use crate::prelude::*;
 
 #[command(async)]
 #[specta]

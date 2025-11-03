@@ -1,7 +1,7 @@
-use crate::core::library::UpdateStatus;
-use crate::prelude::*;
 use chrono::{DateTime, Duration, Utc};
 use reqwest::Client;
+
+use crate::{core::library::UpdateStatus, prelude::*};
 
 #[command(async)]
 #[specta]

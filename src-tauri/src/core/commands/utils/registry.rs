@@ -1,7 +1,11 @@
-use crate::core::library::{App, InstallScope};
-use crate::prelude::*;
 use std::{env, path::Path};
+
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
+
+use crate::{
+    core::library::{App, InstallScope},
+    prelude::*,
+};
 
 pub(crate) fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()> {
     let key = match config.install_scope {

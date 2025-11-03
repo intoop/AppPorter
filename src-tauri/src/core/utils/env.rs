@@ -1,7 +1,9 @@
-use crate::prelude::*;
-use check_elevation::is_elevated;
 use std::sync::OnceLock;
+
+use check_elevation::is_elevated;
 use tokio::process::Command;
+
+use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(default)]

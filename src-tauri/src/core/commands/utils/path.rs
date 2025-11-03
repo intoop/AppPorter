@@ -1,5 +1,6 @@
-use crate::{core::library::InstallScope, prelude::*};
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
+
+use crate::{core::library::InstallScope, prelude::*};
 
 pub(crate) fn add_to_path(path_entries: &[PathBuf], install_scope: &InstallScope) -> Result<()> {
     let (key, path_key) = match install_scope {

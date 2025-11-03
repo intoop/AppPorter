@@ -1,10 +1,12 @@
+use std::collections::HashMap;
+
+use futures_util::future::BoxFuture;
+use tokio::process::Command;
+
 use crate::{
     core::utils::{get_7z_path, parse_7z_list_output},
     prelude::*,
 };
-use futures_util::future::BoxFuture;
-use std::collections::HashMap;
-use tokio::process::Command;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) enum PathSource {

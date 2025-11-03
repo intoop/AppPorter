@@ -1,7 +1,9 @@
-use crate::prelude::*;
-use futures_util::StreamExt;
 use std::cmp::min;
+
+use futures_util::StreamExt;
 use tokio::io::AsyncWriteExt;
+
+use crate::prelude::*;
 
 #[derive(Debug, Serialize, Clone, Type)]
 pub(crate) struct DownloadProgress {

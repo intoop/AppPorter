@@ -1,13 +1,19 @@
-use crate::prelude::*;
-use once_cell::sync::OnceCell;
 use std::sync::atomic::{AtomicU64, Ordering};
+
+use once_cell::sync::OnceCell;
 use tauri::Wry;
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-use windows::Win32::UI::WindowsAndMessaging::{
-    CallWindowProcW, GWLP_WNDPROC, SetWindowLongPtrW, WM_SETTINGCHANGE, WNDPROC,
+use windows::{
+    Win32::{
+        Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+        UI::WindowsAndMessaging::{
+            CallWindowProcW, GWLP_WNDPROC, SetWindowLongPtrW, WM_SETTINGCHANGE, WNDPROC,
+        },
+    },
+    core::PCWSTR,
 };
-use windows::core::PCWSTR;
 use windows_registry::CURRENT_USER;
+
+use crate::prelude::*;
 
 static OLD_WNDPROC: OnceCell<WNDPROC> = OnceCell::new();
 static LAST_THEME_CHANGE: AtomicU64 = AtomicU64::new(0);

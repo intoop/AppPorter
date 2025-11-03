@@ -2,11 +2,12 @@ mod app;
 mod update;
 mod validation;
 
+use std::ops::{Deref, DerefMut};
+
 pub(crate) use app::*;
 pub(crate) use update::*;
 
 use crate::{core::utils::get_disks, prelude::*};
-use std::ops::{Deref, DerefMut};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]

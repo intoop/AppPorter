@@ -1,9 +1,8 @@
-use crate::prelude::*;
-use std::env;
-use std::io::Read;
-use std::os::windows::process::CommandExt;
-use std::process::Stdio;
+use std::{env, io::Read, os::windows::process::CommandExt, process::Stdio};
+
 use tokio::process::Command;
+
+use crate::prelude::*;
 
 pub(crate) async fn get_7z_path() -> Result<PathBuf> {
     let current_exe = env::current_exe()?;

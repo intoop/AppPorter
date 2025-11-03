@@ -1,10 +1,11 @@
+use mslnk::ShellLink;
+
 use super::utils::*;
 use crate::{
     app::utils::InstallSource,
     core::{commands::uninstall, library::OperationStatus, utils::extract_archive_files},
     prelude::*,
 };
-use mslnk::ShellLink;
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 pub(crate) struct InstallConfig {
