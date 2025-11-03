@@ -1,6 +1,21 @@
 use crate::prelude::*;
 use futures_util::future::BoxFuture;
 
+pub(crate) async fn ensure_clean_dir(path: &Path) -> Result<()> {
+    if path.exists() {
+        fs::remove_dir_all(path).await?;
+    }
+    fs::create_dir_all(path).await?;
+    Ok(())
+}
+
+pub(crate) async fn cleanup_dir(path: &Path) -> Result<()> {
+    if path.exists() {
+        fs::remove_dir_all(path).await?;
+    }
+    Ok(())
+}
+
 pub(crate) async fn flatten_nested_folders(
     contents_path: &Path,
     original_exe_path: Option<PathBuf>,

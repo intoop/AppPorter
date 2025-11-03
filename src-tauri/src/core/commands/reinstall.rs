@@ -23,17 +23,25 @@ pub(crate) async fn reinstall(
     source: InstallSource,
     app_handle: AppHandle,
 ) -> Result<()> {
+    let mut lib_app_with_status = lib_app.clone();
+    lib_app_with_status.app.operation_status = Some(OperationStatus::Reinstalling);
+    lib_app_with_status.update_manifest().await?;
+
     match reinstall_process(lib_app.clone(), source, app_handle).await {
         Ok(_) => {
-            let _ = fs::remove_dir_all(&lib_app.backup_path).await;
+            let _ = cleanup_dir(&lib_app.backup_path).await;
             Ok(())
         }
         Err(err) => {
-            let _ = fs::remove_dir_all(&lib_app.temp_path).await;
+            let _ = cleanup_dir(&lib_app.temp_path).await;
 
             if lib_app.backup_path.exists() && !lib_app.contents_path.exists() {
                 let _ = fs::rename(&lib_app.backup_path, &lib_app.contents_path).await;
             }
+
+            let mut failed_lib_app = lib_app.clone();
+            failed_lib_app.app.operation_status = None;
+            let _ = failed_lib_app.update_manifest().await;
 
             Err(err)
         }
@@ -45,21 +53,14 @@ async fn reinstall_process(
     source: InstallSource,
     app_handle: AppHandle,
 ) -> Result<()> {
-    lib_app.app.operation_status = Some(OperationStatus::Reinstalling);
-    lib_app.update_manifest().await?;
     app_handle.emit("reinstall_progress", 1)?;
 
     if lib_app.contents_path.exists() {
-        if lib_app.backup_path.exists() {
-            fs::remove_dir_all(&lib_app.backup_path).await?;
-        }
+        ensure_clean_dir(&lib_app.backup_path).await?;
         fs::rename(&lib_app.contents_path, &lib_app.backup_path).await?;
     }
 
-    if lib_app.temp_path.exists() {
-        fs::remove_dir_all(&lib_app.temp_path).await?;
-    }
-    fs::create_dir_all(&lib_app.temp_path).await?;
+    ensure_clean_dir(&lib_app.temp_path).await?;
 
     match source {
         InstallSource::Executable(ref path) => {
@@ -104,9 +105,7 @@ async fn reinstall_process(
 
     super::repair(lib_app.clone()).await?;
 
-    if lib_app.backup_path.exists() {
-        fs::remove_dir_all(&lib_app.backup_path).await?;
-    }
+    cleanup_dir(&lib_app.backup_path).await?;
 
     lib_app.app.operation_status = None;
     lib_app.update_manifest().await?;

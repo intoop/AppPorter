@@ -3,7 +3,7 @@ mod modify;
 mod reinstall;
 mod repair;
 mod uninstall;
-mod utils;
+pub(crate) mod utils;
 
 pub(crate) use install::*;
 pub(crate) use modify::*;

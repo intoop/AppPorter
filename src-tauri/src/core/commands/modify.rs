@@ -1,6 +1,6 @@
 use super::utils::*;
 use crate::{
-    core::{commands::uninstall, library::OperationStatus},
+    core::library::{App, OperationStatus},
     prelude::*,
 };
 use mslnk::ShellLink;
@@ -15,26 +15,86 @@ pub(crate) async fn modify_id(new_lib_app: LibraryApp, id: &str) -> Result<()> {
 }
 
 pub(crate) async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {
+    let mut new_lib_app_with_status = new_lib_app.clone();
+    new_lib_app_with_status.app.operation_status = Some(OperationStatus::Modifying);
+    new_lib_app_with_status.update_manifest().await?;
+
+    ensure_clean_dir(&old_lib_app.backup_path).await?;
+
+    let backup_manifest_path = old_lib_app.backup_path.join("manifest_backup.json");
+    fs::write(
+        &backup_manifest_path,
+        serde_json::to_string_pretty(&old_lib_app.app)?,
+    )
+    .await?;
+
     match modify_process(new_lib_app.clone(), old_lib_app.clone()).await {
-        Ok(_) => Ok(()),
+        Ok(_) => {
+            let _ = cleanup_dir(&old_lib_app.backup_path).await;
+            Ok(())
+        }
         Err(err) => {
-            let _ = uninstall(new_lib_app.clone()).await;
-            let _ = fs::remove_dir_all(&new_lib_app.temp_path).await;
+            let _ = cleanup_dir(&new_lib_app.temp_path).await;
+
+            if old_lib_app.backup_path.exists() {
+                let _ = restore_from_backup(&old_lib_app).await;
+            }
+
             Err(err)
         }
     }
 }
 
-async fn modify_process(mut new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {
-    new_lib_app.app.operation_status = Some(OperationStatus::Modifying);
-    new_lib_app.update_manifest().await?;
+async fn restore_from_backup(lib_app: &LibraryApp) -> Result<()> {
+    let backup_manifest_path = lib_app.backup_path.join("manifest_backup.json");
+    if backup_manifest_path.exists()
+        && let Ok(backup_content) = fs::read_to_string(&backup_manifest_path).await
+        && let Ok(old_app) = serde_json::from_str::<App>(&backup_content)
+    {
+        let mut restored_lib_app = LibraryApp::from(old_app, &lib_app.library_path).await?;
 
+        if lib_app.backup_path.join("contents").exists() {
+            if lib_app.contents_path.exists() {
+                let _ = fs::remove_dir_all(&lib_app.contents_path).await;
+            }
+            fs::rename(
+                &lib_app.backup_path.join("contents"),
+                &lib_app.contents_path,
+            )
+            .await?;
+        }
+
+        restored_lib_app.app.operation_status = None;
+        restored_lib_app.update_manifest().await?;
+    }
+
+    if lib_app.backup_path.exists() {
+        cleanup_dir(&lib_app.backup_path).await?;
+    }
+
+    Ok(())
+}
+
+async fn modify_process(mut new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {
     if old_lib_app.library_path != new_lib_app.library_path {
+        if old_lib_app.contents_path.exists() {
+            let backup_contents_path = old_lib_app.backup_path.join("contents");
+            fs::rename(&old_lib_app.contents_path, &backup_contents_path).await?;
+        }
+
+        ensure_clean_dir(&new_lib_app.temp_path).await?;
+
         copy_dir_recursive(
-            old_lib_app.contents_path.clone(),
-            new_lib_app.contents_path.clone(),
+            old_lib_app.backup_path.join("contents"),
+            new_lib_app.temp_path.clone(),
         )
         .await?;
+
+        fs::rename(&new_lib_app.temp_path, &new_lib_app.contents_path).await?;
+    } else if old_lib_app.contents_path.exists() {
+        let backup_contents_path = old_lib_app.backup_path.join("contents");
+        fs::rename(&old_lib_app.contents_path, &backup_contents_path).await?;
+        fs::rename(&backup_contents_path, &new_lib_app.contents_path).await?;
     }
 
     if new_lib_app.app.exe_path.is_some() {
@@ -56,42 +116,54 @@ async fn modify_process(mut new_lib_app: LibraryApp, old_lib_app: LibraryApp) ->
                 ));
             }
 
-            if new_lib_app.app.config.desktop_shortcut {
+            if old_lib_app.app.config.desktop_shortcut || new_lib_app.app.config.desktop_shortcut {
                 let _ = remove_desktop_shortcut(&old_lib_app.app.info.name).await;
-                create_desktop_shortcut(&shell_link, &new_lib_app.app.info.name)?;
+                if new_lib_app.app.config.desktop_shortcut {
+                    create_desktop_shortcut(&shell_link, &new_lib_app.app.info.name)?;
+                }
             }
 
-            if new_lib_app.app.config.start_menu_shortcut {
+            if old_lib_app.app.config.start_menu_shortcut
+                || new_lib_app.app.config.start_menu_shortcut
+            {
                 let _ =
                     remove_start_menu_shortcut(&old_lib_app.app.install_scope, &old_lib_app.app.id)
                         .await;
-                create_start_menu_shortcut(
-                    &shell_link,
-                    &new_lib_app.app.install_scope,
-                    &new_lib_app.app.id,
-                    &new_lib_app.app.info.name,
-                )
-                .await?;
+                if new_lib_app.app.config.start_menu_shortcut {
+                    create_start_menu_shortcut(
+                        &shell_link,
+                        &new_lib_app.app.install_scope,
+                        &new_lib_app.app.id,
+                        &new_lib_app.app.info.name,
+                    )
+                    .await?;
+                }
             }
         }
 
-        if new_lib_app.app.config.registry_key {
+        if old_lib_app.app.config.registry_key || new_lib_app.app.config.registry_key {
             let _ = remove_registry_entries(&old_lib_app.app.id, &old_lib_app.app.install_scope);
-            create_registry_entries(&new_lib_app.app, &new_lib_app.contents_path)?;
+            if new_lib_app.app.config.registry_key {
+                create_registry_entries(&new_lib_app.app, &new_lib_app.contents_path)?;
+            }
         }
     }
 
+    if let Some(old_path) = &old_lib_app.app.config.path_entries {
+        let _ = remove_from_path(old_path, &old_lib_app.app.install_scope);
+    }
     if let Some(new_path) = &new_lib_app.app.config.path_entries {
-        if let Some(old_path) = &old_lib_app.app.config.path_entries {
-            let _ = remove_from_path(old_path, &old_lib_app.app.install_scope);
-        }
         add_to_path(new_path, &new_lib_app.app.install_scope)?;
     }
+
+    cleanup_dir(&old_lib_app.backup_path).await?;
 
     new_lib_app.app.operation_status = None;
     new_lib_app.update_manifest().await?;
 
-    uninstall(old_lib_app).await?;
+    if old_lib_app.library_path != new_lib_app.library_path && old_lib_app.install_path.exists() {
+        fs::remove_dir_all(&old_lib_app.install_path).await?;
+    }
 
     Ok(())
 }
