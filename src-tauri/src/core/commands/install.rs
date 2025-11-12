@@ -3,7 +3,7 @@ use mslnk::ShellLink;
 use super::utils::*;
 use crate::{
     app::utils::InstallSource,
-    core::{commands::uninstall, library::OperationStatus, utils::extract_archive_files},
+    core::{library::OperationStatus, utils::extract_archive_files},
     prelude::*,
 };
 
@@ -34,12 +34,42 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
     match install_process(&mut config, app_handle).await {
         Ok(lib_app) => Ok(lib_app),
         Err(err) => {
-            let _ = uninstall(config.lib_app.clone()).await;
-            let _ = cleanup_dir(&config.lib_app.temp_path).await;
+            if config.lib_app.backup_path.join("contents").exists() {
+                if config.lib_app.contents_path.exists() {
+                    let _ = fs::remove_dir_all(&config.lib_app.contents_path).await;
+                }
+                let _ = fs::rename(
+                    &config.lib_app.backup_path.join("contents"),
+                    &config.lib_app.contents_path,
+                )
+                .await;
+            }
 
-            let mut failed_lib_app = config.lib_app.clone();
-            failed_lib_app.app.operation_status = None;
-            let _ = failed_lib_app.update_manifest().await;
+            if config.lib_app.app.exe_path.is_some() {
+                let _ = remove_desktop_shortcut(&config.lib_app.app.info.name).await;
+                let _ = remove_start_menu_shortcut(
+                    &config.lib_app.app.install_scope,
+                    &config.lib_app.app.id,
+                )
+                .await;
+                let _ = remove_registry_entries(
+                    &config.lib_app.app.id,
+                    &config.lib_app.app.install_scope,
+                );
+            }
+
+            if let Some(path) = &config.lib_app.app.config.path_entries {
+                let _ = remove_from_path(path, &config.lib_app.app.install_scope);
+            }
+
+            if !config.lib_app.backup_path.join("contents").exists()
+                && config.lib_app.install_path.exists()
+            {
+                let _ = fs::remove_dir_all(&config.lib_app.install_path).await;
+            }
+
+            let _ = cleanup_dir(&config.lib_app.temp_path).await;
+            let _ = cleanup_dir(&config.lib_app.backup_path).await;
 
             Err(err)
         }
@@ -54,6 +84,7 @@ async fn install_process(config: &mut InstallConfig, app_handle: AppHandle) -> R
     }
 
     ensure_clean_dir(&config.lib_app.temp_path).await?;
+    ensure_clean_dir(&config.lib_app.backup_path).await?;
 
     match config.source {
         InstallSource::Executable(ref path) => {
@@ -97,6 +128,12 @@ async fn install_process(config: &mut InstallConfig, app_handle: AppHandle) -> R
     }
 
     fs::rename(&config.lib_app.temp_path, &config.lib_app.contents_path).await?;
+
+    copy_dir_recursive(
+        config.lib_app.contents_path.clone(),
+        config.lib_app.backup_path.join("contents"),
+    )
+    .await?;
 
     app_handle.emit("install_progress", 100)?;
 
@@ -178,6 +215,10 @@ async fn install_process(config: &mut InstallConfig, app_handle: AppHandle) -> R
 
     config.lib_app.app.operation_status = None;
     config.lib_app.update_manifest().await?;
+
+    cleanup_dir(&config.lib_app.temp_path).await?;
+    cleanup_dir(&config.lib_app.backup_path).await?;
+
     app_handle.emit("install_progress", 101)?;
 
     Ok(config.lib_app.clone())

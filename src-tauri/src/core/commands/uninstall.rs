@@ -13,9 +13,10 @@ pub(crate) async fn uninstall_id(id: &str) -> Result<()> {
 }
 
 pub(crate) async fn uninstall(lib_app: LibraryApp) -> Result<()> {
-    let mut lib_app_with_status = lib_app.clone();
-    lib_app_with_status.app.operation_status = Some(OperationStatus::Uninstalling);
-    lib_app_with_status.update_manifest().await?;
+    let mut lib_app = lib_app.clone();
+
+    lib_app.app.operation_status = Some(OperationStatus::Uninstalling);
+    lib_app.update_manifest().await?;
 
     match uninstall_process(lib_app.clone()).await {
         Ok(_) => {
@@ -33,6 +34,17 @@ pub(crate) async fn uninstall(lib_app: LibraryApp) -> Result<()> {
 
 async fn restore_from_backup(lib_app: &LibraryApp) -> Result<()> {
     if lib_app.backup_path.exists() {
+        if lib_app.backup_path.join("contents").exists() {
+            if lib_app.contents_path.exists() {
+                let _ = fs::remove_dir_all(&lib_app.contents_path).await;
+            }
+            fs::rename(
+                &lib_app.backup_path.join("contents"),
+                &lib_app.contents_path,
+            )
+            .await?;
+        }
+
         if let Some(exe_path) = &lib_app.app.exe_path {
             let mut shell_link = ShellLink::new(lib_app.contents_path.join(exe_path))?;
 
@@ -79,6 +91,19 @@ async fn restore_from_backup(lib_app: &LibraryApp) -> Result<()> {
 
 async fn uninstall_process(lib_app: LibraryApp) -> Result<()> {
     ensure_clean_dir(&lib_app.backup_path).await?;
+
+    let backup_manifest_path = lib_app.backup_path.join("manifest_backup.json");
+    fs::write(
+        &backup_manifest_path,
+        serde_json::to_string_pretty(&lib_app.app)?,
+    )
+    .await?;
+
+    if lib_app.contents_path.exists() {
+        let backup_contents = lib_app.backup_path.join("contents");
+        fs::rename(&lib_app.contents_path, &backup_contents).await?;
+    }
+
     if lib_app.app.exe_path.is_some() {
         if lib_app.app.config.desktop_shortcut {
             remove_desktop_shortcut(&lib_app.app.info.name).await?;
@@ -96,6 +121,8 @@ async fn uninstall_process(lib_app: LibraryApp) -> Result<()> {
     if let Some(path) = &lib_app.app.config.path_entries {
         remove_from_path(path, &lib_app.app.install_scope)?;
     }
+
+    cleanup_dir(&lib_app.backup_path).await?;
 
     if lib_app.install_path.exists() {
         fs::remove_dir_all(lib_app.install_path).await?;

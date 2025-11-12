@@ -66,11 +66,18 @@ impl LibraryApp {
     pub(crate) async fn update_manifest(&mut self) -> Result<()> {
         self.refresh().await?;
 
-        fs::write(
-            self.library_path.join(&self.app.id).join("manifest.json"),
-            serde_json::to_string_pretty(&self.app)?,
-        )
-        .await?;
+        let manifest_path = self.install_path.join("manifest.json");
+        let temp_manifest_path = self.install_path.join("manifest.json.temp");
+
+        let manifest_content = serde_json::to_string_pretty(&self.app)?;
+
+        fs::write(&temp_manifest_path, &manifest_content).await?;
+
+        if manifest_path.exists() {
+            fs::remove_file(&manifest_path).await?;
+        }
+
+        fs::rename(&temp_manifest_path, &manifest_path).await?;
 
         Ok(())
     }
