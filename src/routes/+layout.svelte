@@ -4,6 +4,8 @@
 	import AppSidebar from '$lib/components/app/Sidebar.svelte';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import { Toaster } from '$lib/components/ui/sonner/index.js';
+	import * as Dialog from '$lib/components/ui/dialog/index.js';
+	import { Button } from '$lib/components/ui/button';
 	import { env } from '$lib/stores/env';
 	import { library } from '$lib/stores/library';
 	import { settings } from '$lib/stores/settings';
@@ -14,8 +16,12 @@
 	import { onMount } from 'svelte';
 	import '../app.css';
 	import { commands } from '$lib/bindings';
+	import { isInstalling } from './install/_store';
+	import { window } from '$lib/utils';
 
 	let { children } = $props();
+
+	let showCloseConfirmDialog = $state(false);
 
 	const getPageTitle = (pathname: string): string => {
 		const routeTitleMap: Record<string, string> = {
@@ -93,6 +99,25 @@
 			unlistenThemeChange = unlisten;
 		});
 
+		let unlistenCloseRequested: (() => void) | null = null;
+		window
+			.onCloseRequested(async (event) => {
+				const installing = await new Promise<boolean>((resolve) => {
+					const unsubscribe = isInstalling.subscribe((value) => {
+						resolve(value);
+						unsubscribe();
+					});
+				});
+
+				if (installing) {
+					event.preventDefault();
+					showCloseConfirmDialog = true;
+				}
+			})
+			.then((unlisten) => {
+				unlistenCloseRequested = unlisten;
+			});
+
 		commands.getAccentColor();
 
 		return () => {
@@ -103,8 +128,20 @@
 			if (unlistenThemeChange) {
 				unlistenThemeChange();
 			}
+			if (unlistenCloseRequested) {
+				unlistenCloseRequested();
+			}
 		};
 	});
+
+	async function handleForceClose() {
+		showCloseConfirmDialog = false;
+		await window.close();
+	}
+
+	function handleCancelClose() {
+		showCloseConfirmDialog = false;
+	}
 </script>
 
 <div class="h-screen overflow-hidden [--header-height:2.5rem]">
@@ -123,6 +160,22 @@
 		</div>
 	</Sidebar.Provider>
 </div>
+
+<Dialog.Root bind:open={showCloseConfirmDialog}>
+	<Dialog.Content>
+		<Dialog.Header>
+			<Dialog.Title>Installation in Progress</Dialog.Title>
+			<Dialog.Description>
+				An installation is currently in progress. Are you sure you want to close the application?
+				This may cause the installation to fail or leave the system in an inconsistent state.
+			</Dialog.Description>
+		</Dialog.Header>
+		<div class="flex justify-end gap-2">
+			<Button variant="outline" onclick={handleCancelClose}>Cancel</Button>
+			<Button variant="destructive" onclick={handleForceClose}>Force Close</Button>
+		</div>
+	</Dialog.Content>
+</Dialog.Root>
 
 <svelte:window on:contextmenu|preventDefault />
 <ModeWatcher />

@@ -6,6 +6,7 @@
 	import { Archive, CheckCircle, Copy, Folder, Home, Image, Play, X } from '@lucide/svelte';
 	import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 	import { commands, type InstallConfig, type LibraryApp } from '$lib/bindings';
+	import { isInstalling } from '../../../routes/install/_store';
 
 	interface Props {
 		installConfig: InstallConfig;
@@ -26,6 +27,7 @@
 		let unlisten: UnlistenFn | null = null;
 
 		try {
+			isInstalling.set(true);
 			progress = {
 				mode: 'indeterminate',
 				value: 0,
@@ -75,6 +77,7 @@
 			};
 			throw error;
 		} finally {
+			isInstalling.set(false);
 			if (unlisten) {
 				unlisten();
 			}

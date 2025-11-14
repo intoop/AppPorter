@@ -6,6 +6,8 @@ export const installRoute = writable<installRoute>('/install/home');
 
 export const installConfig = writable<InstallConfig>({} as InstallConfig);
 
+export const isInstalling = writable<boolean>(false);
+
 const fileTree = writable<FileTreeNode[]>([]);
 
 export const installConfigService = {

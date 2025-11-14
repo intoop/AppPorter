@@ -5,7 +5,7 @@
 	import * as Drawer from '$lib/components/ui/drawer/index.js';
 	import { AppWindow, FileSliders, FileTerminal } from '@lucide/svelte';
 	import { onMount } from 'svelte';
-	import { installConfig, installRoute } from '../_store';
+	import { installConfig, installRoute, isInstalling } from '../_store';
 	import { commands } from '$lib/bindings';
 
 	onMount(async () => {
@@ -30,19 +30,24 @@
 	}
 
 	async function handleSelectAsInstaller() {
-		isDrawerOpen = true;
-		const source = $installConfig.source;
-		let path: string;
-		if ('Executable' in source) {
-			path = source.Executable;
-		} else if ('Archive' in source) {
-			path = source.Archive.path;
-		} else {
-			path = source.Folder.path;
+		try {
+			isDrawerOpen = true;
+			isInstalling.set(true);
+			const source = $installConfig.source;
+			let path: string;
+			if ('Executable' in source) {
+				path = source.Executable;
+			} else if ('Archive' in source) {
+				path = source.Archive.path;
+			} else {
+				path = source.Folder.path;
+			}
+			await commands.runInstaller(path, selectedPath, $installConfig.archive_password);
+			goto('/install/home');
+		} finally {
+			isInstalling.set(false);
+			isDrawerOpen = false;
 		}
-		await commands.runInstaller(path, selectedPath, $installConfig.archive_password);
-		isDrawerOpen = false;
-		goto('/install/home');
 	}
 
 	function handleSelect() {
