@@ -80,7 +80,7 @@
 		if (!nameError && !pathError) {
 			isLoading = true;
 			try {
-				commands.modify($modifyConfig, $modifyConfig.id);
+				commands.modifyId($modifyConfig, $modifyConfig.id);
 				goto('/library');
 			} catch (error) {
 				console.error('Failed to modify app:', error);

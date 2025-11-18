@@ -24,7 +24,7 @@
 				// TODO: Handle reinstall through store
 				break;
 			case 'repair':
-				await commands.repair(item.id);
+				await commands.repairId(item.id);
 				dispatch('loadLibrary');
 		}
 		open = false;

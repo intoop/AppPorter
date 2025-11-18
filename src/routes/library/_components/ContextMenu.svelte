@@ -76,7 +76,7 @@
 	}
 
 	async function handleUninstall() {
-		await commands.uninstall(item.id);
+		await commands.uninstallId(item.id);
 		dispatch('loadLibrary');
 	}
 </script>
