@@ -1,4 +1,7 @@
-use super::{transaction::{Transaction, Task}, utils::*};
+use super::{
+    transaction::{Task, Transaction},
+    utils::*,
+};
 use crate::{
     app::utils::InstallSource,
     core::{library::OperationStatus, utils::extract_archive_files},
@@ -25,11 +28,13 @@ impl InstallConfig {
 #[specta]
 pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Result<LibraryApp> {
     let mut transaction = Transaction::new(config.lib_app.clone()).await?;
-    
-    transaction.add_task(Task::UpdateOperationStatus(Some(OperationStatus::Installing)));
+
+    transaction.add_task(Task::UpdateOperationStatus(Some(
+        OperationStatus::Installing,
+    )));
     transaction.add_task(Task::BackupManifest);
 
-    match install_process(&mut transaction, &config.source, app_handle).await {
+    match install_setup(&mut transaction, &config.source, app_handle).await {
         Ok(_) => {
             transaction.add_task(Task::UpdateOperationStatus(None));
             transaction.add_task(Task::UpdateManifest);
@@ -44,11 +49,15 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
     }
 }
 
-async fn install_process(transaction: &mut Transaction, source: &InstallSource, app_handle: AppHandle) -> Result<()> {
+async fn install_setup(
+    transaction: &mut Transaction,
+    source: &InstallSource,
+    app_handle: AppHandle,
+) -> Result<()> {
     app_handle.emit("install_progress", 1)?;
 
     let lib_app = transaction.lib_app_mut();
-    
+
     if lib_app.install_path.exists() {
         fs::remove_dir_all(&lib_app.install_path).await?;
     }
@@ -100,7 +109,7 @@ async fn install_process(transaction: &mut Transaction, source: &InstallSource, 
 
     {
         let lib_app = transaction.lib_app_mut();
-        
+
         match source {
             InstallSource::Folder(source_config) | InstallSource::Archive(source_config) => {
                 if let Some(exe_path) = &source_config.exe_path {
@@ -119,7 +128,15 @@ async fn install_process(transaction: &mut Transaction, source: &InstallSource, 
         }
     }
 
-    let (has_exe, needs_icon, desktop_shortcut, start_menu_shortcut, registry_key, icon_data, install_path_clone) = {
+    let (
+        has_exe,
+        needs_icon,
+        desktop_shortcut,
+        start_menu_shortcut,
+        registry_key,
+        icon_data,
+        install_path_clone,
+    ) = {
         let lib_app = transaction.lib_app();
         (
             lib_app.app.exe_path.is_some(),
@@ -131,7 +148,7 @@ async fn install_process(transaction: &mut Transaction, source: &InstallSource, 
             lib_app.install_path.clone(),
         )
     };
-    
+
     if has_exe {
         if needs_icon && let Some(icon) = &icon_data {
             let _icon_path = convert_base64_to_ico(icon, &install_path_clone).await?;

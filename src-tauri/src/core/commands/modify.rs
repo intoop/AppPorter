@@ -1,8 +1,8 @@
-use super::{transaction::{Transaction, Task}, utils::*};
-use crate::{
-    core::library::OperationStatus,
-    prelude::*,
+use super::{
+    transaction::{Task, Transaction},
+    utils::*,
 };
+use crate::{core::library::OperationStatus, prelude::*};
 
 #[command(async)]
 #[specta]
@@ -18,9 +18,11 @@ pub(crate) async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> 
 
     transaction.add_task(Task::BackupManifest);
     transaction.add_task(Task::BackupContents);
-    transaction.add_task(Task::UpdateOperationStatus(Some(OperationStatus::Modifying)));
+    transaction.add_task(Task::UpdateOperationStatus(Some(
+        OperationStatus::Modifying,
+    )));
 
-    match modify_process(&mut transaction, new_lib_app.clone(), old_lib_app.clone()).await {
+    match modify_setup(&mut transaction, new_lib_app.clone(), old_lib_app.clone()).await {
         Ok(_) => {
             transaction.execute().await?;
             transaction.commit();
@@ -30,7 +32,11 @@ pub(crate) async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> 
     }
 }
 
-async fn modify_process(transaction: &mut Transaction, new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {
+async fn modify_setup(
+    transaction: &mut Transaction,
+    new_lib_app: LibraryApp,
+    old_lib_app: LibraryApp,
+) -> Result<()> {
     if old_lib_app.library_path != new_lib_app.library_path {
         ensure_clean_dir(&new_lib_app.temp_path).await?;
 
@@ -38,7 +44,9 @@ async fn modify_process(transaction: &mut Transaction, new_lib_app: LibraryApp, 
             from: old_lib_app.backup_path.join("contents"),
             to: new_lib_app.temp_path.clone(),
         });
-        transaction.add_task(Task::MoveToContents { from: new_lib_app.temp_path.clone() });
+        transaction.add_task(Task::MoveToContents {
+            from: new_lib_app.temp_path.clone(),
+        });
     } else if old_lib_app.contents_path.exists() {
         let temp_old_path = old_lib_app.backup_path.join("contents_old");
         fs::rename(&old_lib_app.contents_path, &temp_old_path).await?;
@@ -105,10 +113,14 @@ async fn modify_process(transaction: &mut Transaction, new_lib_app: LibraryApp, 
     }
 
     if let Some(old_path) = &old_lib_app.app.config.path_entries {
-        transaction.add_task(Task::RemoveFromPath { paths: old_path.clone() });
+        transaction.add_task(Task::RemoveFromPath {
+            paths: old_path.clone(),
+        });
     }
     if let Some(new_path) = &new_lib_app.app.config.path_entries {
-        transaction.add_task(Task::AddToPath { paths: new_path.clone() });
+        transaction.add_task(Task::AddToPath {
+            paths: new_path.clone(),
+        });
     }
 
     transaction.lib_app_mut().app = new_lib_app.app;

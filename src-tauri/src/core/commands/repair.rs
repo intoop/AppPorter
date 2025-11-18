@@ -19,7 +19,7 @@ pub(crate) async fn repair(lib_app: LibraryApp) -> Result<()> {
     transaction.add_task(Task::BackupManifest);
     transaction.add_task(Task::UpdateOperationStatus(Some(OperationStatus::Repairing)));
 
-    match repair_process(&mut transaction).await {
+    match repair_setup(&mut transaction).await {
         Ok(_) => {
             transaction.execute().await?;
             transaction.commit();
@@ -29,7 +29,7 @@ pub(crate) async fn repair(lib_app: LibraryApp) -> Result<()> {
     }
 }
 
-async fn repair_process(transaction: &mut Transaction) -> Result<()> {
+async fn repair_setup(transaction: &mut Transaction) -> Result<()> {
     let lib_app = transaction.lib_app().clone();
     
     if let Some(_exe_path) = &lib_app.app.exe_path {

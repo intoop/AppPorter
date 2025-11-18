@@ -1,4 +1,4 @@
-use super::transaction::{Transaction, Task};
+use super::transaction::{Task, Transaction};
 use crate::{core::library::OperationStatus, prelude::*};
 
 #[command(async)]
@@ -14,9 +14,11 @@ pub(crate) async fn uninstall(lib_app: LibraryApp) -> Result<()> {
     let mut transaction = Transaction::new(lib_app.clone()).await?;
 
     transaction.add_task(Task::BackupManifest);
-    transaction.add_task(Task::UpdateOperationStatus(Some(OperationStatus::Uninstalling)));
+    transaction.add_task(Task::UpdateOperationStatus(Some(
+        OperationStatus::Uninstalling,
+    )));
 
-    match uninstall_process(&mut transaction).await {
+    match uninstall_setup(&mut transaction).await {
         Ok(_) => {
             transaction.execute().await?;
             transaction.commit();
@@ -26,9 +28,9 @@ pub(crate) async fn uninstall(lib_app: LibraryApp) -> Result<()> {
     }
 }
 
-async fn uninstall_process(transaction: &mut Transaction) -> Result<()> {
+async fn uninstall_setup(transaction: &mut Transaction) -> Result<()> {
     let lib_app = transaction.lib_app().clone();
-    
+
     if lib_app.contents_path.exists() {
         let backup_contents = lib_app.backup_path.join("contents");
         fs::rename(&lib_app.contents_path, &backup_contents).await?;
@@ -49,7 +51,9 @@ async fn uninstall_process(transaction: &mut Transaction) -> Result<()> {
     }
 
     if let Some(path) = &lib_app.app.config.path_entries {
-        transaction.add_task(Task::RemoveFromPath { paths: path.clone() });
+        transaction.add_task(Task::RemoveFromPath {
+            paths: path.clone(),
+        });
     }
 
     transaction.add_task(Task::CleanupBackup);

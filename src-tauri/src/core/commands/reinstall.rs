@@ -29,7 +29,7 @@ pub(crate) async fn reinstall(
     transaction.add_task(Task::BackupContents);
     transaction.add_task(Task::UpdateOperationStatus(Some(OperationStatus::Reinstalling)));
 
-    match reinstall_process(&mut transaction, source, app_handle).await {
+    match reinstall_setup(&mut transaction, source, app_handle).await {
         Ok(_) => {
             transaction.execute().await?;
             transaction.commit();
@@ -39,7 +39,7 @@ pub(crate) async fn reinstall(
     }
 }
 
-async fn reinstall_process(
+async fn reinstall_setup(
     transaction: &mut Transaction,
     source: InstallSource,
     app_handle: AppHandle,
