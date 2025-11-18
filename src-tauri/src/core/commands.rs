@@ -2,6 +2,7 @@ mod install;
 mod modify;
 mod reinstall;
 mod repair;
+pub(crate) mod transaction;
 mod uninstall;
 pub(crate) mod utils;
 

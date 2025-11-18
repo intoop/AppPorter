@@ -1,9 +1,11 @@
-use mslnk::ShellLink;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 use crate::{
     core::{
-        commands::utils::*,
+        commands::{
+            transaction::{Task, Transaction},
+            utils::*,
+        },
         library::{App, AppValidationStatus, InstallScope, OperationStatus},
     },
     prelude::*,
@@ -107,18 +109,18 @@ impl Library {
             if let Some(operation_status) = &lib_app.app.operation_status {
                 match operation_status {
                     OperationStatus::Installing => {
-                        clean_failed_install(lib_app).await;
+                        clean_failed_install_with_transaction(lib_app).await;
                     }
                     OperationStatus::Uninstalling
                     | OperationStatus::Modifying
                     | OperationStatus::Reinstalling => {
-                        restore_from_manifest_backup(lib_app).await;
+                        restore_from_manifest_backup_with_transaction(lib_app).await;
                     }
                     OperationStatus::Updating => {
                         todo!()
                     }
                     OperationStatus::Repairing => {
-                        restore_from_manifest_backup_minimal(lib_app).await;
+                        restore_from_manifest_backup_minimal_with_transaction(lib_app).await;
                     }
                 }
             }
@@ -131,12 +133,13 @@ impl Library {
     }
 }
 
-async fn restore_from_manifest_backup(lib_app: &LibraryApp) {
+async fn restore_from_manifest_backup_with_transaction(lib_app: &LibraryApp) {
     let backup_manifest_path = lib_app.backup_path.join("manifest_backup.json");
     if backup_manifest_path.exists()
         && let Ok(backup_content) = fs::read_to_string(&backup_manifest_path).await
         && let Ok(old_app) = serde_json::from_str::<App>(&backup_content)
-        && let Ok(mut restored_lib_app) = LibraryApp::from(old_app, &lib_app.library_path).await
+        && let Ok(restored_lib_app) = LibraryApp::from(old_app, &lib_app.library_path).await
+        && let Ok(mut transaction) = Transaction::new(restored_lib_app.clone()).await
     {
         if lib_app.backup_path.join("contents").exists() {
             if lib_app.contents_path.exists() {
@@ -149,81 +152,84 @@ async fn restore_from_manifest_backup(lib_app: &LibraryApp) {
             .await;
         }
 
-        if let Some(exe_path) = &restored_lib_app.app.exe_path
-            && let Ok(mut shell_link) = ShellLink::new(lib_app.contents_path.join(exe_path))
-        {
-            if restored_lib_app.app.config.custom_icon
-                && let Some(icon) = &restored_lib_app.app.info.icon
-                && let Ok(icon_path) =
-                    convert_base64_to_ico(icon, &restored_lib_app.install_path).await
-            {
-                shell_link.set_icon_location(Some(icon_path));
-            }
-
+        if restored_lib_app.app.exe_path.is_some() {
             if restored_lib_app.app.config.desktop_shortcut {
-                let _ = create_desktop_shortcut(&shell_link, &restored_lib_app.app.info.name);
+                transaction.add_task(Task::CreateDesktopShortcut);
             }
 
             if restored_lib_app.app.config.start_menu_shortcut {
-                let _ = create_start_menu_shortcut(
-                    &shell_link,
-                    &restored_lib_app.app.install_scope,
-                    &restored_lib_app.app.id,
-                    &restored_lib_app.app.info.name,
-                )
-                .await;
+                transaction.add_task(Task::CreateStartMenuShortcut);
             }
 
             if restored_lib_app.app.config.registry_key {
-                let _ =
-                    create_registry_entries(&restored_lib_app.app, &restored_lib_app.contents_path);
+                transaction.add_task(Task::CreateRegistry);
             }
         }
 
         if let Some(path) = &restored_lib_app.app.config.path_entries {
-            let _ = add_to_path(path, &restored_lib_app.app.install_scope);
+            transaction.add_task(Task::AddToPath {
+                paths: path.clone(),
+            });
         }
 
-        restored_lib_app.app.operation_status = None;
-        let _ = restored_lib_app.update_manifest().await;
+        transaction.add_task(Task::UpdateOperationStatus(None));
+        transaction.add_task(Task::UpdateManifest);
+        transaction.add_task(Task::CleanupBackup);
+
+        let _ = transaction.execute().await;
+        transaction.commit();
     }
 }
 
-async fn restore_from_manifest_backup_minimal(lib_app: &LibraryApp) {
+async fn restore_from_manifest_backup_minimal_with_transaction(lib_app: &LibraryApp) {
     let backup_manifest_path = lib_app.backup_path.join("manifest_backup.json");
     if backup_manifest_path.exists()
         && let Ok(backup_content) = fs::read_to_string(&backup_manifest_path).await
         && let Ok(old_app) = serde_json::from_str::<App>(&backup_content)
-        && let Ok(mut restored_lib_app) = LibraryApp::from(old_app, &lib_app.library_path).await
+        && let Ok(restored_lib_app) = LibraryApp::from(old_app, &lib_app.library_path).await
+        && let Ok(mut transaction) = Transaction::new(restored_lib_app.clone()).await
     {
-        restored_lib_app.app.operation_status = None;
-        let _ = restored_lib_app.update_manifest().await;
+        transaction.add_task(Task::UpdateOperationStatus(None));
+        transaction.add_task(Task::UpdateManifest);
+        transaction.add_task(Task::CleanupBackup);
+
+        let _ = transaction.execute().await;
+        transaction.commit();
     }
 }
 
-async fn clean_failed_install(lib_app: &LibraryApp) {
-    if lib_app.backup_path.join("contents").exists() {
-        if lib_app.contents_path.exists() {
-            let _ = fs::remove_dir_all(&lib_app.contents_path).await;
+async fn clean_failed_install_with_transaction(lib_app: &LibraryApp) {
+    if let Ok(mut transaction) = Transaction::new(lib_app.clone()).await {
+        if lib_app.backup_path.join("contents").exists() {
+            if lib_app.contents_path.exists() {
+                let _ = fs::remove_dir_all(&lib_app.contents_path).await;
+            }
+            let _ = fs::rename(
+                &lib_app.backup_path.join("contents"),
+                &lib_app.contents_path,
+            )
+            .await;
         }
-        let _ = fs::rename(
-            &lib_app.backup_path.join("contents"),
-            &lib_app.contents_path,
-        )
-        .await;
-    }
 
-    if lib_app.app.exe_path.is_some() {
-        let _ = remove_desktop_shortcut(&lib_app.app.info.name).await;
-        let _ = remove_start_menu_shortcut(&lib_app.app.install_scope, &lib_app.app.id).await;
-        let _ = remove_registry_entries(&lib_app.app.id, &lib_app.app.install_scope);
-    }
+        if lib_app.app.exe_path.is_some() {
+            transaction.add_task(Task::RemoveDesktopShortcut);
+            transaction.add_task(Task::RemoveStartMenuShortcut);
+            transaction.add_task(Task::RemoveRegistry);
+        }
 
-    if let Some(path) = &lib_app.app.config.path_entries {
-        let _ = remove_from_path(path, &lib_app.app.install_scope);
-    }
+        if let Some(path) = &lib_app.app.config.path_entries {
+            transaction.add_task(Task::RemoveFromPath {
+                paths: path.clone(),
+            });
+        }
 
-    if !lib_app.backup_path.join("contents").exists() && lib_app.install_path.exists() {
-        let _ = fs::remove_dir_all(&lib_app.install_path).await;
+        if !lib_app.backup_path.join("contents").exists() && lib_app.install_path.exists() {
+            transaction.add_task(Task::RemoveInstallPath);
+        }
+
+        transaction.add_task(Task::CleanupBackup);
+
+        let _ = transaction.execute().await;
+        transaction.commit();
     }
 }

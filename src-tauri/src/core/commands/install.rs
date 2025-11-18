@@ -1,6 +1,4 @@
-use mslnk::ShellLink;
-
-use super::utils::*;
+use super::{transaction::{Transaction, Task}, utils::*};
 use crate::{
     app::utils::InstallSource,
     core::{library::OperationStatus, utils::extract_archive_files},
@@ -26,96 +24,67 @@ impl InstallConfig {
 #[command(async)]
 #[specta]
 pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Result<LibraryApp> {
-    let mut config = config;
+    let mut transaction = Transaction::new(config.lib_app.clone()).await?;
+    
+    transaction.add_task(Task::UpdateOperationStatus(Some(OperationStatus::Installing)));
+    transaction.add_task(Task::BackupManifest);
 
-    config.lib_app.app.operation_status = Some(OperationStatus::Installing);
-    config.lib_app.update_manifest().await?;
-
-    match install_process(&mut config, app_handle).await {
-        Ok(lib_app) => Ok(lib_app),
-        Err(err) => {
-            if config.lib_app.backup_path.join("contents").exists() {
-                if config.lib_app.contents_path.exists() {
-                    let _ = fs::remove_dir_all(&config.lib_app.contents_path).await;
-                }
-                let _ = fs::rename(
-                    &config.lib_app.backup_path.join("contents"),
-                    &config.lib_app.contents_path,
-                )
-                .await;
-            }
-
-            if config.lib_app.app.exe_path.is_some() {
-                let _ = remove_desktop_shortcut(&config.lib_app.app.info.name).await;
-                let _ = remove_start_menu_shortcut(
-                    &config.lib_app.app.install_scope,
-                    &config.lib_app.app.id,
-                )
-                .await;
-                let _ = remove_registry_entries(
-                    &config.lib_app.app.id,
-                    &config.lib_app.app.install_scope,
-                );
-            }
-
-            if let Some(path) = &config.lib_app.app.config.path_entries {
-                let _ = remove_from_path(path, &config.lib_app.app.install_scope);
-            }
-
-            if !config.lib_app.backup_path.join("contents").exists()
-                && config.lib_app.install_path.exists()
-            {
-                let _ = fs::remove_dir_all(&config.lib_app.install_path).await;
-            }
-
-            let _ = cleanup_dir(&config.lib_app.temp_path).await;
-            let _ = cleanup_dir(&config.lib_app.backup_path).await;
-
-            Err(err)
+    match install_process(&mut transaction, &config.source, app_handle).await {
+        Ok(_) => {
+            transaction.add_task(Task::UpdateOperationStatus(None));
+            transaction.add_task(Task::UpdateManifest);
+            transaction.add_task(Task::CleanupTemp);
+            transaction.add_task(Task::CleanupBackup);
+            transaction.execute().await?;
+            let result = transaction.lib_app().clone();
+            transaction.commit();
+            Ok(result)
         }
+        Err(err) => Err(err),
     }
 }
 
-async fn install_process(config: &mut InstallConfig, app_handle: AppHandle) -> Result<LibraryApp> {
+async fn install_process(transaction: &mut Transaction, source: &InstallSource, app_handle: AppHandle) -> Result<()> {
     app_handle.emit("install_progress", 1)?;
 
-    if config.lib_app.install_path.exists() {
-        fs::remove_dir_all(&config.lib_app.install_path).await?;
+    let lib_app = transaction.lib_app_mut();
+    
+    if lib_app.install_path.exists() {
+        fs::remove_dir_all(&lib_app.install_path).await?;
     }
 
-    ensure_clean_dir(&config.lib_app.temp_path).await?;
-    ensure_clean_dir(&config.lib_app.backup_path).await?;
+    ensure_clean_dir(&lib_app.temp_path).await?;
 
-    match config.source {
-        InstallSource::Executable(ref path) => {
+    match source {
+        InstallSource::Executable(path) => {
             let file_name = path
                 .file_name()
                 .ok_or_else(|| anyhow::anyhow!("Invalid executable path"))?;
-            let target_path = config.lib_app.temp_path.join(file_name);
+            let target_path = lib_app.temp_path.join(file_name);
             fs::copy(path, &target_path).await?;
         }
-        InstallSource::Archive(ref source_config) => {
+        InstallSource::Archive(source_config) => {
             extract_archive_files(
                 source_config.path.to_string_lossy().as_ref(),
-                &config.lib_app.temp_path,
+                &lib_app.temp_path,
                 Some(&app_handle),
-                config.lib_app.app.archive_password.as_deref(),
+                lib_app.app.archive_password.as_deref(),
                 "install_progress",
             )
             .await?;
         }
-        InstallSource::Folder(ref source_config) => {
+        InstallSource::Folder(source_config) => {
             let source_path = PathBuf::from(&source_config.path);
             let mut entries = fs::read_dir(&source_path).await?;
 
             while let Some(entry) = entries.next_entry().await? {
-                let source = entry.path();
-                let target = config.lib_app.temp_path.join(entry.file_name());
+                let source_entry = entry.path();
+                let target = lib_app.temp_path.join(entry.file_name());
 
-                if source.is_dir() {
-                    copy_dir_recursive(source.to_path_buf(), target.to_path_buf()).await?;
+                if source_entry.is_dir() {
+                    copy_dir_recursive(source_entry.to_path_buf(), target.to_path_buf()).await?;
                 } else {
-                    fs::copy(&source, &target).await?;
+                    fs::copy(&source_entry, &target).await?;
                 }
             }
         }
@@ -123,105 +92,100 @@ async fn install_process(config: &mut InstallConfig, app_handle: AppHandle) -> R
 
     app_handle.emit("install_progress", 99)?;
 
-    if config.lib_app.contents_path.exists() {
-        fs::remove_dir_all(&config.lib_app.contents_path).await?;
-    }
-
-    fs::rename(&config.lib_app.temp_path, &config.lib_app.contents_path).await?;
-
-    copy_dir_recursive(
-        config.lib_app.contents_path.clone(),
-        config.lib_app.backup_path.join("contents"),
-    )
-    .await?;
+    let temp_path = lib_app.temp_path.clone();
+    transaction.add_task(Task::MoveToContents { from: temp_path });
+    transaction.add_task(Task::BackupContents);
 
     app_handle.emit("install_progress", 100)?;
 
-    match &config.source {
-        InstallSource::Folder(source_config) | InstallSource::Archive(source_config) => {
-            if let Some(exe_path) = &source_config.exe_path {
-                config.lib_app.app.exe_path =
-                    flatten_nested_folders(&config.lib_app.contents_path, Some(exe_path.clone()))
-                        .await?;
-            } else {
-                flatten_nested_folders(&config.lib_app.contents_path, None).await?;
-            };
-        }
-        InstallSource::Executable(path) => {
-            if let Some(file_name) = path.file_name() {
-                config.lib_app.app.exe_path = Some(PathBuf::from(file_name));
-            }
-        }
-    }
-
-    if let Some(exe_path) = &config.lib_app.app.exe_path {
-        let mut shell_link = ShellLink::new(config.lib_app.contents_path.join(exe_path))?;
-
-        if config.lib_app.app.config.custom_icon
-            && let Some(icon) = &config.lib_app.app.info.icon
-        {
-            let icon_path = convert_base64_to_ico(icon, &config.lib_app.install_path).await?;
-            shell_link.set_icon_location(Some(icon_path));
-        }
-
-        if config.lib_app.app.config.desktop_shortcut {
-            create_desktop_shortcut(&shell_link, &config.lib_app.app.info.name)?;
-        }
-
-        if config.lib_app.app.config.start_menu_shortcut {
-            create_start_menu_shortcut(
-                &shell_link,
-                &config.lib_app.app.install_scope,
-                &config.lib_app.app.id,
-                &config.lib_app.app.info.name,
-            )
-            .await?;
-        }
-
-        if config.lib_app.app.config.registry_key {
-            create_registry_entries(&config.lib_app.app, &config.lib_app.contents_path)?;
-        }
-    }
-
-    match &config.source {
-        InstallSource::Folder(source_config) | InstallSource::Archive(source_config) => {
-            if let Some(entries) = &config.lib_app.app.config.path_entries {
-                let new_entries = if !source_config.path_entries.is_empty() {
-                    source_config
-                        .path_entries
-                        .iter()
-                        .map(|p| config.lib_app.contents_path.join(p))
-                        .collect()
-                } else if entries.is_empty() {
-                    vec![config.lib_app.contents_path.clone()]
+    {
+        let lib_app = transaction.lib_app_mut();
+        
+        match source {
+            InstallSource::Folder(source_config) | InstallSource::Archive(source_config) => {
+                if let Some(exe_path) = &source_config.exe_path {
+                    lib_app.app.exe_path =
+                        flatten_nested_folders(&lib_app.contents_path, Some(exe_path.clone()))
+                            .await?;
                 } else {
-                    entries.clone()
+                    flatten_nested_folders(&lib_app.contents_path, None).await?;
                 };
-
-                config.lib_app.app.config.path_entries = Some(new_entries.clone());
-                add_to_path(&new_entries, &config.lib_app.app.install_scope)?;
             }
-        }
-        InstallSource::Executable(_) => {
-            if let Some(entries) = &config.lib_app.app.config.path_entries
-                && !entries.is_empty()
-            {
-                let new_entries = vec![config.lib_app.contents_path.clone()];
-                config.lib_app.app.config.path_entries = Some(new_entries.clone());
-                add_to_path(&new_entries, &config.lib_app.app.install_scope)?;
+            InstallSource::Executable(path) => {
+                if let Some(file_name) = path.file_name() {
+                    lib_app.app.exe_path = Some(PathBuf::from(file_name));
+                }
             }
         }
     }
 
-    config.lib_app.app.operation_status = None;
-    config.lib_app.update_manifest().await?;
+    let (has_exe, needs_icon, desktop_shortcut, start_menu_shortcut, registry_key, icon_data, install_path_clone) = {
+        let lib_app = transaction.lib_app();
+        (
+            lib_app.app.exe_path.is_some(),
+            lib_app.app.config.custom_icon && lib_app.app.info.icon.is_some(),
+            lib_app.app.config.desktop_shortcut,
+            lib_app.app.config.start_menu_shortcut,
+            lib_app.app.config.registry_key,
+            lib_app.app.info.icon.clone(),
+            lib_app.install_path.clone(),
+        )
+    };
+    
+    if has_exe {
+        if needs_icon && let Some(icon) = &icon_data {
+            let _icon_path = convert_base64_to_ico(icon, &install_path_clone).await?;
+        }
 
-    cleanup_dir(&config.lib_app.temp_path).await?;
-    cleanup_dir(&config.lib_app.backup_path).await?;
+        if desktop_shortcut {
+            transaction.add_task(Task::CreateDesktopShortcut);
+        }
+
+        if start_menu_shortcut {
+            transaction.add_task(Task::CreateStartMenuShortcut);
+        }
+
+        if registry_key {
+            transaction.add_task(Task::CreateRegistry);
+        }
+    }
+
+    {
+        let lib_app = transaction.lib_app_mut();
+        match source {
+            InstallSource::Folder(source_config) | InstallSource::Archive(source_config) => {
+                if let Some(entries) = &lib_app.app.config.path_entries {
+                    let new_entries = if !source_config.path_entries.is_empty() {
+                        source_config
+                            .path_entries
+                            .iter()
+                            .map(|p| lib_app.contents_path.join(p))
+                            .collect()
+                    } else if entries.is_empty() {
+                        vec![lib_app.contents_path.clone()]
+                    } else {
+                        entries.clone()
+                    };
+
+                    lib_app.app.config.path_entries = Some(new_entries.clone());
+                    transaction.add_task(Task::AddToPath { paths: new_entries });
+                }
+            }
+            InstallSource::Executable(_) => {
+                if let Some(entries) = &lib_app.app.config.path_entries
+                    && !entries.is_empty()
+                {
+                    let new_entries = vec![lib_app.contents_path.clone()];
+                    lib_app.app.config.path_entries = Some(new_entries.clone());
+                    transaction.add_task(Task::AddToPath { paths: new_entries });
+                }
+            }
+        }
+    }
 
     app_handle.emit("install_progress", 101)?;
 
-    Ok(config.lib_app.clone())
+    Ok(())
 }
 
 #[command(async)]

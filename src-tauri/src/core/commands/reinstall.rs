@@ -1,4 +1,4 @@
-use super::utils::*;
+use super::{transaction::{Transaction, Task}, utils::*};
 use crate::{
     app::utils::InstallSource,
     core::{library::OperationStatus, utils::extract_archive_files},
@@ -23,62 +23,31 @@ pub(crate) async fn reinstall(
     source: InstallSource,
     app_handle: AppHandle,
 ) -> Result<()> {
-    ensure_clean_dir(&lib_app.backup_path).await?;
+    let mut transaction = Transaction::new(lib_app.clone()).await?;
 
-    let backup_manifest_path = lib_app.backup_path.join("manifest_backup.json");
-    fs::write(
-        &backup_manifest_path,
-        serde_json::to_string_pretty(&lib_app.app)?,
-    )
-    .await?;
+    transaction.add_task(Task::BackupManifest);
+    transaction.add_task(Task::BackupContents);
+    transaction.add_task(Task::UpdateOperationStatus(Some(OperationStatus::Reinstalling)));
 
-    if lib_app.contents_path.exists() {
-        copy_dir_recursive(
-            lib_app.contents_path.clone(),
-            lib_app.backup_path.join("contents"),
-        )
-        .await?;
-    }
-
-    let mut lib_app_with_status = lib_app.clone();
-    lib_app_with_status.app.operation_status = Some(OperationStatus::Reinstalling);
-    lib_app_with_status.update_manifest().await?;
-
-    match reinstall_process(lib_app.clone(), source, app_handle).await {
+    match reinstall_process(&mut transaction, source, app_handle).await {
         Ok(_) => {
-            let _ = cleanup_dir(&lib_app.backup_path).await;
+            transaction.execute().await?;
+            transaction.commit();
             Ok(())
         }
-        Err(err) => {
-            let _ = cleanup_dir(&lib_app.temp_path).await;
-
-            if lib_app.backup_path.join("contents").exists() {
-                if lib_app.contents_path.exists() {
-                    let _ = fs::remove_dir_all(&lib_app.contents_path).await;
-                }
-                let _ = fs::rename(
-                    &lib_app.backup_path.join("contents"),
-                    &lib_app.contents_path,
-                )
-                .await;
-            }
-
-            let mut lib_app = lib_app.clone();
-            lib_app.app.operation_status = None;
-            let _ = lib_app.update_manifest().await;
-
-            Err(err)
-        }
+        Err(err) => Err(err),
     }
 }
 
 async fn reinstall_process(
-    mut lib_app: LibraryApp,
+    transaction: &mut Transaction,
     source: InstallSource,
     app_handle: AppHandle,
 ) -> Result<()> {
     app_handle.emit("reinstall_progress", 1)?;
 
+    let lib_app = transaction.lib_app().clone();
+    
     if lib_app.contents_path.exists() {
         let temp_old_path = lib_app.backup_path.join("contents_old");
         fs::rename(&lib_app.contents_path, &temp_old_path).await?;
@@ -123,28 +92,16 @@ async fn reinstall_process(
 
     app_handle.emit("reinstall_progress", 99)?;
 
-    fs::rename(&lib_app.temp_path, &lib_app.contents_path).await?;
+    transaction.add_task(Task::MoveToContents { from: lib_app.temp_path.clone() });
 
     app_handle.emit("reinstall_progress", 100)?;
 
-    if let Err(repair_err) = super::repair(lib_app.clone()).await {
-        if lib_app.backup_path.join("contents").exists() {
-            if lib_app.contents_path.exists() {
-                let _ = fs::remove_dir_all(&lib_app.contents_path).await;
-            }
-            let _ = fs::rename(
-                &lib_app.backup_path.join("contents"),
-                &lib_app.contents_path,
-            )
-            .await;
-        }
-        return Err(repair_err);
-    }
+    let lib_app_clone = transaction.lib_app().clone();
+    super::repair(lib_app_clone.clone()).await?;
 
-    lib_app.app.operation_status = None;
-    lib_app.update_manifest().await?;
-
-    cleanup_dir(&lib_app.backup_path).await?;
+    transaction.add_task(Task::UpdateOperationStatus(None));
+    transaction.add_task(Task::UpdateManifest);
+    transaction.add_task(Task::CleanupBackup);
 
     app_handle.emit("reinstall_progress", 101)?;
 
