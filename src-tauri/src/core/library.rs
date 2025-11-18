@@ -23,11 +23,18 @@ impl Library {
                     let path = entry.path();
                     if path.is_dir() {
                         let manifest_path = path.join("manifest.json");
+                        let mut is_valid_app = false;
+
                         if manifest_path.exists()
                             && let Ok(manifest_content) = fs::read_to_string(&manifest_path).await
                             && let Ok(app) = serde_json::from_str::<App>(&manifest_content)
                         {
                             result.push(LibraryApp::from(app, &library).await?);
+                            is_valid_app = true;
+                        }
+
+                        if !is_valid_app {
+                            let _ = fs::remove_dir_all(&path).await;
                         }
                     }
                 }
