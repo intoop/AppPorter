@@ -27,6 +27,8 @@ impl InstallConfig {
 #[command(async)]
 #[specta]
 pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Result<LibraryApp> {
+    config.lib_app.acquire_operation_lock().await?;
+    
     let mut transaction = Transaction::new(config.lib_app.clone()).await?;
 
     transaction.add_task(Task::UpdateOperationStatus(Some(
@@ -42,10 +44,14 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
             transaction.add_task(Task::CleanupBackup);
             transaction.execute().await?;
             let result = transaction.lib_app().clone();
+            result.release_operation_lock().await;
             transaction.commit();
             Ok(result)
         }
-        Err(err) => Err(err),
+        Err(err) => {
+            config.lib_app.release_operation_lock().await;
+            Err(err)
+        },
     }
 }
 

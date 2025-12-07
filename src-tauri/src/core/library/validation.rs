@@ -106,6 +106,11 @@ impl Library {
 
     pub(crate) async fn clean_failed_operations(&mut self) -> Result<()> {
         for lib_app in &**self {
+            let lock_file = lib_app.install_path.join(".operation.lock");
+            if lock_file.exists() {
+                let _ = fs::remove_file(&lock_file).await;
+            }
+
             if let Some(operation_status) = &lib_app.app.operation_status {
                 match operation_status {
                     OperationStatus::Installing => {
@@ -117,7 +122,7 @@ impl Library {
                         restore_from_manifest_backup_with_transaction(lib_app).await;
                     }
                     OperationStatus::Updating => {
-                        todo!()
+                        restore_from_manifest_backup_with_transaction(lib_app).await;
                     }
                     OperationStatus::Repairing => {
                         restore_from_manifest_backup_minimal_with_transaction(lib_app).await;
@@ -141,13 +146,15 @@ async fn restore_from_manifest_backup_with_transaction(lib_app: &LibraryApp) {
         && let Ok(restored_lib_app) = LibraryApp::from(old_app, &lib_app.library_path).await
         && let Ok(mut transaction) = Transaction::new(restored_lib_app.clone()).await
     {
+        transaction.disable_cleanup_on_drop();
+
         if lib_app.backup_path.join("contents").exists() {
             if lib_app.contents_path.exists() {
                 let _ = fs::remove_dir_all(&lib_app.contents_path).await;
             }
-            let _ = fs::rename(
-                &lib_app.backup_path.join("contents"),
-                &lib_app.contents_path,
+            let _ = safe_move_dir(
+                lib_app.backup_path.join("contents"),
+                lib_app.contents_path.clone(),
             )
             .await;
         }
@@ -189,6 +196,8 @@ async fn restore_from_manifest_backup_minimal_with_transaction(lib_app: &Library
         && let Ok(restored_lib_app) = LibraryApp::from(old_app, &lib_app.library_path).await
         && let Ok(mut transaction) = Transaction::new(restored_lib_app.clone()).await
     {
+        transaction.disable_cleanup_on_drop();
+
         transaction.add_task(Task::UpdateOperationStatus(None));
         transaction.add_task(Task::UpdateManifest);
         transaction.add_task(Task::CleanupBackup);
@@ -200,13 +209,15 @@ async fn restore_from_manifest_backup_minimal_with_transaction(lib_app: &Library
 
 async fn clean_failed_install_with_transaction(lib_app: &LibraryApp) {
     if let Ok(mut transaction) = Transaction::new(lib_app.clone()).await {
+        transaction.disable_cleanup_on_drop();
+
         if lib_app.backup_path.join("contents").exists() {
             if lib_app.contents_path.exists() {
                 let _ = fs::remove_dir_all(&lib_app.contents_path).await;
             }
-            let _ = fs::rename(
-                &lib_app.backup_path.join("contents"),
-                &lib_app.contents_path,
+            let _ = safe_move_dir(
+                lib_app.backup_path.join("contents"),
+                lib_app.contents_path.clone(),
             )
             .await;
         }

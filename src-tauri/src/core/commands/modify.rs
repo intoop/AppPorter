@@ -14,6 +14,8 @@ pub(crate) async fn modify_id(new_lib_app: LibraryApp, id: &str) -> Result<()> {
 }
 
 pub(crate) async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {
+    old_lib_app.acquire_operation_lock().await?;
+    
     let mut transaction = Transaction::new(old_lib_app.clone()).await?;
 
     transaction.add_task(Task::BackupManifest);
@@ -25,10 +27,14 @@ pub(crate) async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> 
     match modify_setup(&mut transaction, new_lib_app.clone(), old_lib_app.clone()).await {
         Ok(_) => {
             transaction.execute().await?;
+            old_lib_app.release_operation_lock().await;
             transaction.commit();
             Ok(())
         }
-        Err(err) => Err(err),
+        Err(err) => {
+            old_lib_app.release_operation_lock().await;
+            Err(err)
+        },
     }
 }
 
@@ -49,16 +55,21 @@ async fn modify_setup(
         });
     } else if old_lib_app.contents_path.exists() {
         let temp_old_path = old_lib_app.backup_path.join("contents_old");
-        fs::rename(&old_lib_app.contents_path, &temp_old_path).await?;
+        
+        safe_move_dir(
+            old_lib_app.contents_path.clone(),
+            temp_old_path.clone(),
+        )
+        .await?;
 
-        if let Err(e) = fs::rename(
-            &old_lib_app.backup_path.join("contents"),
-            &new_lib_app.contents_path,
+        if let Err(e) = safe_move_dir(
+            old_lib_app.backup_path.join("contents"),
+            new_lib_app.contents_path.clone(),
         )
         .await
         {
-            let _ = fs::rename(&temp_old_path, &old_lib_app.contents_path).await;
-            return Err(e.into());
+            let _ = safe_move_dir(temp_old_path, old_lib_app.contents_path.clone()).await;
+            return Err(e);
         }
 
         copy_dir_recursive(

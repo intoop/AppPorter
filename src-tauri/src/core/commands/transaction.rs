@@ -11,6 +11,7 @@ pub(crate) struct Transaction {
     backup_data: TransactionBackup,
     lib_app: LibraryApp,
     committed: bool,
+    cleanup_on_drop: bool,
 }
 
 #[derive(Default)]
@@ -21,6 +22,9 @@ struct TransactionBackup {
     start_menu_shortcut_existed: bool,
     registry_existed: bool,
     path_entries: Option<Vec<PathBuf>>,
+    moved_from: Option<PathBuf>,
+    copied_pairs: Vec<(PathBuf, PathBuf)>,
+    removed_contents: bool,
 }
 
 #[derive(Clone)]
@@ -48,13 +52,23 @@ pub(crate) enum Task {
 
 impl Transaction {
     pub(crate) async fn new(lib_app: LibraryApp) -> Result<Self> {
-        ensure_clean_dir(&lib_app.backup_path).await?;
+        let backup_path = &lib_app.backup_path;
+
+        if backup_path.exists() {
+            let manifest_backup = backup_path.join("manifest_backup.json");
+            if !manifest_backup.exists() {
+                cleanup_dir(backup_path).await?;
+            }
+        }
+
+        fs::create_dir_all(backup_path).await?;
 
         Ok(Transaction {
             tasks: Vec::new(),
             backup_data: TransactionBackup::default(),
             lib_app,
             committed: false,
+            cleanup_on_drop: true,
         })
     }
 
@@ -104,19 +118,51 @@ impl Transaction {
 
             Task::RemoveContents => {
                 if self.lib_app.contents_path.exists() {
+                    if !self.backup_data.contents_backed_up {
+                        let backup_contents = self.lib_app.backup_path.join("contents_removed");
+                        copy_dir_recursive(
+                            self.lib_app.contents_path.clone(),
+                            backup_contents.clone(),
+                        )
+                        .await?;
+                        self.backup_data.removed_contents = true;
+                    }
                     fs::remove_dir_all(&self.lib_app.contents_path).await?;
                 }
             }
 
             Task::MoveToContents { from } => {
                 if self.lib_app.contents_path.exists() {
-                    fs::remove_dir_all(&self.lib_app.contents_path).await?;
+                    let temp_old = self.lib_app.backup_path.join("contents_old_move");
+                    if let Err(e) = fs::rename(&self.lib_app.contents_path, &temp_old).await {
+                        return Err(e.into());
+                    }
                 }
-                fs::rename(from, &self.lib_app.contents_path).await?;
+
+                self.backup_data.moved_from = Some(from.clone());
+
+                if let Err(e) =
+                    safe_move_dir(from.clone(), self.lib_app.contents_path.clone()).await
+                {
+                    if self.lib_app.backup_path.join("contents_old_move").exists() {
+                        let _ = fs::rename(
+                            &self.lib_app.backup_path.join("contents_old_move"),
+                            &self.lib_app.contents_path,
+                        )
+                        .await;
+                    }
+                    return Err(e);
+                }
+
+                if self.lib_app.backup_path.join("contents_old_move").exists() {
+                    let _ = fs::remove_dir_all(&self.lib_app.backup_path.join("contents_old_move"))
+                        .await;
+                }
             }
 
             Task::CopyDirRecursive { from, to } => {
                 copy_dir_recursive(from.clone(), to.clone()).await?;
+                self.backup_data.copied_pairs.push((from, to));
             }
 
             Task::RemoveDesktopShortcut => {
@@ -208,15 +254,33 @@ impl Transaction {
             let _ = self.rollback_task(index).await;
         }
 
+        if self.backup_data.removed_contents {
+            let backup_removed = self.lib_app.backup_path.join("contents_removed");
+            if backup_removed.exists() {
+                if self.lib_app.contents_path.exists() {
+                    let _ = fs::remove_dir_all(&self.lib_app.contents_path).await;
+                }
+                let _ = safe_move_dir(backup_removed, self.lib_app.contents_path.clone()).await;
+            }
+        }
+
         if self.backup_data.contents_backed_up {
             if self.lib_app.contents_path.exists() {
                 let _ = fs::remove_dir_all(&self.lib_app.contents_path).await;
             }
-            let _ = fs::rename(
-                &self.lib_app.backup_path.join("contents"),
-                &self.lib_app.contents_path,
+            let _ = safe_move_dir(
+                self.lib_app.backup_path.join("contents"),
+                self.lib_app.contents_path.clone(),
             )
             .await;
+        }
+
+        let old_move = self.lib_app.backup_path.join("contents_old_move");
+        if old_move.exists() {
+            if self.lib_app.contents_path.exists() {
+                let _ = fs::remove_dir_all(&self.lib_app.contents_path).await;
+            }
+            let _ = fs::rename(&old_move, &self.lib_app.contents_path).await;
         }
 
         if let Some(ref manifest_json) = self.backup_data.manifest
@@ -304,6 +368,41 @@ impl Transaction {
                 }
             }
 
+            Task::MoveToContents { .. } => {
+                if self.lib_app.contents_path.exists() {
+                    let _ = fs::remove_dir_all(&self.lib_app.contents_path).await;
+                }
+                if let Some(ref from) = self.backup_data.moved_from
+                    && self.lib_app.temp_path.exists()
+                    && from.starts_with(&self.lib_app.temp_path)
+                {
+                    let _ = ensure_clean_dir(&self.lib_app.temp_path).await;
+                }
+                let old_move = self.lib_app.backup_path.join("contents_old_move");
+                if old_move.exists() {
+                    let _ = fs::rename(&old_move, &self.lib_app.contents_path).await;
+                }
+            }
+
+            Task::CopyDirRecursive { to, .. } => {
+                if to.exists() {
+                    let _ = fs::remove_dir_all(&to).await;
+                }
+            }
+
+            Task::RemoveContents => {
+                if self.backup_data.removed_contents {
+                    let backup_removed = self.lib_app.backup_path.join("contents_removed");
+                    if backup_removed.exists() {
+                        if self.lib_app.contents_path.exists() {
+                            let _ = fs::remove_dir_all(&self.lib_app.contents_path).await;
+                        }
+                        let _ =
+                            safe_move_dir(backup_removed, self.lib_app.contents_path.clone()).await;
+                    }
+                }
+            }
+
             _ => {}
         }
         Ok(())
@@ -311,6 +410,11 @@ impl Transaction {
 
     pub(crate) fn commit(mut self) {
         self.committed = true;
+        self.cleanup_on_drop = false;
+    }
+
+    pub(crate) fn disable_cleanup_on_drop(&mut self) {
+        self.cleanup_on_drop = false;
     }
 
     pub(crate) fn lib_app(&self) -> &LibraryApp {
@@ -324,11 +428,18 @@ impl Transaction {
 
 impl Drop for Transaction {
     fn drop(&mut self) {
-        if !self.committed {
-            let lib_app = self.lib_app.clone();
-            tokio::spawn(async move {
-                let _ = cleanup_dir(&lib_app.backup_path).await;
-                let _ = cleanup_dir(&lib_app.temp_path).await;
+        if self.cleanup_on_drop && !self.committed {
+            let backup_path = self.lib_app.backup_path.clone();
+            let temp_path = self.lib_app.temp_path.clone();
+
+            std::thread::spawn(move || {
+                let rt = tokio::runtime::Runtime::new();
+                if let Ok(rt) = rt {
+                    rt.block_on(async {
+                        let _ = cleanup_dir(&backup_path).await;
+                        let _ = cleanup_dir(&temp_path).await;
+                    });
+                }
             });
         }
     }

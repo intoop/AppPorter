@@ -23,6 +23,8 @@ pub(crate) async fn reinstall(
     source: InstallSource,
     app_handle: AppHandle,
 ) -> Result<()> {
+    lib_app.acquire_operation_lock().await?;
+    
     let mut transaction = Transaction::new(lib_app.clone()).await?;
 
     transaction.add_task(Task::BackupManifest);
@@ -32,10 +34,14 @@ pub(crate) async fn reinstall(
     match reinstall_setup(&mut transaction, source, app_handle).await {
         Ok(_) => {
             transaction.execute().await?;
+            lib_app.release_operation_lock().await;
             transaction.commit();
             Ok(())
         }
-        Err(err) => Err(err),
+        Err(err) => {
+            lib_app.release_operation_lock().await;
+            Err(err)
+        },
     }
 }
 
@@ -50,7 +56,7 @@ async fn reinstall_setup(
     
     if lib_app.contents_path.exists() {
         let temp_old_path = lib_app.backup_path.join("contents_old");
-        fs::rename(&lib_app.contents_path, &temp_old_path).await?;
+        safe_move_dir(lib_app.contents_path.clone(), temp_old_path).await?;
     }
 
     ensure_clean_dir(&lib_app.temp_path).await?;

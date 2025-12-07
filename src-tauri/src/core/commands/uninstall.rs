@@ -1,4 +1,4 @@
-use super::transaction::{Task, Transaction};
+use super::{transaction::{Task, Transaction}, utils::*};
 use crate::{core::library::OperationStatus, prelude::*};
 
 #[command(async)]
@@ -11,6 +11,8 @@ pub(crate) async fn uninstall_id(id: &str) -> Result<()> {
 }
 
 pub(crate) async fn uninstall(lib_app: LibraryApp) -> Result<()> {
+    lib_app.acquire_operation_lock().await?;
+    
     let mut transaction = Transaction::new(lib_app.clone()).await?;
 
     transaction.add_task(Task::BackupManifest);
@@ -21,10 +23,14 @@ pub(crate) async fn uninstall(lib_app: LibraryApp) -> Result<()> {
     match uninstall_setup(&mut transaction).await {
         Ok(_) => {
             transaction.execute().await?;
+            lib_app.release_operation_lock().await;
             transaction.commit();
             Ok(())
         }
-        Err(err) => Err(err),
+        Err(err) => {
+            lib_app.release_operation_lock().await;
+            Err(err)
+        },
     }
 }
 
@@ -33,7 +39,7 @@ async fn uninstall_setup(transaction: &mut Transaction) -> Result<()> {
 
     if lib_app.contents_path.exists() {
         let backup_contents = lib_app.backup_path.join("contents");
-        fs::rename(&lib_app.contents_path, &backup_contents).await?;
+        safe_move_dir(lib_app.contents_path.clone(), backup_contents).await?;
     }
 
     if lib_app.app.exe_path.is_some() {
