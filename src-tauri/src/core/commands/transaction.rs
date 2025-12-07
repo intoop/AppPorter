@@ -305,12 +305,11 @@ impl Transaction {
         let task = self.tasks[index].clone();
 
         if let Some(_action) = self.task_to_wal_action(&task) {
-            if let Some(ref wal_log) = self.wal_log {
-                if let Some(entry) = wal_log.entries.get(index) {
-                    if entry.status.is_safe_to_skip() {
-                        return Ok(());
-                    }
-                }
+            if let Some(ref wal_log) = self.wal_log
+                && let Some(entry) = wal_log.entries.get(index)
+                && entry.status.is_safe_to_skip()
+            {
+                return Ok(());
             }
 
             if let Some(ref mut wal_log) = self.wal_log {
@@ -506,56 +505,53 @@ impl Transaction {
             }
 
             Task::CreateDesktopShortcut => {
-                if let Some(exe_path) = &self.lib_app.app.exe_path {
-                    if !desktop_shortcut_exists(&self.lib_app.app.info.name) {
-                        let _ = remove_desktop_shortcut(&self.lib_app.app.info.name).await;
+                if let Some(exe_path) = &self.lib_app.app.exe_path
+                    && !desktop_shortcut_exists(&self.lib_app.app.info.name)
+                {
+                    let _ = remove_desktop_shortcut(&self.lib_app.app.info.name).await;
 
-                        let mut shell_link =
-                            ShellLink::new(self.lib_app.contents_path.join(exe_path))?;
-                        if self.lib_app.app.config.custom_icon
-                            && let Some(icon) = &self.lib_app.app.info.icon
-                        {
-                            let icon_path =
-                                convert_base64_to_ico(icon, &self.lib_app.install_path).await?;
-                            shell_link.set_icon_location(Some(icon_path));
-                        }
-                        create_desktop_shortcut(&shell_link, &self.lib_app.app.info.name)?;
+                    let mut shell_link = ShellLink::new(self.lib_app.contents_path.join(exe_path))?;
+                    if self.lib_app.app.config.custom_icon
+                        && let Some(icon) = &self.lib_app.app.info.icon
+                    {
+                        let icon_path =
+                            convert_base64_to_ico(icon, &self.lib_app.install_path).await?;
+                        shell_link.set_icon_location(Some(icon_path));
                     }
+                    create_desktop_shortcut(&shell_link, &self.lib_app.app.info.name)?;
                 }
             }
 
             Task::CreateStartMenuShortcut => {
-                if let Some(exe_path) = &self.lib_app.app.exe_path {
-                    if !start_menu_shortcut_exists(
+                if let Some(exe_path) = &self.lib_app.app.exe_path
+                    && !start_menu_shortcut_exists(
                         &self.lib_app.app.install_scope,
                         &self.lib_app.app.id,
                         &self.lib_app.app.info.name,
                     )
                     .await?
-                    {
-                        let _ = remove_start_menu_shortcut(
-                            &self.lib_app.app.install_scope,
-                            &self.lib_app.app.id,
-                        )
-                        .await;
+                {
+                    let _ = remove_start_menu_shortcut(
+                        &self.lib_app.app.install_scope,
+                        &self.lib_app.app.id,
+                    )
+                    .await;
 
-                        let mut shell_link =
-                            ShellLink::new(self.lib_app.contents_path.join(exe_path))?;
-                        if self.lib_app.app.config.custom_icon
-                            && let Some(icon) = &self.lib_app.app.info.icon
-                        {
-                            let icon_path =
-                                convert_base64_to_ico(icon, &self.lib_app.install_path).await?;
-                            shell_link.set_icon_location(Some(icon_path));
-                        }
-                        create_start_menu_shortcut(
-                            &shell_link,
-                            &self.lib_app.app.install_scope,
-                            &self.lib_app.app.id,
-                            &self.lib_app.app.info.name,
-                        )
-                        .await?;
+                    let mut shell_link = ShellLink::new(self.lib_app.contents_path.join(exe_path))?;
+                    if self.lib_app.app.config.custom_icon
+                        && let Some(icon) = &self.lib_app.app.info.icon
+                    {
+                        let icon_path =
+                            convert_base64_to_ico(icon, &self.lib_app.install_path).await?;
+                        shell_link.set_icon_location(Some(icon_path));
                     }
+                    create_start_menu_shortcut(
+                        &shell_link,
+                        &self.lib_app.app.install_scope,
+                        &self.lib_app.app.id,
+                        &self.lib_app.app.info.name,
+                    )
+                    .await?;
                 }
             }
 
@@ -604,19 +600,16 @@ impl Transaction {
         }
 
         let task_ref = &self.tasks[index];
-        if let Some(_action) = self.task_to_wal_action(task_ref) {
-            if let Some(ref mut wal_log) = self.wal_log {
-                if let Some(entry) = wal_log
-                    .entries
-                    .iter_mut()
-                    .find(|e| e.sequence == index as u32)
-                {
-                    if entry.status == WalStatus::InProgress {
-                        entry.status = WalStatus::Completed;
-                        entry.timestamp = chrono::Utc::now().to_rfc3339();
-                    }
-                }
-            }
+        if let Some(_action) = self.task_to_wal_action(task_ref)
+            && let Some(ref mut wal_log) = self.wal_log
+            && let Some(entry) = wal_log
+                .entries
+                .iter_mut()
+                .find(|e| e.sequence == index as u32)
+            && entry.status == WalStatus::InProgress
+        {
+            entry.status = WalStatus::Completed;
+            entry.timestamp = chrono::Utc::now().to_rfc3339();
         }
 
         Ok(())

@@ -92,10 +92,6 @@ pub(crate) enum WalStatus {
 }
 
 impl WalStatus {
-    pub(crate) fn can_replay(&self) -> bool {
-        matches!(self, WalStatus::Pending | WalStatus::InProgress)
-    }
-
     pub(crate) fn is_safe_to_skip(&self) -> bool {
         matches!(self, WalStatus::Completed)
     }

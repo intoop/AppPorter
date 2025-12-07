@@ -14,7 +14,6 @@ pub(crate) struct FileLock {
     path: PathBuf,
     file: Arc<Mutex<Option<std::fs::File>>>,
     locked: Arc<Mutex<bool>>,
-    pid: u32,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -105,7 +104,6 @@ impl FileLock {
             path: lock_path,
             file: Arc::new(Mutex::new(Some(file))),
             locked: Arc::new(Mutex::new(true)),
-            pid,
         })
     }
 
@@ -115,34 +113,33 @@ impl FileLock {
         }
 
         let metadata_path = lock_path.with_extension("lock.meta");
-        if metadata_path.exists() {
-            if let Ok(content) = fs::read_to_string(&metadata_path).await {
-                if let Ok(lock_meta) = serde_json::from_str::<LockMetadata>(&content) {
-                    if !Self::is_process_running(lock_meta.pid) {
-                        eprintln!(
-                            "Removing stale lock file: {:?} (PID {} not running)",
-                            lock_path, lock_meta.pid
-                        );
-                        let _ = fs::remove_file(lock_path).await;
-                        let _ = fs::remove_file(&metadata_path).await;
-                        return Ok(());
-                    }
+        if metadata_path.exists()
+            && let Ok(content) = fs::read_to_string(&metadata_path).await
+            && let Ok(lock_meta) = serde_json::from_str::<LockMetadata>(&content)
+        {
+            if !Self::is_process_running(lock_meta.pid) {
+                eprintln!(
+                    "Removing stale lock file: {:?} (PID {} not running)",
+                    lock_path, lock_meta.pid
+                );
+                let _ = fs::remove_file(lock_path).await;
+                let _ = fs::remove_file(&metadata_path).await;
+                return Ok(());
+            }
 
-                    let now = std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .unwrap()
-                        .as_secs();
-                    if now - lock_meta.timestamp > 600 {
-                        eprintln!(
-                            "Removing very old lock file: {:?} (age: {}s)",
-                            lock_path,
-                            now - lock_meta.timestamp
-                        );
-                        let _ = fs::remove_file(lock_path).await;
-                        let _ = fs::remove_file(&metadata_path).await;
-                        return Ok(());
-                    }
-                }
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_secs();
+            if now - lock_meta.timestamp > 600 {
+                eprintln!(
+                    "Removing very old lock file: {:?} (age: {}s)",
+                    lock_path,
+                    now - lock_meta.timestamp
+                );
+                let _ = fs::remove_file(lock_path).await;
+                let _ = fs::remove_file(&metadata_path).await;
+                return Ok(());
             }
         }
 
