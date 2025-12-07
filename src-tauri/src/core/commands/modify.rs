@@ -14,8 +14,6 @@ pub(crate) async fn modify_id(new_lib_app: LibraryApp, id: &str) -> Result<()> {
 }
 
 pub(crate) async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {
-    old_lib_app.acquire_operation_lock().await?;
-    
     let mut transaction = Transaction::new(old_lib_app.clone()).await?;
 
     transaction.add_task(Task::BackupManifest);
@@ -27,12 +25,11 @@ pub(crate) async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> 
     match modify_setup(&mut transaction, new_lib_app.clone(), old_lib_app.clone()).await {
         Ok(_) => {
             transaction.execute().await?;
-            old_lib_app.release_operation_lock().await;
             transaction.commit();
             Ok(())
         }
         Err(err) => {
-            old_lib_app.release_operation_lock().await;
+            transaction.abort().await;
             Err(err)
         },
     }
@@ -54,7 +51,7 @@ async fn modify_setup(
             from: new_lib_app.temp_path.clone(),
         });
     } else if old_lib_app.contents_path.exists() {
-        let temp_old_path = old_lib_app.backup_path.join("contents_old");
+        let temp_old_path = old_lib_app.backup_path.join(format!("contents_old_{}", uuid::Uuid::new_v4()));
         
         safe_move_dir(
             old_lib_app.contents_path.clone(),

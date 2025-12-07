@@ -2,11 +2,8 @@ use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 use crate::{
     core::{
-        commands::{
-            transaction::{Task, Transaction},
-            utils::*,
-        },
-        library::{App, AppValidationStatus, InstallScope, OperationStatus},
+        commands::recovery::*,
+        library::{AppValidationStatus, InstallScope},
     },
     prelude::*,
 };
@@ -105,142 +102,81 @@ impl Library {
     }
 
     pub(crate) async fn clean_failed_operations(&mut self) -> Result<()> {
-        for lib_app in &**self {
-            let lock_file = lib_app.install_path.join(".operation.lock");
-            if lock_file.exists() {
-                let _ = fs::remove_file(&lock_file).await;
-            }
+        let mut errors = Vec::new();
 
-            if let Some(operation_status) = &lib_app.app.operation_status {
-                match operation_status {
-                    OperationStatus::Installing => {
-                        clean_failed_install_with_transaction(lib_app).await;
-                    }
-                    OperationStatus::Uninstalling
-                    | OperationStatus::Modifying
-                    | OperationStatus::Reinstalling => {
-                        restore_from_manifest_backup_with_transaction(lib_app).await;
-                    }
-                    OperationStatus::Updating => {
-                        restore_from_manifest_backup_with_transaction(lib_app).await;
-                    }
-                    OperationStatus::Repairing => {
-                        restore_from_manifest_backup_minimal_with_transaction(lib_app).await;
+        for lib_app in &**self {
+            let recovery_manager = RecoveryManager::new(lib_app.clone());
+
+            match recovery_manager.recover().await {
+                Ok(action) => {
+                    match action {
+                        RecoveryAction::None => {}
+                        RecoveryAction::CleanupOnly => {
+                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
+                                eprintln!("Warning: Cleanup failed for app {}: {:?}", lib_app.app.id, e);
+                            }
+                        }
+                        RecoveryAction::StatusCleared => {
+                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
+                                eprintln!("Warning: Cleanup failed for app {}: {:?}", lib_app.app.id, e);
+                            }
+                        }
+                        RecoveryAction::RolledBack => {
+                            eprintln!("Successfully rolled back app {}", lib_app.app.id);
+                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
+                                eprintln!("Warning: Cleanup failed after rollback for app {}: {:?}", lib_app.app.id, e);
+                            }
+                        }
+                        RecoveryAction::Restored => {
+                            eprintln!("Successfully restored app {} from backup", lib_app.app.id);
+                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
+                                eprintln!("Warning: Cleanup failed after restore for app {}: {:?}", lib_app.app.id, e);
+                            }
+                        }
+                        RecoveryAction::ReplayRequired => {
+                            eprintln!(
+                                "Warning: App {} has WAL replay required status, but should have been handled.",
+                                lib_app.app.id
+                            );
+                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
+                                eprintln!("Warning: Cleanup failed for app {}: {:?}", lib_app.app.id, e);
+                            }
+                        }
+                        RecoveryAction::Replayed => {
+                            eprintln!("Successfully replayed WAL for app {}", lib_app.app.id);
+                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
+                                eprintln!("Warning: Cleanup failed after replay for app {}: {:?}", lib_app.app.id, e);
+                            }
+                        }
+                        RecoveryAction::RollbackRequired => {
+                            eprintln!(
+                                "Warning: App {} requires rollback due to corrupted WAL. Attempting restore from backup.",
+                                lib_app.app.id
+                            );
+                            if let Err(e) = recovery_manager.restore_from_backup_public().await {
+                                eprintln!("Failed to restore app {}: {:?}", lib_app.app.id, e);
+                                errors.push(format!("Failed to restore app {}: {:?}", lib_app.app.id, e));
+                            }
+                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
+                                eprintln!("Warning: Cleanup failed for app {}: {:?}", lib_app.app.id, e);
+                            }
+                        }
                     }
                 }
+                Err(e) => {
+                    eprintln!("Recovery failed for app {}: {:?}", lib_app.app.id, e);
+                    errors.push(format!("Recovery failed for app {}: {:?}", lib_app.app.id, e));
+                }
             }
+        }
 
-            let _ = cleanup_dir(&lib_app.temp_path).await;
-            let _ = cleanup_dir(&lib_app.backup_path).await;
+        if !errors.is_empty() {
+            eprintln!("Recovery completed with {} errors", errors.len());
+            for error in &errors {
+                eprintln!("  - {}", error);
+            }
         }
 
         Ok(())
-    }
-}
-
-async fn restore_from_manifest_backup_with_transaction(lib_app: &LibraryApp) {
-    let backup_manifest_path = lib_app.backup_path.join("manifest_backup.json");
-    if backup_manifest_path.exists()
-        && let Ok(backup_content) = fs::read_to_string(&backup_manifest_path).await
-        && let Ok(old_app) = serde_json::from_str::<App>(&backup_content)
-        && let Ok(restored_lib_app) = LibraryApp::from(old_app, &lib_app.library_path).await
-        && let Ok(mut transaction) = Transaction::new(restored_lib_app.clone()).await
-    {
-        transaction.disable_cleanup_on_drop();
-
-        if lib_app.backup_path.join("contents").exists() {
-            if lib_app.contents_path.exists() {
-                let _ = fs::remove_dir_all(&lib_app.contents_path).await;
-            }
-            let _ = safe_move_dir(
-                lib_app.backup_path.join("contents"),
-                lib_app.contents_path.clone(),
-            )
-            .await;
-        }
-
-        if restored_lib_app.app.exe_path.is_some() {
-            if restored_lib_app.app.config.desktop_shortcut {
-                transaction.add_task(Task::CreateDesktopShortcut);
-            }
-
-            if restored_lib_app.app.config.start_menu_shortcut {
-                transaction.add_task(Task::CreateStartMenuShortcut);
-            }
-
-            if restored_lib_app.app.config.registry_key {
-                transaction.add_task(Task::CreateRegistry);
-            }
-        }
-
-        if let Some(path) = &restored_lib_app.app.config.path_entries {
-            transaction.add_task(Task::AddToPath {
-                paths: path.clone(),
-            });
-        }
-
-        transaction.add_task(Task::UpdateOperationStatus(None));
-        transaction.add_task(Task::UpdateManifest);
-        transaction.add_task(Task::CleanupBackup);
-
-        let _ = transaction.execute().await;
-        transaction.commit();
-    }
-}
-
-async fn restore_from_manifest_backup_minimal_with_transaction(lib_app: &LibraryApp) {
-    let backup_manifest_path = lib_app.backup_path.join("manifest_backup.json");
-    if backup_manifest_path.exists()
-        && let Ok(backup_content) = fs::read_to_string(&backup_manifest_path).await
-        && let Ok(old_app) = serde_json::from_str::<App>(&backup_content)
-        && let Ok(restored_lib_app) = LibraryApp::from(old_app, &lib_app.library_path).await
-        && let Ok(mut transaction) = Transaction::new(restored_lib_app.clone()).await
-    {
-        transaction.disable_cleanup_on_drop();
-
-        transaction.add_task(Task::UpdateOperationStatus(None));
-        transaction.add_task(Task::UpdateManifest);
-        transaction.add_task(Task::CleanupBackup);
-
-        let _ = transaction.execute().await;
-        transaction.commit();
-    }
-}
-
-async fn clean_failed_install_with_transaction(lib_app: &LibraryApp) {
-    if let Ok(mut transaction) = Transaction::new(lib_app.clone()).await {
-        transaction.disable_cleanup_on_drop();
-
-        if lib_app.backup_path.join("contents").exists() {
-            if lib_app.contents_path.exists() {
-                let _ = fs::remove_dir_all(&lib_app.contents_path).await;
-            }
-            let _ = safe_move_dir(
-                lib_app.backup_path.join("contents"),
-                lib_app.contents_path.clone(),
-            )
-            .await;
-        }
-
-        if lib_app.app.exe_path.is_some() {
-            transaction.add_task(Task::RemoveDesktopShortcut);
-            transaction.add_task(Task::RemoveStartMenuShortcut);
-            transaction.add_task(Task::RemoveRegistry);
-        }
-
-        if let Some(path) = &lib_app.app.config.path_entries {
-            transaction.add_task(Task::RemoveFromPath {
-                paths: path.clone(),
-            });
-        }
-
-        if !lib_app.backup_path.join("contents").exists() && lib_app.install_path.exists() {
-            transaction.add_task(Task::RemoveInstallPath);
-        }
-
-        transaction.add_task(Task::CleanupBackup);
-
-        let _ = transaction.execute().await;
-        transaction.commit();
     }
 }

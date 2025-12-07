@@ -1,6 +1,6 @@
 use uuid::Uuid;
 
-use crate::{core::utils, prelude::*};
+use crate::{core::utils, prelude::*, core::commands::utils::{write_and_sync, fsync_file, fsync_dir}};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
@@ -34,28 +34,6 @@ impl LibraryApp {
         Ok(lib_app)
     }
 
-    pub(crate) async fn acquire_operation_lock(&self) -> Result<()> {
-        let lock_file = self.install_path.join(".operation.lock");
-        
-        for _ in 0..30 {
-            if !lock_file.exists() {
-                match fs::write(&lock_file, std::process::id().to_string()).await {
-                    Ok(_) => return Ok(()),
-                    Err(_) => tokio::time::sleep(tokio::time::Duration::from_millis(100)).await,
-                }
-            } else {
-                tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
-            }
-        }
-        
-        Err(err!("Failed to acquire operation lock: another operation is in progress"))
-    }
-
-    pub(crate) async fn release_operation_lock(&self) {
-        let lock_file = self.install_path.join(".operation.lock");
-        let _ = fs::remove_file(&lock_file).await;
-    }
-
     pub(crate) async fn refresh(&mut self) -> Result<()> {
         self.app.refresh().await?;
 
@@ -86,40 +64,34 @@ impl LibraryApp {
     }
 
     pub(crate) async fn update_manifest(&mut self) -> Result<()> {
-        self.refresh().await?;
-
-        let manifest_path = self.install_path.join("manifest.json");
-        let temp_manifest_path = self.install_path.join("manifest.json.tmp");
-        let backup_manifest_path = self.install_path.join("manifest.json.bak");
-
-        let manifest_content = serde_json::to_string_pretty(&self.app)?;
-
-        fs::write(&temp_manifest_path, &manifest_content).await?;
-
-        if manifest_path.exists() {
-            if backup_manifest_path.exists() {
-                fs::remove_file(&backup_manifest_path).await?;
-            }
-            fs::rename(&manifest_path, &backup_manifest_path).await?;
+        let manifest_path = self.library_path.join(&self.app.id).join("manifest.json");
+        
+        if !self.install_path.exists() {
+            fs::create_dir_all(&self.install_path).await?;
         }
 
-        match fs::rename(&temp_manifest_path, &manifest_path).await {
-            Ok(_) => {
-                if backup_manifest_path.exists() {
-                    let _ = fs::remove_file(&backup_manifest_path).await;
-                }
-                Ok(())
-            }
-            Err(e) => {
-                if backup_manifest_path.exists() {
-                    let _ = fs::rename(&backup_manifest_path, &manifest_path).await;
-                }
-                if temp_manifest_path.exists() {
-                    let _ = fs::remove_file(&temp_manifest_path).await;
-                }
-                Err(e.into())
+        let manifest_json = serde_json::to_string_pretty(&self.app)?;
+        
+        write_and_sync(&manifest_path, manifest_json.as_bytes()).await?;
+        fsync_file(&manifest_path).await?;
+        
+        if let Some(parent) = manifest_path.parent() {
+            fsync_dir(parent).await?;
+        }
+
+        let old_timestamp = self.app.timestamp_update.clone();
+        self.app.timestamp_update = chrono::Utc::now().to_rfc3339();
+
+        if old_timestamp != self.app.timestamp_update {
+            let updated_json = serde_json::to_string_pretty(&self.app)?;
+            write_and_sync(&manifest_path, updated_json.as_bytes()).await?;
+            fsync_file(&manifest_path).await?;
+            if let Some(parent) = manifest_path.parent() {
+                fsync_dir(parent).await?;
             }
         }
+
+        Ok(())
     }
 
     pub(crate) async fn open_app(&self) -> Result<()> {

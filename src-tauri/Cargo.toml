@@ -34,6 +34,7 @@
         "derive",
     ] }
     serde_json = "1.0.145"
+    sha2 = "0.10"
     specta = "2.0.0-rc.21"
     specta-typescript = "0.0.9"
     sysinfo = "0.37.0"
@@ -59,6 +60,8 @@
     windows = { version = "0.62.0", features = [
         "Win32_Foundation",
         "Win32_Graphics_Gdi",
+        "Win32_Storage_FileSystem",
+        "Win32_System_IO",
         "Win32_System_Registry",
         "Win32_UI_WindowsAndMessaging",
     ] }

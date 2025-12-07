@@ -14,22 +14,20 @@ pub(crate) async fn repair_id(id: &str) -> Result<()> {
 }
 
 pub(crate) async fn repair(lib_app: LibraryApp) -> Result<()> {
-    lib_app.acquire_operation_lock().await?;
-    
     let mut transaction = Transaction::new(lib_app.clone()).await?;
 
     transaction.add_task(Task::BackupManifest);
+    transaction.add_task(Task::BackupContents);
     transaction.add_task(Task::UpdateOperationStatus(Some(OperationStatus::Repairing)));
 
     match repair_setup(&mut transaction).await {
         Ok(_) => {
             transaction.execute().await?;
-            lib_app.release_operation_lock().await;
             transaction.commit();
             Ok(())
         }
         Err(err) => {
-            lib_app.release_operation_lock().await;
+            transaction.abort().await;
             Err(err)
         },
     }

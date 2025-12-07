@@ -5,6 +5,38 @@ use crate::{
     prelude::*,
 };
 
+pub(crate) fn desktop_shortcut_exists(app_name: &str) -> bool {
+    if let Some(desktop_dir) = dirs::desktop_dir() {
+        desktop_dir.join(format!("{app_name}.lnk")).exists()
+    } else {
+        false
+    }
+}
+
+pub(crate) async fn start_menu_shortcut_exists(
+    install_scope: &InstallScope,
+    app_id: &str,
+    app_name: &str,
+) -> Result<bool> {
+    let env = Env::read().await?;
+    let path = match install_scope {
+        InstallScope::CurrentUser => format!(
+            r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}\{}.lnk",
+            env.system_drive_letter.to_string_lossy(),
+            env.username,
+            app_id,
+            app_name
+        ),
+        InstallScope::AllUsers => format!(
+            r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}\{}.lnk",
+            env.system_drive_letter.to_string_lossy(),
+            app_id,
+            app_name
+        ),
+    };
+    Ok(Path::new(&path).exists())
+}
+
 pub(crate) fn create_desktop_shortcut(shell_link: &ShellLink, app_name: &str) -> Result<()> {
     shell_link.create_lnk(format!(
         r"{}\{}.lnk",

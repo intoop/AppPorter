@@ -4,18 +4,21 @@ use crate::prelude::*;
 
 pub(crate) async fn ensure_clean_dir(path: &Path) -> Result<()> {
     if path.exists() {
-        let temp_cleanup = path.parent()
+        let temp_cleanup = path
+            .parent()
             .ok_or_else(|| anyhow::anyhow!("Invalid path"))?
             .join(format!("_cleanup_{}", uuid::Uuid::new_v4()));
-        
-        fs::rename(path, &temp_cleanup).await?;
-        
+
+        super::rename_and_sync(path, &temp_cleanup).await?;
+
         let cleanup_path = temp_cleanup.clone();
-        tokio::spawn(async move {
-            let _ = fs::remove_dir_all(&cleanup_path).await;
-        });
+        tokio::task::spawn_blocking(move || {
+            let _ = std::fs::remove_dir_all(&cleanup_path);
+        })
+        .await?;
     }
     fs::create_dir_all(path).await?;
+    super::fsync_dir(path.parent().unwrap_or(path)).await?;
     Ok(())
 }
 
@@ -31,15 +34,15 @@ pub(crate) async fn safe_move_dir(src: PathBuf, dst: PathBuf) -> Result<()> {
         return Ok(());
     }
 
-    match fs::rename(&src, &dst).await {
+    match super::rename_and_sync(&src, &dst).await {
         Ok(_) => Ok(()),
         Err(e) => {
-            if e.kind() == std::io::ErrorKind::CrossesDevices || e.raw_os_error() == Some(17) {
+            if e.to_string().contains("cross") || e.to_string().contains("device") {
                 copy_dir_recursive(src.clone(), dst.clone()).await?;
                 fs::remove_dir_all(&src).await?;
                 Ok(())
             } else {
-                Err(e.into())
+                Err(e)
             }
         }
     }

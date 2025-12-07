@@ -1,4 +1,4 @@
-use super::{transaction::{Task, Transaction}, utils::*};
+use super::transaction::{Task, Transaction};
 use crate::{core::library::OperationStatus, prelude::*};
 
 #[command(async)]
@@ -11,11 +11,10 @@ pub(crate) async fn uninstall_id(id: &str) -> Result<()> {
 }
 
 pub(crate) async fn uninstall(lib_app: LibraryApp) -> Result<()> {
-    lib_app.acquire_operation_lock().await?;
-    
     let mut transaction = Transaction::new(lib_app.clone()).await?;
 
     transaction.add_task(Task::BackupManifest);
+    transaction.add_task(Task::BackupContents);
     transaction.add_task(Task::UpdateOperationStatus(Some(
         OperationStatus::Uninstalling,
     )));
@@ -23,12 +22,11 @@ pub(crate) async fn uninstall(lib_app: LibraryApp) -> Result<()> {
     match uninstall_setup(&mut transaction).await {
         Ok(_) => {
             transaction.execute().await?;
-            lib_app.release_operation_lock().await;
             transaction.commit();
             Ok(())
         }
         Err(err) => {
-            lib_app.release_operation_lock().await;
+            transaction.abort().await;
             Err(err)
         },
     }
@@ -36,11 +34,6 @@ pub(crate) async fn uninstall(lib_app: LibraryApp) -> Result<()> {
 
 async fn uninstall_setup(transaction: &mut Transaction) -> Result<()> {
     let lib_app = transaction.lib_app().clone();
-
-    if lib_app.contents_path.exists() {
-        let backup_contents = lib_app.backup_path.join("contents");
-        safe_move_dir(lib_app.contents_path.clone(), backup_contents).await?;
-    }
 
     if lib_app.app.exe_path.is_some() {
         if lib_app.app.config.desktop_shortcut {
@@ -62,6 +55,9 @@ async fn uninstall_setup(transaction: &mut Transaction) -> Result<()> {
         });
     }
 
+    transaction.add_task(Task::RemoveContents);
+    transaction.add_task(Task::UpdateOperationStatus(None));
+    transaction.add_task(Task::UpdateManifest);
     transaction.add_task(Task::CleanupBackup);
     transaction.add_task(Task::RemoveInstallPath);
 

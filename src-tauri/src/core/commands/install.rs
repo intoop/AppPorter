@@ -27,14 +27,12 @@ impl InstallConfig {
 #[command(async)]
 #[specta]
 pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Result<LibraryApp> {
-    config.lib_app.acquire_operation_lock().await?;
-    
     let mut transaction = Transaction::new(config.lib_app.clone()).await?;
 
+    transaction.add_task(Task::BackupManifest);
     transaction.add_task(Task::UpdateOperationStatus(Some(
         OperationStatus::Installing,
     )));
-    transaction.add_task(Task::BackupManifest);
 
     match install_setup(&mut transaction, &config.source, app_handle).await {
         Ok(_) => {
@@ -44,14 +42,13 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
             transaction.add_task(Task::CleanupBackup);
             transaction.execute().await?;
             let result = transaction.lib_app().clone();
-            result.release_operation_lock().await;
             transaction.commit();
             Ok(result)
         }
         Err(err) => {
-            config.lib_app.release_operation_lock().await;
+            transaction.abort().await;
             Err(err)
-        },
+        }
     }
 }
 
@@ -63,10 +60,6 @@ async fn install_setup(
     app_handle.emit("install_progress", 1)?;
 
     let lib_app = transaction.lib_app_mut();
-
-    if lib_app.install_path.exists() {
-        fs::remove_dir_all(&lib_app.install_path).await?;
-    }
 
     ensure_clean_dir(&lib_app.temp_path).await?;
 

@@ -22,6 +22,16 @@ pub(crate) async fn convert_base64_to_ico(
 
     let output_path = install_path.join("icon.ico");
 
+    if output_path.exists() {
+        let existing_data = tokio::fs::read(&output_path).await;
+        if let Ok(existing_data) = existing_data
+            && !existing_data.is_empty()
+            && image_data == existing_data
+        {
+            return Ok(output_path.to_string_lossy().to_string());
+        }
+    }
+
     tokio::task::spawn_blocking({
         let output_path = output_path.clone();
         move || -> Result<()> {
