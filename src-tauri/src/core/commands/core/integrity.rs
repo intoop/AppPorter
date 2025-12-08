@@ -1,8 +1,10 @@
-use crate::prelude::*;
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::HashMap;
-use super::utils::{write_and_sync, fsync_file};
+
+use super::super::utils::{fsync_file, write_and_sync};
+use crate::prelude::*;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct BackupManifest {
@@ -59,9 +61,7 @@ impl BackupManifest {
             if path.is_dir() {
                 Box::pin(self.scan_directory(&path, base_path)).await?;
             } else if path.is_file() {
-                let relative_path = path.strip_prefix(base_path)
-                    .unwrap_or(&path)
-                    .to_path_buf();
+                let relative_path = path.strip_prefix(base_path).unwrap_or(&path).to_path_buf();
 
                 let checksum = compute_file_checksum(&path).await?;
                 let metadata = fs::metadata(&path).await?;
@@ -95,7 +95,7 @@ impl BackupManifest {
 
         for file_info in self.files.values() {
             let full_path = backup_base_path.join("contents").join(&file_info.path);
-            
+
             if !full_path.exists() {
                 return Ok(false);
             }
@@ -117,10 +117,10 @@ impl BackupManifest {
 
     pub(crate) async fn save(&self, path: &Path) -> Result<()> {
         let json = serde_json::to_string_pretty(self)?;
-        
+
         write_and_sync(path, json.as_bytes()).await?;
         fsync_file(path).await?;
-        
+
         Ok(())
     }
 

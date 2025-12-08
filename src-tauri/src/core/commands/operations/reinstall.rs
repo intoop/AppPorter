@@ -1,4 +1,4 @@
-use super::{transaction::{Transaction, Task}, utils::*};
+use super::super::{core::*, utils::*};
 use crate::{
     app::utils::InstallSource,
     core::{library::OperationStatus, utils::extract_archive_files},
@@ -27,7 +27,9 @@ pub(crate) async fn reinstall(
 
     transaction.add_task(Task::BackupManifest);
     transaction.add_task(Task::BackupContents);
-    transaction.add_task(Task::UpdateOperationStatus(Some(OperationStatus::Reinstalling)));
+    transaction.add_task(Task::UpdateOperationStatus(Some(
+        OperationStatus::Reinstalling,
+    )));
 
     match reinstall_setup(&mut transaction, source, app_handle).await {
         Ok(_) => {
@@ -38,7 +40,7 @@ pub(crate) async fn reinstall(
         Err(err) => {
             transaction.abort().await;
             Err(err)
-        },
+        }
     }
 }
 
@@ -50,9 +52,11 @@ async fn reinstall_setup(
     app_handle.emit("reinstall_progress", 1)?;
 
     let lib_app = transaction.lib_app().clone();
-    
+
     if lib_app.contents_path.exists() {
-        let temp_old_path = lib_app.backup_path.join(format!("contents_old_{}", uuid::Uuid::new_v4()));
+        let temp_old_path = lib_app
+            .backup_path
+            .join(format!("contents_old_{}", uuid::Uuid::new_v4()));
         safe_move_dir(lib_app.contents_path.clone(), temp_old_path).await?;
     }
 
@@ -95,7 +99,9 @@ async fn reinstall_setup(
 
     app_handle.emit("reinstall_progress", 99)?;
 
-    transaction.add_task(Task::MoveToContents { from: lib_app.temp_path.clone() });
+    transaction.add_task(Task::MoveToContents {
+        from: lib_app.temp_path.clone(),
+    });
 
     app_handle.emit("reinstall_progress", 100)?;
 

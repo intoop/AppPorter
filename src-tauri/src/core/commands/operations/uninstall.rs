@@ -1,4 +1,4 @@
-use super::transaction::{Task, Transaction};
+use super::super::core::*;
 use crate::{core::library::OperationStatus, prelude::*};
 
 #[command(async)]
@@ -28,7 +28,7 @@ pub(crate) async fn uninstall(lib_app: LibraryApp) -> Result<()> {
         Err(err) => {
             transaction.abort().await;
             Err(err)
-        },
+        }
     }
 }
 

@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use super::super::utils;
 use crate::prelude::*;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -158,10 +159,10 @@ impl WalLog {
 
         let json = serde_json::to_string_pretty(self)?;
 
-        super::utils::write_and_sync(path, json.as_bytes()).await?;
-        super::utils::fsync_file(path).await?;
+        utils::write_and_sync(path, json.as_bytes()).await?;
+        utils::fsync_file(path).await?;
         if let Some(parent) = path.parent() {
-            super::utils::fsync_dir(parent).await?;
+            utils::fsync_dir(parent).await?;
         }
 
         Ok(())

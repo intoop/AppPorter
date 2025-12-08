@@ -1,10 +1,10 @@
 use mslnk::ShellLink;
 
 use super::{
+    super::utils::*,
     atomic::*,
     integrity::BackupManifest,
     transaction::{Task, Transaction},
-    utils::*,
     wal::*,
 };
 use crate::{
@@ -23,7 +23,7 @@ impl RecoveryManager {
 
     pub(crate) async fn recover(&self) -> Result<RecoveryAction> {
         eprintln!("Starting recovery for app: {}", self.lib_app.app.info.name);
-        
+
         let lock_file = self.lib_app.install_path.join(".operation.lock");
         if lock_file.exists()
             && super::file_lock::FileLock::try_acquire(lock_file.clone(), 1)
@@ -42,7 +42,10 @@ impl RecoveryManager {
         }
 
         if let Some(operation_status) = &self.lib_app.app.operation_status {
-            eprintln!("Found operation status: {:?}, attempting recovery", operation_status);
+            eprintln!(
+                "Found operation status: {:?}, attempting recovery",
+                operation_status
+            );
             return Self::recover_from_operation_status(&self.lib_app, operation_status).await;
         }
 
@@ -63,9 +66,11 @@ impl RecoveryManager {
         if !wal_log.verify_checksum() {
             eprintln!("WAL checksum verification failed, WAL may be corrupted");
             eprintln!("Executing rollback and restore from backup");
-            
-            let rollback_result = self.execute_rollback_from_wal(&mut wal_log, wal_manager).await;
-            
+
+            let rollback_result = self
+                .execute_rollback_from_wal(&mut wal_log, wal_manager)
+                .await;
+
             match rollback_result {
                 Ok(_) => {
                     eprintln!("Rollback completed successfully");
@@ -88,8 +93,11 @@ impl RecoveryManager {
         if wal_log.needs_rollback() {
             eprintln!("WAL indicates operation failure (has failed entries)");
             eprintln!("Executing rollback");
-            
-            match self.execute_rollback_from_wal(&mut wal_log, wal_manager).await {
+
+            match self
+                .execute_rollback_from_wal(&mut wal_log, wal_manager)
+                .await
+            {
                 Ok(_) => {
                     eprintln!("Rollback completed successfully");
                     return Ok(RecoveryAction::RolledBack);
@@ -104,8 +112,11 @@ impl RecoveryManager {
 
         let incomplete = wal_log.get_incomplete_entries();
         if !incomplete.is_empty() {
-            eprintln!("Found {} incomplete WAL entries, attempting replay", incomplete.len());
-            
+            eprintln!(
+                "Found {} incomplete WAL entries, attempting replay",
+                incomplete.len()
+            );
+
             match self.replay_wal_operations(&mut wal_log, wal_manager).await {
                 Ok(_) => {
                     eprintln!("WAL replay completed successfully");
@@ -114,8 +125,11 @@ impl RecoveryManager {
                 Err(e) => {
                     eprintln!("WAL replay failed: {:?}", e);
                     eprintln!("Attempting rollback");
-                    
-                    match self.execute_rollback_from_wal(&mut wal_log, wal_manager).await {
+
+                    match self
+                        .execute_rollback_from_wal(&mut wal_log, wal_manager)
+                        .await
+                    {
                         Ok(_) => {
                             eprintln!("Rollback completed successfully");
                             return Ok(RecoveryAction::RolledBack);
@@ -146,8 +160,13 @@ impl RecoveryManager {
             .collect();
 
         for (idx, entry) in incomplete_entries.iter().enumerate() {
-            eprintln!("Replaying entry {}/{}: {:?}", idx + 1, incomplete_entries.len(), entry.action);
-            
+            eprintln!(
+                "Replaying entry {}/{}: {:?}",
+                idx + 1,
+                incomplete_entries.len(),
+                entry.action
+            );
+
             wal_log.update_entry_status(entry.sequence, WalStatus::InProgress);
             wal_manager.save_log(wal_log).await?;
 
@@ -392,7 +411,7 @@ impl RecoveryManager {
         status: &OperationStatus,
     ) -> Result<RecoveryAction> {
         eprintln!("Recovering from operation status: {:?}", status);
-        
+
         let recovery_manager = RecoveryManager::new(lib_app.clone());
         let backup_manifest_path = lib_app.backup_path.join("manifest_backup.json");
 

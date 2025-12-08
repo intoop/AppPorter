@@ -1,6 +1,11 @@
+use super::{
+    super::{
+        utils,
+        utils::{fsync_file, rename_and_sync},
+    },
+    integrity::compute_file_checksum,
+};
 use crate::prelude::*;
-use super::integrity::compute_file_checksum;
-use super::utils::{fsync_file, rename_and_sync};
 
 pub(crate) struct AtomicOperation {
     temp_dir: PathBuf,
@@ -42,9 +47,7 @@ impl Drop for AtomicOperation {
             let temp_dir = self.temp_dir.clone();
             std::thread::spawn(move || {
                 let rt = tokio::runtime::Runtime::new().unwrap();
-                let _ = rt.block_on(async {
-                    fs::remove_dir_all(&temp_dir).await
-                });
+                let _ = rt.block_on(async { fs::remove_dir_all(&temp_dir).await });
             });
         }
     }
@@ -55,13 +58,14 @@ pub(crate) async fn atomic_move_dir(src: PathBuf, dst: PathBuf) -> Result<()> {
         return Ok(());
     }
 
-    let parent = dst.parent()
+    let parent = dst
+        .parent()
         .ok_or_else(|| anyhow::anyhow!("Invalid destination path"))?;
-    
+
     let atomic_op = AtomicOperation::new(parent).await?;
     let temp_dst = atomic_op.temp_dir().join(
         dst.file_name()
-            .ok_or_else(|| anyhow::anyhow!("Invalid destination filename"))?
+            .ok_or_else(|| anyhow::anyhow!("Invalid destination filename"))?,
     );
 
     copy_dir_recursive_verified(src.clone(), temp_dst.clone()).await?;
@@ -69,11 +73,11 @@ pub(crate) async fn atomic_move_dir(src: PathBuf, dst: PathBuf) -> Result<()> {
     if dst.exists() {
         let backup_name = format!("__backup_{}__", uuid::Uuid::new_v4());
         let backup_path = parent.join(&backup_name);
-        
+
         match fs::rename(&dst, &backup_path).await {
             Ok(_) => {
-                super::utils::fsync_dir(parent).await?;
-                
+                utils::fsync_dir(parent).await?;
+
                 match rename_and_sync(&temp_dst, &dst).await {
                     Ok(_) => {
                         let src_clone = src.clone();
@@ -111,13 +115,14 @@ pub(crate) async fn atomic_copy_dir(src: PathBuf, dst: PathBuf) -> Result<()> {
         return Ok(());
     }
 
-    let parent = dst.parent()
+    let parent = dst
+        .parent()
         .ok_or_else(|| anyhow::anyhow!("Invalid destination path"))?;
-    
+
     let atomic_op = AtomicOperation::new(parent).await?;
     let temp_dst = atomic_op.temp_dir().join(
         dst.file_name()
-            .ok_or_else(|| anyhow::anyhow!("Invalid destination path"))?
+            .ok_or_else(|| anyhow::anyhow!("Invalid destination path"))?,
     );
 
     copy_dir_recursive_verified(src, temp_dst.clone()).await?;
@@ -125,11 +130,11 @@ pub(crate) async fn atomic_copy_dir(src: PathBuf, dst: PathBuf) -> Result<()> {
     if dst.exists() {
         let backup_name = format!("__backup_{}__", uuid::Uuid::new_v4());
         let backup_path = parent.join(&backup_name);
-        
+
         match fs::rename(&dst, &backup_path).await {
             Ok(_) => {
-                super::utils::fsync_dir(parent).await?;
-                
+                utils::fsync_dir(parent).await?;
+
                 match rename_and_sync(&temp_dst, &dst).await {
                     Ok(_) => {
                         let _ = fs::remove_dir_all(&backup_path).await;
@@ -147,7 +152,7 @@ pub(crate) async fn atomic_copy_dir(src: PathBuf, dst: PathBuf) -> Result<()> {
         rename_and_sync(&temp_dst, &dst).await?;
         atomic_op.commit().await?;
     }
-    
+
     Ok(())
 }
 
@@ -159,10 +164,11 @@ struct CopyProgress {
 }
 
 async fn copy_dir_recursive_verified(src: PathBuf, dst: PathBuf) -> Result<()> {
-    let progress_file = dst.parent()
-        .unwrap_or(Path::new("."))
-        .join(format!(".copy_progress_{}", dst.file_name().unwrap_or_default().to_string_lossy()));
-    
+    let progress_file = dst.parent().unwrap_or(Path::new(".")).join(format!(
+        ".copy_progress_{}",
+        dst.file_name().unwrap_or_default().to_string_lossy()
+    ));
+
     let mut progress = if progress_file.exists() {
         if let Ok(content) = fs::read_to_string(&progress_file).await {
             if let Ok(p) = serde_json::from_str::<CopyProgress>(&content) {
@@ -213,11 +219,11 @@ async fn copy_dir_recursive_verified(src: PathBuf, dst: PathBuf) -> Result<()> {
     fs::create_dir_all(&dst).await?;
 
     let result = copy_dir_recursive_with_progress(&src, &dst, &mut progress, &progress_file).await;
-    
+
     if result.is_ok() {
         let _ = fs::remove_file(&progress_file).await;
     }
-    
+
     result
 }
 
@@ -232,7 +238,8 @@ async fn copy_dir_recursive_with_progress(
     while let Some(entry) = entries.next_entry().await? {
         let src_path = entry.path();
         let dst_path = dst.join(entry.file_name());
-        let relative_path = src_path.strip_prefix(src.parent().unwrap_or(src))
+        let relative_path = src_path
+            .strip_prefix(src.parent().unwrap_or(src))
             .unwrap_or(&src_path)
             .to_string_lossy()
             .to_string();
@@ -242,11 +249,17 @@ async fn copy_dir_recursive_with_progress(
         }
 
         if src_path.is_dir() {
-            Box::pin(copy_dir_recursive_with_progress(&src_path, &dst_path, progress, progress_file)).await?;
+            Box::pin(copy_dir_recursive_with_progress(
+                &src_path,
+                &dst_path,
+                progress,
+                progress_file,
+            ))
+            .await?;
         } else {
             copy_file_verified(&src_path, &dst_path).await?;
             progress.files_copied.push(relative_path);
-            
+
             if progress.files_copied.len().is_multiple_of(10) {
                 progress.timestamp = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -263,17 +276,17 @@ async fn copy_dir_recursive_with_progress(
 
 async fn copy_file_verified(src: &Path, dst: &Path) -> Result<()> {
     let src_checksum = compute_file_checksum(src).await?;
-    
+
     fs::copy(src, dst).await?;
     fsync_file(dst).await?;
-    
+
     let dst_checksum = compute_file_checksum(dst).await?;
-    
+
     if src_checksum != dst_checksum {
         let _ = fs::remove_file(dst).await;
         return Err(err!("File copy verification failed: checksum mismatch"));
     }
-    
+
     Ok(())
 }
 
@@ -282,14 +295,15 @@ pub(crate) async fn safe_remove_dir(path: &Path) -> Result<()> {
         return Ok(());
     }
 
-    let parent = path.parent()
+    let parent = path
+        .parent()
         .ok_or_else(|| anyhow::anyhow!("Invalid path"))?;
-    
+
     let temp_name = format!("__removing_{}__", uuid::Uuid::new_v4());
     let temp_path = parent.join(&temp_name);
 
     fs::rename(path, &temp_path).await?;
-    super::utils::fsync_dir(parent).await?;
+    utils::fsync_dir(parent).await?;
 
     let temp_path_clone = temp_path.clone();
     let cleanup_handle = tokio::spawn(async move {

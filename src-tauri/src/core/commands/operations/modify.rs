@@ -1,7 +1,4 @@
-use super::{
-    transaction::{Task, Transaction},
-    utils::*,
-};
+use super::super::{core::*, utils::*};
 use crate::{core::library::OperationStatus, prelude::*};
 
 #[command(async)]
@@ -31,7 +28,7 @@ pub(crate) async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> 
         Err(err) => {
             transaction.abort().await;
             Err(err)
-        },
+        }
     }
 }
 
@@ -51,13 +48,11 @@ async fn modify_setup(
             from: new_lib_app.temp_path.clone(),
         });
     } else if old_lib_app.contents_path.exists() {
-        let temp_old_path = old_lib_app.backup_path.join(format!("contents_old_{}", uuid::Uuid::new_v4()));
-        
-        safe_move_dir(
-            old_lib_app.contents_path.clone(),
-            temp_old_path.clone(),
-        )
-        .await?;
+        let temp_old_path = old_lib_app
+            .backup_path
+            .join(format!("contents_old_{}", uuid::Uuid::new_v4()));
+
+        safe_move_dir(old_lib_app.contents_path.clone(), temp_old_path.clone()).await?;
 
         if let Err(e) = safe_move_dir(
             old_lib_app.backup_path.join("contents"),

@@ -2,7 +2,7 @@ use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 use crate::{
     core::{
-        commands::recovery::*,
+        commands::core::*,
         library::{AppValidationStatus, InstallScope},
     },
     prelude::*,
@@ -108,64 +108,87 @@ impl Library {
             let recovery_manager = RecoveryManager::new(lib_app.clone());
 
             match recovery_manager.recover().await {
-                Ok(action) => {
-                    match action {
-                        RecoveryAction::None => {}
-                        RecoveryAction::CleanupOnly => {
-                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                                eprintln!("Warning: Cleanup failed for app {}: {:?}", lib_app.app.id, e);
-                            }
-                        }
-                        RecoveryAction::StatusCleared => {
-                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                                eprintln!("Warning: Cleanup failed for app {}: {:?}", lib_app.app.id, e);
-                            }
-                        }
-                        RecoveryAction::RolledBack => {
-                            eprintln!("Successfully rolled back app {}", lib_app.app.id);
-                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                                eprintln!("Warning: Cleanup failed after rollback for app {}: {:?}", lib_app.app.id, e);
-                            }
-                        }
-                        RecoveryAction::Restored => {
-                            eprintln!("Successfully restored app {} from backup", lib_app.app.id);
-                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                                eprintln!("Warning: Cleanup failed after restore for app {}: {:?}", lib_app.app.id, e);
-                            }
-                        }
-                        RecoveryAction::ReplayRequired => {
+                Ok(action) => match action {
+                    RecoveryAction::None => {}
+                    RecoveryAction::CleanupOnly => {
+                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
                             eprintln!(
-                                "Warning: App {} has WAL replay required status, but should have been handled.",
-                                lib_app.app.id
+                                "Warning: Cleanup failed for app {}: {:?}",
+                                lib_app.app.id, e
                             );
-                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                                eprintln!("Warning: Cleanup failed for app {}: {:?}", lib_app.app.id, e);
-                            }
-                        }
-                        RecoveryAction::Replayed => {
-                            eprintln!("Successfully replayed WAL for app {}", lib_app.app.id);
-                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                                eprintln!("Warning: Cleanup failed after replay for app {}: {:?}", lib_app.app.id, e);
-                            }
-                        }
-                        RecoveryAction::RollbackRequired => {
-                            eprintln!(
-                                "Warning: App {} requires rollback due to corrupted WAL. Attempting restore from backup.",
-                                lib_app.app.id
-                            );
-                            if let Err(e) = recovery_manager.restore_from_backup_public().await {
-                                eprintln!("Failed to restore app {}: {:?}", lib_app.app.id, e);
-                                errors.push(format!("Failed to restore app {}: {:?}", lib_app.app.id, e));
-                            }
-                            if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                                eprintln!("Warning: Cleanup failed for app {}: {:?}", lib_app.app.id, e);
-                            }
                         }
                     }
-                }
+                    RecoveryAction::StatusCleared => {
+                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
+                            eprintln!(
+                                "Warning: Cleanup failed for app {}: {:?}",
+                                lib_app.app.id, e
+                            );
+                        }
+                    }
+                    RecoveryAction::RolledBack => {
+                        eprintln!("Successfully rolled back app {}", lib_app.app.id);
+                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
+                            eprintln!(
+                                "Warning: Cleanup failed after rollback for app {}: {:?}",
+                                lib_app.app.id, e
+                            );
+                        }
+                    }
+                    RecoveryAction::Restored => {
+                        eprintln!("Successfully restored app {} from backup", lib_app.app.id);
+                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
+                            eprintln!(
+                                "Warning: Cleanup failed after restore for app {}: {:?}",
+                                lib_app.app.id, e
+                            );
+                        }
+                    }
+                    RecoveryAction::ReplayRequired => {
+                        eprintln!(
+                            "Warning: App {} has WAL replay required status, but should have been handled.",
+                            lib_app.app.id
+                        );
+                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
+                            eprintln!(
+                                "Warning: Cleanup failed for app {}: {:?}",
+                                lib_app.app.id, e
+                            );
+                        }
+                    }
+                    RecoveryAction::Replayed => {
+                        eprintln!("Successfully replayed WAL for app {}", lib_app.app.id);
+                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
+                            eprintln!(
+                                "Warning: Cleanup failed after replay for app {}: {:?}",
+                                lib_app.app.id, e
+                            );
+                        }
+                    }
+                    RecoveryAction::RollbackRequired => {
+                        eprintln!(
+                            "Warning: App {} requires rollback due to corrupted WAL. Attempting restore from backup.",
+                            lib_app.app.id
+                        );
+                        if let Err(e) = recovery_manager.restore_from_backup_public().await {
+                            eprintln!("Failed to restore app {}: {:?}", lib_app.app.id, e);
+                            errors
+                                .push(format!("Failed to restore app {}: {:?}", lib_app.app.id, e));
+                        }
+                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
+                            eprintln!(
+                                "Warning: Cleanup failed for app {}: {:?}",
+                                lib_app.app.id, e
+                            );
+                        }
+                    }
+                },
                 Err(e) => {
                     eprintln!("Recovery failed for app {}: {:?}", lib_app.app.id, e);
-                    errors.push(format!("Recovery failed for app {}: {:?}", lib_app.app.id, e));
+                    errors.push(format!(
+                        "Recovery failed for app {}: {:?}",
+                        lib_app.app.id, e
+                    ));
                 }
             }
         }

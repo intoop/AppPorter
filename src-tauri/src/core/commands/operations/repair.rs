@@ -1,8 +1,5 @@
-use super::{transaction::{Transaction, Task}, utils::*};
-use crate::{
-    core::library::OperationStatus,
-    prelude::*,
-};
+use super::super::{core::*, utils::*};
+use crate::{core::library::OperationStatus, prelude::*};
 
 #[command(async)]
 #[specta]
@@ -18,7 +15,9 @@ pub(crate) async fn repair(lib_app: LibraryApp) -> Result<()> {
 
     transaction.add_task(Task::BackupManifest);
     transaction.add_task(Task::BackupContents);
-    transaction.add_task(Task::UpdateOperationStatus(Some(OperationStatus::Repairing)));
+    transaction.add_task(Task::UpdateOperationStatus(Some(
+        OperationStatus::Repairing,
+    )));
 
     match repair_setup(&mut transaction).await {
         Ok(_) => {
@@ -29,13 +28,13 @@ pub(crate) async fn repair(lib_app: LibraryApp) -> Result<()> {
         Err(err) => {
             transaction.abort().await;
             Err(err)
-        },
+        }
     }
 }
 
 async fn repair_setup(transaction: &mut Transaction) -> Result<()> {
     let lib_app = transaction.lib_app().clone();
-    
+
     if let Some(_exe_path) = &lib_app.app.exe_path {
         transaction.add_task(Task::RemoveDesktopShortcut);
         transaction.add_task(Task::RemoveStartMenuShortcut);
@@ -61,8 +60,12 @@ async fn repair_setup(transaction: &mut Transaction) -> Result<()> {
     }
 
     if let Some(path) = &lib_app.app.config.path_entries {
-        transaction.add_task(Task::RemoveFromPath { paths: path.clone() });
-        transaction.add_task(Task::AddToPath { paths: path.clone() });
+        transaction.add_task(Task::RemoveFromPath {
+            paths: path.clone(),
+        });
+        transaction.add_task(Task::AddToPath {
+            paths: path.clone(),
+        });
     }
 
     transaction.add_task(Task::UpdateOperationStatus(None));
