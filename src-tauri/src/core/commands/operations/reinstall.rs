@@ -66,7 +66,7 @@ async fn reinstall_setup(
         InstallSource::Executable(ref path) => {
             let file_name = path
                 .file_name()
-                .ok_or_else(|| anyhow::anyhow!("Invalid executable path"))?;
+                .ok_or_else(|| err!("Invalid executable path"))?;
             let target_path = lib_app.temp_path.join(file_name);
             fs::copy(path, &target_path).await?;
         }

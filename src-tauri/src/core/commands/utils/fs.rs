@@ -2,15 +2,17 @@ use crate::prelude::*;
 
 pub(crate) async fn fsync_file(path: &Path) -> Result<()> {
     let path = path.to_path_buf();
-    tokio::task::spawn_blocking(move || {
+    let handle_result = tokio::task::spawn_blocking(move || {
         let file = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
             .open(&path)?;
         file.sync_all()?;
-        Ok::<_, anyhow::Error>(())
+        Ok::<_, crate::Error>(())
     })
-    .await??;
+    .await
+    .map_err(crate::Error::from)?;
+    handle_result?;
     Ok(())
 }
 
@@ -20,12 +22,14 @@ pub(crate) async fn fsync_dir(path: &Path) -> Result<()> {
     }
 
     let path = path.to_path_buf();
-    tokio::task::spawn_blocking(move || {
+    let handle_result = tokio::task::spawn_blocking(move || {
         let file = std::fs::OpenOptions::new().read(true).open(&path)?;
         file.sync_all()?;
-        Ok::<_, anyhow::Error>(())
+        Ok::<_, crate::Error>(())
     })
-    .await??;
+    .await
+    .map_err(crate::Error::from)?;
+    handle_result?;
     Ok(())
 }
 
@@ -34,7 +38,7 @@ pub(crate) async fn write_and_sync(path: &Path, content: &[u8]) -> Result<()> {
     let path = path.to_path_buf();
     let content = content.to_vec();
 
-    tokio::task::spawn_blocking(move || {
+    let handle_result = tokio::task::spawn_blocking(move || {
         let mut file = std::fs::OpenOptions::new()
             .write(true)
             .create(true)
@@ -53,9 +57,11 @@ pub(crate) async fn write_and_sync(path: &Path, content: &[u8]) -> Result<()> {
             file.sync_all()?;
         }
 
-        Ok::<_, anyhow::Error>(())
+        Ok::<_, crate::Error>(())
     })
-    .await??;
+    .await
+    .map_err(crate::Error::from)?;
+    handle_result?;
 
     Ok(())
 }
@@ -64,7 +70,7 @@ pub(crate) async fn rename_and_sync(src: &Path, dst: &Path) -> Result<()> {
     let src = src.to_path_buf();
     let dst = dst.to_path_buf();
 
-    tokio::task::spawn_blocking(move || {
+    let handle_result = tokio::task::spawn_blocking(move || {
         std::fs::rename(&src, &dst)?;
 
         if let Some(parent) = dst.parent() {
@@ -79,9 +85,11 @@ pub(crate) async fn rename_and_sync(src: &Path, dst: &Path) -> Result<()> {
             file.sync_all()?;
         }
 
-        Ok::<_, anyhow::Error>(())
+        Ok::<_, crate::Error>(())
     })
-    .await??;
+    .await
+    .map_err(crate::Error::from)?;
+    handle_result?;
 
     Ok(())
 }

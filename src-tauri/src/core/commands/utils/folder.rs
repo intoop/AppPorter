@@ -6,7 +6,7 @@ pub(crate) async fn ensure_clean_dir(path: &Path) -> Result<()> {
     if path.exists() {
         let temp_cleanup = path
             .parent()
-            .ok_or_else(|| anyhow::anyhow!("Invalid path"))?
+            .ok_or_else(|| err!("Invalid path"))?
             .join(format!("_cleanup_{}", uuid::Uuid::new_v4()));
 
         super::rename_and_sync(path, &temp_cleanup).await?;

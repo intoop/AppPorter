@@ -60,12 +60,12 @@ pub(crate) async fn atomic_move_dir(src: PathBuf, dst: PathBuf) -> Result<()> {
 
     let parent = dst
         .parent()
-        .ok_or_else(|| anyhow::anyhow!("Invalid destination path"))?;
+        .ok_or_else(|| err!("Invalid destination path"))?;
 
     let atomic_op = AtomicOperation::new(parent).await?;
     let temp_dst = atomic_op.temp_dir().join(
         dst.file_name()
-            .ok_or_else(|| anyhow::anyhow!("Invalid destination filename"))?,
+            .ok_or_else(|| err!("Invalid destination filename"))?,
     );
 
     copy_dir_recursive_verified(src.clone(), temp_dst.clone()).await?;
@@ -117,12 +117,12 @@ pub(crate) async fn atomic_copy_dir(src: PathBuf, dst: PathBuf) -> Result<()> {
 
     let parent = dst
         .parent()
-        .ok_or_else(|| anyhow::anyhow!("Invalid destination path"))?;
+        .ok_or_else(|| err!("Invalid destination path"))?;
 
     let atomic_op = AtomicOperation::new(parent).await?;
     let temp_dst = atomic_op.temp_dir().join(
         dst.file_name()
-            .ok_or_else(|| anyhow::anyhow!("Invalid destination path"))?,
+            .ok_or_else(|| err!("Invalid destination path"))?,
     );
 
     copy_dir_recursive_verified(src, temp_dst.clone()).await?;
@@ -297,7 +297,7 @@ pub(crate) async fn safe_remove_dir(path: &Path) -> Result<()> {
 
     let parent = path
         .parent()
-        .ok_or_else(|| anyhow::anyhow!("Invalid path"))?;
+        .ok_or_else(|| err!("Invalid path"))?;
 
     let temp_name = format!("__removing_{}__", uuid::Uuid::new_v4());
     let temp_path = parent.join(&temp_name);

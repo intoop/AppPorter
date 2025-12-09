@@ -27,7 +27,7 @@ impl FileLock {
         fs::create_dir_all(
             lock_path
                 .parent()
-                .ok_or_else(|| anyhow::anyhow!("Invalid lock path"))?,
+                .ok_or_else(|| err!("Invalid lock path"))?,
         )
         .await?;
 
