@@ -1,6 +1,12 @@
 use uuid::Uuid;
 
-use crate::{core::utils, prelude::*, core::commands::utils::{write_and_sync, fsync_file, fsync_dir}};
+use crate::{
+    core::{
+        commands::utils::{fsync_dir, fsync_file, write_and_sync},
+        utils,
+    },
+    prelude::*,
+};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
@@ -20,6 +26,7 @@ impl LibraryApp {
     pub(crate) async fn new() -> Result<LibraryApp> {
         let mut lib_app = LibraryApp::default();
         lib_app.app.refresh().await?;
+        lib_app.refresh().await?;
         Ok(lib_app)
     }
 
@@ -65,18 +72,18 @@ impl LibraryApp {
 
     pub(crate) async fn update_manifest(&mut self) -> Result<()> {
         let manifest_path = self.library_path.join(&self.app.id).join("manifest.json");
-        
+
         if !self.install_path.exists() {
             fs::create_dir_all(&self.install_path).await?;
         }
 
         let manifest_json = serde_json::to_string_pretty(&self.app)?;
-        
+
         write_and_sync(&manifest_path, manifest_json.as_bytes()).await?;
         fsync_file(&manifest_path).await?;
-        
+
         if let Some(parent) = manifest_path.parent() {
-            fsync_dir(parent).await?;
+            let _ = fsync_dir(parent).await;
         }
 
         let old_timestamp = self.app.timestamp_update.clone();
@@ -87,7 +94,7 @@ impl LibraryApp {
             write_and_sync(&manifest_path, updated_json.as_bytes()).await?;
             fsync_file(&manifest_path).await?;
             if let Some(parent) = manifest_path.parent() {
-                fsync_dir(parent).await?;
+                let _ = fsync_dir(parent).await;
             }
         }
 

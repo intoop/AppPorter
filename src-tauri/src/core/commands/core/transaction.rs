@@ -2,6 +2,7 @@ use mslnk::ShellLink;
 
 use super::{super::utils::*, atomic::*, file_lock::FileLock, integrity::BackupManifest, wal::*};
 use crate::{
+    Context,
     core::library::{App, OperationStatus},
     prelude::*,
 };
@@ -91,11 +92,23 @@ impl Transaction {
 
         let wal_manager = WalManager::new(backup_path.clone());
 
+        if wal_manager.has_pending_operation().await {
+            eprintln!(
+                "Warning: Found incomplete operation. Cleaning up before starting new transaction."
+            );
+            let _ = wal_manager.cleanup().await;
+            let _ = cleanup_dir(backup_path).await;
+            fs::create_dir_all(backup_path).await?;
+        }
+
         let backup_manifest = Some(BackupManifest::new(lib_app.app.id.clone()));
 
         let backup_data = TransactionBackup::load(backup_path)
             .await?
             .unwrap_or_default();
+
+        let mut lib_app = lib_app;
+        lib_app.refresh().await?;
 
         Ok(Transaction {
             tasks: Vec::new(),
@@ -166,9 +179,13 @@ impl Transaction {
             &self.lib_app.contents_path,
             self.backup_data.contents_backed_up,
         )
-        .await?;
+        .await
+        .context("Failed to estimate required disk space for operation")?;
 
-        if !check_disk_space(&self.lib_app.install_path, required_space).await? {
+        if !check_disk_space(&self.lib_app.install_path, required_space)
+            .await
+            .context("Failed to check available disk space")?
+        {
             return Err(err!(
                 "Insufficient disk space. Required: {} MB",
                 required_space / 1024 / 1024
@@ -193,7 +210,8 @@ impl Transaction {
         let mut wal_log = self
             .wal_manager
             .start_operation(operation_type, self.lib_app.app.id.clone())
-            .await?;
+            .await
+            .context("Failed to start WAL operation")?;
 
         for task in &self.tasks {
             let action = self.task_to_wal_action(task);
@@ -202,23 +220,33 @@ impl Transaction {
             }
         }
 
-        self.wal_manager.save_log(&mut wal_log).await?;
+        self.wal_manager
+            .save_log(&mut wal_log)
+            .await
+            .context("Failed to save initial WAL log")?;
         self.wal_log = Some(wal_log);
 
         let task_count = self.tasks.len();
         for index in 0..task_count {
             if let Some(ref mut wal) = self.wal_log {
                 wal.update_entry_status(index as u32, WalStatus::InProgress);
-                self.wal_manager.save_log(wal).await?;
+                self.wal_manager.save_log(wal).await.with_context(|| {
+                    format!("Failed to save WAL log for task {} (in-progress)", index)
+                })?;
             }
 
             if let Err(e) = self.execute_task(index).await {
                 if let Some(ref mut wal) = self.wal_log {
                     wal.update_entry_status(index as u32, WalStatus::Failed);
-                    self.wal_manager.save_log(wal).await?;
+                    self.wal_manager.save_log(wal).await.with_context(|| {
+                        format!("Failed to save WAL log for task {} (failed)", index)
+                    })?;
                 }
 
-                self.backup_data.save(&self.lib_app.backup_path).await?;
+                self.backup_data
+                    .save(&self.lib_app.backup_path)
+                    .await
+                    .context("Failed to save backup data before rollback")?;
 
                 self.rollback_to(index).await;
                 return Err(e);
@@ -226,7 +254,9 @@ impl Transaction {
 
             if let Some(ref mut wal) = self.wal_log {
                 wal.update_entry_status(index as u32, WalStatus::Completed);
-                self.wal_manager.save_log(wal).await?;
+                self.wal_manager.save_log(wal).await.with_context(|| {
+                    format!("Failed to save WAL log for task {} (completed)", index)
+                })?;
             }
 
             let task = &self.tasks[index];
@@ -237,7 +267,10 @@ impl Transaction {
                     | Task::MoveToContents { .. }
                     | Task::RemoveContents
             ) {
-                self.backup_data.save(&self.lib_app.backup_path).await?;
+                self.backup_data
+                    .save(&self.lib_app.backup_path)
+                    .await
+                    .with_context(|| format!("Failed to save backup data after task {}", index))?;
             }
         }
         Ok(())
@@ -333,7 +366,7 @@ impl Transaction {
                 )
                 .await?;
                 fsync_file(&backup_manifest_path).await?;
-                fsync_dir(&self.lib_app.backup_path).await?;
+                let _ = fsync_dir(&self.lib_app.backup_path).await;
 
                 if let Some(ref mut manifest) = self.backup_manifest {
                     manifest
@@ -370,7 +403,7 @@ impl Transaction {
                         }
                     }
 
-                    fsync_dir(&self.lib_app.backup_path).await?;
+                    let _ = fsync_dir(&self.lib_app.backup_path).await;
                     self.backup_data.contents_backed_up = true;
 
                     if let Some(ref mut manifest) = self.backup_manifest {
@@ -431,17 +464,45 @@ impl Transaction {
             }
 
             Task::MoveToContents { from } => {
+                if !from.exists() {
+                    return Err(err!(
+                        "Source path '{}' does not exist for MoveToContents",
+                        from.display()
+                    ));
+                }
+
                 if self.lib_app.contents_path.exists() {
                     let temp_old = self.lib_app.backup_path.join("contents_old_move");
-                    atomic_move_dir(self.lib_app.contents_path.clone(), temp_old.clone()).await?;
-                    fsync_dir(&self.lib_app.backup_path).await?;
+                    let contents_clone = self.lib_app.contents_path.clone();
+                    let temp_old_clone = temp_old.clone();
+                    atomic_move_dir(contents_clone.clone(), temp_old.clone())
+                        .await
+                        .map_err(|e| {
+                            err!(
+                                "Failed to backup existing contents from {} to {}: {}",
+                                contents_clone.display(),
+                                temp_old_clone.display(),
+                                e
+                            )
+                        })?;
+                    let _ = fsync_dir(&self.lib_app.backup_path).await;
                 }
 
                 self.backup_data.moved_from = Some(from.clone());
                 self.backup_data.save(&self.lib_app.backup_path).await?;
 
-                if let Err(e) =
-                    atomic_move_dir(from.clone(), self.lib_app.contents_path.clone()).await
+                let from_clone = from.clone();
+                let contents_clone = self.lib_app.contents_path.clone();
+                if let Err(e) = atomic_move_dir(from.clone(), self.lib_app.contents_path.clone())
+                    .await
+                    .map_err(|e| {
+                        err!(
+                            "Failed to move from {} to {}: {}",
+                            from_clone.display(),
+                            contents_clone.display(),
+                            e
+                        )
+                    })
                 {
                     if self.lib_app.backup_path.join("contents_old_move").exists() {
                         let _ = atomic_move_dir(
@@ -453,13 +514,13 @@ impl Transaction {
                     return Err(e);
                 }
 
-                fsync_dir(
+                let _ = fsync_dir(
                     self.lib_app
                         .contents_path
                         .parent()
                         .unwrap_or(&self.lib_app.install_path),
                 )
-                .await?;
+                .await;
 
                 if self.lib_app.backup_path.join("contents_old_move").exists() {
                     let _ =
@@ -470,7 +531,7 @@ impl Transaction {
             Task::CopyDirRecursive { from, to } => {
                 atomic_copy_dir(from.clone(), to.clone()).await?;
                 if let Some(parent) = to.parent() {
-                    fsync_dir(parent).await?;
+                    let _ = fsync_dir(parent).await;
                 }
                 self.backup_data.copied_pairs.push((from, to));
             }
@@ -595,7 +656,7 @@ impl Transaction {
 
             Task::UpdateManifest => {
                 self.lib_app.update_manifest().await?;
-                fsync_dir(&self.lib_app.install_path).await?;
+                let _ = fsync_dir(&self.lib_app.install_path).await;
             }
         }
 
@@ -931,6 +992,7 @@ impl Drop for Transaction {
             let backup_path = self.lib_app.backup_path.clone();
             let temp_path = self.lib_app.temp_path.clone();
             let lib_app = self.lib_app.clone();
+            let wal_path = self.lib_app.install_path.join(".wal");
 
             eprintln!(
                 "Warning: Transaction dropped without commit for app {}. Attempting emergency cleanup.",
@@ -943,6 +1005,12 @@ impl Drop for Transaction {
                 }
                 if let Err(e) = cleanup_dir(&temp_path).await {
                     eprintln!("Emergency cleanup failed for temp: {:?}", e);
+                }
+
+                if wal_path.exists()
+                    && let Err(e) = fs::remove_file(&wal_path).await
+                {
+                    eprintln!("Emergency cleanup failed for WAL: {:?}", e);
                 }
 
                 let lock_file = lib_app.install_path.join(".operation.lock");

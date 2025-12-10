@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::super::utils;
-use crate::prelude::*;
+use crate::{Context, prelude::*};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct WalLog {
@@ -157,12 +157,17 @@ impl WalLog {
     pub(crate) async fn save(&mut self, path: &Path) -> Result<()> {
         self.compute_checksum();
 
-        let json = serde_json::to_string_pretty(self)?;
+        let json =
+            serde_json::to_string_pretty(self).context("Failed to serialize WAL log to JSON")?;
 
-        utils::write_and_sync(path, json.as_bytes()).await?;
-        utils::fsync_file(path).await?;
+        utils::write_and_sync(path, json.as_bytes())
+            .await
+            .with_context(|| format!("Failed to write WAL log to {}", path.display()))?;
+        utils::fsync_file(path)
+            .await
+            .with_context(|| format!("Failed to sync WAL file {}", path.display()))?;
         if let Some(parent) = path.parent() {
-            utils::fsync_dir(parent).await?;
+            let _ = utils::fsync_dir(parent).await;
         }
 
         Ok(())
@@ -170,14 +175,20 @@ impl WalLog {
 
     pub(crate) async fn load(path: &Path) -> Result<Self> {
         if !path.exists() {
-            return Err(err!("WAL file does not exist"));
+            return Err(err!("WAL file does not exist at {}", path.display()));
         }
 
-        let content = fs::read_to_string(path).await?;
-        let log: WalLog = serde_json::from_str(&content)?;
+        let content = fs::read_to_string(path)
+            .await
+            .with_context(|| format!("Failed to read WAL file {}", path.display()))?;
+        let log: WalLog = serde_json::from_str(&content)
+            .with_context(|| format!("Failed to parse WAL file {}", path.display()))?;
 
         if !log.verify_checksum() {
-            return Err(err!("WAL checksum verification failed"));
+            return Err(err!(
+                "WAL checksum verification failed for {}",
+                path.display()
+            ));
         }
 
         Ok(log)
@@ -225,7 +236,14 @@ impl WalManager {
     }
 
     pub(crate) async fn initialize(&self) -> Result<()> {
-        fs::create_dir_all(&self.backup_path).await?;
+        fs::create_dir_all(&self.backup_path)
+            .await
+            .with_context(|| {
+                format!(
+                    "Failed to initialize WAL backup directory {}",
+                    self.backup_path.display()
+                )
+            })?;
         Ok(())
     }
 
@@ -234,14 +252,17 @@ impl WalManager {
         operation_type: OperationType,
         app_id: String,
     ) -> Result<WalLog> {
-        self.initialize().await?;
+        self.initialize()
+            .await
+            .context("Failed to initialize WAL for new operation")?;
 
         if self.wal_path.exists() {
-            let existing_log = WalLog::load(&self.wal_path).await?;
+            let existing_log = WalLog::load(&self.wal_path)
+                .await
+                .context("Failed to load existing WAL log")?;
             if !existing_log.is_completed() {
-                return Err(err!(
-                    "Previous operation incomplete. Please recover or rollback first."
-                ));
+                eprintln!("Warning: Found incomplete WAL log. Removing it to start new operation.");
+                let _ = self.cleanup().await;
             }
         }
 
@@ -250,7 +271,17 @@ impl WalManager {
     }
 
     pub(crate) async fn save_log(&self, log: &mut WalLog) -> Result<()> {
-        log.save(&self.wal_path).await
+        fs::create_dir_all(&self.backup_path)
+            .await
+            .with_context(|| {
+                format!(
+                    "Failed to create WAL backup directory {}",
+                    self.backup_path.display()
+                )
+            })?;
+        log.save(&self.wal_path)
+            .await
+            .with_context(|| format!("Failed to save WAL log to {}", self.wal_path.display()))
     }
 
     pub(crate) async fn load_log(&self) -> Result<WalLog> {
@@ -259,7 +290,9 @@ impl WalManager {
 
     pub(crate) async fn cleanup(&self) -> Result<()> {
         if self.wal_path.exists() {
-            fs::remove_file(&self.wal_path).await?;
+            fs::remove_file(&self.wal_path).await.with_context(|| {
+                format!("Failed to remove WAL file {}", self.wal_path.display())
+            })?;
         }
         Ok(())
     }

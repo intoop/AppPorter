@@ -2,10 +2,10 @@ use std::{env, io::Read, os::windows::process::CommandExt, process::Stdio};
 
 use tokio::process::Command;
 
-use crate::prelude::*;
+use crate::{Context, prelude::*};
 
 pub(crate) async fn get_7z_path() -> Result<PathBuf> {
-    let current_exe = env::current_exe()?;
+    let current_exe = env::current_exe().context("Failed to get current exe path")?;
     let current_dir = current_exe
         .parent()
         .ok_or_else(|| err!("Failed to get exe directory"))?;
@@ -23,8 +23,16 @@ pub(crate) async fn get_7z_path() -> Result<PathBuf> {
 
     for (filename, bytes) in &files {
         let file_path = current_dir.join(filename);
-        if !file_path.exists() || fs::metadata(&file_path).await?.len() != bytes.len() as u64 {
-            fs::write(&file_path, bytes).await?;
+        if !file_path.exists()
+            || fs::metadata(&file_path)
+                .await
+                .with_context(|| format!("Failed to read metadata for {}", file_path.display()))?
+                .len()
+                != bytes.len() as u64
+        {
+            fs::write(&file_path, bytes)
+                .await
+                .with_context(|| format!("Failed to write {}", file_path.display()))?;
         }
     }
 
@@ -46,14 +54,17 @@ pub(crate) async fn extract_archive_files(
     password: Option<&str>,
     event_name: &str,
 ) -> Result<()> {
-    let path_7z = get_7z_path().await?;
+    let path_7z = get_7z_path()
+        .await
+        .context("Failed to locate 7-Zip binary")?;
     let password_arg = format!("-p{}", password.unwrap_or(""));
 
     let output = Command::new(&path_7z)
         .args(["l", archive_path, "-y", &password_arg])
         .creation_flags(0x08000000)
         .output()
-        .await?;
+        .await
+        .with_context(|| format!("Failed to list archive {} with 7-Zip", archive_path))?;
 
     if !output.status.success() {
         let error_str = String::from_utf8_lossy(&output.stderr);
@@ -67,7 +78,12 @@ pub(crate) async fn extract_archive_files(
     }
 
     let paths = parse_7z_list_output(&String::from_utf8_lossy(&output.stdout));
-    let canonical_install_path = fs::canonicalize(install_path).await?;
+    let canonical_install_path = fs::canonicalize(install_path).await.with_context(|| {
+        format!(
+            "Failed to canonicalize install path {}",
+            install_path.display()
+        )
+    })?;
 
     for path in &paths {
         let target_path = Path::new(install_path).join(sanitize_path(path));
@@ -101,7 +117,8 @@ pub(crate) async fn extract_archive_files(
         .args(extract_args)
         .creation_flags(0x08000000)
         .stderr(Stdio::piped())
-        .spawn()?;
+        .spawn()
+        .context("Failed to start 7-Zip extraction process")?;
 
     let mut stderr = child
         .stderr
@@ -126,11 +143,14 @@ pub(crate) async fn extract_archive_files(
         }
     });
 
-    let status = child.wait()?;
+    let status = child.wait().context("Failed to wait for 7-Zip process")?;
     if !status.success() {
         return Err(err!("7-Zip extraction failed"));
     }
-    handle.join().map_err(|_| err!("Thread join failed"))?;
+    handle
+        .join()
+        .map_err(|_| err!("Thread join failed"))
+        .context("Failed to join 7-Zip stderr reader thread")?;
 
     Ok(())
 }

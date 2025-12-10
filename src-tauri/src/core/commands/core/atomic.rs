@@ -58,6 +58,10 @@ pub(crate) async fn atomic_move_dir(src: PathBuf, dst: PathBuf) -> Result<()> {
         return Ok(());
     }
 
+    if !src.exists() {
+        return Err(err!("Source path '{}' does not exist", src.display()));
+    }
+
     let parent = dst
         .parent()
         .ok_or_else(|| err!("Invalid destination path"))?;
@@ -68,7 +72,18 @@ pub(crate) async fn atomic_move_dir(src: PathBuf, dst: PathBuf) -> Result<()> {
             .ok_or_else(|| err!("Invalid destination filename"))?,
     );
 
-    copy_dir_recursive_verified(src.clone(), temp_dst.clone()).await?;
+    let src_clone = src.clone();
+    let temp_dst_clone = temp_dst.clone();
+    copy_dir_recursive_verified(src.clone(), temp_dst.clone())
+        .await
+        .map_err(|e| {
+            err!(
+                "Failed to copy from {} to {}: {}",
+                src_clone.display(),
+                temp_dst_clone.display(),
+                e
+            )
+        })?;
 
     if dst.exists() {
         let backup_name = format!("__backup_{}__", uuid::Uuid::new_v4());
@@ -303,7 +318,7 @@ pub(crate) async fn safe_remove_dir(path: &Path) -> Result<()> {
     let temp_path = parent.join(&temp_name);
 
     fs::rename(path, &temp_path).await?;
-    utils::fsync_dir(parent).await?;
+    let _ = utils::fsync_dir(parent).await;
 
     let temp_path_clone = temp_path.clone();
     let cleanup_handle = tokio::spawn(async move {
