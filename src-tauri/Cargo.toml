@@ -39,7 +39,7 @@
     specta-typescript = "0.0.9"
     sysinfo = "0.37.2"
     systemicons = "0.9.13"
-    tauri = { version = "2.9.4", features = [
+    tauri = { version = "2.9.5", features = [
     ] }
     tauri-plugin-clipboard-manager = "2.3.2"
     tauri-plugin-dialog = "2.4.2"
