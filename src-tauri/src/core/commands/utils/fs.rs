@@ -35,7 +35,10 @@ pub(crate) async fn fsync_dir(path: &Path) -> Result<()> {
             .open(&path)
         {
             Ok(file) => {
-                if let Err(e) = file.sync_all() {
+                if let Err(e) = file.sync_all()
+                    && cfg!(debug_assertions)
+                    && e.raw_os_error() != Some(5)
+                {
                     eprintln!(
                         "Warning: Failed to sync directory {}: {}",
                         path.display(),
@@ -45,11 +48,13 @@ pub(crate) async fn fsync_dir(path: &Path) -> Result<()> {
                 drop(file);
             }
             Err(e) => {
-                eprintln!(
-                    "Warning: Failed to open directory for sync {}: {}",
-                    path.display(),
-                    e
-                );
+                if cfg!(debug_assertions) && e.raw_os_error() != Some(5) {
+                    eprintln!(
+                        "Warning: Failed to open directory for sync {}: {}",
+                        path.display(),
+                        e
+                    );
+                }
             }
         }
         Ok::<_, crate::Error>(())
@@ -101,7 +106,10 @@ pub(crate) async fn write_and_sync(path: &Path, content: &[u8]) -> Result<()> {
                 .open(parent)
             {
                 Ok(file) => {
-                    if let Err(e) = file.sync_all() {
+                    if let Err(e) = file.sync_all()
+                        && cfg!(debug_assertions)
+                        && e.raw_os_error() != Some(5)
+                    {
                         eprintln!(
                             "Warning: Failed to sync parent directory {}: {}",
                             parent.display(),
@@ -110,11 +118,13 @@ pub(crate) async fn write_and_sync(path: &Path, content: &[u8]) -> Result<()> {
                     }
                 }
                 Err(e) => {
-                    eprintln!(
-                        "Warning: Failed to open parent directory for sync {}: {}",
-                        parent.display(),
-                        e
-                    );
+                    if cfg!(debug_assertions) && e.raw_os_error() != Some(5) {
+                        eprintln!(
+                            "Warning: Failed to open parent directory for sync {}: {}",
+                            parent.display(),
+                            e
+                        );
+                    }
                 }
             }
         }
@@ -143,7 +153,10 @@ pub(crate) async fn rename_and_sync(src: &Path, dst: &Path) -> Result<()> {
                 .open(parent)
             {
                 Ok(file) => {
-                    if let Err(e) = file.sync_all() {
+                    if let Err(e) = file.sync_all()
+                        && cfg!(debug_assertions)
+                        && e.raw_os_error() != Some(5)
+                    {
                         eprintln!(
                             "Warning: Failed to sync destination parent directory {}: {}",
                             parent.display(),
@@ -152,11 +165,13 @@ pub(crate) async fn rename_and_sync(src: &Path, dst: &Path) -> Result<()> {
                     }
                 }
                 Err(e) => {
-                    eprintln!(
-                        "Warning: Failed to open destination parent directory for sync {}: {}",
-                        parent.display(),
-                        e
-                    );
+                    if cfg!(debug_assertions) && e.raw_os_error() != Some(5) {
+                        eprintln!(
+                            "Warning: Failed to open destination parent directory for sync {}: {}",
+                            parent.display(),
+                            e
+                        );
+                    }
                 }
             }
         }
@@ -170,7 +185,10 @@ pub(crate) async fn rename_and_sync(src: &Path, dst: &Path) -> Result<()> {
                 .open(src_parent)
             {
                 Ok(file) => {
-                    if let Err(e) = file.sync_all() {
+                    if let Err(e) = file.sync_all()
+                        && cfg!(debug_assertions)
+                        && e.raw_os_error() != Some(5)
+                    {
                         eprintln!(
                             "Warning: Failed to sync source parent directory {}: {}",
                             src_parent.display(),
@@ -179,11 +197,13 @@ pub(crate) async fn rename_and_sync(src: &Path, dst: &Path) -> Result<()> {
                     }
                 }
                 Err(e) => {
-                    eprintln!(
-                        "Warning: Failed to open source parent directory for sync {}: {}",
-                        src_parent.display(),
-                        e
-                    );
+                    if cfg!(debug_assertions) && e.raw_os_error() != Some(5) {
+                        eprintln!(
+                            "Warning: Failed to open source parent directory for sync {}: {}",
+                            src_parent.display(),
+                            e
+                        );
+                    }
                 }
             }
         }

@@ -1,6 +1,7 @@
 use uuid::Uuid;
 
 use crate::{
+    app::settings::{ConfigFile, Settings},
     core::{
         commands::utils::{fsync_dir, fsync_file, write_and_sync},
         utils,
@@ -24,7 +25,11 @@ pub(crate) struct LibraryApp {
 
 impl LibraryApp {
     pub(crate) async fn new() -> Result<LibraryApp> {
-        let mut lib_app = LibraryApp::default();
+        let settings = Settings::read().await?;
+        let mut lib_app = LibraryApp {
+            library_path: settings.install_config.library_path,
+            ..Default::default()
+        };
         lib_app.app.refresh().await?;
         lib_app.refresh().await?;
         Ok(lib_app)

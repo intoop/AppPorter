@@ -91,7 +91,7 @@ pub(crate) async fn atomic_move_dir(src: PathBuf, dst: PathBuf) -> Result<()> {
 
         match fs::rename(&dst, &backup_path).await {
             Ok(_) => {
-                utils::fsync_dir(parent).await?;
+                let _ = utils::fsync_dir(parent).await;
 
                 match rename_and_sync(&temp_dst, &dst).await {
                     Ok(_) => {
@@ -148,7 +148,7 @@ pub(crate) async fn atomic_copy_dir(src: PathBuf, dst: PathBuf) -> Result<()> {
 
         match fs::rename(&dst, &backup_path).await {
             Ok(_) => {
-                utils::fsync_dir(parent).await?;
+                let _ = utils::fsync_dir(parent).await;
 
                 match rename_and_sync(&temp_dst, &dst).await {
                     Ok(_) => {
@@ -264,6 +264,7 @@ async fn copy_dir_recursive_with_progress(
         }
 
         if src_path.is_dir() {
+            fs::create_dir_all(&dst_path).await?;
             Box::pin(copy_dir_recursive_with_progress(
                 &src_path,
                 &dst_path,
@@ -272,6 +273,9 @@ async fn copy_dir_recursive_with_progress(
             ))
             .await?;
         } else {
+            if let Some(parent) = dst_path.parent() {
+                fs::create_dir_all(parent).await?;
+            }
             copy_file_verified(&src_path, &dst_path).await?;
             progress.files_copied.push(relative_path);
 
@@ -310,9 +314,7 @@ pub(crate) async fn safe_remove_dir(path: &Path) -> Result<()> {
         return Ok(());
     }
 
-    let parent = path
-        .parent()
-        .ok_or_else(|| err!("Invalid path"))?;
+    let parent = path.parent().ok_or_else(|| err!("Invalid path"))?;
 
     let temp_name = format!("__removing_{}__", uuid::Uuid::new_v4());
     let temp_path = parent.join(&temp_name);
