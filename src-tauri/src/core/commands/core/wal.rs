@@ -3,8 +3,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use super::super::utils;
-use crate::{Context, prelude::*};
+use crate::{Context, core::commands::core::async_write, prelude::*};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct WalLog {
@@ -160,15 +159,9 @@ impl WalLog {
         let json =
             serde_json::to_string_pretty(self).context("Failed to serialize WAL log to JSON")?;
 
-        utils::write_and_sync(path, json.as_bytes())
+        async_write(path, json.as_bytes())
             .await
             .with_context(|| format!("Failed to write WAL log to {}", path.display()))?;
-        utils::fsync_file(path)
-            .await
-            .with_context(|| format!("Failed to sync WAL file {}", path.display()))?;
-        if let Some(parent) = path.parent() {
-            let _ = utils::fsync_dir(parent).await;
-        }
 
         Ok(())
     }

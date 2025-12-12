@@ -27,7 +27,6 @@ impl InstallConfig {
 #[command(async)]
 #[specta]
 pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Result<LibraryApp> {
-    println!("Starting install with config: {:#?}", config);
     let mut transaction = Transaction::new(config.lib_app.clone())
         .await
         .context("Failed to start install transaction")?;
@@ -46,7 +45,7 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
             transaction.add_task(Task::UpdateManifest);
             transaction.add_task(Task::CleanupTemp);
             transaction.add_task(Task::CleanupBackup);
-            
+
             match transaction
                 .execute()
                 .await
@@ -130,7 +129,7 @@ async fn install_setup(
                 let target = lib_app.temp_path.join(entry.file_name());
 
                 if source_entry.is_dir() {
-                    copy_dir_recursive(source_entry.to_path_buf(), target.to_path_buf())
+                    async_copy_dir(&source_entry, &target)
                         .await
                         .with_context(|| {
                             format!(

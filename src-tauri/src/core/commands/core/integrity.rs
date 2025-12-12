@@ -3,8 +3,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use super::super::utils::{fsync_file, write_and_sync};
-use crate::prelude::*;
+use crate::{core::commands::core::atomic::async_write, prelude::*};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct BackupManifest {
@@ -118,8 +117,7 @@ impl BackupManifest {
     pub(crate) async fn save(&self, path: &Path) -> Result<()> {
         let json = serde_json::to_string_pretty(self)?;
 
-        write_and_sync(path, json.as_bytes()).await?;
-        fsync_file(path).await?;
+        async_write(path, json.as_bytes()).await?;
 
         Ok(())
     }

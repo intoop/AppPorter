@@ -52,21 +52,21 @@ async fn modify_setup(
             .backup_path
             .join(format!("contents_old_{}", uuid::Uuid::new_v4()));
 
-        safe_move_dir(old_lib_app.contents_path.clone(), temp_old_path.clone()).await?;
+        async_move_dir(&old_lib_app.contents_path, &temp_old_path).await?;
 
-        if let Err(e) = safe_move_dir(
-            old_lib_app.backup_path.join("contents"),
-            new_lib_app.contents_path.clone(),
+        if let Err(e) = async_move_dir(
+            &old_lib_app.backup_path.join("contents"),
+            &new_lib_app.contents_path,
         )
         .await
         {
-            let _ = safe_move_dir(temp_old_path, old_lib_app.contents_path.clone()).await;
+            let _ = async_move_dir(&temp_old_path, &old_lib_app.contents_path).await;
             return Err(e);
         }
 
-        copy_dir_recursive(
-            new_lib_app.contents_path.clone(),
-            old_lib_app.backup_path.join("contents"),
+        async_copy_dir(
+            &new_lib_app.contents_path,
+            &old_lib_app.backup_path.join("contents"),
         )
         .await?;
     }

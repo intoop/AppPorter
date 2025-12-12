@@ -1,9 +1,12 @@
 use mslnk::ShellLink;
 
-use super::{super::utils::*, atomic::*, file_lock::FileLock, integrity::BackupManifest, wal::*};
+use super::{super::utils::*, integrity::BackupManifest, wal::*};
 use crate::{
     Context,
-    core::library::{App, OperationStatus},
+    core::{
+        commands::core::{async_copy_dir, async_delete_dir, async_move_dir, async_write},
+        library::{App, OperationStatus},
+    },
     prelude::*,
 };
 
@@ -35,8 +38,7 @@ impl TransactionBackup {
     async fn save(&self, backup_path: &Path) -> Result<()> {
         let backup_state_path = backup_path.join("transaction_backup.json");
         let json = serde_json::to_string_pretty(self)?;
-        write_and_sync(&backup_state_path, json.as_bytes()).await?;
-        fsync_file(&backup_state_path).await?;
+        async_write(&backup_state_path, json.as_bytes()).await?;
         Ok(())
     }
 
@@ -77,9 +79,6 @@ pub(crate) enum Task {
 impl Transaction {
     pub(crate) async fn new(lib_app: LibraryApp) -> Result<Self> {
         let backup_path = &lib_app.backup_path;
-        let lock_path = lib_app.install_path.join(".operation.lock");
-
-        let _lock = FileLock::try_acquire(lock_path, 30).await?;
 
         if backup_path.exists() {
             let manifest_backup = backup_path.join("manifest_backup.json");
@@ -145,11 +144,11 @@ impl Transaction {
             }
 
             if self.lib_app.contents_path.exists() {
-                let _ = safe_remove_dir(&self.lib_app.contents_path).await;
+                let _ = async_delete_dir(&self.lib_app.contents_path).await;
             }
             let backup_contents = self.lib_app.backup_path.join("contents");
             if backup_contents.exists() {
-                let _ = atomic_move_dir(backup_contents, self.lib_app.contents_path.clone()).await;
+                let _ = async_move_dir(&backup_contents, &self.lib_app.contents_path).await;
             }
         }
 
@@ -360,13 +359,11 @@ impl Transaction {
             Task::BackupManifest => {
                 self.backup_data.manifest = Some(serde_json::to_string_pretty(&self.lib_app.app)?);
                 let backup_manifest_path = self.lib_app.backup_path.join("manifest_backup.json");
-                write_and_sync(
+                async_write(
                     &backup_manifest_path,
                     self.backup_data.manifest.as_ref().unwrap().as_bytes(),
                 )
                 .await?;
-                fsync_file(&backup_manifest_path).await?;
-                let _ = fsync_dir(&self.lib_app.backup_path).await;
 
                 if let Some(ref mut manifest) = self.backup_manifest {
                     manifest
@@ -382,12 +379,7 @@ impl Transaction {
                     let backup_path = self.lib_app.backup_path.join("contents");
 
                     for retry in 0..3 {
-                        match atomic_copy_dir(
-                            self.lib_app.contents_path.clone(),
-                            backup_path.clone(),
-                        )
-                        .await
-                        {
+                        match async_copy_dir(&self.lib_app.contents_path, &backup_path).await {
                             Ok(_) => break,
                             Err(e) if retry < 2 => {
                                 eprintln!(
@@ -403,7 +395,6 @@ impl Transaction {
                         }
                     }
 
-                    let _ = fsync_dir(&self.lib_app.backup_path).await;
                     self.backup_data.contents_backed_up = true;
 
                     if let Some(ref mut manifest) = self.backup_manifest {
@@ -420,11 +411,8 @@ impl Transaction {
                                 Ok(false) if verify_retry < 2 => {
                                     eprintln!("Backup verification failed, retrying backup...");
                                     cleanup_dir(&backup_path).await?;
-                                    atomic_copy_dir(
-                                        self.lib_app.contents_path.clone(),
-                                        backup_path.clone(),
-                                    )
-                                    .await?;
+                                    async_copy_dir(&self.lib_app.contents_path, &backup_path)
+                                        .await?;
                                     manifest
                                         .add_directory(
                                             &self.lib_app.contents_path,
@@ -451,11 +439,7 @@ impl Transaction {
                 if self.lib_app.contents_path.exists() {
                     if !self.backup_data.contents_backed_up {
                         let backup_contents = self.lib_app.backup_path.join("contents_removed");
-                        copy_dir_recursive(
-                            self.lib_app.contents_path.clone(),
-                            backup_contents.clone(),
-                        )
-                        .await?;
+                        async_copy_dir(&self.lib_app.contents_path, &backup_contents).await?;
                         self.backup_data.removed_contents = true;
                         self.backup_data.save(&self.lib_app.backup_path).await?;
                     }
@@ -475,7 +459,7 @@ impl Transaction {
                     let temp_old = self.lib_app.backup_path.join("contents_old_move");
                     let contents_clone = self.lib_app.contents_path.clone();
                     let temp_old_clone = temp_old.clone();
-                    atomic_move_dir(contents_clone.clone(), temp_old.clone())
+                    async_move_dir(&contents_clone, &temp_old_clone)
                         .await
                         .map_err(|e| {
                             err!(
@@ -485,7 +469,6 @@ impl Transaction {
                                 e
                             )
                         })?;
-                    let _ = fsync_dir(&self.lib_app.backup_path).await;
                 }
 
                 self.backup_data.moved_from = Some(from.clone());
@@ -493,7 +476,7 @@ impl Transaction {
 
                 let from_clone = from.clone();
                 let contents_clone = self.lib_app.contents_path.clone();
-                if let Err(e) = atomic_move_dir(from.clone(), self.lib_app.contents_path.clone())
+                if let Err(e) = async_move_dir(&from, &self.lib_app.contents_path)
                     .await
                     .map_err(|e| {
                         err!(
@@ -505,34 +488,23 @@ impl Transaction {
                     })
                 {
                     if self.lib_app.backup_path.join("contents_old_move").exists() {
-                        let _ = atomic_move_dir(
-                            self.lib_app.backup_path.join("contents_old_move"),
-                            self.lib_app.contents_path.clone(),
+                        let _ = async_move_dir(
+                            &self.lib_app.backup_path.join("contents_old_move"),
+                            &self.lib_app.contents_path,
                         )
                         .await;
                     }
                     return Err(e);
                 }
 
-                let _ = fsync_dir(
-                    self.lib_app
-                        .contents_path
-                        .parent()
-                        .unwrap_or(&self.lib_app.install_path),
-                )
-                .await;
-
                 if self.lib_app.backup_path.join("contents_old_move").exists() {
                     let _ =
-                        safe_remove_dir(&self.lib_app.backup_path.join("contents_old_move")).await;
+                        async_delete_dir(&self.lib_app.backup_path.join("contents_old_move")).await;
                 }
             }
 
             Task::CopyDirRecursive { from, to } => {
-                atomic_copy_dir(from.clone(), to.clone()).await?;
-                if let Some(parent) = to.parent() {
-                    let _ = fsync_dir(parent).await;
-                }
+                async_copy_dir(&from, &to).await?;
                 self.backup_data.copied_pairs.push((from, to));
             }
 
@@ -554,7 +526,7 @@ impl Transaction {
                     backup_registry_values(&self.lib_app.app.id, &self.lib_app.app.install_scope)
                 {
                     let backup_path = self.lib_app.backup_path.join("registry_backup.json");
-                    let _ = write_and_sync(
+                    let _ = async_write(
                         &backup_path,
                         serde_json::to_string_pretty(&backup_values)?.as_bytes(),
                     )
@@ -656,7 +628,6 @@ impl Transaction {
 
             Task::UpdateManifest => {
                 self.lib_app.update_manifest().await?;
-                let _ = fsync_dir(&self.lib_app.install_path).await;
             }
         }
 
@@ -742,11 +713,9 @@ impl Transaction {
             let backup_removed = self.lib_app.backup_path.join("contents_removed");
             if backup_removed.exists() {
                 if self.lib_app.contents_path.exists() {
-                    let _ = safe_remove_dir(&self.lib_app.contents_path).await;
+                    let _ = async_delete_dir(&self.lib_app.contents_path).await;
                 }
-                if let Err(e) =
-                    atomic_move_dir(backup_removed, self.lib_app.contents_path.clone()).await
-                {
+                if let Err(e) = async_move_dir(&backup_removed, &self.lib_app.contents_path).await {
                     eprintln!("Failed to restore removed contents: {:?}", e);
                 }
             }
@@ -761,11 +730,11 @@ impl Transaction {
             }
 
             if self.lib_app.contents_path.exists() {
-                let _ = safe_remove_dir(&self.lib_app.contents_path).await;
+                let _ = async_delete_dir(&self.lib_app.contents_path).await;
             }
-            if let Err(e) = atomic_move_dir(
-                self.lib_app.backup_path.join("contents"),
-                self.lib_app.contents_path.clone(),
+            if let Err(e) = async_move_dir(
+                &self.lib_app.backup_path.join("contents"),
+                &self.lib_app.contents_path,
             )
             .await
             {
@@ -776,7 +745,7 @@ impl Transaction {
         let old_move = self.lib_app.backup_path.join("contents_old_move");
         if old_move.exists() {
             if self.lib_app.contents_path.exists() {
-                let _ = safe_remove_dir(&self.lib_app.contents_path).await;
+                let _ = async_delete_dir(&self.lib_app.contents_path).await;
             }
             if let Err(e) = fs::rename(&old_move, &self.lib_app.contents_path).await {
                 eprintln!("Failed to restore old move: {:?}", e);
@@ -884,7 +853,7 @@ impl Transaction {
 
             Task::MoveToContents { .. } => {
                 if self.lib_app.contents_path.exists() {
-                    let _ = safe_remove_dir(&self.lib_app.contents_path).await;
+                    let _ = async_delete_dir(&self.lib_app.contents_path).await;
                 }
                 if let Some(ref from) = self.backup_data.moved_from
                     && self.lib_app.temp_path.exists()
@@ -903,7 +872,7 @@ impl Transaction {
 
             Task::CopyDirRecursive { to, .. } => {
                 if to.exists()
-                    && let Err(e) = safe_remove_dir(&to).await
+                    && let Err(e) = async_delete_dir(&to).await
                 {
                     eprintln!("Failed to remove copied directory during rollback: {:?}", e);
                 }
@@ -914,11 +883,10 @@ impl Transaction {
                     let backup_removed = self.lib_app.backup_path.join("contents_removed");
                     if backup_removed.exists() {
                         if self.lib_app.contents_path.exists() {
-                            let _ = safe_remove_dir(&self.lib_app.contents_path).await;
+                            let _ = async_delete_dir(&self.lib_app.contents_path).await;
                         }
                         if let Err(e) =
-                            atomic_move_dir(backup_removed, self.lib_app.contents_path.clone())
-                                .await
+                            async_move_dir(&backup_removed, &self.lib_app.contents_path).await
                         {
                             eprintln!(
                                 "Failed to restore removed contents during rollback: {:?}",
@@ -968,11 +936,10 @@ impl Transaction {
         if backup_contents.exists() {
             if self.lib_app.contents_path.exists() {
                 let temp_current = self.lib_app.backup_path.join("contents_corrupted");
-                let _ =
-                    safe_move_dir(self.lib_app.contents_path.clone(), temp_current.clone()).await;
+                let _ = async_move_dir(&self.lib_app.contents_path, &temp_current).await;
             }
 
-            atomic_copy_dir(backup_contents.clone(), self.lib_app.contents_path.clone()).await?;
+            async_copy_dir(&backup_contents, &self.lib_app.contents_path).await?;
         }
 
         let backup_manifest_path = self.lib_app.backup_path.join("manifest_backup.json");

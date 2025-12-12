@@ -57,7 +57,7 @@ async fn reinstall_setup(
         let temp_old_path = lib_app
             .backup_path
             .join(format!("contents_old_{}", uuid::Uuid::new_v4()));
-        safe_move_dir(lib_app.contents_path.clone(), temp_old_path).await?;
+        async_move_dir(&lib_app.contents_path, &temp_old_path).await?;
     }
 
     ensure_clean_dir(&lib_app.temp_path).await?;
@@ -89,7 +89,7 @@ async fn reinstall_setup(
                 let target = lib_app.temp_path.join(entry.file_name());
 
                 if source.is_dir() {
-                    copy_dir_recursive(source.to_path_buf(), target.to_path_buf()).await?;
+                    async_copy_dir(&source, &target).await?;
                 } else {
                     fs::copy(&source, &target).await?;
                 }

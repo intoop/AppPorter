@@ -2,10 +2,7 @@ use uuid::Uuid;
 
 use crate::{
     app::settings::{ConfigFile, Settings},
-    core::{
-        commands::utils::{fsync_dir, fsync_file, write_and_sync},
-        utils,
-    },
+    core::{commands::core::async_write, utils},
     prelude::*,
 };
 
@@ -84,23 +81,14 @@ impl LibraryApp {
 
         let manifest_json = serde_json::to_string_pretty(&self.app)?;
 
-        write_and_sync(&manifest_path, manifest_json.as_bytes()).await?;
-        fsync_file(&manifest_path).await?;
-
-        if let Some(parent) = manifest_path.parent() {
-            let _ = fsync_dir(parent).await;
-        }
+        async_write(&manifest_path, manifest_json.as_bytes()).await?;
 
         let old_timestamp = self.app.timestamp_update.clone();
         self.app.timestamp_update = chrono::Utc::now().to_rfc3339();
 
         if old_timestamp != self.app.timestamp_update {
             let updated_json = serde_json::to_string_pretty(&self.app)?;
-            write_and_sync(&manifest_path, updated_json.as_bytes()).await?;
-            fsync_file(&manifest_path).await?;
-            if let Some(parent) = manifest_path.parent() {
-                let _ = fsync_dir(parent).await;
-            }
+            async_write(&manifest_path, updated_json.as_bytes()).await?;
         }
 
         Ok(())

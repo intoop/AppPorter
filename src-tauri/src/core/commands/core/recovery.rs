@@ -24,16 +24,6 @@ impl RecoveryManager {
     pub(crate) async fn recover(&self) -> Result<RecoveryAction> {
         eprintln!("Starting recovery for app: {}", self.lib_app.app.info.name);
 
-        let lock_file = self.lib_app.install_path.join(".operation.lock");
-        if lock_file.exists()
-            && super::file_lock::FileLock::try_acquire(lock_file.clone(), 1)
-                .await
-                .is_err()
-        {
-            eprintln!("Recovery blocked: operation locked by another process");
-            return Err(err!("Operation is locked by another process"));
-        }
-
         let wal_manager = WalManager::new(self.lib_app.backup_path.clone());
 
         if wal_manager.has_pending_operation().await {
@@ -196,30 +186,29 @@ impl RecoveryManager {
                 if !path.exists() {
                     let manifest_path = self.lib_app.install_path.join("manifest.json");
                     if manifest_path.exists() {
-                        fs::copy(&manifest_path, path).await?;
-                        fsync_file(path).await?;
+                        async_copy(&manifest_path, path).await?;
                     }
                 }
             }
             WalAction::BackupContents { from, to } => {
                 if !to.exists() && from.exists() {
-                    copy_dir_recursive(from.clone(), to.clone()).await?;
+                    async_copy_dir(from, to).await?;
                 }
             }
             WalAction::MoveDirectory { from, to } => {
                 if !to.exists() && from.exists() {
-                    atomic_move_dir(from.clone(), to.clone()).await?;
+                    async_move_dir(from, to).await?;
                 } else if to.exists() && !from.exists() {
                 }
             }
             WalAction::CopyDirectory { from, to } => {
                 if from.exists() && !to.exists() {
-                    atomic_copy_dir(from.clone(), to.clone()).await?;
+                    async_copy_dir(from, to).await?;
                 }
             }
             WalAction::RemoveDirectory { path } => {
                 if path.exists() {
-                    safe_remove_dir(path).await?;
+                    async_delete_dir(path).await?;
                 }
             }
             WalAction::CreateShortcut {
@@ -398,7 +387,7 @@ impl RecoveryManager {
             }
             WalAction::MoveDirectory { from, to } => {
                 if to.exists() && !from.exists() {
-                    let _ = safe_move_dir(to.clone(), from.clone()).await;
+                    let _ = async_move_dir(to, from).await;
                 }
             }
             _ => {}
@@ -456,11 +445,11 @@ impl RecoveryManager {
 
         if self.lib_app.backup_path.join("contents").exists() {
             if self.lib_app.contents_path.exists() {
-                let _ = safe_remove_dir(&self.lib_app.contents_path).await;
+                let _ = delete_dir(&self.lib_app.contents_path);
             }
-            let _ = atomic_move_dir(
-                self.lib_app.backup_path.join("contents"),
-                self.lib_app.contents_path.clone(),
+            let _ = async_move_dir(
+                &self.lib_app.backup_path.join("contents"),
+                &self.lib_app.contents_path,
             )
             .await;
         }
@@ -533,11 +522,11 @@ impl RecoveryManager {
 
         if self.lib_app.backup_path.join("contents").exists() {
             if self.lib_app.contents_path.exists() {
-                let _ = safe_remove_dir(&self.lib_app.contents_path).await;
+                let _ = delete_dir(&self.lib_app.contents_path);
             }
-            let _ = atomic_move_dir(
-                self.lib_app.backup_path.join("contents"),
-                self.lib_app.contents_path.clone(),
+            let _ = async_move_dir(
+                &self.lib_app.backup_path.join("contents"),
+                &self.lib_app.contents_path,
             )
             .await;
         }
