@@ -3,8 +3,6 @@ use futures_util::future::BoxFuture;
 use crate::prelude::*;
 
 pub(crate) async fn ensure_clean_dir(path: &Path) -> Result<()> {
-    let parent_dir = path.parent().ok_or_else(|| err!("Invalid path"))?;
-
     if path.exists() {
         let path_clone = path.to_path_buf();
 
@@ -25,10 +23,6 @@ pub(crate) async fn ensure_clean_dir(path: &Path) -> Result<()> {
 
     fs::create_dir_all(path).await?;
 
-    if parent_dir.exists() {
-        let _ = super::fsync_dir(parent_dir).await;
-    }
-
     Ok(())
 }
 
@@ -37,25 +31,6 @@ pub(crate) async fn cleanup_dir(path: &Path) -> Result<()> {
         fs::remove_dir_all(path).await?;
     }
     Ok(())
-}
-
-pub(crate) async fn safe_move_dir(src: PathBuf, dst: PathBuf) -> Result<()> {
-    if src == dst {
-        return Ok(());
-    }
-
-    match super::rename_and_sync(&src, &dst).await {
-        Ok(_) => Ok(()),
-        Err(e) => {
-            if e.to_string().contains("cross") || e.to_string().contains("device") {
-                copy_dir_recursive(src.clone(), dst.clone()).await?;
-                fs::remove_dir_all(&src).await?;
-                Ok(())
-            } else {
-                Err(e)
-            }
-        }
-    }
 }
 
 pub(crate) async fn flatten_nested_folders(
@@ -167,25 +142,5 @@ pub(crate) fn find_executable_in_directory<'a>(
         }
 
         Ok(None)
-    })
-}
-
-pub(crate) fn copy_dir_recursive(src: PathBuf, dst: PathBuf) -> BoxFuture<'static, Result<()>> {
-    Box::pin(async move {
-        fs::create_dir_all(&dst).await?;
-        let mut entries = fs::read_dir(&src).await?;
-
-        while let Some(entry) = entries.next_entry().await? {
-            let source_path = entry.path();
-            let target_path = dst.join(entry.file_name());
-
-            if source_path.is_dir() {
-                copy_dir_recursive(source_path, target_path).await?;
-            } else {
-                fs::copy(&source_path, &target_path).await?;
-            }
-        }
-
-        Ok(())
     })
 }
