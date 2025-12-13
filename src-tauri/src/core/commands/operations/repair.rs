@@ -1,14 +1,5 @@
-use super::super::{core::*, utils::*};
+use super::super::core::*;
 use crate::{core::library::OperationStatus, prelude::*};
-
-#[command(async)]
-#[specta]
-pub(crate) async fn repair_id(id: &str) -> Result<()> {
-    let library = Library::load().await?;
-    let lib_app = library.get_app(id).await?;
-
-    repair(lib_app.clone()).await
-}
 
 pub(crate) async fn repair(lib_app: LibraryApp) -> Result<()> {
     let mut transaction = Transaction::new(lib_app.clone()).await?;

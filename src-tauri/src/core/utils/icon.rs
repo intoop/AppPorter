@@ -2,10 +2,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 
 use crate::prelude::*;
 
-pub(crate) async fn convert_base64_to_ico(
-    base64_data: &str,
-    install_path: &Path,
-) -> Result<String> {
+pub(crate) async fn from_base64(base64_data: &str, install_path: &Path) -> Result<String> {
     let base64_clean = if base64_data.starts_with("data:") {
         base64_data
             .split(',')

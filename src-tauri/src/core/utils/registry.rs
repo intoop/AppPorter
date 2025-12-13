@@ -10,25 +10,40 @@ use crate::{
 pub(crate) fn registry_exists(app_id: &str, install_scope: &InstallScope) -> bool {
     match install_scope {
         InstallScope::CurrentUser => {
-            let key = format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}", app_id);
+            let key = format!(
+                r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
+                app_id
+            );
             CURRENT_USER.open(&key).is_ok()
         }
         InstallScope::AllUsers => {
-            let key = format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}", app_id);
+            let key = format!(
+                r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
+                app_id
+            );
             LOCAL_MACHINE.open(&key).is_ok()
         }
     }
 }
 
-pub(crate) fn backup_registry_values(app_id: &str, install_scope: &InstallScope) -> Result<serde_json::Value> {
+pub(crate) fn backup_values(
+    app_id: &str,
+    install_scope: &InstallScope,
+) -> Result<serde_json::Value> {
     use serde_json::json;
-    
+
     let key_path = match install_scope {
         InstallScope::CurrentUser => {
-            format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}", app_id)
+            format!(
+                r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
+                app_id
+            )
         }
         InstallScope::AllUsers => {
-            format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}", app_id)
+            format!(
+                r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
+                app_id
+            )
         }
     };
 
@@ -38,7 +53,7 @@ pub(crate) fn backup_registry_values(app_id: &str, install_scope: &InstallScope)
     };
 
     let mut values = serde_json::Map::new();
-    
+
     if let Ok(v) = key.get_string("DisplayName") {
         values.insert("DisplayName".to_string(), json!(v));
     }
@@ -60,11 +75,11 @@ pub(crate) fn backup_registry_values(app_id: &str, install_scope: &InstallScope)
     if let Ok(v) = key.get_string("Comments") {
         values.insert("Comments".to_string(), json!(v));
     }
-    
+
     Ok(json!(values))
 }
 
-pub(crate) fn create_registry_entries(config: &App, contents_path: &Path) -> Result<()> {
+pub(crate) fn create_entries(config: &App, contents_path: &Path) -> Result<()> {
     let key = match config.install_scope {
         InstallScope::CurrentUser => CURRENT_USER.create(format!(
             r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
@@ -105,7 +120,7 @@ pub(crate) fn create_registry_entries(config: &App, contents_path: &Path) -> Res
     Ok(())
 }
 
-pub(crate) fn remove_registry_entries(app_id: &str, install_scope: &InstallScope) -> Result<()> {
+pub(crate) fn remove_entries(app_id: &str, install_scope: &InstallScope) -> Result<()> {
     let key;
 
     match install_scope {

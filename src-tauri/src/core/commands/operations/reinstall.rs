@@ -1,22 +1,5 @@
-use super::super::{core::*, utils::*};
-use crate::{
-    app::utils::InstallSource,
-    core::{library::OperationStatus, utils::extract_archive_files},
-    prelude::*,
-};
-
-#[command(async)]
-#[specta]
-pub(crate) async fn reinstall_id(
-    id: &str,
-    source: InstallSource,
-    app_handle: AppHandle,
-) -> Result<()> {
-    let library = Library::load().await?;
-    let lib_app = library.get_app(id).await?;
-
-    reinstall(lib_app.clone(), source, app_handle).await
-}
+use super::super::core::*;
+use crate::{app::utils::InstallSource, core::library::OperationStatus, prelude::*};
 
 pub(crate) async fn reinstall(
     lib_app: LibraryApp,
@@ -71,7 +54,7 @@ async fn reinstall_setup(
             fs::copy(path, &target_path).await?;
         }
         InstallSource::Archive(ref source_config) => {
-            extract_archive_files(
+            extract(
                 source_config.path.to_string_lossy().as_ref(),
                 &lib_app.temp_path,
                 Some(&app_handle),

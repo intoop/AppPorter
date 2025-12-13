@@ -1,14 +1,21 @@
 use mslnk::ShellLink;
 
 use super::{
-    super::utils::*,
-    atomic::*,
     integrity::BackupManifest,
     transaction::{Task, Transaction},
     wal::*,
 };
 use crate::{
-    core::library::{App, LibraryApp, OperationStatus},
+    core::{
+        library::{App, LibraryApp, OperationStatus},
+        utils::{
+            fs::{async_copy, async_copy_dir, async_delete_dir, async_move_dir},
+            shortcuts::{
+                create_desktop_shortcut, create_start_menu_shortcut, remove_desktop_shortcut,
+                remove_start_menu_shortcut,
+            },
+        },
+    },
     prelude::*,
 };
 

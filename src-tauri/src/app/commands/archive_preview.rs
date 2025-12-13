@@ -4,7 +4,7 @@ use futures_util::future::BoxFuture;
 use tokio::process::Command;
 
 use crate::{
-    core::utils::{get_7z_path, parse_7z_list_output},
+    core::utils::{get_7z_path, parse_7z_output},
     prelude::*,
 };
 
@@ -333,6 +333,6 @@ pub(crate) async fn get_archive_content(path: &str, password: Option<&str>) -> R
     }
 
     let output_str = String::from_utf8_lossy(&output.stdout);
-    let paths = parse_7z_list_output(&output_str);
+    let paths = parse_7z_output(&output_str);
     Ok(paths)
 }

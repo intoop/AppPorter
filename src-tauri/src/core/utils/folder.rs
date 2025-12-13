@@ -2,18 +2,18 @@ use futures_util::future::BoxFuture;
 
 use crate::prelude::*;
 
-pub(crate) async fn ensure_clean_dir(path: &Path) -> Result<()> {
+pub(crate) async fn clean(path: &Path) -> Result<()> {
     if path.exists() {
         let path_clone = path.to_path_buf();
 
         tokio::task::spawn_blocking(move || {
             for attempt in 0..10 {
                 match std::fs::remove_dir_all(&path_clone) {
-                    Ok(_) => return Ok::<(), crate::Error>(()),
+                    Ok(_) => return Ok::<(), Error>(()),
                     Err(_) if attempt < 9 => {
                         std::thread::sleep(std::time::Duration::from_millis(100 * (attempt + 1)));
                     }
-                    Err(e) => return Err(crate::Error::from(e)),
+                    Err(e) => return Err(Error::from(e)),
                 }
             }
             Ok(())
@@ -26,14 +26,7 @@ pub(crate) async fn ensure_clean_dir(path: &Path) -> Result<()> {
     Ok(())
 }
 
-pub(crate) async fn cleanup_dir(path: &Path) -> Result<()> {
-    if path.exists() {
-        fs::remove_dir_all(path).await?;
-    }
-    Ok(())
-}
-
-pub(crate) async fn flatten_nested_folders(
+pub(crate) async fn flatten(
     contents_path: &Path,
     original_exe_path: Option<PathBuf>,
 ) -> Result<Option<PathBuf>> {
@@ -100,7 +93,7 @@ pub(crate) async fn flatten_nested_folders(
             .to_string_lossy()
             .to_string();
 
-        let actual_exe_path = find_executable_in_directory(contents_path, &exe_name)
+        let actual_exe_path = find_executable(contents_path, &exe_name)
             .await?
             .ok_or_else(|| {
                 err!(
@@ -121,7 +114,7 @@ pub(crate) async fn flatten_nested_folders(
     }
 }
 
-pub(crate) fn find_executable_in_directory<'a>(
+pub(crate) fn find_executable<'a>(
     dir_path: &'a Path,
     exe_name: &'a str,
 ) -> BoxFuture<'a, Result<Option<PathBuf>>> {
@@ -135,7 +128,7 @@ pub(crate) fn find_executable_in_directory<'a>(
             if path.is_file() && file_name.eq_ignore_ascii_case(exe_name) {
                 return Ok(Some(path));
             } else if path.is_dir()
-                && let Ok(Some(found_path)) = find_executable_in_directory(&path, exe_name).await
+                && let Ok(Some(found_path)) = find_executable(&path, exe_name).await
             {
                 return Ok(Some(found_path));
             }

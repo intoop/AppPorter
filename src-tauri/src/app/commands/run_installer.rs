@@ -1,6 +1,6 @@
 use std::process::{Command, Stdio};
 
-use crate::{core::utils::extract_archive_files, prelude::*};
+use crate::{core::utils::extract, prelude::*};
 
 #[command(async)]
 #[specta]
@@ -16,7 +16,7 @@ pub(crate) async fn run_installer(
         .join(format!("installer_{timestamp}"));
     fs::create_dir_all(&temp_dir).await?;
 
-    extract_archive_files(
+    extract(
         archive_path,
         &temp_dir,
         Some(&app),

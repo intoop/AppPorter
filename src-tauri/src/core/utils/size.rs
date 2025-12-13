@@ -1,8 +1,8 @@
-use crate::{Context, prelude::*};
+use sysinfo::Disks;
 
-pub(crate) async fn check_disk_space(path: &Path, required_bytes: u64) -> Result<bool> {
-    use sysinfo::Disks;
+use crate::prelude::*;
 
+pub(crate) async fn check_disk(path: &Path, required_bytes: u64) -> Result<bool> {
     let disks = Disks::new_with_refreshed_list();
 
     let disk = disks.iter().find(|d| path.starts_with(d.mount_point()));
@@ -15,7 +15,7 @@ pub(crate) async fn check_disk_space(path: &Path, required_bytes: u64) -> Result
     }
 }
 
-pub(crate) async fn estimate_directory_size(path: &Path) -> Result<u64> {
+pub(crate) async fn estimate_directory(path: &Path) -> Result<u64> {
     if !path.exists() {
         return Ok(0);
     }
@@ -49,18 +49,13 @@ pub(crate) async fn estimate_directory_size(path: &Path) -> Result<u64> {
     Ok(total_size)
 }
 
-pub(crate) async fn estimate_operation_space_required(
-    contents_path: &Path,
-    backup_needed: bool,
-) -> Result<u64> {
-    let contents_size = estimate_directory_size(contents_path)
-        .await
-        .with_context(|| {
-            format!(
-                "Failed to estimate directory size: {}",
-                contents_path.display()
-            )
-        })?;
+pub(crate) async fn estimate_requiring(contents_path: &Path, backup_needed: bool) -> Result<u64> {
+    let contents_size = estimate_directory(contents_path).await.with_context(|| {
+        format!(
+            "Failed to estimate directory size: {}",
+            contents_path.display()
+        )
+    })?;
 
     let mut required = contents_size;
 

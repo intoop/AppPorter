@@ -2,7 +2,7 @@ use std::{env, io::Read, os::windows::process::CommandExt, process::Stdio};
 
 use tokio::process::Command;
 
-use crate::{Context, prelude::*};
+use crate::prelude::*;
 
 pub(crate) async fn get_7z_path() -> Result<PathBuf> {
     let current_exe = env::current_exe().context("Failed to get current exe path")?;
@@ -47,10 +47,10 @@ pub(crate) fn sanitize_path(path: &str) -> String {
         .join("\\")
 }
 
-pub(crate) async fn extract_archive_files(
+pub(crate) async fn extract(
     archive_path: &str,
     install_path: &Path,
-    app_handle: Option<&AppHandle>,
+    tx: OptionalSender<i32>,
     password: Option<&str>,
     event_name: &str,
 ) -> Result<()> {
@@ -77,7 +77,7 @@ pub(crate) async fn extract_archive_files(
         );
     }
 
-    let paths = parse_7z_list_output(&String::from_utf8_lossy(&output.stdout));
+    let paths = parse_7z_output(&String::from_utf8_lossy(&output.stdout));
     let canonical_install_path = fs::canonicalize(install_path).await.with_context(|| {
         format!(
             "Failed to canonicalize install path {}",
@@ -125,7 +125,7 @@ pub(crate) async fn extract_archive_files(
         .take()
         .ok_or(err!("Failed to capture stderr"))?;
     let mut buffer = [0; 1024];
-    let app_handle_clone = app_handle.cloned();
+    let tx = tx.clone();
     let event_name = event_name.to_owned();
 
     let handle = std::thread::spawn(move || {
@@ -136,9 +136,9 @@ pub(crate) async fn extract_archive_files(
             if let Ok(output) = String::from_utf8(buffer[..n].to_vec())
                 && let Some(percent_str) = output.split('%').next()
                 && let Ok(percent) = percent_str.trim().parse::<u32>()
-                && let Some(app_handle) = app_handle_clone.clone()
+                && let Some(tx) = tx.clone()
             {
-                let _ = app_handle.emit(&event_name, percent);
+                let _ = tx.send(percent);
             }
         }
     });
@@ -155,7 +155,7 @@ pub(crate) async fn extract_archive_files(
     Ok(())
 }
 
-pub(crate) fn parse_7z_list_output(output: &str) -> Vec<String> {
+pub(crate) fn parse_7z_output(output: &str) -> Vec<String> {
     let mut result = Vec::new();
     let mut is_output_section = false;
 

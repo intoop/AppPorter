@@ -1,9 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-pub(crate) mod app;
-pub(crate) mod core;
-pub(crate) mod prelude;
+mod app;
+mod core;
+mod error;
+mod prelude;
 
+use prelude::*;
 use tauri::Manager;
 
 #[tokio::main]
@@ -21,7 +23,7 @@ async fn run() -> Result<()> {
     let builder = tauri_specta::Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
         .commands(tauri_specta::collect_commands![
-            core::utils::get_disks,
+            core::utils::disk::get_disks,
             app::commands::flatten_tree,
             app::commands::toggle_node_expansion,
             app::integration::cli,
@@ -47,13 +49,13 @@ async fn run() -> Result<()> {
             app::utils::check_url,
             core::library::check_for_updates,
             app::commands::build_file_tree,
-            core::utils::read_env,
+            core::utils::env::read_env,
             app::settings::read_settings,
             app::settings::save_settings,
             core::library::load_library,
             core::commands::new_install_config,
             core::library::has_link,
-            core::utils::download_file,
+            core::utils::download::download_file,
             app::utils::infer_source,
         ]);
 
@@ -105,79 +107,4 @@ async fn run() -> Result<()> {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .run(tauri::generate_context!())?;
     Ok(())
-}
-
-#[derive(Debug, serde::Serialize, specta::Type)]
-pub(crate) struct Error {
-    message: String,
-}
-
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.message)
-    }
-}
-
-impl<T> From<T> for Error
-where
-    T: std::error::Error + Send + Sync + 'static,
-{
-    fn from(err: T) -> Self {
-        Error {
-            message: err.to_string(),
-        }
-    }
-}
-
-impl From<Error> for anyhow::Error {
-    fn from(err: Error) -> Self {
-        anyhow::Error::msg(err.message)
-    }
-}
-
-pub(crate) type Result<T, E = Error> = std::result::Result<T, E>;
-
-pub(crate) trait Context<T> {
-    fn context<C>(self, context: C) -> Result<T>
-    where
-        C: std::fmt::Display + Send + Sync + 'static;
-
-    fn with_context<C, F>(self, f: F) -> Result<T>
-    where
-        C: std::fmt::Display + Send + Sync + 'static,
-        F: FnOnce() -> C;
-}
-
-impl<T, E> Context<T> for std::result::Result<T, E>
-where
-    E: Into<anyhow::Error>,
-{
-    fn context<C>(self, context: C) -> Result<T>
-    where
-        C: std::fmt::Display + Send + Sync + 'static,
-    {
-        self.with_context(|| context)
-    }
-
-    fn with_context<C, F>(self, f: F) -> Result<T>
-    where
-        C: std::fmt::Display + Send + Sync + 'static,
-        F: FnOnce() -> C,
-    {
-        self.map_err(|error| {
-            let context = f();
-            let source = error.into();
-            Error {
-                message: format!("{context}: {source}"),
-            }
-        })
-    }
-}
-
-#[macro_export]
-macro_rules! err {
-    ($($arg:tt)*) => {{
-        let msg = format!("{}", anyhow::anyhow!($($arg)*));
-        $crate::Error { message: msg }
-    }};
 }

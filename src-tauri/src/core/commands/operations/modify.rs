@@ -1,14 +1,5 @@
-use super::super::{core::*, utils::*};
+use super::super::core::*;
 use crate::{core::library::OperationStatus, prelude::*};
-
-#[command(async)]
-#[specta]
-pub(crate) async fn modify_id(new_lib_app: LibraryApp, id: &str) -> Result<()> {
-    let library = Library::load().await?;
-    let old_lib_app = library.get_app(id).await?;
-
-    modify(new_lib_app, old_lib_app).await
-}
 
 pub(crate) async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {
     let mut transaction = Transaction::new(old_lib_app.clone()).await?;

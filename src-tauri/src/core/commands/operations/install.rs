@@ -1,8 +1,7 @@
-use super::super::{core::*, utils::*};
+use super::super::core::*;
 use crate::{
-    Context,
     app::utils::InstallSource,
-    core::{library::OperationStatus, utils::extract_archive_files},
+    core::{library::OperationStatus, utils},
     prelude::*,
 };
 
@@ -24,9 +23,7 @@ impl InstallConfig {
     }
 }
 
-#[command(async)]
-#[specta]
-pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Result<LibraryApp> {
+pub(crate) async fn install(config: InstallConfig, tx: OptionalSender<i32>) -> Result<LibraryApp> {
     let mut transaction = Transaction::new(config.lib_app.clone())
         .await
         .context("Failed to start install transaction")?;
@@ -36,7 +33,7 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
         OperationStatus::Installing,
     )));
 
-    match install_setup(&mut transaction, &config.source, app_handle)
+    match install_setup(&mut transaction, &config.source, tx)
         .await
         .context("Failed to prepare install steps")
     {
@@ -72,11 +69,9 @@ pub(crate) async fn install(config: InstallConfig, app_handle: AppHandle) -> Res
 async fn install_setup(
     transaction: &mut Transaction,
     source: &InstallSource,
-    app_handle: AppHandle,
+    tx: OptionalSender<i32>,
 ) -> Result<()> {
-    app_handle
-        .emit("install_progress", 1)
-        .context("Failed to emit initial install progress")?;
+    tx.send(1).await?;
 
     let lib_app = transaction.lib_app_mut();
 
@@ -104,10 +99,10 @@ async fn install_setup(
             })?;
         }
         InstallSource::Archive(source_config) => {
-            extract_archive_files(
+            utils::archive::extract(
                 source_config.path.to_string_lossy().as_ref(),
                 &lib_app.temp_path,
-                Some(&app_handle),
+                tx,
                 lib_app.app.archive_password.as_deref(),
                 "install_progress",
             )
@@ -151,9 +146,7 @@ async fn install_setup(
         }
     }
 
-    app_handle
-        .emit("install_progress", 99)
-        .context("Failed to emit install progress 99")?;
+    tx.send(99).await?;
 
     {
         let lib_app = transaction.lib_app_mut();
@@ -194,9 +187,7 @@ async fn install_setup(
     transaction.add_task(Task::MoveToContents { from: temp_path });
     transaction.add_task(Task::BackupContents);
 
-    app_handle
-        .emit("install_progress", 100)
-        .context("Failed to emit install progress 100")?;
+    tx.send(100).await?;
 
     let (
         has_exe,
@@ -277,18 +268,7 @@ async fn install_setup(
         }
     }
 
-    app_handle
-        .emit("install_progress", 101)
-        .context("Failed to emit final install progress")?;
+    tx.send(101).await?;
 
     Ok(())
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn new_install_config() -> Result<InstallConfig> {
-    let config = InstallConfig::new()
-        .await
-        .context("Failed to create new install config")?;
-    Ok(config)
 }

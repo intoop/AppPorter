@@ -12,9 +12,7 @@ pub(crate) struct DownloadProgress {
     pub(crate) percentage: f64,
 }
 
-#[command(async)]
-#[specta]
-pub(crate) async fn download_file(url: &str, app_handle: AppHandle) -> Result<PathBuf> {
+pub(crate) async fn from_url(url: &str, tx: OptionalSender<DownloadProgress>) -> Result<PathBuf> {
     let temp_dir = std::env::temp_dir().join("AppPorter").join("Downloads");
     fs::create_dir_all(&temp_dir).await?;
 
@@ -48,7 +46,7 @@ pub(crate) async fn download_file(url: &str, app_handle: AppHandle) -> Result<Pa
             percentage,
         };
 
-        let _ = app_handle.emit("download-progress", progress);
+        let _ = tx.send(progress).await;
     }
 
     Ok(file_path)

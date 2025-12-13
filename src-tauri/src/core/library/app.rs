@@ -205,24 +205,3 @@ pub(crate) enum InstallScope {
     #[default]
     AllUsers,
 }
-
-#[command(async)]
-#[specta]
-pub(crate) async fn open_app(app: LibraryApp) -> Result<()> {
-    app.open_app().await?;
-    Ok(())
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn open_contents_folder(app: LibraryApp) -> Result<()> {
-    app.open_contents_folder().await?;
-    Ok(())
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn open_app_registry(app: LibraryApp) -> Result<()> {
-    app.open_registry().await?;
-    Ok(())
-}

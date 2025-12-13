@@ -3,9 +3,7 @@ use reqwest::Client;
 
 use crate::{core::library::UpdateStatus, prelude::*};
 
-#[command(async)]
-#[specta]
-pub(crate) async fn check_for_updates() -> Result<()> {
+pub(crate) async fn check() -> Result<()> {
     let mut library = Library::load().await?;
     let client = Client::new();
     let now = Utc::now();
@@ -36,7 +34,7 @@ fn should_skip_check(update_status: &UpdateStatus, now: &DateTime<Utc>) -> bool 
     false
 }
 
-async fn check_single_item_update(
+async fn check_item(
     client: &Client,
     original_url: &str,
     current_status: &UpdateStatus,

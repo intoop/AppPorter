@@ -1,15 +1,6 @@
 use super::super::core::*;
 use crate::{core::library::OperationStatus, prelude::*};
 
-#[command(async)]
-#[specta]
-pub(crate) async fn uninstall_id(id: &str) -> Result<()> {
-    let library = Library::load().await?;
-    let lib_app = library.get_app(id).await?;
-
-    uninstall(lib_app).await
-}
-
 pub(crate) async fn uninstall(lib_app: LibraryApp) -> Result<()> {
     let mut transaction = Transaction::new(lib_app.clone()).await?;
 

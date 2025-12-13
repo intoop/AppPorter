@@ -65,9 +65,3 @@ impl Env {
         Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
     }
 }
-
-#[command(async)]
-#[specta]
-pub(crate) async fn read_env() -> Result<Env> {
-    Env::read().await
-}

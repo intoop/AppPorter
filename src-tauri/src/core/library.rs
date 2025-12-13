@@ -7,7 +7,7 @@ use std::ops::{Deref, DerefMut};
 pub(crate) use app::*;
 pub(crate) use update::*;
 
-use crate::{core::utils::get_disks, prelude::*};
+use crate::{core::utils::disk, prelude::*};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
@@ -81,7 +81,7 @@ impl DerefMut for Library {
 pub(crate) async fn get_libraries() -> Result<Vec<PathBuf>> {
     let mut libraries = Vec::new();
 
-    for disk in get_disks().await? {
+    for disk in disk::get_list().await? {
         let library_path = disk.mount_point.join("AppPorter-Library");
         if let Ok(mut dir) = fs::read_dir(&library_path).await
             && let Ok(Some(_)) = dir.next_entry().await
@@ -91,16 +91,4 @@ pub(crate) async fn get_libraries() -> Result<Vec<PathBuf>> {
     }
 
     Ok(libraries)
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn load_library() -> Result<Library> {
-    Library::load().await
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn has_link(url: &str) -> Result<bool> {
-    Ok(Library::load().await?.has_link(url).await)
 }

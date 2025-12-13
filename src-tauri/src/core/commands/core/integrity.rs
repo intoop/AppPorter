@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::{core::commands::core::atomic::async_write, prelude::*};
+use crate::{core::utils::fs::async_write, prelude::*};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct BackupManifest {
