@@ -1,5 +1,6 @@
 pub mod archive;
 pub mod archive_preview;
+pub mod config_file;
 pub mod disk;
 pub mod download;
 pub mod env;
