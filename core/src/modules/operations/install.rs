@@ -1,9 +1,7 @@
-use super::super::core::*;
-use crate::{
-    app::utils::InstallSource,
-    core::{library::OperationStatus, utils},
-    prelude::*,
-};
+use app_porter_utils::*;
+
+use super::utils::*;
+use crate::{library::OperationStatus, prelude::*};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 pub struct InstallConfig {

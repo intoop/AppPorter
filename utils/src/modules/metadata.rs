@@ -5,7 +5,7 @@ use tempfile::tempdir;
 use tokio::process::Command;
 
 use crate::{
-    core::utils::{get_7z_path, sanitize_path},
+    archive::{get_7z_path, sanitize_path},
     prelude::*,
 };
 
@@ -24,9 +24,7 @@ pub(crate) struct ExeDetails {
     pub(crate) icon_data_url: String,
 }
 
-#[command(async)]
-#[specta]
-pub(crate) async fn get_details(input: ExePath) -> Result<ExeDetails> {
+pub(crate) async fn get(input: ExePath) -> Result<ExeDetails> {
     let archive_path = Path::new(&input.archive_path);
     let exe_path = Path::new(&input.executable_path);
 

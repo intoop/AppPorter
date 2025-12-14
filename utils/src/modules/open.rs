@@ -1,7 +1,9 @@
+use std::process::Stdio;
+
 use app_porter_shared::types::InstallScope;
 use tokio::process::Command;
 
-use crate::prelude::*;
+use crate::{archive::extract, prelude::*};
 
 pub async fn program(path: &Path) -> Result<()> {
     let output = Command::new(path)
@@ -69,4 +71,48 @@ pub async fn registry(name: &str, install_scope: &InstallScope) -> Result<()> {
         ));
     }
     Ok(())
+}
+
+pub(crate) async fn program_from_archive(
+    archive_path: &str,
+    executable_path: &str,
+    password: Option<&str>,
+    tx: OptionalSender<u32>,
+) -> Result<()> {
+    let timestamp = chrono::Utc::now().timestamp_millis();
+    let temp_dir = std::env::temp_dir()
+        .join("AppPorter")
+        .join(format!("installer_{timestamp}"));
+    fs::create_dir_all(&temp_dir).await?;
+
+    extract(archive_path, &temp_dir, tx, password).await?;
+
+    let exe_full_path = temp_dir.join(executable_path.replace("/", "\\"));
+
+    if !exe_full_path.exists() {
+        return Err(err!("Executable not found: {}", exe_full_path.display()));
+    }
+
+    let output = Command::new(&exe_full_path)
+        .current_dir(
+            exe_full_path
+                .parent()
+                .ok_or(err!("Failed to get parent directory"))?,
+        )
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?
+        .wait_with_output()
+        .await?;
+
+    fs::remove_dir_all(&temp_dir).await?;
+
+    if output.stderr.is_empty() {
+        Ok(())
+    } else {
+        Err(err!(
+            "Installer failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        ))
+    }
 }

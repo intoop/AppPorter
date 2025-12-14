@@ -1,10 +1,8 @@
 use reqwest::StatusCode;
 use url::Url;
 
-use crate::{core::utils::download_file, prelude::*};
+use crate::prelude::*;
 
-#[command(async)]
-#[specta]
 pub(crate) fn is_file(input: &str) -> Option<PathBuf> {
     let input = Path::new(input);
     if input.is_file() {
@@ -14,8 +12,6 @@ pub(crate) fn is_file(input: &str) -> Option<PathBuf> {
     }
 }
 
-#[command(async)]
-#[specta]
 pub(crate) fn is_folder(input: &str) -> Option<PathBuf> {
     let input = Path::new(input);
     if input.is_dir() {
@@ -37,8 +33,6 @@ pub(crate) enum UrlStatus {
     InvalidUrl(String),
 }
 
-#[command(async)]
-#[specta]
 pub(crate) async fn check_url(url_str: &str) -> Result<UrlStatus> {
     let url = match Url::parse(url_str) {
         Ok(url) => url,
@@ -129,11 +123,9 @@ impl Default for InstallSource {
     }
 }
 
-#[command(async)]
-#[specta]
 pub(crate) async fn infer_source(
     input: &str,
-    app_handle: AppHandle,
+    tx: OptionalSender<crate::download::DownloadProgress>,
 ) -> Result<Option<(InstallSource, Option<String>)>> {
     let mut input = input.to_string();
 
@@ -142,7 +134,7 @@ pub(crate) async fn infer_source(
     if let Ok(status) = check_url(&input).await
         && let UrlStatus::Valid(valid_url) = status
     {
-        downloaded_path = Some(download_file(&valid_url, app_handle).await?);
+        downloaded_path = Some(crate::download::from_url(&valid_url, tx).await?);
         url = Some(valid_url);
     }
 

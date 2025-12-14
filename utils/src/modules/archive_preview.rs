@@ -3,10 +3,7 @@ use std::collections::HashMap;
 use futures_util::future::BoxFuture;
 use tokio::process::Command;
 
-use crate::{
-    core::utils::{get_7z_path, parse_7z_output},
-    prelude::*,
-};
+use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) enum PathSource {
@@ -26,8 +23,6 @@ pub(crate) struct FileTreeNode {
     pub(crate) has_children: bool,
 }
 
-#[command(async)]
-#[specta]
 pub(crate) async fn build_file_tree(
     path: &str,
     password: Option<&str>,
@@ -249,8 +244,6 @@ fn set_has_children(nodes: &mut [FileTreeNode]) {
     }
 }
 
-#[command(async)]
-#[specta]
 pub(crate) fn toggle_node_expansion(
     mut tree: Vec<FileTreeNode>,
     target_key: &str,
@@ -274,8 +267,6 @@ pub(crate) fn toggle_node_expansion(
     Ok(tree)
 }
 
-#[command(async)]
-#[specta]
 pub(crate) fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>> {
     fn flat(nodes: Vec<FileTreeNode>) -> Vec<FileTreeNode> {
         let mut res = Vec::new();
@@ -318,7 +309,7 @@ pub(crate) fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>
 }
 
 pub(crate) async fn get_archive_content(path: &str, password: Option<&str>) -> Result<Vec<String>> {
-    let output = Command::new(get_7z_path().await?)
+    let output = Command::new(crate::archive::get_7z_path().await?)
         .args(["l", path, "-y", &format!("-p{}", password.unwrap_or(""))])
         .creation_flags(0x08000000)
         .output()
@@ -333,6 +324,6 @@ pub(crate) async fn get_archive_content(path: &str, password: Option<&str>) -> R
     }
 
     let output_str = String::from_utf8_lossy(&output.stdout);
-    let paths = parse_7z_output(&output_str);
+    let paths = crate::archive::parse_7z_output(&output_str);
     Ok(paths)
 }

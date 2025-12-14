@@ -5,9 +5,10 @@ mod validation;
 use std::ops::{Deref, DerefMut};
 
 pub use app::*;
+use app_porter_utils::disk;
 pub use update::*;
 
-use crate::{core::utils::disk, prelude::*};
+use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
