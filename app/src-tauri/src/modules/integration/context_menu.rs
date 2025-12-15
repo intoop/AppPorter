@@ -54,25 +54,21 @@ pub(crate) fn check_and_fix_context_menu() -> Result<bool> {
         let base_path =
             format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
 
-        // Check if registry key exists
         if let Ok(shell_key) = CURRENT_USER.open(&base_path) {
             any_exists = true;
 
-            // Check display name
             let current_display_name = shell_key.get_string("").unwrap_or_default();
             if current_display_name != expected_display_name {
                 needs_fix = true;
                 break;
             }
 
-            // Check icon path
             let current_icon = shell_key.get_string("Icon").unwrap_or_default();
             if current_icon != app_path {
                 needs_fix = true;
                 break;
             }
 
-            // Check command
             let command_path = format!("{base_path}\\command");
             match CURRENT_USER.open(&command_path) {
                 Ok(command_key) => {
@@ -83,7 +79,6 @@ pub(crate) fn check_and_fix_context_menu() -> Result<bool> {
                     }
                 }
                 _ => {
-                    // Command key doesn't exist
                     needs_fix = true;
                     break;
                 }

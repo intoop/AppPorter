@@ -1,5 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![warn(unused_crate_dependencies)]
 
+mod modules;
+pub(crate) mod prelude;
+
+pub(crate) use modules::*;
 use prelude::*;
 use tauri::Manager;
 
@@ -7,51 +12,51 @@ use tauri::Manager;
 async fn main() -> Result<()> {
     if let Err(e) = run().await {
         eprintln!("Application error: {e}");
-        app::integration::exit(1).await?;
+        integration::exit(1).await?;
     }
     Ok(())
 }
 
 async fn run() -> Result<()> {
-    app::settings::Settings::initialize().await?;
+    settings::Settings::initialize().await?;
 
     let builder = tauri_specta::Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
         .commands(tauri_specta::collect_commands![
-            core::utils::disk::get_disks,
-            app::commands::flatten_tree,
-            app::commands::toggle_node_expansion,
-            app::integration::cli,
-            app::integration::register_context_menu,
-            app::integration::unregister_context_menu,
-            app::integration::elevate,
-            app::integration::exit,
-            app::integration::set_startup,
-            app::integration::remove_startup,
-            app::integration::get_accent_color,
-            core::commands::install,
-            core::commands::uninstall_id,
-            core::commands::repair_id,
-            core::commands::reinstall_id,
-            core::commands::modify_id,
-            core::library::open_app,
-            core::library::open_contents_folder,
-            core::library::open_app_registry,
-            app::commands::get_details,
-            app::commands::run_installer,
-            app::utils::convert_icon_to_base64,
-            app::utils::is_file,
-            app::utils::check_url,
-            core::library::check_for_updates,
-            app::commands::build_file_tree,
-            core::utils::env::read_env,
-            app::settings::read_settings,
-            app::settings::save_settings,
-            core::library::load_library,
-            core::commands::new_install_config,
-            core::library::has_link,
-            core::utils::download::download_file,
-            app::utils::infer_source,
+            interface::utils::get_disk_list,
+            interface::utils::flatten_tree,
+            interface::utils::toggle_node_expansion,
+            integration::cli,
+            integration::register_context_menu,
+            integration::unregister_context_menu,
+            integration::elevate,
+            integration::exit,
+            integration::set_startup,
+            integration::remove_startup,
+            integration::get_accent_color,
+            interface::core::operations::install,
+            interface::core::operations::uninstall_id,
+            interface::core::operations::repair_id,
+            interface::core::operations::reinstall_id,
+            interface::core::operations::modify_id,
+            interface::core::library::open_app,
+            interface::core::library::open_contents_folder,
+            interface::core::library::open_app_registry,
+            interface::utils::get_metadata,
+            interface::utils::open_program_from_archive,
+            interface::utils::icon_to_base64,
+            interface::utils::is_file,
+            interface::utils::check_url,
+            interface::core::library::check_updates,
+            interface::utils::build_file_tree,
+            interface::utils::read_env,
+            settings::read_settings,
+            settings::save_settings,
+            interface::core::library::load_library,
+            interface::core::operations::new_install_config,
+            interface::core::library::has_link,
+            interface::utils::download_from_url,
+            interface::utils::infer_source,
         ]);
 
     #[cfg(debug_assertions)]
@@ -72,7 +77,7 @@ async fn run() -> Result<()> {
                 .get_webview_window("main")
                 .ok_or("Failed to get main window")?;
 
-            app::integration::init_theme(app.handle().clone(), window.clone());
+            integration::init_theme(app.handle().clone(), window.clone());
 
             let args: Vec<String> = std::env::args().collect();
             if !args.contains(&"--silent".to_owned()) {
@@ -85,7 +90,7 @@ async fn run() -> Result<()> {
         })
         .plugin(tauri_plugin_single_instance::init(move |app, args, _| {
             tokio::spawn(async move {
-                app::integration::CHANNEL
+                integration::CHANNEL
                     .0
                     .send(args)
                     .expect("Failed to send args");

@@ -1,12 +1,11 @@
 mod app;
-mod update;
-mod validation;
+pub mod update;
+pub mod validation;
 
 use std::ops::{Deref, DerefMut};
 
 pub use app::*;
 use app_porter_utils::disk;
-pub use update::*;
 
 use crate::prelude::*;
 

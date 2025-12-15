@@ -46,8 +46,8 @@ impl Settings {
         let env = Env::read().await?;
 
         settings.run_as_admin = settings.check_run_as_admin(&env.user_sid)?;
-        settings.context_menu = integration::context_menu::check_and_fix_context_menu()?;
-        settings.auto_startup = integration::startup::check_and_fix_startup()?;
+        settings.context_menu = integration::check_and_fix_context_menu()?;
+        settings.auto_startup = integration::check_and_fix_startup()?;
 
         settings.save().await?;
         Ok(())
