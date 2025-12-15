@@ -5,6 +5,7 @@ use super::{integrity::BackupManifest, wal::*};
 use crate::{
     library::{App, OperationStatus},
     prelude::*,
+    utils::registry,
 };
 
 pub struct Transaction {
@@ -35,7 +36,7 @@ impl TransactionBackup {
     async fn save(&self, backup_path: &Path) -> Result<()> {
         let backup_state_path = backup_path.join("transaction_backup.json");
         let json = serde_json::to_string_pretty(self)?;
-        async_write(&backup_state_path, json.as_bytes()).await?;
+        atomic_fs::async_write(&backup_state_path, json.as_bytes()).await?;
         Ok(())
     }
 
@@ -44,7 +45,7 @@ impl TransactionBackup {
         if !backup_state_path.exists() {
             return Ok(None);
         }
-        let content = fs::read_to_string(&backup_state_path).await?;
+        let content = tokio::fs::read_to_string(&backup_state_path).await?;
         let backup: TransactionBackup = serde_json::from_str(&content)?;
         Ok(Some(backup))
     }
@@ -80,12 +81,11 @@ impl Transaction {
         if backup_path.exists() {
             let manifest_backup = backup_path.join("manifest_backup.json");
             if !manifest_backup.exists() {
-                cleanup_dir(backup_path).await?;
+                folder::clean(backup_path).await?;
             }
         }
 
-        fs::create_dir_all(backup_path).await?;
-
+        tokio::fs::create_dir_all(backup_path).await?;
         let wal_manager = WalManager::new(backup_path.clone());
 
         if wal_manager.has_pending_operation().await {
@@ -93,8 +93,8 @@ impl Transaction {
                 "Warning: Found incomplete operation. Cleaning up before starting new transaction."
             );
             let _ = wal_manager.cleanup().await;
-            let _ = cleanup_dir(backup_path).await;
-            fs::create_dir_all(backup_path).await?;
+            let _ = folder::clean(backup_path).await;
+            tokio::fs::create_dir_all(backup_path).await?;
         }
 
         let backup_manifest = Some(BackupManifest::new(lib_app.app.id.clone()));
@@ -141,11 +141,16 @@ impl Transaction {
             }
 
             if self.lib_app.contents_path.exists() {
-                let _ = async_delete_dir(&self.lib_app.contents_path).await;
+                let _ = atomic_fs::async_delete_dir(&self.lib_app.contents_path)
+                    .await;
             }
             let backup_contents = self.lib_app.backup_path.join("contents");
             if backup_contents.exists() {
-                let _ = async_move_dir(&backup_contents, &self.lib_app.contents_path).await;
+                let _ = atomic_fs::async_move_dir(
+                    &backup_contents,
+                    &self.lib_app.contents_path,
+                )
+                .await;
             }
         }
 
@@ -156,14 +161,14 @@ impl Transaction {
             let _ = self.lib_app.update_manifest().await;
         }
 
-        let _ = cleanup_dir(&self.lib_app.temp_path).await;
-        let _ = cleanup_dir(&self.lib_app.backup_path).await;
+        let _ = folder::clean(&self.lib_app.temp_path).await;
+        let _ = folder::clean(&self.lib_app.backup_path).await;
 
         let _ = self.wal_manager.cleanup().await;
 
         let lock_file = self.lib_app.install_path.join(".operation.lock");
         if lock_file.exists() {
-            let _ = fs::remove_file(&lock_file).await;
+            let _ = tokio::fs::remove_file(&lock_file).await;
         }
 
         self.committed = true;
@@ -171,14 +176,14 @@ impl Transaction {
     }
 
     pub async fn execute(&mut self) -> Result<()> {
-        let required_space = estimate_operation_space_required(
+        let required_space = size::estimate_requiring(
             &self.lib_app.contents_path,
             self.backup_data.contents_backed_up,
         )
         .await
         .context("Failed to estimate required disk space for operation")?;
 
-        if !check_disk_space(&self.lib_app.install_path, required_space)
+        if !app_porter_utils::size::check_disk(&self.lib_app.install_path, required_space)
             .await
             .context("Failed to check available disk space")?
         {
@@ -356,7 +361,7 @@ impl Transaction {
             Task::BackupManifest => {
                 self.backup_data.manifest = Some(serde_json::to_string_pretty(&self.lib_app.app)?);
                 let backup_manifest_path = self.lib_app.backup_path.join("manifest_backup.json");
-                async_write(
+                atomic_fs::async_write(
                     &backup_manifest_path,
                     self.backup_data.manifest.as_ref().unwrap().as_bytes(),
                 )
@@ -376,7 +381,12 @@ impl Transaction {
                     let backup_path = self.lib_app.backup_path.join("contents");
 
                     for retry in 0..3 {
-                        match async_copy_dir(&self.lib_app.contents_path, &backup_path).await {
+                        match atomic_fs::async_copy_dir(
+                            &self.lib_app.contents_path,
+                            &backup_path,
+                        )
+                        .await
+                        {
                             Ok(_) => break,
                             Err(e) if retry < 2 => {
                                 eprintln!(
@@ -384,7 +394,7 @@ impl Transaction {
                                     retry + 1,
                                     e
                                 );
-                                cleanup_dir(&backup_path).await?;
+                                folder::clean(&backup_path).await?;
                                 tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
                                 continue;
                             }
@@ -407,9 +417,12 @@ impl Transaction {
                                 Ok(true) => break,
                                 Ok(false) if verify_retry < 2 => {
                                     eprintln!("Backup verification failed, retrying backup...");
-                                    cleanup_dir(&backup_path).await?;
-                                    async_copy_dir(&self.lib_app.contents_path, &backup_path)
-                                        .await?;
+                                    folder::clean(&backup_path).await?;
+                                    atomic_fs::async_copy_dir(
+                                        &self.lib_app.contents_path,
+                                        &backup_path,
+                                    )
+                                    .await?;
                                     manifest
                                         .add_directory(
                                             &self.lib_app.contents_path,
@@ -436,11 +449,15 @@ impl Transaction {
                 if self.lib_app.contents_path.exists() {
                     if !self.backup_data.contents_backed_up {
                         let backup_contents = self.lib_app.backup_path.join("contents_removed");
-                        async_copy_dir(&self.lib_app.contents_path, &backup_contents).await?;
+                        atomic_fs::async_copy_dir(
+                            &self.lib_app.contents_path,
+                            &backup_contents,
+                        )
+                        .await?;
                         self.backup_data.removed_contents = true;
                         self.backup_data.save(&self.lib_app.backup_path).await?;
                     }
-                    fs::remove_dir_all(&self.lib_app.contents_path).await?;
+                    tokio::fs::remove_dir_all(&self.lib_app.contents_path).await?;
                 }
             }
 
@@ -456,7 +473,7 @@ impl Transaction {
                     let temp_old = self.lib_app.backup_path.join("contents_old_move");
                     let contents_clone = self.lib_app.contents_path.clone();
                     let temp_old_clone = temp_old.clone();
-                    async_move_dir(&contents_clone, &temp_old_clone)
+                    atomic_fs::async_move_dir(&contents_clone, &temp_old_clone)
                         .await
                         .map_err(|e| {
                             err!(
@@ -473,19 +490,20 @@ impl Transaction {
 
                 let from_clone = from.clone();
                 let contents_clone = self.lib_app.contents_path.clone();
-                if let Err(e) = async_move_dir(&from, &self.lib_app.contents_path)
-                    .await
-                    .map_err(|e| {
-                        err!(
-                            "Failed to move from {} to {}: {}",
-                            from_clone.display(),
-                            contents_clone.display(),
-                            e
-                        )
-                    })
+                if let Err(e) =
+                    atomic_fs::async_move_dir(&from, &self.lib_app.contents_path)
+                        .await
+                        .map_err(|e| {
+                            err!(
+                                "Failed to move from {} to {}: {}",
+                                from_clone.display(),
+                                contents_clone.display(),
+                                e
+                            )
+                        })
                 {
                     if self.lib_app.backup_path.join("contents_old_move").exists() {
-                        let _ = async_move_dir(
+                        let _ = atomic_fs::async_move_dir(
                             &self.lib_app.backup_path.join("contents_old_move"),
                             &self.lib_app.contents_path,
                         )
@@ -495,35 +513,40 @@ impl Transaction {
                 }
 
                 if self.lib_app.backup_path.join("contents_old_move").exists() {
-                    let _ =
-                        async_delete_dir(&self.lib_app.backup_path.join("contents_old_move")).await;
+                    let _ = atomic_fs::async_delete_dir(
+                        &self.lib_app.backup_path.join("contents_old_move"),
+                    )
+                    .await;
                 }
             }
 
             Task::CopyDirRecursive { from, to } => {
-                async_copy_dir(&from, &to).await?;
+                atomic_fs::async_copy_dir(&from, &to).await?;
                 self.backup_data.copied_pairs.push((from, to));
             }
 
             Task::RemoveDesktopShortcut => {
                 self.backup_data.desktop_shortcut_existed = true;
                 self.backup_data.save(&self.lib_app.backup_path).await?;
-                remove_desktop_shortcut(&self.lib_app.app.info.name).await?;
+                shortcuts::desktop::remove(&self.lib_app.app.info.name).await?;
             }
 
             Task::RemoveStartMenuShortcut => {
                 self.backup_data.start_menu_shortcut_existed = true;
                 self.backup_data.save(&self.lib_app.backup_path).await?;
-                remove_start_menu_shortcut(&self.lib_app.app.install_scope, &self.lib_app.app.id)
-                    .await?;
+                shortcuts::start_menu::remove(
+                    &self.lib_app.app.install_scope,
+                    &self.lib_app.app.id,
+                )
+                .await?;
             }
 
             Task::RemoveRegistry => {
                 if let Ok(backup_values) =
-                    backup_registry_values(&self.lib_app.app.id, &self.lib_app.app.install_scope)
+                    registry::backup(&self.lib_app.app.id, &self.lib_app.app.install_scope)
                 {
                     let backup_path = self.lib_app.backup_path.join("registry_backup.json");
-                    let _ = async_write(
+                    let _ = atomic_fs::async_write(
                         &backup_path,
                         serde_json::to_string_pretty(&backup_values)?.as_bytes(),
                     )
@@ -531,37 +554,36 @@ impl Transaction {
                     self.backup_data.registry_existed = true;
                 }
                 self.backup_data.save(&self.lib_app.backup_path).await?;
-                remove_registry_entries(&self.lib_app.app.id, &self.lib_app.app.install_scope)?;
+                registry::remove(&self.lib_app.app.id, &self.lib_app.app.install_scope)?;
             }
 
             Task::CreateDesktopShortcut => {
                 if let Some(exe_path) = &self.lib_app.app.exe_path
-                    && !desktop_shortcut_exists(&self.lib_app.app.info.name)
+                    && !shortcuts::desktop::is_exists(&self.lib_app.app.info.name)
                 {
-                    let _ = remove_desktop_shortcut(&self.lib_app.app.info.name).await;
+                    let _ = shortcuts::desktop::remove(&self.lib_app.app.info.name).await;
 
                     let mut shell_link = ShellLink::new(self.lib_app.contents_path.join(exe_path))?;
                     if self.lib_app.app.config.custom_icon
                         && let Some(icon) = &self.lib_app.app.info.icon
                     {
-                        let icon_path =
-                            convert_base64_to_ico(icon, &self.lib_app.install_path).await?;
+                        let icon_path = icon::from_base64(icon, &self.lib_app.install_path).await?;
                         shell_link.set_icon_location(Some(icon_path));
                     }
-                    create_desktop_shortcut(&shell_link, &self.lib_app.app.info.name)?;
+                    shortcuts::desktop::create(&shell_link, &self.lib_app.app.info.name)?;
                 }
             }
 
             Task::CreateStartMenuShortcut => {
                 if let Some(exe_path) = &self.lib_app.app.exe_path
-                    && !start_menu_shortcut_exists(
+                    && !shortcuts::start_menu::is_exists(
                         &self.lib_app.app.install_scope,
                         &self.lib_app.app.id,
                         &self.lib_app.app.info.name,
                     )
                     .await?
                 {
-                    let _ = remove_start_menu_shortcut(
+                    let _ = shortcuts::start_menu::remove(
                         &self.lib_app.app.install_scope,
                         &self.lib_app.app.id,
                     )
@@ -571,11 +593,10 @@ impl Transaction {
                     if self.lib_app.app.config.custom_icon
                         && let Some(icon) = &self.lib_app.app.info.icon
                     {
-                        let icon_path =
-                            convert_base64_to_ico(icon, &self.lib_app.install_path).await?;
+                        let icon_path = icon::from_base64(icon, &self.lib_app.install_path).await?;
                         shell_link.set_icon_location(Some(icon_path));
                     }
-                    create_start_menu_shortcut(
+                    shortcuts::start_menu::create(
                         &shell_link,
                         &self.lib_app.app.install_scope,
                         &self.lib_app.app.id,
@@ -586,40 +607,37 @@ impl Transaction {
             }
 
             Task::CreateRegistry => {
-                if !registry_exists(&self.lib_app.app.id, &self.lib_app.app.install_scope) {
-                    create_registry_entries(&self.lib_app.app, &self.lib_app.contents_path)?;
+                if !registry::is_exists(&self.lib_app.app.id, &self.lib_app.app.install_scope) {
+                    registry::create(&self.lib_app.app, &self.lib_app.contents_path)?;
                 } else {
-                    let _ = remove_registry_entries(
-                        &self.lib_app.app.id,
-                        &self.lib_app.app.install_scope,
-                    );
-                    create_registry_entries(&self.lib_app.app, &self.lib_app.contents_path)?;
+                    let _ = registry::remove(&self.lib_app.app.id, &self.lib_app.app.install_scope);
+                    registry::create(&self.lib_app.app, &self.lib_app.contents_path)?;
                 }
             }
 
             Task::RemoveFromPath { paths } => {
                 self.backup_data.path_entries = Some(paths.clone());
                 self.backup_data.save(&self.lib_app.backup_path).await?;
-                remove_from_path(&paths, &self.lib_app.app.install_scope)?;
+                path::remove(&paths, &self.lib_app.app.install_scope)?;
             }
 
             Task::AddToPath { paths } => {
-                if !is_in_path(&paths, &self.lib_app.app.install_scope)? {
-                    add_to_path(&paths, &self.lib_app.app.install_scope)?;
+                if !path::is_exist(&paths, &self.lib_app.app.install_scope)? {
+                    path::add(&paths, &self.lib_app.app.install_scope)?;
                 }
             }
 
             Task::CleanupTemp => {
-                cleanup_dir(&self.lib_app.temp_path).await?;
+                folder::clean(&self.lib_app.temp_path).await?;
             }
 
             Task::CleanupBackup => {
-                cleanup_dir(&self.lib_app.backup_path).await?;
+                folder::clean(&self.lib_app.backup_path).await?;
             }
 
             Task::RemoveInstallPath => {
                 if self.lib_app.install_path.exists() {
-                    fs::remove_dir_all(&self.lib_app.install_path).await?;
+                    tokio::fs::remove_dir_all(&self.lib_app.install_path).await?;
                 }
             }
 
@@ -702,7 +720,7 @@ impl Transaction {
                     rollback_errors.join("\n"),
                     e
                 );
-                let _ = fs::write(&error_log_path, error_log).await;
+                let _ = tokio::fs::write(&error_log_path, error_log).await;
             }
         }
 
@@ -710,9 +728,16 @@ impl Transaction {
             let backup_removed = self.lib_app.backup_path.join("contents_removed");
             if backup_removed.exists() {
                 if self.lib_app.contents_path.exists() {
-                    let _ = async_delete_dir(&self.lib_app.contents_path).await;
+                    let _ =
+                        atomic_fs::async_delete_dir(&self.lib_app.contents_path)
+                            .await;
                 }
-                if let Err(e) = async_move_dir(&backup_removed, &self.lib_app.contents_path).await {
+                if let Err(e) = atomic_fs::async_move_dir(
+                    &backup_removed,
+                    &self.lib_app.contents_path,
+                )
+                .await
+                {
                     eprintln!("Failed to restore removed contents: {:?}", e);
                 }
             }
@@ -727,9 +752,10 @@ impl Transaction {
             }
 
             if self.lib_app.contents_path.exists() {
-                let _ = async_delete_dir(&self.lib_app.contents_path).await;
+                let _ = atomic_fs::async_delete_dir(&self.lib_app.contents_path)
+                    .await;
             }
-            if let Err(e) = async_move_dir(
+            if let Err(e) = atomic_fs::async_move_dir(
                 &self.lib_app.backup_path.join("contents"),
                 &self.lib_app.contents_path,
             )
@@ -742,9 +768,10 @@ impl Transaction {
         let old_move = self.lib_app.backup_path.join("contents_old_move");
         if old_move.exists() {
             if self.lib_app.contents_path.exists() {
-                let _ = async_delete_dir(&self.lib_app.contents_path).await;
+                let _ = atomic_fs::async_delete_dir(&self.lib_app.contents_path)
+                    .await;
             }
-            if let Err(e) = fs::rename(&old_move, &self.lib_app.contents_path).await {
+            if let Err(e) = tokio::fs::rename(&old_move, &self.lib_app.contents_path).await {
                 eprintln!("Failed to restore old move: {:?}", e);
             }
         }
@@ -758,21 +785,21 @@ impl Transaction {
             }
         }
 
-        let _ = cleanup_dir(&self.lib_app.backup_path).await;
-        let _ = cleanup_dir(&self.lib_app.temp_path).await;
+        let _ = folder::clean(&self.lib_app.backup_path).await;
+        let _ = folder::clean(&self.lib_app.temp_path).await;
     }
 
     async fn rollback_task(&mut self, index: usize) -> Result<()> {
         let task = self.tasks[index].clone();
         match task {
             Task::CreateDesktopShortcut => {
-                if let Err(e) = remove_desktop_shortcut(&self.lib_app.app.info.name).await {
+                if let Err(e) = shortcuts::desktop::remove(&self.lib_app.app.info.name).await {
                     eprintln!("Failed to rollback desktop shortcut creation: {:?}", e);
                 }
             }
 
             Task::CreateStartMenuShortcut => {
-                if let Err(e) = remove_start_menu_shortcut(
+                if let Err(e) = shortcuts::start_menu::remove(
                     &self.lib_app.app.install_scope,
                     &self.lib_app.app.id,
                 )
@@ -784,7 +811,7 @@ impl Transaction {
 
             Task::CreateRegistry => {
                 if let Err(e) =
-                    remove_registry_entries(&self.lib_app.app.id, &self.lib_app.app.install_scope)
+                    registry::remove(&self.lib_app.app.id, &self.lib_app.app.install_scope)
                 {
                     eprintln!("Failed to rollback registry creation: {:?}", e);
                 }
@@ -798,11 +825,10 @@ impl Transaction {
                     if self.lib_app.app.config.custom_icon
                         && let Some(icon) = &self.lib_app.app.info.icon
                     {
-                        let icon_path =
-                            convert_base64_to_ico(icon, &self.lib_app.install_path).await?;
+                        let icon_path = icon::from_base64(icon, &self.lib_app.install_path).await?;
                         shell_link.set_icon_location(Some(icon_path));
                     }
-                    let _ = create_desktop_shortcut(&shell_link, &self.lib_app.app.info.name);
+                    let _ = shortcuts::desktop::create(&shell_link, &self.lib_app.app.info.name);
                 }
             }
 
@@ -814,11 +840,10 @@ impl Transaction {
                     if self.lib_app.app.config.custom_icon
                         && let Some(icon) = &self.lib_app.app.info.icon
                     {
-                        let icon_path =
-                            convert_base64_to_ico(icon, &self.lib_app.install_path).await?;
+                        let icon_path = icon::from_base64(icon, &self.lib_app.install_path).await?;
                         shell_link.set_icon_location(Some(icon_path));
                     }
-                    let _ = create_start_menu_shortcut(
+                    let _ = shortcuts::start_menu::create(
                         &shell_link,
                         &self.lib_app.app.install_scope,
                         &self.lib_app.app.id,
@@ -830,19 +855,19 @@ impl Transaction {
 
             Task::RemoveRegistry => {
                 if self.backup_data.registry_existed {
-                    let _ = create_registry_entries(&self.lib_app.app, &self.lib_app.contents_path);
+                    let _ = registry::create(&self.lib_app.app, &self.lib_app.contents_path);
                 }
             }
 
             Task::AddToPath { paths } => {
-                if let Err(e) = remove_from_path(&paths, &self.lib_app.app.install_scope) {
+                if let Err(e) = path::remove(&paths, &self.lib_app.app.install_scope) {
                     eprintln!("Failed to rollback PATH addition: {:?}", e);
                 }
             }
 
             Task::RemoveFromPath { .. } => {
                 if let Some(ref paths) = self.backup_data.path_entries
-                    && let Err(e) = add_to_path(paths, &self.lib_app.app.install_scope)
+                    && let Err(e) = path::add(paths, &self.lib_app.app.install_scope)
                 {
                     eprintln!("Failed to rollback PATH removal: {:?}", e);
                 }
@@ -850,18 +875,20 @@ impl Transaction {
 
             Task::MoveToContents { .. } => {
                 if self.lib_app.contents_path.exists() {
-                    let _ = async_delete_dir(&self.lib_app.contents_path).await;
+                    let _ =
+                        atomic_fs::async_delete_dir(&self.lib_app.contents_path)
+                            .await;
                 }
                 if let Some(ref from) = self.backup_data.moved_from
                     && self.lib_app.temp_path.exists()
                     && from.starts_with(&self.lib_app.temp_path)
-                    && let Err(e) = ensure_clean_dir(&self.lib_app.temp_path).await
+                    && let Err(e) = folder::clean(&self.lib_app.temp_path).await
                 {
                     eprintln!("Failed to clean temp dir during rollback: {:?}", e);
                 }
                 let old_move = self.lib_app.backup_path.join("contents_old_move");
                 if old_move.exists()
-                    && let Err(e) = fs::rename(&old_move, &self.lib_app.contents_path).await
+                    && let Err(e) = tokio::fs::rename(&old_move, &self.lib_app.contents_path).await
                 {
                     eprintln!("Failed to restore old move during rollback: {:?}", e);
                 }
@@ -869,7 +896,7 @@ impl Transaction {
 
             Task::CopyDirRecursive { to, .. } => {
                 if to.exists()
-                    && let Err(e) = async_delete_dir(&to).await
+                    && let Err(e) = atomic_fs::async_delete_dir(&to).await
                 {
                     eprintln!("Failed to remove copied directory during rollback: {:?}", e);
                 }
@@ -880,10 +907,16 @@ impl Transaction {
                     let backup_removed = self.lib_app.backup_path.join("contents_removed");
                     if backup_removed.exists() {
                         if self.lib_app.contents_path.exists() {
-                            let _ = async_delete_dir(&self.lib_app.contents_path).await;
+                            let _ = atomic_fs::async_delete_dir(
+                                &self.lib_app.contents_path,
+                            )
+                            .await;
                         }
-                        if let Err(e) =
-                            async_move_dir(&backup_removed, &self.lib_app.contents_path).await
+                        if let Err(e) = atomic_fs::async_move_dir(
+                            &backup_removed,
+                            &self.lib_app.contents_path,
+                        )
+                        .await
                         {
                             eprintln!(
                                 "Failed to restore removed contents during rollback: {:?}",
@@ -910,7 +943,7 @@ impl Transaction {
 
             let backup_state_path = backup_path.join("transaction_backup.json");
             if backup_state_path.exists() {
-                let _ = fs::remove_file(&backup_state_path).await;
+                let _ = tokio::fs::remove_file(&backup_state_path).await;
             }
         });
     }
@@ -933,15 +966,23 @@ impl Transaction {
         if backup_contents.exists() {
             if self.lib_app.contents_path.exists() {
                 let temp_current = self.lib_app.backup_path.join("contents_corrupted");
-                let _ = async_move_dir(&self.lib_app.contents_path, &temp_current).await;
+                let _ = atomic_fs::async_move_dir(
+                    &self.lib_app.contents_path,
+                    &temp_current,
+                )
+                .await;
             }
 
-            async_copy_dir(&backup_contents, &self.lib_app.contents_path).await?;
+            atomic_fs::async_copy_dir(
+                &backup_contents,
+                &self.lib_app.contents_path,
+            )
+            .await?;
         }
 
         let backup_manifest_path = self.lib_app.backup_path.join("manifest_backup.json");
         if backup_manifest_path.exists() {
-            let manifest_content = fs::read_to_string(&backup_manifest_path).await?;
+            let manifest_content = tokio::fs::read_to_string(&backup_manifest_path).await?;
             self.lib_app.app = serde_json::from_str(&manifest_content)?;
             self.lib_app.update_manifest().await?;
         }
@@ -964,22 +1005,22 @@ impl Drop for Transaction {
             );
 
             tokio::spawn(async move {
-                if let Err(e) = cleanup_dir(&backup_path).await {
+                if let Err(e) = folder::clean(&backup_path).await {
                     eprintln!("Emergency cleanup failed for backup: {:?}", e);
                 }
-                if let Err(e) = cleanup_dir(&temp_path).await {
+                if let Err(e) = folder::clean(&temp_path).await {
                     eprintln!("Emergency cleanup failed for temp: {:?}", e);
                 }
 
                 if wal_path.exists()
-                    && let Err(e) = fs::remove_file(&wal_path).await
+                    && let Err(e) = tokio::fs::remove_file(&wal_path).await
                 {
                     eprintln!("Emergency cleanup failed for WAL: {:?}", e);
                 }
 
                 let lock_file = lib_app.install_path.join(".operation.lock");
                 if lock_file.exists() {
-                    let _ = fs::remove_file(&lock_file).await;
+                    let _ = tokio::fs::remove_file(&lock_file).await;
                 }
             });
         }

@@ -10,26 +10,26 @@ use crate::{
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct ExePath {
-    pub(crate) archive_path: String,
-    pub(crate) executable_path: String,
-    pub(crate) password: Option<String>,
+pub struct ExePath {
+    pub archive_path: String,
+    pub executable_path: String,
+    pub password: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct ExeDetails {
-    pub(crate) product_name: String,
-    pub(crate) version: String,
-    pub(crate) copyright: String,
-    pub(crate) icon_data_url: String,
+pub struct ExeDetails {
+    pub product_name: String,
+    pub version: String,
+    pub copyright: String,
+    pub icon_data_url: String,
 }
 
-pub(crate) async fn get(input: ExePath) -> Result<ExeDetails> {
+pub async fn get(input: ExePath) -> Result<ExeDetails> {
     let archive_path = Path::new(&input.archive_path);
     let exe_path = Path::new(&input.executable_path);
 
-    let archive_canonical = fs::canonicalize(archive_path).await.ok();
-    let exe_canonical = fs::canonicalize(exe_path).await.ok();
+    let archive_canonical = tokio::fs::canonicalize(archive_path).await.ok();
+    let exe_canonical = tokio::fs::canonicalize(exe_path).await.ok();
 
     let is_same_file = match (archive_canonical, exe_canonical) {
         (Some(ap), Some(ep)) => ap == ep,
@@ -64,12 +64,12 @@ pub(crate) async fn get(input: ExePath) -> Result<ExeDetails> {
         let temp_exe_path = temp_dir.path().join(&sanitized_path);
 
         if let Some(parent) = temp_exe_path.parent() {
-            fs::create_dir_all(parent).await?;
+            tokio::fs::create_dir_all(parent).await?;
         };
 
-        let temp_dir_canonical = fs::canonicalize(temp_dir.path()).await?;
+        let temp_dir_canonical = tokio::fs::canonicalize(temp_dir.path()).await?;
         let parent_canonical = if let Some(parent) = temp_exe_path.parent() {
-            fs::canonicalize(parent).await.ok()
+            tokio::fs::canonicalize(parent).await.ok()
         } else {
             Some(temp_dir_canonical.clone())
         };

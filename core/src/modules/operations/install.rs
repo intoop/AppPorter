@@ -1,7 +1,6 @@
-use app_porter_utils::*;
+use app_porter_utils::{validation::InstallSource, *};
 
-use super::utils::*;
-use crate::{library::OperationStatus, prelude::*};
+use crate::{library::OperationStatus, prelude::*, utils::*};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 pub struct InstallConfig {
@@ -21,7 +20,7 @@ impl InstallConfig {
     }
 }
 
-pub async fn install(config: InstallConfig, tx: OptionalSender<u32>) -> Result<LibraryApp> {
+pub async fn install(config: InstallConfig, tx: &OptionalSender<u32>) -> Result<LibraryApp> {
     let mut transaction = Transaction::new(config.lib_app.clone())
         .await
         .context("Failed to start install transaction")?;
@@ -67,20 +66,18 @@ pub async fn install(config: InstallConfig, tx: OptionalSender<u32>) -> Result<L
 async fn install_setup(
     transaction: &mut Transaction,
     source: &InstallSource,
-    tx: OptionalSender<u32>,
+    tx: &OptionalSender<u32>,
 ) -> Result<()> {
     tx.send(1).await?;
 
     let lib_app = transaction.lib_app_mut();
 
-    ensure_clean_dir(&lib_app.temp_path)
-        .await
-        .with_context(|| {
-            format!(
-                "Failed to prepare temp directory at {}",
-                lib_app.temp_path.display()
-            )
-        })?;
+    folder::clean(&lib_app.temp_path).await.with_context(|| {
+        format!(
+            "Failed to prepare temp directory at {}",
+            lib_app.temp_path.display()
+        )
+    })?;
 
     match source {
         InstallSource::Executable(path) => {
@@ -88,7 +85,7 @@ async fn install_setup(
                 .file_name()
                 .ok_or_else(|| err!("Invalid executable path"))?;
             let target_path = lib_app.temp_path.join(file_name);
-            fs::copy(path, &target_path).await.with_context(|| {
+            tokio::fs::copy(path, &target_path).await.with_context(|| {
                 format!(
                     "Failed to copy executable {} to {}",
                     path.display(),
@@ -97,7 +94,7 @@ async fn install_setup(
             })?;
         }
         InstallSource::Archive(source_config) => {
-            utils::archive::extract(
+            archive::extract(
                 source_config.path.to_string_lossy().as_ref(),
                 &lib_app.temp_path,
                 tx,
@@ -110,7 +107,7 @@ async fn install_setup(
         }
         InstallSource::Folder(source_config) => {
             let source_path = PathBuf::from(&source_config.path);
-            let mut entries = fs::read_dir(&source_path).await.with_context(|| {
+            let mut entries = tokio::fs::read_dir(&source_path).await.with_context(|| {
                 format!("Failed to read folder source {}", source_path.display())
             })?;
 
@@ -121,7 +118,7 @@ async fn install_setup(
                 let target = lib_app.temp_path.join(entry.file_name());
 
                 if source_entry.is_dir() {
-                    async_copy_dir(&source_entry, &target)
+                    atomic_fs::async_copy_dir(&source_entry, &target)
                         .await
                         .with_context(|| {
                             format!(
@@ -131,13 +128,15 @@ async fn install_setup(
                             )
                         })?;
                 } else {
-                    fs::copy(&source_entry, &target).await.with_context(|| {
-                        format!(
-                            "Failed to copy file {} to {}",
-                            source_entry.display(),
-                            target.display()
-                        )
-                    })?;
+                    tokio::fs::copy(&source_entry, &target)
+                        .await
+                        .with_context(|| {
+                            format!(
+                                "Failed to copy file {} to {}",
+                                source_entry.display(),
+                                target.display()
+                            )
+                        })?;
                 }
             }
         }
@@ -152,7 +151,7 @@ async fn install_setup(
             InstallSource::Folder(source_config) | InstallSource::Archive(source_config) => {
                 if let Some(exe_path) = &source_config.exe_path {
                     lib_app.app.exe_path =
-                        flatten_nested_folders(&lib_app.temp_path, Some(exe_path.clone()))
+                        folder::flatten(&lib_app.temp_path, Some(exe_path.clone()))
                             .await
                             .with_context(|| {
                                 format!(
@@ -162,7 +161,7 @@ async fn install_setup(
                                 )
                             })?;
                 } else {
-                    flatten_nested_folders(&lib_app.temp_path, None)
+                    folder::flatten(&lib_app.temp_path, None)
                         .await
                         .with_context(|| {
                             format!(
@@ -209,7 +208,7 @@ async fn install_setup(
 
     if has_exe {
         if needs_icon && let Some(icon) = &icon_data {
-            let _icon_path = convert_base64_to_ico(icon, &install_path_clone)
+            let _icon_path = icon::from_base64(icon, &install_path_clone)
                 .await
                 .with_context(|| {
                     format!(

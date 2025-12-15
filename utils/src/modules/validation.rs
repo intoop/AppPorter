@@ -3,7 +3,7 @@ use url::Url;
 
 use crate::prelude::*;
 
-pub(crate) fn is_file(input: &str) -> Option<PathBuf> {
+pub fn is_file(input: &str) -> Option<PathBuf> {
     let input = Path::new(input);
     if input.is_file() {
         Some(input.components().collect::<PathBuf>())
@@ -12,7 +12,7 @@ pub(crate) fn is_file(input: &str) -> Option<PathBuf> {
     }
 }
 
-pub(crate) fn is_folder(input: &str) -> Option<PathBuf> {
+pub fn is_folder(input: &str) -> Option<PathBuf> {
     let input = Path::new(input);
     if input.is_dir() {
         Some(input.components().collect::<PathBuf>())
@@ -22,7 +22,7 @@ pub(crate) fn is_folder(input: &str) -> Option<PathBuf> {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) enum UrlStatus {
+pub enum UrlStatus {
     Valid(String),
     NotDownloadable,
     NotFound,
@@ -33,7 +33,7 @@ pub(crate) enum UrlStatus {
     InvalidUrl(String),
 }
 
-pub(crate) async fn check_url(url_str: &str) -> Result<UrlStatus> {
+pub async fn check_url(url_str: &str) -> Result<UrlStatus> {
     let url = match Url::parse(url_str) {
         Ok(url) => url,
         Err(e) => return Ok(UrlStatus::InvalidUrl(e.to_string())),
@@ -94,14 +94,14 @@ pub(crate) async fn check_url(url_str: &str) -> Result<UrlStatus> {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
-pub(crate) struct SourceConfig {
-    pub(crate) exe_path: Option<PathBuf>,
-    pub(crate) path_entries: Vec<PathBuf>,
-    pub(crate) path: PathBuf,
+pub struct SourceConfig {
+    pub exe_path: Option<PathBuf>,
+    pub path_entries: Vec<PathBuf>,
+    pub path: PathBuf,
 }
 
 impl SourceConfig {
-    pub(crate) fn from(path: PathBuf) -> Self {
+    pub fn from(path: PathBuf) -> Self {
         Self {
             exe_path: None,
             path_entries: Vec::new(),
@@ -111,7 +111,7 @@ impl SourceConfig {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) enum InstallSource {
+pub enum InstallSource {
     Executable(PathBuf),
     Archive(SourceConfig),
     Folder(SourceConfig),
@@ -123,9 +123,9 @@ impl Default for InstallSource {
     }
 }
 
-pub(crate) async fn infer_source(
+pub async fn infer_source(
     input: &str,
-    tx: OptionalSender<crate::download::DownloadProgress>,
+    tx: &OptionalSender<crate::download::DownloadProgress>,
 ) -> Result<Option<(InstallSource, Option<String>)>> {
     let mut input = input.to_string();
 
@@ -169,7 +169,7 @@ fn is_archive_extension(ext: &str) -> bool {
     )
 }
 
-pub(crate) fn classify_file(path: PathBuf) -> Option<InstallSource> {
+pub fn classify_file(path: PathBuf) -> Option<InstallSource> {
     let ext = path.extension().and_then(|e| e.to_str())?;
     let ext_lower = ext.to_lowercase();
 

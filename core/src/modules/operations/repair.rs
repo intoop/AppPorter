@@ -1,7 +1,6 @@
 use app_porter_utils::*;
 
-use super::utils::*;
-use crate::{library::OperationStatus, prelude::*};
+use crate::{library::OperationStatus, prelude::*, utils::*};
 
 pub async fn repair(lib_app: LibraryApp) -> Result<()> {
     let mut transaction = Transaction::new(lib_app.clone()).await?;
@@ -36,7 +35,7 @@ async fn repair_setup(transaction: &mut Transaction) -> Result<()> {
         if lib_app.app.config.custom_icon
             && let Some(icon) = &lib_app.app.info.icon
         {
-            let _icon_path = convert_base64_to_ico(icon, &lib_app.install_path).await?;
+            let _icon_path = icon::from_base64(icon, &lib_app.install_path).await?;
         }
 
         if lib_app.app.config.desktop_shortcut {

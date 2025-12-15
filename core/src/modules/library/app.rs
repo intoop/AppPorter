@@ -1,10 +1,8 @@
+use app_porter_shared::types::InstallScope;
+use app_porter_utils::{atomic_fs, config_file::ConfigFile};
 use uuid::Uuid;
 
-use crate::{
-    app::settings::{ConfigFile, Settings},
-    core::{commands::core::async_write, utils},
-    prelude::*,
-};
+use crate::{config::Config, prelude::*};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
@@ -22,9 +20,9 @@ pub struct LibraryApp {
 
 impl LibraryApp {
     pub async fn new() -> Result<LibraryApp> {
-        let settings = Settings::read().await?;
+        let config = Config::read().await?;
         let mut lib_app = LibraryApp {
-            library_path: settings.install_config.library_path,
+            library_path: config.install_config.library_path,
             ..Default::default()
         };
         lib_app.app.refresh().await?;
@@ -76,26 +74,26 @@ impl LibraryApp {
         let manifest_path = self.library_path.join(&self.app.id).join("manifest.json");
 
         if !self.install_path.exists() {
-            fs::create_dir_all(&self.install_path).await?;
+            tokio::fs::create_dir_all(&self.install_path).await?;
         }
 
         let manifest_json = serde_json::to_string_pretty(&self.app)?;
 
-        async_write(&manifest_path, manifest_json.as_bytes()).await?;
+        atomic_fs::async_write(&manifest_path, manifest_json.as_bytes()).await?;
 
         let old_timestamp = self.app.timestamp_update.clone();
         self.app.timestamp_update = chrono::Utc::now().to_rfc3339();
 
         if old_timestamp != self.app.timestamp_update {
             let updated_json = serde_json::to_string_pretty(&self.app)?;
-            async_write(&manifest_path, updated_json.as_bytes()).await?;
+            atomic_fs::async_write(&manifest_path, updated_json.as_bytes()).await?;
         }
 
         Ok(())
     }
 
     pub async fn open_app(&self) -> Result<()> {
-        utils::open_program(
+        app_porter_utils::open::program(
             &self
                 .full_exe_path
                 .clone()
@@ -106,12 +104,12 @@ impl LibraryApp {
     }
 
     pub async fn open_contents_folder(&self) -> Result<()> {
-        utils::open_folder(&self.contents_path).await?;
+        app_porter_utils::open::folder(&self.contents_path).await?;
         Ok(())
     }
 
     pub async fn open_registry(&self) -> Result<()> {
-        utils::open_registry(&self.app.id, &self.app.install_scope).await?;
+        app_porter_utils::open::registry(&self.app.id, &self.app.install_scope).await?;
         Ok(())
     }
 }

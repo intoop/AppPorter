@@ -1,11 +1,10 @@
+use app_porter_shared::types::InstallScope;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 use crate::{
-    core::{
-        commands::core::*,
-        library::{AppValidationStatus, InstallScope},
-    },
+    library::AppValidationStatus,
     prelude::*,
+    utils::{RecoveryAction, RecoveryManager},
 };
 
 impl Library {
@@ -14,7 +13,7 @@ impl Library {
             let mut app_data = lib_app.app.clone();
 
             let files_exist = if let Some(exe_path) = &app_data.exe_path {
-                fs::try_exists(&lib_app.contents_path.join(exe_path))
+                tokio::fs::try_exists(&lib_app.contents_path.join(exe_path))
                     .await
                     .unwrap_or(false)
             } else {
@@ -22,7 +21,7 @@ impl Library {
             } && if let Some(entries) = &app_data.config.path_entries {
                 let mut all = true;
                 for entry in entries {
-                    match fs::read_dir(entry).await {
+                    match tokio::fs::read_dir(entry).await {
                         Ok(mut dir) => match dir.next_entry().await {
                             Ok(Some(_)) => {}
                             _ => {
@@ -87,7 +86,7 @@ impl Library {
                 path_entries_exist,
             };
 
-            fs::write(
+            tokio::fs::write(
                 lib_app
                     .library_path
                     .join(&app_data.id)

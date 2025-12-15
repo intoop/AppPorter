@@ -73,17 +73,17 @@ pub async fn registry(name: &str, install_scope: &InstallScope) -> Result<()> {
     Ok(())
 }
 
-pub(crate) async fn program_from_archive(
+pub async fn program_from_archive(
     archive_path: &str,
     executable_path: &str,
     password: Option<&str>,
-    tx: OptionalSender<u32>,
+    tx: &OptionalSender<u32>,
 ) -> Result<()> {
     let timestamp = chrono::Utc::now().timestamp_millis();
     let temp_dir = std::env::temp_dir()
         .join("AppPorter")
         .join(format!("installer_{timestamp}"));
-    fs::create_dir_all(&temp_dir).await?;
+    tokio::fs::create_dir_all(&temp_dir).await?;
 
     extract(archive_path, &temp_dir, tx, password).await?;
 
@@ -105,7 +105,7 @@ pub(crate) async fn program_from_archive(
         .wait_with_output()
         .await?;
 
-    fs::remove_dir_all(&temp_dir).await?;
+    tokio::fs::remove_dir_all(&temp_dir).await?;
 
     if output.stderr.is_empty() {
         Ok(())

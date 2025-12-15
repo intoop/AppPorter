@@ -6,7 +6,11 @@ use super::{
     transaction::{Task, Transaction},
     wal::*,
 };
-use crate::prelude::*;
+use crate::{
+    library::{App, OperationStatus},
+    prelude::*,
+    utils::registry,
+};
 
 pub struct RecoveryManager {
     lib_app: LibraryApp,
@@ -182,29 +186,29 @@ impl RecoveryManager {
                 if !path.exists() {
                     let manifest_path = self.lib_app.install_path.join("manifest.json");
                     if manifest_path.exists() {
-                        async_copy(&manifest_path, path).await?;
+                        atomic_fs::async_copy(&manifest_path, path).await?;
                     }
                 }
             }
             WalAction::BackupContents { from, to } => {
                 if !to.exists() && from.exists() {
-                    async_copy_dir(from, to).await?;
+                    atomic_fs::async_copy_dir(from, to).await?;
                 }
             }
             WalAction::MoveDirectory { from, to } => {
                 if !to.exists() && from.exists() {
-                    async_move_dir(from, to).await?;
+                    atomic_fs::async_move_dir(from, to).await?;
                 } else if to.exists() && !from.exists() {
                 }
             }
             WalAction::CopyDirectory { from, to } => {
                 if from.exists() && !to.exists() {
-                    async_copy_dir(from, to).await?;
+                    atomic_fs::async_copy_dir(from, to).await?;
                 }
             }
             WalAction::RemoveDirectory { path } => {
                 if path.exists() {
-                    async_delete_dir(path).await?;
+                    atomic_fs::async_delete_dir(path).await?;
                 }
             }
             WalAction::CreateShortcut {
@@ -215,15 +219,15 @@ impl RecoveryManager {
                     let shell_link = ShellLink::new(exe_path)?;
 
                     if shortcut_type == "desktop" {
-                        let _ = remove_desktop_shortcut(&self.lib_app.app.info.name).await;
-                        create_desktop_shortcut(&shell_link, &self.lib_app.app.info.name)?;
+                        let _ = shortcuts::desktop::remove(&self.lib_app.app.info.name).await;
+                        shortcuts::desktop::create(&shell_link, &self.lib_app.app.info.name)?;
                     } else if shortcut_type == "start_menu" {
-                        let _ = remove_start_menu_shortcut(
+                        let _ = shortcuts::start_menu::remove(
                             &self.lib_app.app.install_scope,
                             &self.lib_app.app.id,
                         )
                         .await;
-                        create_start_menu_shortcut(
+                        shortcuts::start_menu::create(
                             &shell_link,
                             &self.lib_app.app.install_scope,
                             &self.lib_app.app.id,
@@ -238,9 +242,9 @@ impl RecoveryManager {
                 path: _,
             } => {
                 if shortcut_type == "desktop" {
-                    let _ = remove_desktop_shortcut(&self.lib_app.app.info.name).await;
+                    let _ = shortcuts::desktop::remove(&self.lib_app.app.info.name).await;
                 } else if shortcut_type == "start_menu" {
-                    let _ = remove_start_menu_shortcut(
+                    let _ = shortcuts::start_menu::remove(
                         &self.lib_app.app.install_scope,
                         &self.lib_app.app.id,
                     )
@@ -248,21 +252,19 @@ impl RecoveryManager {
                 }
             }
             WalAction::CreateRegistry { .. } => {
-                let _ =
-                    remove_registry_entries(&self.lib_app.app.id, &self.lib_app.app.install_scope);
-                create_registry_entries(&self.lib_app.app, &self.lib_app.contents_path)?;
+                let _ = registry::remove(&self.lib_app.app.id, &self.lib_app.app.install_scope);
+                registry::create(&self.lib_app.app, &self.lib_app.contents_path)?;
             }
             WalAction::RemoveRegistry { .. } => {
-                let _ =
-                    remove_registry_entries(&self.lib_app.app.id, &self.lib_app.app.install_scope);
+                let _ = registry::remove(&self.lib_app.app.id, &self.lib_app.app.install_scope);
             }
             WalAction::AddToPath { paths } => {
-                if let Err(e) = add_to_path(paths, &self.lib_app.app.install_scope) {
+                if let Err(e) = path::add(paths, &self.lib_app.app.install_scope) {
                     eprintln!("Warning: Failed to add to PATH during WAL replay: {:?}", e);
                 }
             }
             WalAction::RemoveFromPath { paths } => {
-                if let Err(e) = remove_from_path(paths, &self.lib_app.app.install_scope) {
+                if let Err(e) = path::remove(paths, &self.lib_app.app.install_scope) {
                     eprintln!(
                         "Warning: Failed to remove from PATH during WAL replay: {:?}",
                         e
@@ -365,9 +367,9 @@ impl RecoveryManager {
                 path,
             } => {
                 if shortcut_type == "desktop" {
-                    let _ = remove_desktop_shortcut(&path.to_string_lossy()).await;
+                    let _ = shortcuts::desktop::remove(&path.to_string_lossy()).await;
                 } else if shortcut_type == "start_menu" {
-                    let _ = remove_start_menu_shortcut(
+                    let _ = shortcuts::start_menu::remove(
                         &self.lib_app.app.install_scope,
                         &self.lib_app.app.id,
                     )
@@ -375,15 +377,14 @@ impl RecoveryManager {
                 }
             }
             WalAction::CreateRegistry { .. } => {
-                let _ =
-                    remove_registry_entries(&self.lib_app.app.id, &self.lib_app.app.install_scope);
+                let _ = registry::remove(&self.lib_app.app.id, &self.lib_app.app.install_scope);
             }
             WalAction::AddToPath { paths } => {
-                let _ = remove_from_path(paths, &self.lib_app.app.install_scope);
+                let _ = path::remove(paths, &self.lib_app.app.install_scope);
             }
             WalAction::MoveDirectory { from, to } => {
                 if to.exists() && !from.exists() {
-                    let _ = async_move_dir(to, from).await;
+                    let _ = atomic_fs::async_move_dir(to, from).await;
                 }
             }
             _ => {}
@@ -441,9 +442,9 @@ impl RecoveryManager {
 
         if self.lib_app.backup_path.join("contents").exists() {
             if self.lib_app.contents_path.exists() {
-                let _ = delete_dir(&self.lib_app.contents_path);
+                let _ = atomic_fs::delete_dir(&self.lib_app.contents_path);
             }
-            let _ = async_move_dir(
+            let _ = atomic_fs::async_move_dir(
                 &self.lib_app.backup_path.join("contents"),
                 &self.lib_app.contents_path,
             )
@@ -482,7 +483,7 @@ impl RecoveryManager {
             return Err(err!("No backup manifest found"));
         }
 
-        let backup_content = fs::read_to_string(&backup_manifest_path).await?;
+        let backup_content = tokio::fs::read_to_string(&backup_manifest_path).await?;
         let old_app: App = serde_json::from_str(&backup_content)?;
         let restored_lib_app = LibraryApp::from(old_app, &self.lib_app.library_path).await?;
 
@@ -497,20 +498,20 @@ impl RecoveryManager {
         }
 
         if restored_lib_app.app.exe_path.is_some() {
-            let _ = remove_desktop_shortcut(&restored_lib_app.app.info.name).await;
-            let _ = remove_start_menu_shortcut(
+            let _ = shortcuts::desktop::remove(&restored_lib_app.app.info.name).await;
+            let _ = shortcuts::start_menu::remove(
                 &restored_lib_app.app.install_scope,
                 &restored_lib_app.app.id,
             )
             .await;
-            let _ = remove_registry_entries(
+            let _ = registry::remove(
                 &restored_lib_app.app.id,
                 &restored_lib_app.app.install_scope,
             );
         }
 
         if let Some(path) = &restored_lib_app.app.config.path_entries {
-            let _ = remove_from_path(path, &restored_lib_app.app.install_scope);
+            let _ = path::remove(path, &restored_lib_app.app.install_scope);
         }
 
         let mut transaction = Transaction::new(restored_lib_app.clone()).await?;
@@ -518,9 +519,9 @@ impl RecoveryManager {
 
         if self.lib_app.backup_path.join("contents").exists() {
             if self.lib_app.contents_path.exists() {
-                let _ = delete_dir(&self.lib_app.contents_path);
+                let _ = atomic_fs::delete_dir(&self.lib_app.contents_path);
             }
-            let _ = async_move_dir(
+            let _ = atomic_fs::async_move_dir(
                 &self.lib_app.backup_path.join("contents"),
                 &self.lib_app.contents_path,
             )
@@ -558,7 +559,7 @@ impl RecoveryManager {
     }
 
     pub async fn cleanup_temp_and_backup(&self) -> Result<()> {
-        let _ = cleanup_dir(&self.lib_app.temp_path).await;
+        let _ = folder::clean(&self.lib_app.temp_path).await;
 
         if !self
             .lib_app
@@ -566,7 +567,7 @@ impl RecoveryManager {
             .join("manifest_backup.json")
             .exists()
         {
-            let _ = cleanup_dir(&self.lib_app.backup_path).await;
+            let _ = folder::clean(&self.lib_app.backup_path).await;
         }
 
         Ok(())

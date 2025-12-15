@@ -1,4 +1,4 @@
-mod desktop {
+pub mod desktop {
     use mslnk::ShellLink;
 
     use crate::prelude::*;
@@ -24,14 +24,14 @@ mod desktop {
         if let Some(desktop_dir) = dirs::desktop_dir() {
             let desktop_shortcut = desktop_dir.join(format!("{app_name}.lnk"));
             if desktop_shortcut.exists() {
-                fs::remove_file(desktop_shortcut).await?;
+                tokio::fs::remove_file(desktop_shortcut).await?;
             }
         }
         Ok(())
     }
 }
 
-mod start_menu {
+pub mod start_menu {
     use app_porter_shared::types::InstallScope;
     use mslnk::ShellLink;
 
@@ -83,7 +83,7 @@ mod start_menu {
             ),
         };
 
-        fs::create_dir_all(&path).await?;
+        tokio::fs::create_dir_all(&path).await?;
 
         shell_link.create_lnk(format!(r"{}\{}.lnk", path, app_name))?;
         Ok(())
@@ -106,7 +106,7 @@ mod start_menu {
         };
         let start_menu_shortcut = Path::new(&start_menu_path);
         if start_menu_shortcut.exists() {
-            fs::remove_dir_all(start_menu_shortcut).await?;
+            tokio::fs::remove_dir_all(start_menu_shortcut).await?;
         }
         Ok(())
     }

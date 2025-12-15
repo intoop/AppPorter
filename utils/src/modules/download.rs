@@ -12,9 +12,9 @@ pub struct DownloadProgress {
     pub percentage: f64,
 }
 
-pub async fn from_url(url: &str, tx: OptionalSender<DownloadProgress>) -> Result<PathBuf> {
+pub async fn from_url(url: &str, tx: &OptionalSender<DownloadProgress>) -> Result<PathBuf> {
     let temp_dir = std::env::temp_dir().join("AppPorter").join("Downloads");
-    fs::create_dir_all(&temp_dir).await?;
+    tokio::fs::create_dir_all(&temp_dir).await?;
 
     let url_path = url
         .split('/')
@@ -29,7 +29,7 @@ pub async fn from_url(url: &str, tx: OptionalSender<DownloadProgress>) -> Result
         .content_length()
         .ok_or(err!("Failed to get content length"))?;
 
-    let mut file = fs::File::create(&file_path).await?;
+    let mut file = tokio::fs::File::create(&file_path).await?;
     let mut downloaded: u64 = 0;
     let mut stream = res.bytes_stream();
 

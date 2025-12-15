@@ -19,7 +19,7 @@ impl Library {
         let mut result = Vec::new();
 
         for library in get_libraries().await? {
-            if let Ok(mut entries) = fs::read_dir(&library).await {
+            if let Ok(mut entries) = tokio::fs::read_dir(&library).await {
                 while let Ok(Some(entry)) = entries.next_entry().await {
                     let path = entry.path();
                     if path.is_dir() {
@@ -27,7 +27,8 @@ impl Library {
                         let mut is_valid_app = false;
 
                         if manifest_path.exists()
-                            && let Ok(manifest_content) = fs::read_to_string(&manifest_path).await
+                            && let Ok(manifest_content) =
+                                tokio::fs::read_to_string(&manifest_path).await
                             && let Ok(app) = serde_json::from_str::<App>(&manifest_content)
                         {
                             result.push(LibraryApp::from(app, &library).await?);
@@ -35,7 +36,7 @@ impl Library {
                         }
 
                         if !is_valid_app {
-                            let _ = fs::remove_dir_all(&path).await;
+                            let _ = tokio::fs::remove_dir_all(&path).await;
                         }
                     }
                 }
@@ -84,7 +85,7 @@ pub async fn get_libraries() -> Result<Vec<PathBuf>> {
 
     for disk in disk::get_list().await? {
         let library_path = disk.mount_point.join("AppPorter-Library");
-        if let Ok(mut dir) = fs::read_dir(&library_path).await
+        if let Ok(mut dir) = tokio::fs::read_dir(&library_path).await
             && let Ok(Some(_)) = dir.next_entry().await
         {
             libraries.push(library_path);

@@ -21,7 +21,7 @@ pub async fn clean(path: &Path) -> Result<()> {
         .await??;
     }
 
-    fs::create_dir_all(path).await?;
+    tokio::fs::create_dir_all(path).await?;
 
     Ok(())
 }
@@ -31,7 +31,7 @@ pub async fn flatten(
     original_exe_path: Option<PathBuf>,
 ) -> Result<Option<PathBuf>> {
     for iteration in 0..3 {
-        let mut entries = fs::read_dir(contents_path).await?;
+        let mut entries = tokio::fs::read_dir(contents_path).await?;
         let mut items = Vec::new();
 
         while let Some(entry) = entries.next_entry().await? {
@@ -42,11 +42,11 @@ pub async fn flatten(
             let single_item = &items[0];
             let single_item_path = contents_path.join(single_item);
 
-            if fs::metadata(&single_item_path).await?.is_dir() {
+            if tokio::fs::metadata(&single_item_path).await?.is_dir() {
                 let temp_dir = contents_path.join(format!("__temp_flatten_{}__", iteration));
 
                 for attempt in 0..5 {
-                    match fs::rename(&single_item_path, &temp_dir).await {
+                    match tokio::fs::rename(&single_item_path, &temp_dir).await {
                         Ok(_) => break,
                         Err(_) if attempt < 4 => {
                             tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
@@ -55,13 +55,13 @@ pub async fn flatten(
                     }
                 }
 
-                let mut temp_entries = fs::read_dir(&temp_dir).await?;
+                let mut temp_entries = tokio::fs::read_dir(&temp_dir).await?;
                 while let Some(entry) = temp_entries.next_entry().await? {
                     let source = entry.path();
                     let target = contents_path.join(entry.file_name());
 
                     for attempt in 0..5 {
-                        match fs::rename(&source, &target).await {
+                        match tokio::fs::rename(&source, &target).await {
                             Ok(_) => break,
                             Err(_) if attempt < 4 => {
                                 tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
@@ -71,7 +71,7 @@ pub async fn flatten(
                     }
                 }
 
-                fs::remove_dir(&temp_dir).await?;
+                tokio::fs::remove_dir(&temp_dir).await?;
             } else {
                 break;
             }
@@ -119,7 +119,7 @@ pub fn find_executable<'a>(
     exe_name: &'a str,
 ) -> BoxFuture<'a, Result<Option<PathBuf>>> {
     Box::pin(async move {
-        let mut entries = fs::read_dir(dir_path).await?;
+        let mut entries = tokio::fs::read_dir(dir_path).await?;
 
         while let Some(entry) = entries.next_entry().await? {
             let path = entry.path();

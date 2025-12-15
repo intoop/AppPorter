@@ -6,27 +6,24 @@ use tokio::process::Command;
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) enum PathSource {
+pub enum PathSource {
     Folder,
     Archive,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct FileTreeNode {
-    pub(crate) key: String,
-    pub(crate) name: String,
-    pub(crate) path: String,
-    pub(crate) node_type: String,
-    pub(crate) children: Option<Vec<FileTreeNode>>,
-    pub(crate) expanded: bool,
-    pub(crate) level: u32,
-    pub(crate) has_children: bool,
+pub struct FileTreeNode {
+    pub key: String,
+    pub name: String,
+    pub path: String,
+    pub node_type: String,
+    pub children: Option<Vec<FileTreeNode>>,
+    pub expanded: bool,
+    pub level: u32,
+    pub has_children: bool,
 }
 
-pub(crate) async fn build_file_tree(
-    path: &str,
-    password: Option<&str>,
-) -> Result<Vec<FileTreeNode>> {
+pub async fn build_file_tree(path: &str, password: Option<&str>) -> Result<Vec<FileTreeNode>> {
     let source_type = determine_path_source(path).await?;
 
     match source_type {
@@ -38,7 +35,7 @@ pub(crate) async fn build_file_tree(
 async fn determine_path_source(path: &str) -> Result<PathSource> {
     let path_buf = PathBuf::from(path);
 
-    let metadata = match fs::metadata(&path_buf).await {
+    let metadata = match tokio::fs::metadata(&path_buf).await {
         Ok(metadata) => metadata,
         Err(e) => {
             return Err(err!("Failed to get metadata: {}", e));
@@ -169,7 +166,7 @@ fn collect_folder_nodes<'a>(
     all_nodes: &'a mut HashMap<String, FileTreeNode>,
 ) -> BoxFuture<'a, Result<()>> {
     Box::pin(async move {
-        let mut entries = match fs::read_dir(current_path).await {
+        let mut entries = match tokio::fs::read_dir(current_path).await {
             Ok(entries) => entries,
             Err(e) => {
                 return Err(err!("Failed to read directory: {}", e));
@@ -244,7 +241,7 @@ fn set_has_children(nodes: &mut [FileTreeNode]) {
     }
 }
 
-pub(crate) fn toggle_node_expansion(
+pub fn toggle_node_expansion(
     mut tree: Vec<FileTreeNode>,
     target_key: &str,
 ) -> Result<Vec<FileTreeNode>> {
@@ -267,7 +264,7 @@ pub(crate) fn toggle_node_expansion(
     Ok(tree)
 }
 
-pub(crate) fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>> {
+pub fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>> {
     fn flat(nodes: Vec<FileTreeNode>) -> Vec<FileTreeNode> {
         let mut res = Vec::new();
         let exts = [".exe", ".bat", ".cmd", ".ps1", ".sh", ".jar"];
@@ -308,7 +305,7 @@ pub(crate) fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>
     Ok(flat(nodes))
 }
 
-pub(crate) async fn get_archive_content(path: &str, password: Option<&str>) -> Result<Vec<String>> {
+pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<Vec<String>> {
     let output = Command::new(crate::archive::get_7z_path().await?)
         .args(["l", path, "-y", &format!("-p{}", password.unwrap_or(""))])
         .creation_flags(0x08000000)

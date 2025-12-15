@@ -1,7 +1,7 @@
 use chrono::{DateTime, Duration, Utc};
 use reqwest::Client;
 
-use crate::{core::library::UpdateStatus, prelude::*};
+use crate::{library::UpdateStatus, prelude::*};
 
 pub async fn check() -> Result<()> {
     let mut library = Library::load().await?;
@@ -14,7 +14,7 @@ pub async fn check() -> Result<()> {
         }
 
         lib_app.app.update_status =
-            check_single_item_update(&client, &lib_app.app.url, &lib_app.app.update_status).await?;
+            check_item(&client, &lib_app.app.url, &lib_app.app.update_status).await?;
     }
 
     Ok(())

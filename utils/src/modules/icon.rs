@@ -20,7 +20,7 @@ pub async fn from_base64(base64_data: &str, install_path: &Path) -> Result<Strin
     let output_path = install_path.join("icon.ico");
 
     if output_path.exists() {
-        let existing_data = fs::read(&output_path).await;
+        let existing_data = tokio::fs::read(&output_path).await;
         if let Ok(existing_data) = existing_data
             && !existing_data.is_empty()
             && image_data == existing_data
@@ -53,7 +53,7 @@ pub async fn from_base64(base64_data: &str, install_path: &Path) -> Result<Strin
     Ok(output_path.to_string_lossy().to_string())
 }
 
-pub(crate) async fn into_base64(path: &str) -> Result<String> {
+pub async fn into_base64(path: &str) -> Result<String> {
     let path = Path::new(&path);
 
     if !path.exists() {
@@ -76,14 +76,14 @@ pub(crate) async fn into_base64(path: &str) -> Result<String> {
             ))
         }
         "ico" => {
-            let icon_data = fs::read(&path).await?;
+            let icon_data = tokio::fs::read(&path).await?;
             Ok(format!(
                 "data:image/x-icon;base64,{}",
                 STANDARD.encode(&icon_data)
             ))
         }
         "png" => {
-            let icon_data = fs::read(&path).await?;
+            let icon_data = tokio::fs::read(&path).await?;
             Ok(format!(
                 "data:image/png;base64,{}",
                 STANDARD.encode(&icon_data)

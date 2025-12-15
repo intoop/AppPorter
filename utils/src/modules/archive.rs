@@ -24,13 +24,13 @@ pub async fn get_7z_path() -> Result<PathBuf> {
     for (filename, bytes) in &files {
         let file_path = current_dir.join(filename);
         if !file_path.exists()
-            || fs::metadata(&file_path)
+            || tokio::fs::metadata(&file_path)
                 .await
                 .with_context(|| format!("Failed to read metadata for {}", file_path.display()))?
                 .len()
                 != bytes.len() as u64
         {
-            fs::write(&file_path, bytes)
+            tokio::fs::write(&file_path, bytes)
                 .await
                 .with_context(|| format!("Failed to write {}", file_path.display()))?;
         }
@@ -50,7 +50,7 @@ pub fn sanitize_path(path: &str) -> String {
 pub async fn extract(
     archive_path: &str,
     install_path: &Path,
-    tx: OptionalSender<u32>,
+    tx: &OptionalSender<u32>,
     password: Option<&str>,
 ) -> Result<()> {
     let path_7z = get_7z_path()
@@ -77,17 +77,20 @@ pub async fn extract(
     }
 
     let paths = parse_7z_output(&String::from_utf8_lossy(&output.stdout));
-    let canonical_install_path = fs::canonicalize(install_path).await.with_context(|| {
-        format!(
-            "Failed to canonicalize install path {}",
-            install_path.display()
-        )
-    })?;
+    let canonical_install_path =
+        tokio::fs::canonicalize(install_path)
+            .await
+            .with_context(|| {
+                format!(
+                    "Failed to canonicalize install path {}",
+                    install_path.display()
+                )
+            })?;
 
     for path in &paths {
         let target_path = Path::new(install_path).join(sanitize_path(path));
         if let Ok(canonical_path) =
-            fs::canonicalize(target_path.parent().unwrap_or(Path::new(install_path))).await
+            tokio::fs::canonicalize(target_path.parent().unwrap_or(Path::new(install_path))).await
             && !canonical_path.starts_with(&canonical_install_path)
         {
             return Err(err!(
@@ -124,6 +127,7 @@ pub async fn extract(
         .take()
         .ok_or(err!("Failed to capture stderr"))?;
 
+    let tx_clone = tx.clone();
     let handle = tokio::task::spawn(async move {
         let mut stderr = tokio::process::ChildStderr::from_std(stderr)
             .map_err(|e| err!("Failed to convert stderr: {}", e))?;
@@ -137,7 +141,7 @@ pub async fn extract(
                         && let Some(percent_str) = output.split('%').next()
                         && let Ok(percent) = percent_str.trim().parse::<u32>()
                     {
-                        let _ = tx.send(percent).await;
+                        let _ = tx_clone.send(percent).await;
                     }
                 }
                 Err(_) => break,

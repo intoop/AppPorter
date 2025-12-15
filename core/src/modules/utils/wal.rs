@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use app_porter_utils::*;
+use app_porter_utils::atomic_fs;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -160,7 +160,7 @@ impl WalLog {
         let json =
             serde_json::to_string_pretty(self).context("Failed to serialize WAL log to JSON")?;
 
-        async_write(path, json.as_bytes())
+        atomic_fs::async_write(path, json.as_bytes())
             .await
             .with_context(|| format!("Failed to write WAL log to {}", path.display()))?;
 
@@ -172,7 +172,7 @@ impl WalLog {
             return Err(err!("WAL file does not exist at {}", path.display()));
         }
 
-        let content = fs::read_to_string(path)
+        let content = tokio::fs::read_to_string(path)
             .await
             .with_context(|| format!("Failed to read WAL file {}", path.display()))?;
         let log: WalLog = serde_json::from_str(&content)
@@ -230,7 +230,7 @@ impl WalManager {
     }
 
     pub async fn initialize(&self) -> Result<()> {
-        fs::create_dir_all(&self.backup_path)
+        tokio::fs::create_dir_all(&self.backup_path)
             .await
             .with_context(|| {
                 format!(
@@ -265,7 +265,7 @@ impl WalManager {
     }
 
     pub async fn save_log(&self, log: &mut WalLog) -> Result<()> {
-        fs::create_dir_all(&self.backup_path)
+        tokio::fs::create_dir_all(&self.backup_path)
             .await
             .with_context(|| {
                 format!(
@@ -284,9 +284,11 @@ impl WalManager {
 
     pub async fn cleanup(&self) -> Result<()> {
         if self.wal_path.exists() {
-            fs::remove_file(&self.wal_path).await.with_context(|| {
-                format!("Failed to remove WAL file {}", self.wal_path.display())
-            })?;
+            tokio::fs::remove_file(&self.wal_path)
+                .await
+                .with_context(|| {
+                    format!("Failed to remove WAL file {}", self.wal_path.display())
+                })?;
         }
         Ok(())
     }

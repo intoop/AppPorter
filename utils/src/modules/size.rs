@@ -25,7 +25,7 @@ pub async fn estimate_directory(path: &Path) -> Result<u64> {
 
     while let Some(current_path) = stack.pop() {
         if current_path.is_dir() {
-            let mut entries = fs::read_dir(&current_path)
+            let mut entries = tokio::fs::read_dir(&current_path)
                 .await
                 .with_context(|| format!("Failed to read directory: {}", current_path.display()))?;
             while let Some(entry) = entries.next_entry().await.with_context(|| {
@@ -37,11 +37,11 @@ pub async fn estimate_directory(path: &Path) -> Result<u64> {
                 let entry_path = entry.path();
                 if entry_path.is_dir() {
                     stack.push(entry_path);
-                } else if let Ok(metadata) = fs::metadata(&entry_path).await {
+                } else if let Ok(metadata) = tokio::fs::metadata(&entry_path).await {
                     total_size += metadata.len();
                 }
             }
-        } else if let Ok(metadata) = fs::metadata(&current_path).await {
+        } else if let Ok(metadata) = tokio::fs::metadata(&current_path).await {
             total_size += metadata.len();
         }
     }

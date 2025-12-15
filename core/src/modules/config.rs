@@ -1,9 +1,12 @@
+use app_porter_shared::types::InstallScope;
+use app_porter_utils::{config_file::ConfigFile, env::Env};
+
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub(crate) struct Config {
-    pub(crate) install_config: DefaultInstallConfig,
+pub struct Config {
+    pub install_config: DefaultInstallConfig,
 }
 
 #[async_trait::async_trait]
@@ -43,34 +46,20 @@ impl Default for Config {
     }
 }
 
-impl Config {
-    pub(crate) async fn initialize() -> Result<()> {
-        let mut config = Config::read().await?;
-        let env = Env::read().await?;
-
-        config.run_as_admin = config.check_run_as_admin(&env.user_sid)?;
-        config.context_menu = integration::check_and_fix_context_menu()?;
-        config.auto_startup = integration::check_and_fix_startup()?;
-
-        config.save().await?;
-        Ok(())
-    }
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[serde(default)]
+pub struct DefaultInstallConfig {
+    pub library_path: PathBuf,
+    pub install_scope: InstallScope,
+    pub all_users: InstallOptions,
+    pub current_user: InstallOptions,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub(crate) struct DefaultInstallConfig {
-    pub(crate) library_path: PathBuf,
-    pub(crate) install_scope: InstallScope,
-    pub(crate) all_users: InstallOptions,
-    pub(crate) current_user: InstallOptions,
-}
-
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
-#[serde(default)]
-pub(crate) struct InstallOptions {
-    pub(crate) desktop_shortcut: bool,
-    pub(crate) registry_key: bool,
-    pub(crate) start_menu_shortcut: bool,
-    pub(crate) path_entries: bool,
+pub struct InstallOptions {
+    pub desktop_shortcut: bool,
+    pub registry_key: bool,
+    pub start_menu_shortcut: bool,
+    pub path_entries: bool,
 }

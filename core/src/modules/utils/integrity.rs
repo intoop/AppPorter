@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use app_porter_utils::*;
+use app_porter_utils::atomic_fs;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -53,7 +53,7 @@ impl BackupManifest {
     }
 
     async fn scan_directory(&mut self, dir: &Path, base_path: &Path) -> Result<()> {
-        let mut entries = fs::read_dir(dir).await?;
+        let mut entries = tokio::fs::read_dir(dir).await?;
 
         while let Some(entry) = entries.next_entry().await? {
             let path = entry.path();
@@ -64,7 +64,7 @@ impl BackupManifest {
                 let relative_path = path.strip_prefix(base_path).unwrap_or(&path).to_path_buf();
 
                 let checksum = compute_file_checksum(&path).await?;
-                let metadata = fs::metadata(&path).await?;
+                let metadata = tokio::fs::metadata(&path).await?;
 
                 self.files.insert(
                     relative_path.to_string_lossy().to_string(),
@@ -105,7 +105,7 @@ impl BackupManifest {
                 return Ok(false);
             }
 
-            let metadata = fs::metadata(&full_path).await?;
+            let metadata = tokio::fs::metadata(&full_path).await?;
             if metadata.len() != file_info.size {
                 return Ok(false);
             }
@@ -118,7 +118,7 @@ impl BackupManifest {
     pub async fn save(&self, path: &Path) -> Result<()> {
         let json = serde_json::to_string_pretty(self)?;
 
-        async_write(path, json.as_bytes()).await?;
+        atomic_fs::async_write(path, json.as_bytes()).await?;
 
         Ok(())
     }
@@ -128,7 +128,7 @@ impl BackupManifest {
             return Err(err!("Backup manifest does not exist"));
         }
 
-        let content = fs::read_to_string(path).await?;
+        let content = tokio::fs::read_to_string(path).await?;
         let manifest: BackupManifest = serde_json::from_str(&content)?;
 
         Ok(manifest)
@@ -136,7 +136,7 @@ impl BackupManifest {
 }
 
 pub async fn compute_file_checksum(path: &Path) -> Result<String> {
-    let content = fs::read(path).await?;
+    let content = tokio::fs::read(path).await?;
     let mut hasher = Sha256::new();
     hasher.update(&content);
     Ok(format!("{:x}", hasher.finalize()))

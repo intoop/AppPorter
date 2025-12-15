@@ -3,9 +3,9 @@ use std::{env, path::Path};
 use app_porter_shared::types::InstallScope;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
-use crate::prelude::*;
+use crate::{library::App, prelude::*};
 
-pub fn registry_exists(app_id: &str, install_scope: &InstallScope) -> bool {
+pub fn is_exists(app_id: &str, install_scope: &InstallScope) -> bool {
     match install_scope {
         InstallScope::CurrentUser => {
             let key = format!(
@@ -24,7 +24,7 @@ pub fn registry_exists(app_id: &str, install_scope: &InstallScope) -> bool {
     }
 }
 
-pub fn backup_values(app_id: &str, install_scope: &InstallScope) -> Result<serde_json::Value> {
+pub fn backup(app_id: &str, install_scope: &InstallScope) -> Result<serde_json::Value> {
     use serde_json::json;
 
     let key_path = match install_scope {
@@ -74,7 +74,7 @@ pub fn backup_values(app_id: &str, install_scope: &InstallScope) -> Result<serde
     Ok(json!(values))
 }
 
-pub fn create_entries(config: &App, contents_path: &Path) -> Result<()> {
+pub fn create(config: &App, contents_path: &Path) -> Result<()> {
     let key = match config.install_scope {
         InstallScope::CurrentUser => CURRENT_USER.create(format!(
             r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
@@ -115,7 +115,7 @@ pub fn create_entries(config: &App, contents_path: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn remove_entries(app_id: &str, install_scope: &InstallScope) -> Result<()> {
+pub fn remove(app_id: &str, install_scope: &InstallScope) -> Result<()> {
     let key;
 
     match install_scope {

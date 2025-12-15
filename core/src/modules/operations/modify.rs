@@ -1,7 +1,6 @@
 use app_porter_utils::*;
 
-use super::utils::*;
-use crate::{library::OperationStatus, prelude::*};
+use crate::{library::OperationStatus, prelude::*, utils::*};
 
 pub async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {
     let mut transaction = Transaction::new(old_lib_app.clone()).await?;
@@ -31,7 +30,7 @@ async fn modify_setup(
     old_lib_app: LibraryApp,
 ) -> Result<()> {
     if old_lib_app.library_path != new_lib_app.library_path {
-        ensure_clean_dir(&new_lib_app.temp_path).await?;
+        folder::clean(&new_lib_app.temp_path).await?;
 
         transaction.add_task(Task::CopyDirRecursive {
             from: old_lib_app.backup_path.join("contents"),
@@ -45,19 +44,19 @@ async fn modify_setup(
             .backup_path
             .join(format!("contents_old_{}", uuid::Uuid::new_v4()));
 
-        async_move_dir(&old_lib_app.contents_path, &temp_old_path).await?;
+        atomic_fs::async_move_dir(&old_lib_app.contents_path, &temp_old_path).await?;
 
-        if let Err(e) = async_move_dir(
+        if let Err(e) = atomic_fs::async_move_dir(
             &old_lib_app.backup_path.join("contents"),
             &new_lib_app.contents_path,
         )
         .await
         {
-            let _ = async_move_dir(&temp_old_path, &old_lib_app.contents_path).await;
+            let _ = atomic_fs::async_move_dir(&temp_old_path, &old_lib_app.contents_path).await;
             return Err(e);
         }
 
-        async_copy_dir(
+        atomic_fs::async_copy_dir(
             &new_lib_app.contents_path,
             &old_lib_app.backup_path.join("contents"),
         )
@@ -89,7 +88,7 @@ async fn modify_setup(
             if new_lib_app.app.config.custom_icon
                 && let Some(icon) = &new_lib_app.app.info.icon
             {
-                let _icon_path = convert_base64_to_ico(icon, &new_lib_app.install_path).await?;
+                let _icon_path = icon::from_base64(icon, &new_lib_app.install_path).await?;
             }
 
             if old_lib_app.app.config.desktop_shortcut {
@@ -125,7 +124,7 @@ async fn modify_setup(
     transaction.add_task(Task::CleanupBackup);
 
     if old_lib_app.library_path != new_lib_app.library_path && old_lib_app.install_path.exists() {
-        fs::remove_dir_all(&old_lib_app.install_path).await?;
+        tokio::fs::remove_dir_all(&old_lib_app.install_path).await?;
     }
 
     Ok(())

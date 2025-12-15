@@ -1,5 +1,4 @@
-use super::utils::*;
-use crate::{library::OperationStatus, prelude::*};
+use crate::{library::OperationStatus, prelude::*, utils::*};
 
 pub async fn uninstall(lib_app: LibraryApp) -> Result<()> {
     let mut transaction = Transaction::new(lib_app.clone()).await?;
