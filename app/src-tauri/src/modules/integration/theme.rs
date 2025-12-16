@@ -1,4 +1,7 @@
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::{
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 use once_cell::sync::OnceCell;
 use tauri::Wry;
@@ -16,15 +19,15 @@ use windows_registry::CURRENT_USER;
 use crate::prelude::*;
 
 static OLD_WNDPROC: OnceCell<WNDPROC> = OnceCell::new();
-static LAST_THEME_CHANGE: AtomicU64 = AtomicU64::new(0);
+static LAST_THEME_CHANGE: Mutex<Option<Instant>> = Mutex::new(None);
 static APP_HANDLE: OnceCell<AppHandle<Wry>> = OnceCell::new();
 
-pub(crate) fn init_theme(handle: AppHandle<Wry>, window: tauri::WebviewWindow) {
+pub(crate) fn init_theme(handle: AppHandle<Wry>, window: &tauri::WebviewWindow) {
     APP_HANDLE.set(handle).ok();
 
     let hwnd = HWND(window.hwnd().unwrap().0);
     unsafe {
-        let old_proc = SetWindowLongPtrW(hwnd, GWLP_WNDPROC, sub_wnd_proc as usize as isize);
+        let old_proc = SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (sub_wnd_proc as usize).cast_signed());
         OLD_WNDPROC
             .set(std::mem::transmute::<isize, WNDPROC>(old_proc))
             .ok();
@@ -44,17 +47,14 @@ pub(crate) fn get_accent_color() -> Result<String> {
 }
 
 fn handle_theme_change() {
-    let current_time = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis() as u64;
-
-    let last_time = LAST_THEME_CHANGE.load(Ordering::SeqCst);
-    if current_time - last_time <= 500 {
+    let mut last_change = LAST_THEME_CHANGE.lock().unwrap();
+    if let Some(last) = *last_change
+        && last.elapsed() <= Duration::from_millis(500)
+    {
         return;
     }
-
-    LAST_THEME_CHANGE.store(current_time, Ordering::SeqCst);
+    *last_change = Some(Instant::now());
+    drop(last_change);
 
     if let (Some(handle), Ok(color)) = (APP_HANDLE.get(), get_accent_color()) {
         handle.emit("theme-color-changed", color).ok();

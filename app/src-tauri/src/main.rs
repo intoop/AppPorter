@@ -1,10 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-#![warn(unused_crate_dependencies)]
 
 mod modules;
 pub(crate) mod prelude;
 
-pub(crate) use modules::*;
+pub(crate) use modules::{integration, interface, settings};
 use prelude::*;
 use tauri::Manager;
 
@@ -77,7 +76,7 @@ async fn run() -> Result<()> {
                 .get_webview_window("main")
                 .ok_or("Failed to get main window")?;
 
-            integration::init_theme(app.handle().clone(), window.clone());
+            integration::init_theme(app.handle().clone(), &window);
 
             let args: Vec<String> = std::env::args().collect();
             if !args.contains(&"--silent".to_owned()) {

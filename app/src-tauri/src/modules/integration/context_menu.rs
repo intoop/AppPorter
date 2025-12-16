@@ -70,18 +70,15 @@ pub(crate) fn check_and_fix_context_menu() -> Result<bool> {
             }
 
             let command_path = format!("{base_path}\\command");
-            match CURRENT_USER.open(&command_path) {
-                Ok(command_key) => {
-                    let current_command = command_key.get_string("").unwrap_or_default();
-                    if current_command != expected_command {
-                        needs_fix = true;
-                        break;
-                    }
-                }
-                _ => {
+            if let Ok(command_key) = CURRENT_USER.open(&command_path) {
+                let current_command = command_key.get_string("").unwrap_or_default();
+                if current_command != expected_command {
                     needs_fix = true;
                     break;
                 }
+            } else {
+                needs_fix = true;
+                break;
             }
         }
     }

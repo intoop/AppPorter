@@ -3,6 +3,7 @@ use url::Url;
 
 use crate::prelude::*;
 
+#[must_use]
 pub fn is_file(input: &str) -> Option<PathBuf> {
     let input = Path::new(input);
     if input.is_file() {
@@ -12,6 +13,7 @@ pub fn is_file(input: &str) -> Option<PathBuf> {
     }
 }
 
+#[must_use]
 pub fn is_folder(input: &str) -> Option<PathBuf> {
     let input = Path::new(input);
     if input.is_dir() {
@@ -101,6 +103,7 @@ pub struct SourceConfig {
 }
 
 impl SourceConfig {
+    #[must_use]
     pub fn from(path: PathBuf) -> Self {
         Self {
             exe_path: None,
@@ -169,6 +172,7 @@ fn is_archive_extension(ext: &str) -> bool {
     )
 }
 
+#[must_use]
 pub fn classify_file(path: PathBuf) -> Option<InstallSource> {
     let ext = path.extension().and_then(|e| e.to_str())?;
     let ext_lower = ext.to_lowercase();

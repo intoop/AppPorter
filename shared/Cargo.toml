@@ -12,3 +12,6 @@
     serde = { workspace = true }
     specta = { workspace = true }
     tokio = { workspace = true }
+
+[lints]
+    workspace = true

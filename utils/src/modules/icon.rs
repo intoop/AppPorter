@@ -63,7 +63,7 @@ pub async fn into_base64(path: &str) -> Result<String> {
     let extension = path
         .extension()
         .and_then(|ext| ext.to_str())
-        .map(|ext| ext.to_lowercase())
+        .map(str::to_lowercase)
         .ok_or(err!("Failed to get file extension"))?;
 
     match extension.as_str() {

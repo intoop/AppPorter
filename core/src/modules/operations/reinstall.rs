@@ -1,6 +1,10 @@
-use app_porter_utils::{validation::InstallSource, *};
+use app_porter_utils::{archive, atomic_fs, folder, validation::InstallSource};
 
-use crate::{library::OperationStatus, prelude::*, utils::*};
+use crate::{
+    library::OperationStatus,
+    prelude::*,
+    utils::{Task, Transaction},
+};
 
 pub async fn reinstall(
     lib_app: LibraryApp,
@@ -16,7 +20,7 @@ pub async fn reinstall(
     )));
 
     match reinstall_setup(&mut transaction, source, tx).await {
-        Ok(_) => {
+        Ok(()) => {
             transaction.execute().await?;
             transaction.commit();
             Ok(())

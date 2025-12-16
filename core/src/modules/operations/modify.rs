@@ -1,6 +1,10 @@
-use app_porter_utils::*;
+use app_porter_utils::{atomic_fs, folder, icon};
 
-use crate::{library::OperationStatus, prelude::*, utils::*};
+use crate::{
+    library::OperationStatus,
+    prelude::*,
+    utils::{Task, Transaction},
+};
 
 pub async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {
     let mut transaction = Transaction::new(old_lib_app.clone()).await?;
@@ -12,7 +16,7 @@ pub async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<
     )));
 
     match modify_setup(&mut transaction, new_lib_app.clone(), old_lib_app.clone()).await {
-        Ok(_) => {
+        Ok(()) => {
             transaction.execute().await?;
             transaction.commit();
             Ok(())

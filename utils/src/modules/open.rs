@@ -7,7 +7,7 @@ use crate::{archive::extract, prelude::*};
 
 pub async fn program(path: &Path) -> Result<()> {
     let output = Command::new(path)
-        .creation_flags(0x08000000)
+        .creation_flags(0x0800_0000)
         .output()
         .await?;
     if !output.stderr.is_empty() {
@@ -22,7 +22,7 @@ pub async fn program(path: &Path) -> Result<()> {
 pub async fn folder(path: &Path) -> Result<()> {
     let output = Command::new("explorer")
         .arg(path)
-        .creation_flags(0x08000000)
+        .creation_flags(0x0800_0000)
         .output()
         .await?;
     if !output.stderr.is_empty() {
@@ -60,7 +60,7 @@ pub async fn registry(name: &str, install_scope: &InstallScope) -> Result<()> {
             "-Command",
             &ps_command,
         ])
-        .creation_flags(0x08000000)
+        .creation_flags(0x0800_0000)
         .output()
         .await?;
 
@@ -87,7 +87,7 @@ pub async fn program_from_archive(
 
     extract(archive_path, &temp_dir, tx, password).await?;
 
-    let exe_full_path = temp_dir.join(executable_path.replace("/", "\\"));
+    let exe_full_path = temp_dir.join(executable_path.replace('/', "\\"));
 
     if !exe_full_path.exists() {
         return Err(err!("Executable not found: {}", exe_full_path.display()));

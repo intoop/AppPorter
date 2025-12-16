@@ -21,18 +21,15 @@ impl Library {
             } && if let Some(entries) = &app_data.config.path_entries {
                 let mut all = true;
                 for entry in entries {
-                    match tokio::fs::read_dir(entry).await {
-                        Ok(mut dir) => match dir.next_entry().await {
-                            Ok(Some(_)) => {}
-                            _ => {
-                                all = false;
-                                break;
-                            }
-                        },
-                        Err(_) => {
+                    if let Ok(mut dir) = tokio::fs::read_dir(entry).await {
+                        if let Ok(Some(_)) = dir.next_entry().await {
+                        } else {
                             all = false;
                             break;
                         }
+                    } else {
+                        all = false;
+                        break;
                     }
                 }
                 all
@@ -109,15 +106,7 @@ impl Library {
             match recovery_manager.recover().await {
                 Ok(action) => match action {
                     RecoveryAction::None => {}
-                    RecoveryAction::CleanupOnly => {
-                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                            eprintln!(
-                                "Warning: Cleanup failed for app {}: {:?}",
-                                lib_app.app.id, e
-                            );
-                        }
-                    }
-                    RecoveryAction::StatusCleared => {
+                    RecoveryAction::CleanupOnly | RecoveryAction::StatusCleared => {
                         if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
                             eprintln!(
                                 "Warning: Cleanup failed for app {}: {:?}",
@@ -195,7 +184,7 @@ impl Library {
         if !errors.is_empty() {
             eprintln!("Recovery completed with {} errors", errors.len());
             for error in &errors {
-                eprintln!("  - {}", error);
+                eprintln!("  - {error}");
             }
         }
 

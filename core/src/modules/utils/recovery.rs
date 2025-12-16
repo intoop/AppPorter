@@ -1,10 +1,10 @@
-use app_porter_utils::*;
+use app_porter_utils::{atomic_fs, folder, path, shortcuts};
 use mslnk::ShellLink;
 
 use super::{
     integrity::BackupManifest,
     transaction::{Task, Transaction},
-    wal::*,
+    wal::{WalAction, WalEntry, WalLog, WalManager, WalStatus},
 };
 use crate::{
     library::{App, OperationStatus},
@@ -17,6 +17,7 @@ pub struct RecoveryManager {
 }
 
 impl RecoveryManager {
+    #[must_use]
     pub fn new(lib_app: LibraryApp) -> Self {
         Self { lib_app }
     }
@@ -32,10 +33,7 @@ impl RecoveryManager {
         }
 
         if let Some(operation_status) = &self.lib_app.app.operation_status {
-            eprintln!(
-                "Found operation status: {:?}, attempting recovery",
-                operation_status
-            );
+            eprintln!("Found operation status: {operation_status:?}, attempting recovery");
             return Self::recover_from_operation_status(&self.lib_app, operation_status).await;
         }
 
@@ -47,7 +45,7 @@ impl RecoveryManager {
         let mut wal_log = match wal_manager.load_log().await {
             Ok(log) => log,
             Err(e) => {
-                eprintln!("Failed to load WAL log: {:?}, attempting full restore", e);
+                eprintln!("Failed to load WAL log: {e:?}, attempting full restore");
                 self.restore_from_backup().await?;
                 return Ok(RecoveryAction::Restored);
             }
@@ -62,12 +60,12 @@ impl RecoveryManager {
                 .await;
 
             match rollback_result {
-                Ok(_) => {
+                Ok(()) => {
                     eprintln!("Rollback completed successfully");
                     return Ok(RecoveryAction::RolledBack);
                 }
                 Err(e) => {
-                    eprintln!("Rollback failed: {:?}, attempting full restore", e);
+                    eprintln!("Rollback failed: {e:?}, attempting full restore");
                     self.restore_from_backup().await?;
                     return Ok(RecoveryAction::Restored);
                 }
@@ -88,12 +86,12 @@ impl RecoveryManager {
                 .execute_rollback_from_wal(&mut wal_log, wal_manager)
                 .await
             {
-                Ok(_) => {
+                Ok(()) => {
                     eprintln!("Rollback completed successfully");
                     return Ok(RecoveryAction::RolledBack);
                 }
                 Err(e) => {
-                    eprintln!("Rollback failed: {:?}, attempting full restore", e);
+                    eprintln!("Rollback failed: {e:?}, attempting full restore");
                     self.restore_from_backup().await?;
                     return Ok(RecoveryAction::Restored);
                 }
@@ -108,24 +106,24 @@ impl RecoveryManager {
             );
 
             match self.replay_wal_operations(&mut wal_log, wal_manager).await {
-                Ok(_) => {
+                Ok(()) => {
                     eprintln!("WAL replay completed successfully");
                     return Ok(RecoveryAction::Replayed);
                 }
                 Err(e) => {
-                    eprintln!("WAL replay failed: {:?}", e);
+                    eprintln!("WAL replay failed: {e:?}");
                     eprintln!("Attempting rollback");
 
                     match self
                         .execute_rollback_from_wal(&mut wal_log, wal_manager)
                         .await
                     {
-                        Ok(_) => {
+                        Ok(()) => {
                             eprintln!("Rollback completed successfully");
                             return Ok(RecoveryAction::RolledBack);
                         }
                         Err(rollback_err) => {
-                            eprintln!("Rollback also failed: {:?}", rollback_err);
+                            eprintln!("Rollback also failed: {rollback_err:?}");
                             eprintln!("Attempting full restore from backup");
                             self.restore_from_backup().await?;
                             return Ok(RecoveryAction::Restored);
@@ -161,7 +159,7 @@ impl RecoveryManager {
             wal_manager.save_log(wal_log).await?;
 
             match self.replay_wal_entry(entry).await {
-                Ok(_) => {
+                Ok(()) => {
                     eprintln!("Successfully replayed entry {}", entry.sequence);
                     wal_log.update_entry_status(entry.sequence, WalStatus::Completed);
                     wal_manager.save_log(wal_log).await?;
@@ -260,15 +258,12 @@ impl RecoveryManager {
             }
             WalAction::AddToPath { paths } => {
                 if let Err(e) = path::add(paths, &self.lib_app.app.install_scope) {
-                    eprintln!("Warning: Failed to add to PATH during WAL replay: {:?}", e);
+                    eprintln!("Warning: Failed to add to PATH during WAL replay: {e:?}");
                 }
             }
             WalAction::RemoveFromPath { paths } => {
                 if let Err(e) = path::remove(paths, &self.lib_app.app.install_scope) {
-                    eprintln!(
-                        "Warning: Failed to remove from PATH during WAL replay: {:?}",
-                        e
-                    );
+                    eprintln!("Warning: Failed to remove from PATH during WAL replay: {e:?}");
                 }
             }
             WalAction::UpdateManifest { .. } => {
@@ -310,7 +305,7 @@ impl RecoveryManager {
 
         for entry in completed_entries.iter().rev() {
             match self.rollback_wal_entry(entry).await {
-                Ok(_) => {
+                Ok(()) => {
                     wal_log.update_entry_status(entry.sequence, WalStatus::RolledBack);
                     if let Err(e) = wal_manager.save_log(wal_log).await {
                         eprintln!(
@@ -322,30 +317,30 @@ impl RecoveryManager {
                 Err(e) => {
                     let error_msg =
                         format!("Failed to rollback WAL entry {}: {:?}", entry.sequence, e);
-                    eprintln!("Error: {}", error_msg);
+                    eprintln!("Error: {error_msg}");
                     rollback_errors.push(error_msg);
                 }
             }
         }
 
         match self.restore_from_backup().await {
-            Ok(_) => {
+            Ok(()) => {
                 if !rollback_errors.is_empty() {
                     eprintln!(
                         "Backup restored, but {} rollback operations failed",
                         rollback_errors.len()
                     );
                     for error in &rollback_errors {
-                        eprintln!("  - {}", error);
+                        eprintln!("  - {error}");
                     }
                 }
             }
             Err(e) => {
-                eprintln!("Critical: Backup restoration failed: {:?}", e);
+                eprintln!("Critical: Backup restoration failed: {e:?}");
                 if !rollback_errors.is_empty() {
                     eprintln!("Additional rollback errors:");
                     for error in &rollback_errors {
-                        eprintln!("  - {}", error);
+                        eprintln!("  - {error}");
                     }
                 }
                 return Err(err!(
@@ -396,7 +391,7 @@ impl RecoveryManager {
         lib_app: &LibraryApp,
         status: &OperationStatus,
     ) -> Result<RecoveryAction> {
-        eprintln!("Recovering from operation status: {:?}", status);
+        eprintln!("Recovering from operation status: {status:?}");
 
         let recovery_manager = RecoveryManager::new(lib_app.clone());
         let backup_manifest_path = lib_app.backup_path.join("manifest_backup.json");
@@ -413,12 +408,12 @@ impl RecoveryManager {
             OperationStatus::Installing => {
                 eprintln!("Detected incomplete installation, executing rollback");
                 match recovery_manager.rollback_failed_install().await {
-                    Ok(_) => {
+                    Ok(()) => {
                         eprintln!("Rollback completed successfully");
                         Ok(RecoveryAction::RolledBack)
                     }
                     Err(e) => {
-                        eprintln!("Rollback failed: {:?}, attempting full restore", e);
+                        eprintln!("Rollback failed: {e:?}, attempting full restore");
                         recovery_manager.restore_from_backup().await?;
                         Ok(RecoveryAction::Restored)
                     }
@@ -485,7 +480,7 @@ impl RecoveryManager {
 
         let backup_content = tokio::fs::read_to_string(&backup_manifest_path).await?;
         let old_app: App = serde_json::from_str(&backup_content)?;
-        let restored_lib_app = LibraryApp::from(old_app, &self.lib_app.library_path).await?;
+        let restored_lib_app = LibraryApp::from(old_app, &self.lib_app.library_path)?;
 
         let integrity_manifest_path = self.lib_app.backup_path.join("backup_manifest.json");
         if integrity_manifest_path.exists() {
@@ -579,7 +574,6 @@ impl RecoveryManager {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-#[allow(dead_code)]
 pub enum RecoveryAction {
     None,
     CleanupOnly,

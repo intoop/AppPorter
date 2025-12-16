@@ -55,7 +55,7 @@ pub async fn async_copy(src: &Path, dst: &Path) -> Result<()> {
 
 pub fn move_dir(src: &Path, dst: &Path) -> Result<()> {
     match std::fs::rename(src, dst) {
-        Ok(_) => Ok(()),
+        Ok(()) => Ok(()),
         Err(e) => {
             if let Some(os_error) = e.raw_os_error() {
                 if os_error == 18 || os_error == 17 {

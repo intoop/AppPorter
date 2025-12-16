@@ -9,7 +9,7 @@ pub async fn clean(path: &Path) -> Result<()> {
         tokio::task::spawn_blocking(move || {
             for attempt in 0..10 {
                 match std::fs::remove_dir_all(&path_clone) {
-                    Ok(_) => return Ok::<(), Error>(()),
+                    Ok(()) => return Ok::<(), Error>(()),
                     Err(_) if attempt < 9 => {
                         std::thread::sleep(std::time::Duration::from_millis(100 * (attempt + 1)));
                     }
@@ -43,11 +43,11 @@ pub async fn flatten(
             let single_item_path = contents_path.join(single_item);
 
             if tokio::fs::metadata(&single_item_path).await?.is_dir() {
-                let temp_dir = contents_path.join(format!("__temp_flatten_{}__", iteration));
+                let temp_dir = contents_path.join(format!("__temp_flatten_{iteration}__"));
 
                 for attempt in 0..5 {
                     match tokio::fs::rename(&single_item_path, &temp_dir).await {
-                        Ok(_) => break,
+                        Ok(()) => break,
                         Err(_) if attempt < 4 => {
                             tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
                         }
@@ -62,7 +62,7 @@ pub async fn flatten(
 
                     for attempt in 0..5 {
                         match tokio::fs::rename(&source, &target).await {
-                            Ok(_) => break,
+                            Ok(()) => break,
                             Err(_) if attempt < 4 => {
                                 tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
                             }
@@ -105,7 +105,7 @@ pub async fn flatten(
 
         let relative_path = actual_exe_path
             .strip_prefix(contents_path)
-            .map(|p| p.to_path_buf())
+            .map(std::path::Path::to_path_buf)
             .map_err(|_| err!("Failed to compute relative path"))?;
 
         Ok(Some(relative_path))
@@ -114,6 +114,7 @@ pub async fn flatten(
     }
 }
 
+#[must_use]
 pub fn find_executable<'a>(
     dir_path: &'a Path,
     exe_name: &'a str,

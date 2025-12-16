@@ -39,6 +39,7 @@ pub async fn get_7z_path() -> Result<PathBuf> {
     Ok(current_dir.join("7z.exe"))
 }
 
+#[must_use]
 pub fn sanitize_path(path: &str) -> String {
     path.replace('/', "\\")
         .split('\\')
@@ -60,10 +61,10 @@ pub async fn extract(
 
     let output = Command::new(&path_7z)
         .args(["l", archive_path, "-y", &password_arg])
-        .creation_flags(0x08000000)
+        .creation_flags(0x0800_0000)
         .output()
         .await
-        .with_context(|| format!("Failed to list archive {} with 7-Zip", archive_path))?;
+        .with_context(|| format!("Failed to list archive {archive_path} with 7-Zip"))?;
 
     if !output.status.success() {
         let error_str = String::from_utf8_lossy(&output.stderr);
@@ -117,7 +118,7 @@ pub async fn extract(
 
     let mut child = std::process::Command::new(&path_7z)
         .args(extract_args)
-        .creation_flags(0x08000000)
+        .creation_flags(0x0800_0000)
         .stderr(Stdio::piped())
         .spawn()
         .context("Failed to start 7-Zip extraction process")?;
@@ -135,7 +136,7 @@ pub async fn extract(
 
         loop {
             match tokio::io::AsyncReadExt::read(&mut stderr, &mut buffer).await {
-                Ok(0) => break,
+                Ok(0) | Err(_) => break,
                 Ok(n) => {
                     if let Ok(output) = String::from_utf8(buffer[..n].to_vec())
                         && let Some(percent_str) = output.split('%').next()
@@ -144,7 +145,6 @@ pub async fn extract(
                         let _ = tx_clone.send(percent).await;
                     }
                 }
-                Err(_) => break,
             }
         }
         Ok::<(), Error>(())
@@ -162,6 +162,7 @@ pub async fn extract(
     Ok(())
 }
 
+#[must_use]
 pub fn parse_7z_output(output: &str) -> Vec<String> {
     let mut result = Vec::new();
     let mut is_output_section = false;

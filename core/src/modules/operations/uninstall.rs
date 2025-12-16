@@ -1,4 +1,8 @@
-use crate::{library::OperationStatus, prelude::*, utils::*};
+use crate::{
+    library::OperationStatus,
+    prelude::*,
+    utils::{Task, Transaction},
+};
 
 pub async fn uninstall(lib_app: LibraryApp) -> Result<()> {
     let mut transaction = Transaction::new(lib_app.clone()).await?;
@@ -10,7 +14,7 @@ pub async fn uninstall(lib_app: LibraryApp) -> Result<()> {
     )));
 
     match uninstall_setup(&mut transaction).await {
-        Ok(_) => {
+        Ok(()) => {
             transaction.execute().await?;
             transaction.commit();
             Ok(())
@@ -22,6 +26,7 @@ pub async fn uninstall(lib_app: LibraryApp) -> Result<()> {
     }
 }
 
+#[allow(clippy::unused_async)]
 async fn uninstall_setup(transaction: &mut Transaction) -> Result<()> {
     let lib_app = transaction.lib_app().clone();
 

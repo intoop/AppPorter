@@ -5,20 +5,17 @@ use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 use crate::{library::App, prelude::*};
 
+#[must_use]
 pub fn is_exists(app_id: &str, install_scope: &InstallScope) -> bool {
     match install_scope {
         InstallScope::CurrentUser => {
-            let key = format!(
-                r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
-                app_id
-            );
+            let key =
+                format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
             CURRENT_USER.open(&key).is_ok()
         }
         InstallScope::AllUsers => {
-            let key = format!(
-                r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
-                app_id
-            );
+            let key =
+                format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
             LOCAL_MACHINE.open(&key).is_ok()
         }
     }
@@ -29,16 +26,10 @@ pub fn backup(app_id: &str, install_scope: &InstallScope) -> Result<serde_json::
 
     let key_path = match install_scope {
         InstallScope::CurrentUser => {
-            format!(
-                r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
-                app_id
-            )
+            format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}")
         }
         InstallScope::AllUsers => {
-            format!(
-                r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
-                app_id
-            )
+            format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}")
         }
     };
 

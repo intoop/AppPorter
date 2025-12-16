@@ -45,24 +45,12 @@ impl Settings {
         let mut settings = Settings::read().await?;
         let env = Env::read().await?;
 
-        settings.run_as_admin = settings.check_run_as_admin(&env.user_sid)?;
+        settings.run_as_admin = integration::check_run_as_admin(&env.user_sid)?;
         settings.context_menu = integration::check_and_fix_context_menu()?;
         settings.auto_startup = integration::check_and_fix_startup()?;
 
         settings.save().await?;
         Ok(())
-    }
-
-    fn check_run_as_admin(&self, user_sid: &str) -> Result<bool> {
-        let registry_path = format!(
-            r"{user_sid}\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers"
-        );
-        let exe_path = std::env::current_exe()?.to_string_lossy().to_string();
-
-        Ok(windows_registry::USERS
-            .open(registry_path)?
-            .get_string(exe_path)
-            .is_ok_and(|value| value.contains("RUNASADMIN")))
     }
 }
 

@@ -2,7 +2,7 @@ use sysinfo::Disks;
 
 use crate::prelude::*;
 
-pub async fn get_list() -> Result<Vec<Disk>> {
+pub fn get_list() -> Result<Vec<Disk>> {
     let mut result = Vec::new();
 
     let disks = Disks::new_with_refreshed_list();

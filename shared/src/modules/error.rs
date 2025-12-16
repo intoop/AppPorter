@@ -14,7 +14,7 @@ where
     T: std::error::Error + Send + Sync + 'static,
 {
     fn from(err: T) -> Self {
-        Error {
+        Self {
             message: err.to_string(),
         }
     }
@@ -22,7 +22,7 @@ where
 
 impl From<Error> for anyhow::Error {
     fn from(err: Error) -> Self {
-        anyhow::Error::msg(err.message)
+        Self::msg(err.message)
     }
 }
 

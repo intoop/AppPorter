@@ -25,24 +25,24 @@ impl LibraryApp {
             library_path: config.install_config.library_path,
             ..Default::default()
         };
-        lib_app.app.refresh().await?;
-        lib_app.refresh().await?;
+        lib_app.app.refresh()?;
+        lib_app.refresh()?;
         Ok(lib_app)
     }
 
-    pub async fn from(app: App, library_path: &Path) -> Result<LibraryApp> {
+    pub fn from(app: App, library_path: &Path) -> Result<LibraryApp> {
         let mut lib_app = LibraryApp {
             library_path: library_path.to_path_buf(),
             app,
             ..Default::default()
         };
-        lib_app.refresh().await?;
+        lib_app.refresh()?;
 
         Ok(lib_app)
     }
 
-    pub async fn refresh(&mut self) -> Result<()> {
-        self.app.refresh().await?;
+    pub fn refresh(&mut self) -> Result<()> {
+        self.app.refresh()?;
 
         let install_path = self.library_path.join(&self.app.id);
         let temp_path = install_path.join("Temp");
@@ -135,7 +135,7 @@ pub struct App {
 }
 
 impl App {
-    pub async fn refresh(&mut self) -> Result<()> {
+    pub fn refresh(&mut self) -> Result<()> {
         if self.id.is_empty() {
             self.id = Uuid::new_v4().to_string();
         }

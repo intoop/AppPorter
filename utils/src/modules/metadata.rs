@@ -57,7 +57,7 @@ pub async fn get(input: ExePath) -> Result<ExeDetails> {
                 )
             });
 
-    let (extracted_file, _temp_dir) = if is_archive {
+    let extracted_file = if is_archive {
         let temp_dir = tempdir()?;
 
         let sanitized_path = sanitize_path(&input.executable_path);
@@ -65,7 +65,7 @@ pub async fn get(input: ExePath) -> Result<ExeDetails> {
 
         if let Some(parent) = temp_exe_path.parent() {
             tokio::fs::create_dir_all(parent).await?;
-        };
+        }
 
         let temp_dir_canonical = tokio::fs::canonicalize(temp_dir.path()).await?;
         let parent_canonical = if let Some(parent) = temp_exe_path.parent() {
@@ -111,7 +111,7 @@ pub async fn get(input: ExePath) -> Result<ExeDetails> {
 
         let output1 = Command::new(get_7z_path().await?)
             .args(args)
-            .creation_flags(0x08000000)
+            .creation_flags(0x0800_0000)
             .output()
             .await?;
         if !output1.status.success() {
@@ -135,9 +135,9 @@ pub async fn get(input: ExePath) -> Result<ExeDetails> {
             ));
         }
 
-        (extracted_file, Some(temp_dir))
+        extracted_file
     } else {
-        (PathBuf::from(&input.executable_path), None)
+        PathBuf::from(&input.executable_path)
     };
 
     let raw_icon = get_icon(&extracted_file.to_string_lossy(), 64)
@@ -145,9 +145,9 @@ pub async fn get(input: ExePath) -> Result<ExeDetails> {
     let icon_data_url = format!("data:image/png;base64,{}", STANDARD.encode(&raw_icon));
 
     let extracted_file_str = extracted_file.to_string_lossy();
-    let safe_path_for_ps = extracted_file_str.replace("'", "''");
+    let safe_path_for_ps = extracted_file_str.replace('\'', "''");
     let ps_command = format!(
-        r#"[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;
+        r"[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;
         $ErrorActionPreference = 'Stop';
         try {{
             $file_path = '{safe_path_for_ps}';
@@ -165,7 +165,7 @@ pub async fn get(input: ExePath) -> Result<ExeDetails> {
             Write-Output (ConvertTo-Json -Compress @{{
                 error = $_.Exception.Message;
             }})
-        }}"#
+        }}"
     );
 
     let output2 = Command::new("powershell")
@@ -177,7 +177,7 @@ pub async fn get(input: ExePath) -> Result<ExeDetails> {
             "-Command",
             &ps_command,
         ])
-        .creation_flags(0x08000000)
+        .creation_flags(0x0800_0000)
         .output()
         .await?;
 
@@ -202,8 +202,6 @@ pub async fn get(input: ExePath) -> Result<ExeDetails> {
 
     let copyright = get_valid_str(&details["copyright"]).unwrap_or_default();
 
-    drop(_temp_dir);
-
     Ok(ExeDetails {
         product_name: product_name.to_owned(),
         version: version.to_owned(),
@@ -216,5 +214,5 @@ fn get_valid_str(value: &Value) -> Option<&str> {
     value
         .as_str()
         .filter(|s| !s.trim().is_empty())
-        .map(|s| s.trim())
+        .map(str::trim)
 }

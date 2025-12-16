@@ -9,7 +9,7 @@ use crate::prelude::*;
 pub struct DownloadProgress {
     pub downloaded: u64,
     pub total: u64,
-    pub percentage: f64,
+    pub percentage: u64,
 }
 
 pub async fn from_url(url: &str, tx: &OptionalSender<DownloadProgress>) -> Result<PathBuf> {
@@ -39,7 +39,7 @@ pub async fn from_url(url: &str, tx: &OptionalSender<DownloadProgress>) -> Resul
         let new = min(downloaded + (chunk.len() as u64), total_size);
         downloaded = new;
 
-        let percentage = (downloaded as f64 / total_size as f64) * 100.0;
+        let percentage = (downloaded / total_size) * 100;
         let progress = DownloadProgress {
             downloaded,
             total: total_size,

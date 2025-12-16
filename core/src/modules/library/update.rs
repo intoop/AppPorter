@@ -71,10 +71,6 @@ async fn check_item(
     new_status.last_final_url = final_url;
 
     match status_code {
-        304 => {
-            new_status.update_available = false;
-            Ok(new_status)
-        }
         200 => {
             let new_etag = response
                 .headers()

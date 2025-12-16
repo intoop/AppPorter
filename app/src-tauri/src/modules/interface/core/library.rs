@@ -1,4 +1,4 @@
-use app_porter_core::library::*;
+use app_porter_core::library::{Library, LibraryApp, update};
 
 use crate::prelude::*;
 
@@ -38,5 +38,5 @@ pub(crate) async fn load_library() -> Result<Library> {
 #[command(async)]
 #[specta]
 pub(crate) async fn has_link(url: &str) -> Result<bool> {
-    Ok(Library::load().await?.has_link(url).await)
+    Ok(Library::load().await?.has_link(url))
 }

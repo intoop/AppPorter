@@ -30,7 +30,7 @@ impl Library {
                                 tokio::fs::read_to_string(&manifest_path).await
                             && let Ok(app) = serde_json::from_str::<App>(&manifest_content)
                         {
-                            result.push(LibraryApp::from(app, &library).await?);
+                            result.push(LibraryApp::from(app, &library)?);
                             is_valid_app = true;
                         }
 
@@ -52,11 +52,12 @@ impl Library {
         Ok(library)
     }
 
-    pub async fn has_link(&self, url: &str) -> bool {
+    #[must_use]
+    pub fn has_link(&self, url: &str) -> bool {
         self.iter().any(|x| x.app.url == url)
     }
 
-    pub async fn get_app(&self, id: &str) -> Result<LibraryApp> {
+    pub fn get_app(&self, id: &str) -> Result<LibraryApp> {
         if let Some(app) = self.iter().find(|x| x.app.id == id) {
             Ok(app.clone())
         } else {
@@ -82,7 +83,7 @@ impl DerefMut for Library {
 pub async fn get_libraries() -> Result<Vec<PathBuf>> {
     let mut libraries = Vec::new();
 
-    for disk in disk::get_list().await? {
+    for disk in disk::get_list()? {
         let library_path = disk.mount_point.join("AppPorter-Library");
         if let Ok(mut dir) = tokio::fs::read_dir(&library_path).await
             && let Ok(Some(_)) = dir.next_entry().await

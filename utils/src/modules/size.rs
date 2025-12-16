@@ -2,7 +2,7 @@ use sysinfo::Disks;
 
 use crate::prelude::*;
 
-pub async fn check_disk(path: &Path, required_bytes: u64) -> Result<bool> {
+pub fn check_disk(path: &Path, required_bytes: u64) -> Result<bool> {
     let disks = Disks::new_with_refreshed_list();
 
     let disk = disks.iter().find(|d| path.starts_with(d.mount_point()));

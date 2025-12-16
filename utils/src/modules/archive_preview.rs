@@ -19,7 +19,7 @@ pub struct FileTreeNode {
     pub node_type: String,
     pub children: Option<Vec<FileTreeNode>>,
     pub expanded: bool,
-    pub level: u32,
+    pub level: usize,
     pub has_children: bool,
 }
 
@@ -76,9 +76,9 @@ async fn build_archive_file_tree(path: &str, password: Option<&str>) -> Result<V
         }
         let parts: Vec<&str> = path.split('\\').filter(|p| !p.is_empty()).collect();
         let mut cur = String::new();
-        for (i, part) in parts.iter().enumerate() {
+        for (i, &part) in parts.iter().enumerate() {
             cur = if cur.is_empty() {
-                part.to_string()
+                part.to_owned()
             } else {
                 format!("{cur}\\{part}")
             };
@@ -86,14 +86,14 @@ async fn build_archive_file_tree(path: &str, password: Option<&str>) -> Result<V
             let is_file = is_last && !dir_map.contains_key(&cur);
             all_nodes.entry(cur.clone()).or_insert(FileTreeNode {
                 key: cur.clone(),
-                name: part.to_string(),
+                name: part.to_owned(),
                 path: cur.clone(),
                 node_type: if is_file {
                     "file".into()
                 } else {
                     "directory".into()
                 },
-                level: i as u32,
+                level: i,
                 children: if is_file { None } else { Some(Vec::new()) },
                 expanded: false,
                 has_children: false,
@@ -181,7 +181,7 @@ fn collect_folder_nodes<'a>(
             let relative_str = relative_path.to_string_lossy().replace('/', "\\");
 
             let is_dir = entry_path.is_dir();
-            let level = relative_str.matches('\\').count() as u32;
+            let level = relative_str.matches('\\').count();
 
             let node = FileTreeNode {
                 key: relative_str.clone(),
@@ -211,14 +211,12 @@ fn collect_folder_nodes<'a>(
 
 fn sort_nodes(nodes: &mut Vec<FileTreeNode>) {
     nodes.sort_by(|a, b| {
-        if a.node_type != b.node_type {
-            if a.node_type == "directory" {
-                std::cmp::Ordering::Less
-            } else {
-                std::cmp::Ordering::Greater
-            }
-        } else {
+        if a.node_type == b.node_type {
             a.name.to_lowercase().cmp(&b.name.to_lowercase())
+        } else if a.node_type == "directory" {
+            std::cmp::Ordering::Less
+        } else {
+            std::cmp::Ordering::Greater
         }
     });
     for n in nodes {
@@ -264,11 +262,11 @@ pub fn toggle_node_expansion(
     Ok(tree)
 }
 
-pub fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>> {
-    fn flat(nodes: Vec<FileTreeNode>) -> Vec<FileTreeNode> {
+pub fn flatten_tree(nodes: &[FileTreeNode]) -> Result<Vec<FileTreeNode>> {
+    fn flat(nodes: &[FileTreeNode]) -> Vec<FileTreeNode> {
         let mut res = Vec::new();
         let exts = [".exe", ".bat", ".cmd", ".ps1", ".sh", ".jar"];
-        let mut sorted = nodes.to_vec();
+        let mut sorted = nodes.to_owned();
         sorted.sort_by(|a, b| {
             if a.node_type != b.node_type {
                 if a.node_type == "directory" {
@@ -296,7 +294,7 @@ pub fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>> {
                 && n.expanded
                 && let Some(c) = &n.children
             {
-                res.extend(flat(c.clone()));
+                res.extend(flat(c));
             }
         }
         res
@@ -308,7 +306,7 @@ pub fn flatten_tree(nodes: Vec<FileTreeNode>) -> Result<Vec<FileTreeNode>> {
 pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<Vec<String>> {
     let output = Command::new(crate::archive::get_7z_path().await?)
         .args(["l", path, "-y", &format!("-p{}", password.unwrap_or(""))])
-        .creation_flags(0x08000000)
+        .creation_flags(0x0800_0000)
         .output()
         .await?;
 

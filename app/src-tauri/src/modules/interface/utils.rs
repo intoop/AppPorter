@@ -1,4 +1,4 @@
-use app_porter_utils::*;
+use app_porter_utils::{archive_preview, disk, download, env, icon, metadata, open, validation};
 
 use crate::prelude::*;
 
@@ -25,7 +25,7 @@ pub(crate) async fn download_from_url(url: &str, app_handle: AppHandle) -> Resul
 #[command(async)]
 #[specta]
 pub(crate) async fn get_disk_list() -> Result<Vec<disk::Disk>> {
-    disk::get_list().await
+    disk::get_list()
 }
 
 #[command(async)]
@@ -46,12 +46,13 @@ pub(crate) fn toggle_node_expansion(
     archive_preview::toggle_node_expansion(tree, target_key)
 }
 
+#[allow(clippy::needless_pass_by_value)]
 #[command(async)]
 #[specta]
 pub(crate) fn flatten_tree(
     nodes: Vec<archive_preview::FileTreeNode>,
 ) -> Result<Vec<archive_preview::FileTreeNode>> {
-    archive_preview::flatten_tree(nodes)
+    archive_preview::flatten_tree(&nodes)
 }
 
 #[command(async)]

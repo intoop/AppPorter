@@ -55,7 +55,7 @@ impl Env {
                 "-Command",
                 r#"Get-WmiObject Win32_UserAccount -Filter "Name='$env:USERNAME'" | Select-Object -ExpandProperty SID"#,
             ])
-            .creation_flags(0x08000000)
+            .creation_flags(0x0800_0000)
             .output()
             .await?;
 

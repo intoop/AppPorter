@@ -24,6 +24,7 @@ pub struct FileChecksum {
 }
 
 impl BackupManifest {
+    #[must_use]
     pub fn new(app_id: String) -> Self {
         Self {
             backup_id: uuid::Uuid::new_v4().to_string(),
@@ -142,7 +143,6 @@ pub async fn compute_file_checksum(path: &Path) -> Result<String> {
     Ok(format!("{:x}", hasher.finalize()))
 }
 
-#[allow(dead_code)]
 pub async fn verify_file_integrity(path: &Path, expected_checksum: &str) -> Result<bool> {
     if !path.exists() {
         return Ok(false);

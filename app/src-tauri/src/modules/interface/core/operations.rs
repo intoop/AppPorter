@@ -1,4 +1,7 @@
-use app_porter_core::{library::*, operations};
+use app_porter_core::{
+    library::{Library, LibraryApp},
+    operations,
+};
 
 use crate::prelude::*;
 
@@ -6,7 +9,7 @@ use crate::prelude::*;
 #[specta]
 pub(crate) async fn uninstall_id(id: &str) -> Result<()> {
     let library = Library::load().await?;
-    let lib_app = library.get_app(id).await?;
+    let lib_app = library.get_app(id)?;
 
     operations::uninstall(lib_app).await
 }
@@ -15,7 +18,7 @@ pub(crate) async fn uninstall_id(id: &str) -> Result<()> {
 #[specta]
 pub(crate) async fn repair_id(id: &str) -> Result<()> {
     let library = Library::load().await?;
-    let lib_app = library.get_app(id).await?;
+    let lib_app = library.get_app(id)?;
 
     operations::repair(lib_app.clone()).await
 }
@@ -28,7 +31,7 @@ pub(crate) async fn reinstall_id(
     app_handle: AppHandle,
 ) -> Result<()> {
     let library = Library::load().await?;
-    let lib_app = library.get_app(id).await?;
+    let lib_app = library.get_app(id)?;
 
     let (tx, mut rx) = tokio::sync::mpsc::channel(100);
 
@@ -45,7 +48,7 @@ pub(crate) async fn reinstall_id(
 #[specta]
 pub(crate) async fn modify_id(new_lib_app: LibraryApp, id: &str) -> Result<()> {
     let library = Library::load().await?;
-    let old_lib_app = library.get_app(id).await?;
+    let old_lib_app = library.get_app(id)?;
 
     operations::modify(new_lib_app, old_lib_app).await
 }

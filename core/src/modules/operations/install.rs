@@ -1,6 +1,10 @@
-use app_porter_utils::{validation::InstallSource, *};
+use app_porter_utils::{archive, atomic_fs, folder, icon, validation::InstallSource};
 
-use crate::{library::OperationStatus, prelude::*, utils::*};
+use crate::{
+    library::OperationStatus,
+    prelude::*,
+    utils::{Task, Transaction},
+};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 pub struct InstallConfig {
@@ -34,7 +38,7 @@ pub async fn install(config: InstallConfig, tx: &OptionalSender<u32>) -> Result<
         .await
         .context("Failed to prepare install steps")
     {
-        Ok(_) => {
+        Ok(()) => {
             transaction.add_task(Task::UpdateOperationStatus(None));
             transaction.add_task(Task::UpdateManifest);
             transaction.add_task(Task::CleanupTemp);
@@ -45,7 +49,7 @@ pub async fn install(config: InstallConfig, tx: &OptionalSender<u32>) -> Result<
                 .await
                 .context("Failed to execute install transaction")
             {
-                Ok(_) => {
+                Ok(()) => {
                     let result = transaction.lib_app().clone();
                     transaction.commit();
                     Ok(result)
@@ -169,7 +173,7 @@ async fn install_setup(
                                 lib_app.temp_path.display()
                             )
                         })?;
-                };
+                }
             }
             InstallSource::Executable(path) => {
                 if let Some(file_name) = path.file_name() {

@@ -8,10 +8,10 @@ use crate::prelude::*;
 pub(crate) async fn elevate(revert: bool) -> Result<()> {
     let env = Env::read().await?;
 
-    let operation = if !revert {
-        "Set-ItemProperty -Path $regPath -Name $programPath -Value $adminFlag"
-    } else {
+    let operation = if revert {
         "Remove-ItemProperty -Path $regPath -Name $programPath -ErrorAction SilentlyContinue"
+    } else {
+        "Set-ItemProperty -Path $regPath -Name $programPath -Value $adminFlag"
     };
 
     let ps_command = format!(
@@ -35,7 +35,7 @@ pub(crate) async fn elevate(revert: bool) -> Result<()> {
             "-Command",
             &ps_command,
         ])
-        .creation_flags(0x08000000)
+        .creation_flags(0x0800_0000)
         .output()
         .await?;
 
@@ -43,4 +43,15 @@ pub(crate) async fn elevate(revert: bool) -> Result<()> {
         return Err(err!("{}", String::from_utf8_lossy(&output.stderr)));
     }
     Ok(())
+}
+
+pub(crate) fn check_run_as_admin(user_sid: &str) -> Result<bool> {
+    let registry_path =
+        format!(r"{user_sid}\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers");
+    let exe_path = std::env::current_exe()?.to_string_lossy().to_string();
+
+    Ok(windows_registry::USERS
+        .open(registry_path)?
+        .get_string(exe_path)
+        .is_ok_and(|value| value.contains("RUNASADMIN")))
 }

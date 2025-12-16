@@ -28,7 +28,7 @@ pub enum OperationType {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WalEntry {
-    pub sequence: u32,
+    pub sequence: usize,
     pub action: WalAction,
     pub status: WalStatus,
     pub timestamp: String,
@@ -93,12 +93,14 @@ pub enum WalStatus {
 }
 
 impl WalStatus {
+    #[must_use]
     pub fn is_safe_to_skip(&self) -> bool {
         matches!(self, WalStatus::Completed)
     }
 }
 
 impl WalLog {
+    #[must_use]
     pub fn new(operation_type: OperationType, app_id: String) -> Self {
         Self {
             operation_id: uuid::Uuid::new_v4().to_string(),
@@ -111,7 +113,7 @@ impl WalLog {
     }
 
     pub fn add_entry(&mut self, action: WalAction) {
-        let sequence = self.entries.len() as u32;
+        let sequence = self.entries.len();
         self.entries.push(WalEntry {
             sequence,
             action,
@@ -121,14 +123,13 @@ impl WalLog {
         });
     }
 
-    pub fn update_entry_status(&mut self, sequence: u32, status: WalStatus) {
-        if let Some(entry) = self.entries.get_mut(sequence as usize) {
+    pub fn update_entry_status(&mut self, sequence: usize, status: WalStatus) {
+        if let Some(entry) = self.entries.get_mut(sequence) {
             entry.status = status;
             entry.timestamp = chrono::Utc::now().to_rfc3339();
         }
     }
 
-    #[allow(dead_code)]
     pub fn add_entry_metadata(&mut self, sequence: u32, key: String, value: String) {
         if let Some(entry) = self.entries.get_mut(sequence as usize) {
             entry.metadata.insert(key, value);
@@ -142,6 +143,7 @@ impl WalLog {
         self.checksum = Some(format!("{:x}", hasher.finalize()));
     }
 
+    #[must_use]
     pub fn verify_checksum(&self) -> bool {
         if let Some(stored_checksum) = &self.checksum {
             let mut hasher = Sha256::new();
@@ -188,6 +190,7 @@ impl WalLog {
         Ok(log)
     }
 
+    #[must_use]
     pub fn get_incomplete_entries(&self) -> Vec<&WalEntry> {
         self.entries
             .iter()
@@ -195,6 +198,7 @@ impl WalLog {
             .collect()
     }
 
+    #[must_use]
     pub fn get_completed_entries(&self) -> Vec<&WalEntry> {
         self.entries
             .iter()
@@ -202,12 +206,14 @@ impl WalLog {
             .collect()
     }
 
+    #[must_use]
     pub fn is_completed(&self) -> bool {
         self.entries
             .iter()
             .all(|e| e.status == WalStatus::Completed)
     }
 
+    #[must_use]
     pub fn needs_rollback(&self) -> bool {
         self.entries
             .iter()
@@ -221,6 +227,7 @@ pub struct WalManager {
 }
 
 impl WalManager {
+    #[must_use]
     pub fn new(backup_path: PathBuf) -> Self {
         let wal_path = backup_path.join("operation.wal");
         Self {

@@ -3,6 +3,7 @@ pub mod desktop {
 
     use crate::prelude::*;
 
+    #[must_use]
     pub fn is_exists(app_name: &str) -> bool {
         if let Some(desktop_dir) = dirs::desktop_dir() {
             desktop_dir.join(format!("{app_name}.lnk")).exists()
@@ -85,7 +86,7 @@ pub mod start_menu {
 
         tokio::fs::create_dir_all(&path).await?;
 
-        shell_link.create_lnk(format!(r"{}\{}.lnk", path, app_name))?;
+        shell_link.create_lnk(format!(r"{path}\{app_name}.lnk"))?;
         Ok(())
     }
 
