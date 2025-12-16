@@ -105,7 +105,7 @@ pub async fn flatten(
 
         let relative_path = actual_exe_path
             .strip_prefix(contents_path)
-            .map(std::path::Path::to_path_buf)
+            .map(Path::to_path_buf)
             .map_err(|_| err!("Failed to compute relative path"))?;
 
         Ok(Some(relative_path))

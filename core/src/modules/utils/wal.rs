@@ -16,7 +16,7 @@ pub struct WalLog {
     pub checksum: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Copy)]
 pub enum OperationType {
     Install,
     Uninstall,
@@ -83,7 +83,7 @@ pub enum WalAction {
     },
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Copy)]
 pub enum WalStatus {
     Pending,
     InProgress,
@@ -221,6 +221,7 @@ impl WalLog {
     }
 }
 
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub struct WalManager {
     backup_path: PathBuf,
     wal_path: PathBuf,

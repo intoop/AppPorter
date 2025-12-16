@@ -18,7 +18,6 @@
     anyhow = { workspace = true }
     async-trait = { workspace = true }
     dirs = { workspace = true }
-    lazy_static = { workspace = true }
     once_cell = { workspace = true }
     serde = { workspace = true }
     specta = { workspace = true }

@@ -79,6 +79,15 @@
             "typescript",
         ] }
 
+    [workspace.lints.rust]
+        missing_copy_implementations = "warn"
+        missing_debug_implementations = "warn"
+        trivial_numeric_casts = "warn"
+        unreachable_pub = "warn"
+        unused_crate_dependencies = "warn"
+        unused_qualifications = "warn"
+        variant_size_differences = "warn"
+
     [workspace.lints.clippy]
         cargo = { level = "warn", priority = -1 }
         pedantic = { level = "warn", priority = -1 }

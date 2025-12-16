@@ -11,6 +11,7 @@ use crate::{
     utils::registry,
 };
 
+#[derive(Debug)]
 pub struct Transaction {
     tasks: Vec<Task>,
     backup_data: TransactionBackup,
@@ -22,7 +23,7 @@ pub struct Transaction {
     backup_manifest: Option<BackupManifest>,
 }
 
-#[derive(Default, Serialize, Deserialize, Clone)]
+#[derive(Default, Serialize, Deserialize, Clone, Debug)]
 struct TransactionBackup {
     manifest: Option<String>,
     contents_backed_up: bool,
@@ -181,7 +182,7 @@ impl Transaction {
         .await
         .context("Failed to estimate required disk space for operation")?;
 
-        if !app_porter_utils::size::check_disk(&self.lib_app.install_path, required_space)
+        if !size::check_disk(&self.lib_app.install_path, required_space)
             .context("Failed to check available disk space")?
         {
             return Err(err!(

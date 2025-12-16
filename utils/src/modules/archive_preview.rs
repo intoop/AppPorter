@@ -5,7 +5,7 @@ use tokio::process::Command;
 
 use crate::prelude::*;
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Copy, Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub enum PathSource {
     Folder,
     Archive,

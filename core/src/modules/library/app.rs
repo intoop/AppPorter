@@ -166,7 +166,7 @@ pub struct AppConfig {
     pub path_entries: Option<Vec<PathBuf>>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type, Copy)]
 #[serde(default)]
 pub struct AppValidationStatus {
     pub files_exist: bool,
@@ -184,7 +184,7 @@ pub struct UpdateStatus {
     pub last_check: String,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
 #[serde(rename_all = "snake_case")]
 pub enum OperationStatus {
     Installing,

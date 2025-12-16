@@ -81,7 +81,6 @@ dependencies = [
  "app-porter-utils",
  "async-trait",
  "dirs",
- "lazy_static",
  "once_cell",
  "serde",
  "specta",

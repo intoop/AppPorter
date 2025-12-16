@@ -12,6 +12,7 @@ use crate::{
     utils::registry,
 };
 
+#[derive(Debug, Clone)]
 pub struct RecoveryManager {
     lib_app: LibraryApp,
 }
@@ -573,7 +574,7 @@ impl RecoveryManager {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Copy)]
 pub enum RecoveryAction {
     None,
     CleanupOnly,

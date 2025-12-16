@@ -55,7 +55,7 @@ pub struct DefaultInstallConfig {
     pub current_user: InstallOptions,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type, Copy)]
 #[serde(default)]
 pub struct InstallOptions {
     pub desktop_shortcut: bool,
