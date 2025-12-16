@@ -1,5 +1,5 @@
 use app_porter_shared::types::InstallScope;
-use app_porter_utils::{atomic_fs, config_file::ConfigFile};
+use app_porter_utils::{atomic_fs, config_file::ConfigFile as _};
 use uuid::Uuid;
 
 use crate::{config::Config, prelude::*};

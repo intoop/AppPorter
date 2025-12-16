@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use app_porter_utils::atomic_fs;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+use sha2::{Digest as _, Sha256};
 
 use crate::prelude::*;
 

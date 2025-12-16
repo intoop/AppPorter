@@ -5,7 +5,7 @@ pub(crate) mod prelude;
 
 pub(crate) use modules::{integration, interface, settings};
 use prelude::*;
-use tauri::Manager;
+use tauri::Manager as _;
 
 #[tokio::main]
 async fn main() -> Result<()> {

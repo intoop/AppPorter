@@ -1,4 +1,4 @@
-use std::{env, os::windows::process::CommandExt, process::Stdio};
+use std::{env, os::windows::process::CommandExt as _, process::Stdio};
 
 use tokio::process::Command;
 

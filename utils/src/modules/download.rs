@@ -1,7 +1,7 @@
 use std::cmp::min;
 
-use futures_util::StreamExt;
-use tokio::io::AsyncWriteExt;
+use futures_util::StreamExt as _;
+use tokio::io::AsyncWriteExt as _;
 
 use crate::prelude::*;
 
