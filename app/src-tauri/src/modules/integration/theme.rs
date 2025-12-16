@@ -25,12 +25,15 @@ static APP_HANDLE: OnceCell<AppHandle<Wry>> = OnceCell::new();
 pub(crate) fn init_theme(handle: AppHandle<Wry>, window: &tauri::WebviewWindow) {
     APP_HANDLE.set(handle).ok();
 
-    let hwnd = HWND(window.hwnd().unwrap().0);
-    unsafe {
-        let old_proc = SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (sub_wnd_proc as usize).cast_signed());
-        OLD_WNDPROC
-            .set(std::mem::transmute::<isize, WNDPROC>(old_proc))
-            .ok();
+    if let Ok(native) = window.hwnd() {
+        let hwnd = HWND(native.0);
+        unsafe {
+            let old_proc =
+                SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (sub_wnd_proc as usize).cast_signed());
+            OLD_WNDPROC
+                .set(std::mem::transmute::<isize, WNDPROC>(old_proc))
+                .ok();
+        }
     }
 }
 
@@ -47,7 +50,9 @@ pub(crate) fn get_accent_color() -> Result<String> {
 }
 
 fn handle_theme_change() {
-    let mut last_change = LAST_THEME_CHANGE.lock().unwrap();
+    let Ok(mut last_change) = LAST_THEME_CHANGE.lock() else {
+        return;
+    };
     if let Some(last) = *last_change
         && last.elapsed() <= Duration::from_millis(500)
     {

@@ -358,11 +358,11 @@ impl Transaction {
             Task::BackupManifest => {
                 self.backup_data.manifest = Some(serde_json::to_string_pretty(&self.lib_app.app)?);
                 let backup_manifest_path = self.lib_app.backup_path.join("manifest_backup.json");
-                atomic_fs::async_write(
-                    &backup_manifest_path,
-                    self.backup_data.manifest.as_ref().unwrap().as_bytes(),
-                )
-                .await?;
+                if let Some(manifest_json) = self.backup_data.manifest.as_ref() {
+                    atomic_fs::async_write(&backup_manifest_path, manifest_json.as_bytes()).await?;
+                } else {
+                    return Err(err!("Failed to prepare backup manifest content"));
+                }
 
                 if let Some(ref mut manifest) = self.backup_manifest {
                     manifest

@@ -17,7 +17,7 @@ pub struct FileTreeNode {
     pub name: String,
     pub path: String,
     pub node_type: String,
-    pub children: Option<Vec<FileTreeNode>>,
+    pub children: Option<Vec<Self>>,
     pub expanded: bool,
     pub level: usize,
     pub has_children: bool,
@@ -55,13 +55,11 @@ async fn build_archive_file_tree(path: &str, password: Option<&str>) -> Result<V
     let mut all_nodes = HashMap::new();
     for path in &paths {
         let mut cur = String::new();
-        for part in path
-            .split('\\')
-            .filter(|p| !p.is_empty())
-            .collect::<Vec<_>>()
-            .iter()
-            .take_while(|&&p| p != path.split('\\').next_back().unwrap())
-        {
+        let parts: Vec<_> = path.split('\\').filter(|p| !p.is_empty()).collect();
+        let Some(&last_part) = parts.last() else {
+            continue;
+        };
+        for part in parts.iter().take_while(|&&p| p != last_part) {
             cur = if cur.is_empty() {
                 (*part).to_string()
             } else {

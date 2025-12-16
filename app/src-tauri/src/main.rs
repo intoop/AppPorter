@@ -59,13 +59,13 @@ async fn run() -> Result<()> {
         ]);
 
     #[cfg(debug_assertions)]
-    builder
-        .export(
-            specta_typescript::Typescript::default()
-                .bigint(specta_typescript::BigIntExportBehavior::BigInt),
-            "../src/lib/bindings.ts",
-        )
-        .expect("Failed to export typescript bindings");
+    if let Err(e) = builder.export(
+        specta_typescript::Typescript::default()
+            .bigint(specta_typescript::BigIntExportBehavior::BigInt),
+        "../src/lib/bindings.ts",
+    ) {
+        eprintln!("Failed to export typescript bindings: {e}");
+    }
 
     tauri::Builder::default()
         .invoke_handler(builder.invoke_handler())
@@ -89,16 +89,22 @@ async fn run() -> Result<()> {
         })
         .plugin(tauri_plugin_single_instance::init(move |app, args, _| {
             tokio::spawn(async move {
-                integration::CHANNEL
-                    .0
-                    .send(args)
-                    .expect("Failed to send args");
+                if let Err(err) = integration::CHANNEL.0.send(args) {
+                    eprintln!("Failed to send args: {err}");
+                }
             });
 
-            let window = app.get_webview_window("main").expect("no main window");
-            window.show().expect("window failed to show");
-            window.unminimize().expect("window failed to unminimize");
-            window.set_focus().expect("window failed to focus");
+            if let Some(window) = app.get_webview_window("main") {
+                if let Err(err) = window.show() {
+                    eprintln!("window failed to show: {err}");
+                }
+                if let Err(err) = window.unminimize() {
+                    eprintln!("window failed to unminimize: {err}");
+                }
+                if let Err(err) = window.set_focus() {
+                    eprintln!("window failed to focus: {err}");
+                }
+            }
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())

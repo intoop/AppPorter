@@ -89,7 +89,13 @@ pub async fn check_url(url_str: &str) -> Result<UrlStatus> {
             StatusCode::NOT_FOUND => UrlStatus::NotFound,
             StatusCode::FORBIDDEN => UrlStatus::Forbidden,
             s if s.is_server_error() => UrlStatus::ServerError,
-            _ => UrlStatus::RequestError(response.error_for_status().unwrap_err().to_string()),
+            _ => {
+                let err_msg = response
+                    .error_for_status()
+                    .err()
+                    .map_or_else(|| "Request error".to_string(), |e| e.to_string());
+                UrlStatus::RequestError(err_msg)
+            }
         },
         Err(e) => UrlStatus::RequestError(e.to_string()),
     })
