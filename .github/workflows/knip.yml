@@ -9,6 +9,9 @@ on:
 jobs:
   knip:
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: /app/arc-ui
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6

@@ -1,34 +1,34 @@
 version: 2
 updates:
-  - package-ecosystem: "npm"
-    directory: "/"
+  - package-ecosystem: 'npm'
+    directory: '/app/src-ui'
     schedule:
-      interval: "weekly"
+      interval: 'weekly'
     commit-message:
-      prefix: "deps(pnpm)"
-      include: "scope"
+      prefix: 'deps(pnpm)'
+      include: 'scope'
     labels:
-      - "dependencies"
-      - "pnpm"
+      - 'dependencies'
+      - 'pnpm'
 
-  - package-ecosystem: "cargo"
-    directory: "/src-tauri"
+  - package-ecosystem: 'cargo'
+    directory: '/'
     schedule:
-      interval: "weekly"
+      interval: 'weekly'
     commit-message:
-      prefix: "deps(cargo)"
-      include: "scope"
+      prefix: 'deps(cargo)'
+      include: 'scope'
     labels:
-      - "dependencies"
-      - "cargo"
+      - 'dependencies'
+      - 'cargo'
 
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  - package-ecosystem: 'github-actions'
+    directory: '/'
     schedule:
-      interval: "weekly"
+      interval: 'weekly'
     commit-message:
-      prefix: "chore(ci)"
-      include: "scope"
+      prefix: 'chore(ci)'
+      include: 'scope'
     labels:
-      - "ci"
-      - "github-actions"
+      - 'ci'
+      - 'github-actions'
