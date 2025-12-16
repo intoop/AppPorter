@@ -20,7 +20,7 @@ const initialState: Preferences = {
 	}
 };
 
-export const preferencesStore = writable<Preferences>(initialState);
+const preferencesStore = writable<Preferences>(initialState);
 
 export const preferences = {
 	subscribe: preferencesStore.subscribe,
