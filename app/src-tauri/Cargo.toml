@@ -1,0 +1,40 @@
+[package]
+    authors = { workspace = true }
+    description = { workspace = true }
+    edition = { workspace = true }
+    license = { workspace = true }
+    name = "app-porter"
+    publish = { workspace = true }
+    repository = { workspace = true }
+
+[build-dependencies]
+    tauri-build = { workspace = true }
+
+[dependencies]
+    app-porter-core = { workspace = true }
+    app-porter-shared = { workspace = true }
+    app-porter-utils = { workspace = true }
+
+    anyhow = { workspace = true }
+    async-trait = { workspace = true }
+    dirs = { workspace = true }
+    once_cell = { workspace = true }
+    serde = { workspace = true }
+    specta = { workspace = true }
+    specta-typescript = { workspace = true }
+    tauri = { workspace = true }
+    tauri-plugin-clipboard-manager = { workspace = true }
+    tauri-plugin-dialog = { workspace = true }
+    tauri-plugin-prevent-default = { workspace = true }
+    tauri-plugin-window-state = { workspace = true }
+    tauri-specta = { workspace = true }
+    tokio = { workspace = true }
+    uuid = { workspace = true }
+    windows = { workspace = true }
+    windows-registry = { workspace = true }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+    tauri-plugin-single-instance = { workspace = true }
+
+[lints]
+    workspace = true
