@@ -62,7 +62,7 @@ async fn run() -> Result<()> {
     if let Err(e) = builder.export(
         specta_typescript::Typescript::default()
             .bigint(specta_typescript::BigIntExportBehavior::BigInt),
-        "../src/lib/bindings.ts",
+        "../src-ui/src/lib/bindings.ts",
     ) {
         eprintln!("Failed to export typescript bindings: {e}");
     }

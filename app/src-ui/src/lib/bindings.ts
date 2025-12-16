@@ -5,8 +5,8 @@
 
 
 export const commands = {
-async getDisks() : Promise<Disk[]> {
-    return await TAURI_INVOKE("get_disks");
+async getDiskList() : Promise<Disk[]> {
+    return await TAURI_INVOKE("get_disk_list");
 },
 async flattenTree(nodes: FileTreeNode[]) : Promise<FileTreeNode[]> {
     return await TAURI_INVOKE("flatten_tree", { nodes });
@@ -62,14 +62,14 @@ async openContentsFolder(app: LibraryApp) : Promise<null> {
 async openAppRegistry(app: LibraryApp) : Promise<null> {
     return await TAURI_INVOKE("open_app_registry", { app });
 },
-async getDetails(input: ExePath) : Promise<ExeDetails> {
-    return await TAURI_INVOKE("get_details", { input });
+async getMetadata(input: ExePath) : Promise<ExeDetails> {
+    return await TAURI_INVOKE("get_metadata", { input });
 },
-async runInstaller(archivePath: string, executablePath: string, password: string | null) : Promise<null> {
-    return await TAURI_INVOKE("run_installer", { archivePath, executablePath, password });
+async openProgramFromArchive(archivePath: string, executablePath: string, password: string | null) : Promise<null> {
+    return await TAURI_INVOKE("open_program_from_archive", { archivePath, executablePath, password });
 },
-async convertIconToBase64(path: string) : Promise<string> {
-    return await TAURI_INVOKE("convert_icon_to_base64", { path });
+async iconToBase64(path: string) : Promise<string> {
+    return await TAURI_INVOKE("icon_to_base64", { path });
 },
 async isFile(input: string) : Promise<string | null> {
     return await TAURI_INVOKE("is_file", { input });
@@ -77,8 +77,8 @@ async isFile(input: string) : Promise<string | null> {
 async checkUrl(urlStr: string) : Promise<UrlStatus> {
     return await TAURI_INVOKE("check_url", { urlStr });
 },
-async checkForUpdates() : Promise<null> {
-    return await TAURI_INVOKE("check_for_updates");
+async checkUpdates() : Promise<null> {
+    return await TAURI_INVOKE("check_updates");
 },
 async buildFileTree(path: string, password: string | null) : Promise<FileTreeNode[]> {
     return await TAURI_INVOKE("build_file_tree", { path, password });
@@ -101,8 +101,8 @@ async newInstallConfig() : Promise<InstallConfig> {
 async hasLink(url: string) : Promise<boolean> {
     return await TAURI_INVOKE("has_link", { url });
 },
-async downloadFile(url: string) : Promise<string> {
-    return await TAURI_INVOKE("download_file", { url });
+async downloadFromUrl(url: string) : Promise<string> {
+    return await TAURI_INVOKE("download_from_url", { url });
 },
 async inferSource(input: string) : Promise<[InstallSource, string | null] | null> {
     return await TAURI_INVOKE("infer_source", { input });
@@ -122,22 +122,20 @@ async inferSource(input: string) : Promise<[InstallSource, string | null] | null
 export type AppConfig = { custom_icon: boolean; desktop_shortcut: boolean; start_menu_shortcut: boolean; registry_key: boolean; path_entries: string[] | null }
 export type AppInfo = { name: string; icon: string | null; publisher: string | null; version: string | null }
 export type AppValidationStatus = { files_exist: boolean; registry_exist: boolean; path_entries_exist: boolean }
-export type DefaultInstallConfig = { library_path: string; install_scope: InstallScope; all_users: InstallOptions; current_user: InstallOptions }
 export type Disk = { mount_point: string; disk_type: string; file_system: string; removable: boolean; available_space: bigint; total_space: bigint }
 export type Env = { debug: boolean; elevated: boolean; system_drive_letter: string; user_sid: string; username: string }
 export type Error = { message: string }
 export type ExeDetails = { product_name: string; version: string; copyright: string; icon_data_url: string }
 export type ExePath = { archive_path: string; executable_path: string; password: string | null }
-export type FileTreeNode = { key: string; name: string; path: string; node_type: string; children: FileTreeNode[] | null; expanded: boolean; level: number; has_children: boolean }
+export type FileTreeNode = { key: string; name: string; path: string; node_type: string; children: FileTreeNode[] | null; expanded: boolean; level: bigint; has_children: boolean }
 export type InstallConfig = (({ id: string; timestamp_add: string; timestamp_update: string; url: string; archive_password: string | null; install_scope: InstallScope; exe_path: string | null; info: AppInfo; config: AppConfig; validation_status: AppValidationStatus; update_status: UpdateStatus; operation_status: OperationStatus | null }) & { library_path: string; install_path: string; temp_path: string; backup_path: string; contents_path: string; full_exe_path: string | null }) & { source: InstallSource }
-export type InstallOptions = { desktop_shortcut: boolean; registry_key: boolean; start_menu_shortcut: boolean; path_entries: boolean }
 export type InstallScope = "current_user" | "all_users"
 export type InstallSource = { Executable: string } | { Archive: SourceConfig } | { Folder: SourceConfig }
 export type LanguageType = "en" | "zh-hans" | "zh-hant" | "fr" | "de" | "es" | "ja" | "ko" | "ru"
 export type Library = LibraryApp[]
 export type LibraryApp = ({ id: string; timestamp_add: string; timestamp_update: string; url: string; archive_password: string | null; install_scope: InstallScope; exe_path: string | null; info: AppInfo; config: AppConfig; validation_status: AppValidationStatus; update_status: UpdateStatus; operation_status: OperationStatus | null }) & { library_path: string; install_path: string; temp_path: string; backup_path: string; contents_path: string; full_exe_path: string | null }
 export type OperationStatus = "installing" | "uninstalling" | "updating" | "repairing" | "modifying" | "reinstalling"
-export type Settings = { first_run: boolean; language: LanguageType; theme: ThemeType; minimize_to_tray_on_close: boolean; context_menu: boolean; auto_startup: boolean; color: string; run_as_admin: boolean; install_config: DefaultInstallConfig }
+export type Settings = { first_run: boolean; language: LanguageType; theme: ThemeType; minimize_to_tray_on_close: boolean; context_menu: boolean; auto_startup: boolean; color: string; run_as_admin: boolean }
 export type SourceConfig = { exe_path: string | null; path_entries: string[]; path: string }
 export type ThemeType = "system" | "light" | "dark"
 export type UpdateStatus = { update_available: boolean; last_final_url: string; last_etag: string; last_modify: string; last_check: string }
