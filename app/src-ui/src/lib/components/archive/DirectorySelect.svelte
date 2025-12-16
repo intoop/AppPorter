@@ -41,7 +41,7 @@
 
 			<div class="h-full min-h-0 flex-1 px-4">
 				<ArchiveSelect
-					{archivePath}
+					path={archivePath}
 					filterOptions={[
 						{ name: 'Folders', icon: FolderOpen, folderOnly: true, filterExtensions: [] }
 					]}

@@ -2,7 +2,7 @@ use app_porter_shared::types::InstallScope;
 use app_porter_utils::{atomic_fs, config_file::ConfigFile as _};
 use uuid::Uuid;
 
-use crate::{config::Config, prelude::*};
+use crate::{preferences::Preferences, prelude::*};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
@@ -20,9 +20,9 @@ pub struct LibraryApp {
 
 impl LibraryApp {
     pub async fn new() -> Result<LibraryApp> {
-        let config = Config::read().await?;
+        let preferences = Preferences::read().await?;
         let mut lib_app = LibraryApp {
-            library_path: config.install_config.library_path,
+            library_path: preferences.install_preferences.library_path,
             ..Default::default()
         };
         lib_app.app.refresh()?;

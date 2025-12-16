@@ -8,7 +8,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Switch } from '$lib/components/ui/switch';
-	import { settings } from '$lib/stores/settings';
+	import { preferences } from '$lib/stores/preferences';
 	import {
 		ArrowLeft,
 		FolderOpen,
@@ -107,16 +107,16 @@
 	];
 
 	function updateConfig() {
-		$installConfig.install_scope = $settings.install_config.install_scope;
-		$installConfig.library_path = $settings.install_config.library_path;
+		$installConfig.install_scope = $preferences.install_preferences.install_scope;
+		$installConfig.library_path = $preferences.install_preferences.library_path;
 
 		let src;
 		switch ($installConfig.install_scope) {
 			case 'current_user':
-				src = $settings.install_config.current_user;
+				src = $preferences.install_preferences.current_user;
 				break;
 			case 'all_users':
-				src = $settings.install_config.all_users;
+				src = $preferences.install_preferences.all_users;
 				break;
 		}
 

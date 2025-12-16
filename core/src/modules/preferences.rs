@@ -5,24 +5,24 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct Config {
-    pub install_config: DefaultInstallConfig,
+pub struct Preferences {
+    pub install_preferences: DefaultInstallPreferences,
 }
 
 #[async_trait::async_trait]
-impl ConfigFile for Config {
+impl ConfigFile for Preferences {
     fn get_file_path() -> Result<PathBuf> {
         Ok(dirs::config_dir()
-            .ok_or_else(|| err!("Failed to get config directory"))?
+            .ok_or_else(|| err!("Failed to get preferences directory"))?
             .join("AppPorter")
-            .join("config.json"))
+            .join("preferences.json"))
     }
 }
 
-impl Default for Config {
+impl Default for Preferences {
     fn default() -> Self {
         Self {
-            install_config: DefaultInstallConfig {
+            install_preferences: DefaultInstallPreferences {
                 library_path: PathBuf::from(format!(
                     r"{}:\{}",
                     Env::default().system_drive_letter.to_string_lossy(),
@@ -48,7 +48,7 @@ impl Default for Config {
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct DefaultInstallConfig {
+pub struct DefaultInstallPreferences {
     pub library_path: PathBuf,
     pub install_scope: InstallScope,
     pub all_users: InstallOptions,

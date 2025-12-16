@@ -56,6 +56,8 @@ async fn run() -> Result<()> {
             interface::core::library::has_link,
             interface::utils::download_from_url,
             interface::utils::infer_source,
+            interface::core::preferences::read_preferences,
+            interface::core::preferences::save_preferences,
         ]);
 
     #[cfg(debug_assertions)]

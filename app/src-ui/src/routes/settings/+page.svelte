@@ -7,6 +7,7 @@
 	import { Label } from '$lib/components/ui/label';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import { Switch } from '$lib/components/ui/switch';
+	import { preferences } from '$lib/stores/preferences';
 	import { settings } from '$lib/stores/settings';
 	import { HardDrive, MonitorDown, Settings, User, Users } from '@lucide/svelte';
 	import { setMode } from 'mode-watcher';
@@ -164,11 +165,11 @@
 						<div class="flex gap-2">
 							{#each installModeOptions as option}
 								<Button
-									variant={$settings.install_config.install_scope === option.value
+									variant={$preferences.install_preferences.install_scope === option.value
 										? 'default'
 										: 'outline'}
 									size="sm"
-									onclick={() => ($settings.install_config.install_scope = option.value)}
+									onclick={() => ($preferences.install_preferences.install_scope = option.value)}
 									class="flex items-center gap-2"
 								>
 									<option.icon class="size-4" />
@@ -179,7 +180,7 @@
 					</div>
 					<div class="flex items-center gap-2">
 						<Input
-							bind:value={$settings.install_config.library_path}
+							bind:value={$preferences.install_preferences.library_path}
 							placeholder="Library"
 							class="flex-1"
 							readonly
@@ -205,21 +206,21 @@
 								<div class="flex flex-col gap-3">
 									<div class="flex items-center justify-between">
 										<Label>Desktop Shortcut</Label>
-										<Switch bind:checked={$settings.install_config.current_user.desktop_shortcut} />
+										<Switch bind:checked={$preferences.install_preferences.current_user.desktop_shortcut} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Registry Key</Label>
-										<Switch bind:checked={$settings.install_config.current_user.registry_key} />
+										<Switch bind:checked={$preferences.install_preferences.current_user.registry_key} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Start Menu Shortcut</Label>
 										<Switch
-											bind:checked={$settings.install_config.current_user.start_menu_shortcut}
+											bind:checked={$preferences.install_preferences.current_user.start_menu_shortcut}
 										/>
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Add to PATH</Label>
-										<Switch bind:checked={$settings.install_config.current_user.path_entries} />
+										<Switch bind:checked={$preferences.install_preferences.current_user.path_entries} />
 									</div>
 								</div>
 							</Card.Content>
@@ -235,19 +236,19 @@
 								<div class="flex flex-col gap-3">
 									<div class="flex items-center justify-between">
 										<Label>Desktop Shortcut</Label>
-										<Switch bind:checked={$settings.install_config.all_users.desktop_shortcut} />
+										<Switch bind:checked={$preferences.install_preferences.all_users.desktop_shortcut} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Registry Key</Label>
-										<Switch bind:checked={$settings.install_config.all_users.registry_key} />
+										<Switch bind:checked={$preferences.install_preferences.all_users.registry_key} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Start Menu Shortcut</Label>
-										<Switch bind:checked={$settings.install_config.all_users.start_menu_shortcut} />
+										<Switch bind:checked={$preferences.install_preferences.all_users.start_menu_shortcut} />
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Add to PATH</Label>
-										<Switch bind:checked={$settings.install_config.all_users.path_entries} />
+										<Switch bind:checked={$preferences.install_preferences.all_users.path_entries} />
 									</div>
 								</div>
 							</Card.Content>
@@ -261,5 +262,5 @@
 
 <DisksSelect
 	bind:open={disksSelectOpen}
-	bind:selectedLibrary={$settings.install_config.library_path}
+	bind:selectedLibrary={$preferences.install_preferences.library_path}
 />

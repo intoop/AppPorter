@@ -10,23 +10,7 @@ const initialState: Settings = {
 	context_menu: false,
 	auto_startup: false,
 	color: '',
-	run_as_admin: false,
-	install_config: {
-		library_path: '',
-		install_scope: 'current_user',
-		all_users: {
-			desktop_shortcut: false,
-			registry_key: false,
-			start_menu_shortcut: false,
-			path_entries: false
-		},
-		current_user: {
-			desktop_shortcut: false,
-			registry_key: false,
-			start_menu_shortcut: false,
-			path_entries: false
-		}
-	}
+	run_as_admin: false
 };
 
 export const settingsStore = writable<Settings>(initialState);

@@ -106,6 +106,12 @@ async downloadFromUrl(url: string) : Promise<string> {
 },
 async inferSource(input: string) : Promise<[InstallSource, string | null] | null> {
     return await TAURI_INVOKE("infer_source", { input });
+},
+async readPreferences() : Promise<Preferences> {
+    return await TAURI_INVOKE("read_preferences");
+},
+async savePreferences(preferences: Preferences) : Promise<null> {
+    return await TAURI_INVOKE("save_preferences", { preferences });
 }
 }
 
@@ -122,6 +128,7 @@ async inferSource(input: string) : Promise<[InstallSource, string | null] | null
 export type AppConfig = { custom_icon: boolean; desktop_shortcut: boolean; start_menu_shortcut: boolean; registry_key: boolean; path_entries: string[] | null }
 export type AppInfo = { name: string; icon: string | null; publisher: string | null; version: string | null }
 export type AppValidationStatus = { files_exist: boolean; registry_exist: boolean; path_entries_exist: boolean }
+export type DefaultInstallPreferences = { library_path: string; install_scope: InstallScope; all_users: InstallOptions; current_user: InstallOptions }
 export type Disk = { mount_point: string; disk_type: string; file_system: string; removable: boolean; available_space: bigint; total_space: bigint }
 export type Env = { debug: boolean; elevated: boolean; system_drive_letter: string; user_sid: string; username: string }
 export type Error = { message: string }
@@ -129,12 +136,14 @@ export type ExeDetails = { product_name: string; version: string; copyright: str
 export type ExePath = { archive_path: string; executable_path: string; password: string | null }
 export type FileTreeNode = { key: string; name: string; path: string; node_type: string; children: FileTreeNode[] | null; expanded: boolean; level: bigint; has_children: boolean }
 export type InstallConfig = (({ id: string; timestamp_add: string; timestamp_update: string; url: string; archive_password: string | null; install_scope: InstallScope; exe_path: string | null; info: AppInfo; config: AppConfig; validation_status: AppValidationStatus; update_status: UpdateStatus; operation_status: OperationStatus | null }) & { library_path: string; install_path: string; temp_path: string; backup_path: string; contents_path: string; full_exe_path: string | null }) & { source: InstallSource }
+export type InstallOptions = { desktop_shortcut: boolean; registry_key: boolean; start_menu_shortcut: boolean; path_entries: boolean }
 export type InstallScope = "current_user" | "all_users"
 export type InstallSource = { Executable: string } | { Archive: SourceConfig } | { Folder: SourceConfig }
 export type LanguageType = "en" | "zh-hans" | "zh-hant" | "fr" | "de" | "es" | "ja" | "ko" | "ru"
 export type Library = LibraryApp[]
 export type LibraryApp = ({ id: string; timestamp_add: string; timestamp_update: string; url: string; archive_password: string | null; install_scope: InstallScope; exe_path: string | null; info: AppInfo; config: AppConfig; validation_status: AppValidationStatus; update_status: UpdateStatus; operation_status: OperationStatus | null }) & { library_path: string; install_path: string; temp_path: string; backup_path: string; contents_path: string; full_exe_path: string | null }
 export type OperationStatus = "installing" | "uninstalling" | "updating" | "repairing" | "modifying" | "reinstalling"
+export type Preferences = { install_preferences: DefaultInstallPreferences }
 export type Settings = { first_run: boolean; language: LanguageType; theme: ThemeType; minimize_to_tray_on_close: boolean; context_menu: boolean; auto_startup: boolean; color: string; run_as_admin: boolean }
 export type SourceConfig = { exe_path: string | null; path_entries: string[]; path: string }
 export type ThemeType = "system" | "light" | "dark"
