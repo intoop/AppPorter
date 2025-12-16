@@ -59,7 +59,7 @@
 			if (!$modifyConfig.config.custom_icon) {
 				originalIcon = $modifyConfig.info.icon;
 			}
-			$modifyConfig.info.icon = await commands.convertIconToBase64(selected);
+			$modifyConfig.info.icon = await commands.iconToBase64(selected);
 			$modifyConfig.config.custom_icon = true;
 		}
 	}

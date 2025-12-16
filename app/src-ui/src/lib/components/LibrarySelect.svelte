@@ -19,7 +19,7 @@
 	async function loadDisks() {
 		try {
 			loading = true;
-			const result = await commands.getDisks();
+			const result = await commands.getDiskList();
 			disks = result;
 		} catch (error) {
 			console.error('Failed to load disks:', error);

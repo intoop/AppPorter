@@ -42,7 +42,7 @@
 			} else {
 				path = source.Folder.path;
 			}
-			await commands.runInstaller(path, selectedPath, $installConfig.archive_password);
+			await commands.openProgramFromArchive(path, selectedPath, $installConfig.archive_password);
 			goto('/install/home');
 		} finally {
 			isInstalling.set(false);

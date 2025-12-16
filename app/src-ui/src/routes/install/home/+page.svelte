@@ -124,7 +124,7 @@
 							}
 							$installConfig.source = source;
 
-							const details = await commands.getDetails({
+							const details = await commands.getMetadata({
 								archive_path: path,
 								executable_path: exeFiles[0].path,
 								password: $installConfig.archive_password

@@ -82,7 +82,7 @@
 		if (hasExe() && $installConfig.info.name === '') {
 			const ep = exePath();
 			if (ep) {
-				const details = await commands.getDetails({
+				const details = await commands.getMetadata({
 					archive_path: archivePath(),
 					executable_path: ep,
 					password: $installConfig.archive_password
@@ -135,7 +135,7 @@
 			filters: [{ name: 'Icon Files', extensions: ['ico', 'png', 'exe'] }]
 		});
 		if (selected) {
-			$installConfig.info.icon = await commands.convertIconToBase64(selected);
+			$installConfig.info.icon = await commands.iconToBase64(selected);
 			$installConfig.config.custom_icon = true;
 		}
 	}
