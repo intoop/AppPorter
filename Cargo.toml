@@ -16,6 +16,7 @@
         license = "MPL-2.0"
         publish = false
         repository = "https://github.com/AppPorter/AppPorter"
+        version = "0.4.0"
 
     [workspace.dependencies]
         app-porter-core = { path = "./core" }

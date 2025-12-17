@@ -73,7 +73,7 @@ checksum = "a23eb6b1614318a8071c9b2521f36b424b2c83db5eb3a0fead4a6c0809af6e61"
 
 [[package]]
 name = "app-porter"
-version = "0.0.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "app-porter-core",
@@ -101,7 +101,7 @@ dependencies = [
 
 [[package]]
 name = "app-porter-core"
-version = "0.0.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "app-porter-shared",
@@ -122,7 +122,7 @@ dependencies = [
 
 [[package]]
 name = "app-porter-shared"
-version = "0.0.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -132,7 +132,7 @@ dependencies = [
 
 [[package]]
 name = "app-porter-utils"
-version = "0.0.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "app-porter-shared",

@@ -6,6 +6,7 @@
     name = "app-porter-utils"
     publish = { workspace = true }
     repository = { workspace = true }
+    version = { workspace = true }
 
 [dependencies]
     app-porter-shared = { workspace = true }
