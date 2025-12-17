@@ -29,12 +29,6 @@ async elevate(revert: boolean) : Promise<null> {
 async exit(code: number) : Promise<null> {
     return await TAURI_INVOKE("exit", { code });
 },
-async setStartup() : Promise<null> {
-    return await TAURI_INVOKE("set_startup");
-},
-async removeStartup() : Promise<null> {
-    return await TAURI_INVOKE("remove_startup");
-},
 async getAccentColor() : Promise<string> {
     return await TAURI_INVOKE("get_accent_color");
 },

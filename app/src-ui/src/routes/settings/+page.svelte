@@ -12,6 +12,7 @@
 	import { HardDrive, MonitorDown, Settings, User, Users } from '@lucide/svelte';
 	import { setMode } from 'mode-watcher';
 	import { onMount } from 'svelte';
+	import { enable, disable } from '@tauri-apps/plugin-autostart';
 
 	let initialSettings: typeof $settings | null = $state(null);
 	let disksSelectOpen = $state(false);
@@ -72,12 +73,12 @@
 		}
 	});
 
-	$effect(() => {
+	$effect(async () => {
 		if (initialSettings && $settings.auto_startup !== initialSettings.auto_startup) {
 			if ($settings.auto_startup) {
-				commands.setStartup();
+				await enable();
 			} else {
-				commands.removeStartup();
+				disable();
 			}
 			initialSettings = $settings;
 		}
@@ -206,21 +207,29 @@
 								<div class="flex flex-col gap-3">
 									<div class="flex items-center justify-between">
 										<Label>Desktop Shortcut</Label>
-										<Switch bind:checked={$preferences.install_preferences.current_user.desktop_shortcut} />
+										<Switch
+											bind:checked={$preferences.install_preferences.current_user.desktop_shortcut}
+										/>
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Registry Key</Label>
-										<Switch bind:checked={$preferences.install_preferences.current_user.registry_key} />
+										<Switch
+											bind:checked={$preferences.install_preferences.current_user.registry_key}
+										/>
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Start Menu Shortcut</Label>
 										<Switch
-											bind:checked={$preferences.install_preferences.current_user.start_menu_shortcut}
+											bind:checked={
+												$preferences.install_preferences.current_user.start_menu_shortcut
+											}
 										/>
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Add to PATH</Label>
-										<Switch bind:checked={$preferences.install_preferences.current_user.path_entries} />
+										<Switch
+											bind:checked={$preferences.install_preferences.current_user.path_entries}
+										/>
 									</div>
 								</div>
 							</Card.Content>
@@ -236,19 +245,27 @@
 								<div class="flex flex-col gap-3">
 									<div class="flex items-center justify-between">
 										<Label>Desktop Shortcut</Label>
-										<Switch bind:checked={$preferences.install_preferences.all_users.desktop_shortcut} />
+										<Switch
+											bind:checked={$preferences.install_preferences.all_users.desktop_shortcut}
+										/>
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Registry Key</Label>
-										<Switch bind:checked={$preferences.install_preferences.all_users.registry_key} />
+										<Switch
+											bind:checked={$preferences.install_preferences.all_users.registry_key}
+										/>
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Start Menu Shortcut</Label>
-										<Switch bind:checked={$preferences.install_preferences.all_users.start_menu_shortcut} />
+										<Switch
+											bind:checked={$preferences.install_preferences.all_users.start_menu_shortcut}
+										/>
 									</div>
 									<div class="flex items-center justify-between">
 										<Label>Add to PATH</Label>
-										<Switch bind:checked={$preferences.install_preferences.all_users.path_entries} />
+										<Switch
+											bind:checked={$preferences.install_preferences.all_users.path_entries}
+										/>
 									</div>
 								</div>
 							</Card.Content>

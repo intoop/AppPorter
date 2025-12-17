@@ -47,7 +47,6 @@ impl Settings {
 
         settings.run_as_admin = integration::check_run_as_admin(&env.user_sid)?;
         settings.context_menu = integration::check_and_fix_context_menu()?;
-        settings.auto_startup = integration::check_and_fix_startup()?;
 
         settings.save().await?;
         Ok(())
