@@ -10,8 +10,8 @@
 
 **/target/
 
-app/src-tauri/gen
-app/src-ui/node_modules
-app/src-ui/.svelte-kit
-app/src-ui/build/
+**/src-tauri/gen
+**/src-ui/node_modules
+**/src-ui/.svelte-kit
+**/src-ui/build/
 components.d.ts
