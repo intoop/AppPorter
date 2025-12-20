@@ -3,9 +3,7 @@ use tokio::process::Command;
 
 use crate::prelude::*;
 
-#[command(async)]
-#[specta]
-pub(crate) async fn elevate(revert: bool) -> Result<()> {
+pub async fn elevate(revert: bool) -> Result<()> {
     let env = Env::read().await?;
 
     let operation = if revert {
@@ -45,7 +43,7 @@ pub(crate) async fn elevate(revert: bool) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn check_run_as_admin(user_sid: &str) -> Result<bool> {
+pub fn check_run_as_admin(user_sid: &str) -> Result<bool> {
     let registry_path =
         format!(r"{user_sid}\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers");
     let exe_path = std::env::current_exe()?.to_string_lossy().to_string();

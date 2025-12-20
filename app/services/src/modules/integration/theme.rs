@@ -4,7 +4,6 @@ use std::{
 };
 
 use once_cell::sync::OnceCell;
-use tauri::Wry;
 use windows::{
     Win32::{
         Foundation::{HWND, LPARAM, LRESULT, WPARAM},
@@ -20,26 +19,20 @@ use crate::prelude::*;
 
 static OLD_WNDPROC: OnceCell<WNDPROC> = OnceCell::new();
 static LAST_THEME_CHANGE: Mutex<Option<Instant>> = Mutex::new(None);
-static APP_HANDLE: OnceCell<AppHandle<Wry>> = OnceCell::new();
+static TX_THEME: OnceCell<OptionalSender<String>> = OnceCell::new();
 
-pub(crate) fn init_theme(handle: AppHandle<Wry>, window: &tauri::WebviewWindow) {
-    APP_HANDLE.set(handle).ok();
-
-    if let Ok(native) = window.hwnd() {
-        let hwnd = HWND(native.0);
-        unsafe {
-            let old_proc =
-                SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (sub_wnd_proc as usize).cast_signed());
-            OLD_WNDPROC
-                .set(std::mem::transmute::<isize, WNDPROC>(old_proc))
-                .ok();
-        }
+pub fn init_theme(hwnd: *mut std::ffi::c_void, tx: OptionalSender<String>) {
+    TX_THEME.set(tx).ok();
+    let hwnd = HWND(hwnd);
+    unsafe {
+        let old_proc = SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (sub_wnd_proc as usize).cast_signed());
+        OLD_WNDPROC
+            .set(std::mem::transmute::<isize, WNDPROC>(old_proc))
+            .ok();
     }
 }
 
-#[command(async)]
-#[specta]
-pub(crate) fn get_accent_color() -> Result<String> {
+pub fn get_accent_color() -> Result<String> {
     let key = CURRENT_USER.open(r"Software\Microsoft\Windows\DWM")?;
     let color = key.get_u32("AccentColor")?;
 
@@ -49,20 +42,21 @@ pub(crate) fn get_accent_color() -> Result<String> {
     Ok(format!("#{r:02x}{g:02x}{b:02x}"))
 }
 
-fn handle_theme_change() {
-    let Ok(mut last_change) = LAST_THEME_CHANGE.lock() else {
-        return;
-    };
-    if let Some(last) = *last_change
-        && last.elapsed() <= Duration::from_millis(500)
+async fn handle_theme_change() {
     {
-        return;
+        let Ok(mut last_change) = LAST_THEME_CHANGE.lock() else {
+            return;
+        };
+        if let Some(last) = *last_change
+            && last.elapsed() <= Duration::from_millis(500)
+        {
+            return;
+        }
+        *last_change = Some(Instant::now());
     }
-    *last_change = Some(Instant::now());
-    drop(last_change);
 
-    if let (Some(handle), Ok(color)) = (APP_HANDLE.get(), get_accent_color()) {
-        handle.emit("theme-color-changed", color).ok();
+    if let (Some(tx), Ok(color)) = (TX_THEME.get(), get_accent_color()) {
+        tx.send(color).await.ok();
     }
 }
 
@@ -77,7 +71,7 @@ unsafe extern "system" fn sub_wnd_proc(
         if !setting_changed.is_null()
             && unsafe { setting_changed.to_string() }.is_ok_and(|name| name == "ImmersiveColorSet")
         {
-            handle_theme_change();
+            tokio::spawn(handle_theme_change());
         }
     }
 

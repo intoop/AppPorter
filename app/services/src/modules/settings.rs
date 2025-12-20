@@ -4,15 +4,15 @@ use crate::{modules::integration, prelude::*};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub(crate) struct Settings {
-    pub(crate) first_run: bool,
-    pub(crate) language: LanguageType,
-    pub(crate) theme: ThemeType,
-    pub(crate) minimize_to_tray_on_close: bool,
-    pub(crate) context_menu: bool,
-    pub(crate) auto_startup: bool,
-    pub(crate) color: String,
-    pub(crate) run_as_admin: bool,
+pub struct Settings {
+    pub first_run: bool,
+    pub language: LanguageType,
+    pub theme: ThemeType,
+    pub minimize_to_tray_on_close: bool,
+    pub context_menu: bool,
+    pub auto_startup: bool,
+    pub color: String,
+    pub run_as_admin: bool,
 }
 
 #[async_trait::async_trait]
@@ -41,22 +41,22 @@ impl Default for Settings {
 }
 
 impl Settings {
-    pub(crate) async fn initialize() -> Result<()> {
+    pub async fn initialize() -> Result<()> {
         let mut settings = Settings::read().await?;
         let env = Env::read().await?;
 
-        settings.run_as_admin = integration::check_run_as_admin(&env.user_sid)?;
-        settings.context_menu = integration::check_and_fix_context_menu()?;
+        settings.run_as_admin = integration::elevate::check_run_as_admin(&env.user_sid)?;
+        settings.context_menu = integration::context_menu::check_and_fix()?;
 
         settings.save().await?;
         Ok(())
     }
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
 #[serde(rename_all = "lowercase")]
 #[derive(Default)]
-pub(crate) enum LanguageType {
+pub enum LanguageType {
     #[default]
     En,
     #[serde(rename = "zh-hans")]
@@ -71,24 +71,12 @@ pub(crate) enum LanguageType {
     Ru,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
 #[serde(rename_all = "lowercase")]
 #[derive(Default)]
-pub(crate) enum ThemeType {
+pub enum ThemeType {
     #[default]
     System,
     Light,
     Dark,
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn read_settings() -> Result<Settings> {
-    Settings::read().await
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn save_settings(settings: Settings) -> Result<()> {
-    settings.save().await
 }

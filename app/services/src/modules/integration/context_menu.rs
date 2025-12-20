@@ -4,9 +4,7 @@ use crate::prelude::*;
 
 const SUPPORTED_EXTENSIONS: [&str; 8] = ["zip", "7z", "rar", "tar", "gz", "bz2", "xz", "cab"];
 
-#[command(async)]
-#[specta]
-pub(crate) fn register_context_menu() -> Result<()> {
+pub fn register() -> Result<()> {
     let app_path = std::env::current_exe()?
         .to_str()
         .ok_or(err!("Failed to get current exe path"))?
@@ -28,9 +26,7 @@ pub(crate) fn register_context_menu() -> Result<()> {
     Ok(())
 }
 
-#[command(async)]
-#[specta]
-pub(crate) fn unregister_context_menu() -> Result<()> {
+pub fn unregister() -> Result<()> {
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
             format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
@@ -39,7 +35,7 @@ pub(crate) fn unregister_context_menu() -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn check_and_fix_context_menu() -> Result<bool> {
+pub fn check_and_fix() -> Result<bool> {
     let app_path = std::env::current_exe()?
         .to_str()
         .ok_or(err!("Failed to get current exe path"))?
@@ -84,7 +80,7 @@ pub(crate) fn check_and_fix_context_menu() -> Result<bool> {
     }
 
     if needs_fix {
-        register_context_menu()?;
+        register()?;
     }
 
     Ok(any_exists)

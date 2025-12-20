@@ -1,9 +1,8 @@
 [workspace]
     members = [
-        "app/src-tauri",
-        "core",
-        "shared",
-        "utils",
+        "app/services",
+        "app/tauri/src-tauri",
+        "crates/*",
     ]
     resolver = "2"
 
@@ -19,9 +18,10 @@
         version = "0.4.0"
 
     [workspace.dependencies]
-        app-porter-core = { path = "./core" }
-        app-porter-shared = { path = "./shared" }
-        app-porter-utils = { path = "./utils" }
+        app-porter-app-services = { path = "./app/services" }
+        app-porter-core = { path = "./crates/core" }
+        app-porter-shared = { path = "./crates/shared" }
+        app-porter-utils = { path = "./crates/utils" }
 
         anyhow = "1.0.100"
         async-trait = "0.1.89"
@@ -70,6 +70,7 @@
         ] }
         tauri-build = { version = "2.5.3", features = [
         ] }
+        tauri-plugin-autostart = "2.5.1"
         tauri-plugin-clipboard-manager = "2.3.2"
         tauri-plugin-dialog = "2.4.2"
         tauri-plugin-prevent-default = "4.0.3"

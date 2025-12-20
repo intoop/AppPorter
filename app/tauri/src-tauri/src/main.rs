@@ -1,61 +1,63 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod modules;
+mod commands;
 pub(crate) mod prelude;
 
-pub(crate) use modules::{integration, interface, settings};
+use app_porter_app_services::integration::theme;
 use prelude::*;
 use tauri::Manager as _;
+
+use crate::commands::{core, services, utils};
 
 #[tokio::main]
 async fn main() -> Result<()> {
     if let Err(e) = run().await {
         eprintln!("Application error: {e}");
-        integration::exit(1).await?;
+        services::integration::exit(1).await?;
     }
     Ok(())
 }
 
 async fn run() -> Result<()> {
-    settings::Settings::initialize().await?;
+    app_porter_app_services::settings::Settings::initialize().await?;
 
     let builder = tauri_specta::Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
         .commands(tauri_specta::collect_commands![
-            interface::utils::get_disk_list,
-            interface::utils::flatten_tree,
-            interface::utils::toggle_node_expansion,
-            integration::cli,
-            integration::register_context_menu,
-            integration::unregister_context_menu,
-            integration::elevate,
-            integration::exit,
-            integration::get_accent_color,
-            interface::core::operations::install,
-            interface::core::operations::uninstall_id,
-            interface::core::operations::repair_id,
-            interface::core::operations::reinstall_id,
-            interface::core::operations::modify_id,
-            interface::core::library::open_app,
-            interface::core::library::open_contents_folder,
-            interface::core::library::open_app_registry,
-            interface::utils::get_metadata,
-            interface::utils::open_program_from_archive,
-            interface::utils::icon_to_base64,
-            interface::utils::is_file,
-            interface::utils::check_url,
-            interface::core::library::check_updates,
-            interface::utils::build_file_tree,
-            interface::utils::read_env,
-            settings::read_settings,
-            settings::save_settings,
-            interface::core::library::load_library,
-            interface::core::operations::new_install_config,
-            interface::core::library::has_link,
-            interface::utils::download_from_url,
-            interface::utils::infer_source,
-            interface::core::preferences::read_preferences,
-            interface::core::preferences::save_preferences,
+            utils::get_disk_list,
+            utils::flatten_tree,
+            utils::toggle_node_expansion,
+            services::integration::cli,
+            services::integration::register_context_menu,
+            services::integration::unregister_context_menu,
+            services::integration::elevate,
+            services::integration::exit,
+            services::integration::get_accent_color,
+            core::operations::install,
+            core::operations::uninstall_id,
+            core::operations::repair_id,
+            core::operations::reinstall_id,
+            core::operations::modify_id,
+            core::library::open_app,
+            core::library::open_contents_folder,
+            core::library::open_app_registry,
+            utils::get_metadata,
+            utils::open_program_from_archive,
+            utils::icon_to_base64,
+            utils::is_file,
+            utils::check_url,
+            core::library::check_updates,
+            utils::build_file_tree,
+            utils::read_env,
+            services::settings::read_settings,
+            services::settings::save_settings,
+            core::library::load_library,
+            core::operations::new_install_config,
+            core::library::has_link,
+            utils::download_from_url,
+            utils::infer_source,
+            core::preferences::read_preferences,
+            core::preferences::save_preferences,
         ]);
 
     #[cfg(debug_assertions)]
@@ -72,11 +74,27 @@ async fn run() -> Result<()> {
         .setup(move |app| {
             builder.mount_events(app);
 
+            let app_handle = app.handle();
+
+            tokio::spawn(services::integration::cli(app_handle.clone()));
+
             let window = app
                 .get_webview_window("main")
                 .ok_or("Failed to get main window")?;
 
-            integration::init_theme(app.handle().clone(), &window);
+            if let Ok(native) = window.hwnd() {
+                let (tx, mut rx) = tokio::sync::mpsc::channel(100);
+
+                let app_handle = app_handle.clone();
+
+                tokio::spawn(async move {
+                    while let Some(color) = rx.recv().await {
+                        let _ = app_handle.emit("theme-color-changed", color);
+                    }
+                });
+
+                theme::init_theme(native.0, OptionalSender(Some(tx)));
+            }
 
             let args: Vec<String> = std::env::args().collect();
             if !args.contains(&"--silent".to_owned()) {
@@ -89,7 +107,10 @@ async fn run() -> Result<()> {
         })
         .plugin(tauri_plugin_single_instance::init(move |app, args, _| {
             tokio::spawn(async move {
-                if let Err(err) = integration::CHANNEL.0.send(args) {
+                if let Err(err) = app_porter_app_services::integration::cli::CHANNEL
+                    .0
+                    .send(args)
+                {
                     eprintln!("Failed to send args: {err}");
                 }
             });

@@ -56,6 +56,9 @@
 	"pnpm": {
 		"onlyBuiltDependencies": [
 			"esbuild"
+		],
+		"ignoredBuiltDependencies": [
+			"es5-ext"
 		]
 	}
 }

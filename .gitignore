@@ -11,7 +11,7 @@
 **/target/
 
 **/src-tauri/gen
-**/src-ui/node_modules
-**/src-ui/.svelte-kit
-**/src-ui/build/
+**/node_modules
+**/.svelte-kit
+**/build/
 components.d.ts

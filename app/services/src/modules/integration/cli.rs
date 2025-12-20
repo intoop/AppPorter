@@ -10,18 +10,16 @@ type CliChannel = (
     broadcast::Receiver<Vec<String>>,
 );
 
-pub(crate) static CHANNEL: LazyLock<CliChannel> = LazyLock::new(|| broadcast::channel(1));
+pub static CHANNEL: LazyLock<CliChannel> = LazyLock::new(|| broadcast::channel(1));
 
-#[command(async)]
-#[specta]
-pub(crate) async fn cli(app: AppHandle) -> Result<()> {
+pub async fn cli(tx: &OptionalSender<(String, Vec<String>)>) -> Result<()> {
     let init_args: Vec<String> = std::env::args().collect();
     let args: Vec<String> = init_args
         .into_iter()
         .filter(|arg| arg != "--silent")
         .collect();
     if args.len() == 3 || args.len() == 4 {
-        match_cases(&app, &args)?;
+        match_cases(tx, &args).await?;
     }
 
     let mut receiver = CHANNEL.1.resubscribe();
@@ -29,20 +27,21 @@ pub(crate) async fn cli(app: AppHandle) -> Result<()> {
         if let Ok(new_args) = receiver.recv().await
             && (new_args.len() == 3 || new_args.len() == 4)
         {
-            match_cases(&app, &new_args)?;
+            match_cases(tx, &new_args).await?;
         }
     }
 }
 
-fn match_cases(app: &AppHandle, args: &[String]) -> Result<()> {
+async fn match_cases(tx: &OptionalSender<(String, Vec<String>)>, args: &[String]) -> Result<()> {
     match args[1].as_str() {
         "preview" => {
-            let value = &args[2];
-            app.emit("preview", (value, Uuid::new_v4().to_string()))?;
+            let value = args[2].clone();
+            let uuid = Uuid::new_v4().to_string();
+            tx.send(("preview".to_owned(), vec![value, uuid])).await?;
         }
         "uninstall_app" => {
-            let id = &args[2];
-            app.emit("uninstall_app", id)?;
+            let id = args[2].clone();
+            tx.send(("uninstall_app".to_owned(), vec![id])).await?;
         }
         _ => {}
     }

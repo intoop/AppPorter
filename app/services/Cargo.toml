@@ -3,16 +3,12 @@
     description = { workspace = true }
     edition = { workspace = true }
     license = { workspace = true }
-    name = "app-porter"
+    name = "app-porter-app-services"
     publish = { workspace = true }
     repository = { workspace = true }
     version = { workspace = true }
 
-[build-dependencies]
-    tauri-build = { workspace = true }
-
 [dependencies]
-    app-porter-core = { workspace = true }
     app-porter-shared = { workspace = true }
     app-porter-utils = { workspace = true }
 
@@ -22,23 +18,10 @@
     once_cell = { workspace = true }
     serde = { workspace = true }
     specta = { workspace = true }
-    specta-typescript = { workspace = true }
-    tauri = { workspace = true }
-    tauri-plugin-clipboard-manager = { workspace = true }
-    tauri-plugin-dialog = { workspace = true }
-    tauri-plugin-prevent-default = { workspace = true }
-    tauri-plugin-window-state = { workspace = true }
-    tauri-specta = { workspace = true }
     tokio = { workspace = true }
     uuid = { workspace = true }
     windows = { workspace = true }
     windows-registry = { workspace = true }
-
-[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-    tauri-plugin-single-instance = { workspace = true }
-
-[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
-tauri-plugin-autostart = "2.5.1"
 
 [lints]
     workspace = true
