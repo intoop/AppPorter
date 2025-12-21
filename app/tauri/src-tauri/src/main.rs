@@ -3,9 +3,11 @@
 mod commands;
 pub(crate) mod prelude;
 
-use app_porter_app_services::integration::theme;
+use app_porter_app_services::{integration::theme, settings};
+use app_porter_utils::config_file::ConfigFile as _;
 use prelude::*;
 use tauri::Manager as _;
+use tauri_plugin_autostart::ManagerExt as _;
 
 use crate::commands::{core, services, utils};
 
@@ -19,7 +21,7 @@ async fn main() -> Result<()> {
 }
 
 async fn run() -> Result<()> {
-    app_porter_app_services::settings::Settings::initialize().await?;
+    settings::Settings::initialize().await?;
 
     let builder = tauri_specta::Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
@@ -75,6 +77,25 @@ async fn run() -> Result<()> {
             builder.mount_events(app);
 
             let app_handle = app.handle();
+
+            tokio::spawn({
+                let app_handle = app_handle.clone();
+
+                async move {
+                    let autostart_manager = app_handle.autolaunch();
+
+                    if let Ok(is_enabled) = autostart_manager.is_enabled()
+                        && let Ok(settings) = settings::Settings::read().await
+                        && is_enabled != settings.auto_startup
+                    {
+                        if settings.auto_startup {
+                            let _ = autostart_manager.enable();
+                        } else {
+                            let _ = autostart_manager.disable();
+                        }
+                    }
+                }
+            });
 
             tokio::spawn(services::integration::cli(app_handle.clone()));
 
