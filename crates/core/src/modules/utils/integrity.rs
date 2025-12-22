@@ -136,7 +136,7 @@ impl BackupManifest {
     }
 }
 
-pub(crate) async fn compute_file_checksum(path: &Path) -> Result<String> {
+async fn compute_file_checksum(path: &Path) -> Result<String> {
     let content = tokio::fs::read(path).await?;
     let mut hasher = Sha256::new();
     hasher.update(&content);
