@@ -12,7 +12,7 @@ use crate::{
 };
 
 #[derive(Debug)]
-pub struct Transaction {
+pub(crate) struct Transaction {
     tasks: Vec<Task>,
     backup_data: TransactionBackup,
     lib_app: LibraryApp,
@@ -56,7 +56,7 @@ impl TransactionBackup {
 }
 
 #[derive(Clone, Debug)]
-pub enum Task {
+pub(crate) enum Task {
     UpdateOperationStatus(Option<OperationStatus>),
     BackupManifest,
     BackupContents,
@@ -78,7 +78,7 @@ pub enum Task {
 }
 
 impl Transaction {
-    pub async fn new(lib_app: LibraryApp) -> Result<Self> {
+    pub(crate) async fn new(lib_app: LibraryApp) -> Result<Self> {
         let backup_path = &lib_app.backup_path;
 
         if backup_path.exists() {
@@ -121,11 +121,11 @@ impl Transaction {
         })
     }
 
-    pub fn add_task(&mut self, task: Task) {
+    pub(crate) fn add_task(&mut self, task: Task) {
         self.tasks.push(task);
     }
 
-    pub async fn abort(mut self) {
+    pub(crate) async fn abort(mut self) {
         if let Ok(Some(backup)) = TransactionBackup::load(&self.lib_app.backup_path).await {
             self.backup_data = backup;
         }
@@ -174,7 +174,7 @@ impl Transaction {
         self.cleanup_on_drop = false;
     }
 
-    pub async fn execute(&mut self) -> Result<()> {
+    pub(crate) async fn execute(&mut self) -> Result<()> {
         let required_space = size::estimate_requiring(
             &self.lib_app.contents_path,
             self.backup_data.contents_backed_up,
@@ -531,7 +531,7 @@ impl Transaction {
 
             Task::RemoveRegistry => {
                 if let Ok(backup_values) =
-                    registry::backup(&self.lib_app.app.id, &self.lib_app.app.install_scope)
+                    registry::backup(&self.lib_app.app.id, self.lib_app.app.install_scope)
                 {
                     let backup_path = self.lib_app.backup_path.join("registry_backup.json");
                     let _ = atomic_fs::async_write(
@@ -542,7 +542,7 @@ impl Transaction {
                     self.backup_data.registry_existed = true;
                 }
                 self.backup_data.save(&self.lib_app.backup_path).await?;
-                registry::remove(&self.lib_app.app.id, &self.lib_app.app.install_scope)?;
+                registry::remove(&self.lib_app.app.id, self.lib_app.app.install_scope)?;
             }
 
             Task::CreateDesktopShortcut => {
@@ -595,8 +595,8 @@ impl Transaction {
             }
 
             Task::CreateRegistry => {
-                if registry::is_exists(&self.lib_app.app.id, &self.lib_app.app.install_scope) {
-                    let _ = registry::remove(&self.lib_app.app.id, &self.lib_app.app.install_scope);
+                if registry::is_exists(&self.lib_app.app.id, self.lib_app.app.install_scope) {
+                    let _ = registry::remove(&self.lib_app.app.id, self.lib_app.app.install_scope);
                     registry::create(&self.lib_app.app, &self.lib_app.contents_path)?;
                 } else {
                     registry::create(&self.lib_app.app, &self.lib_app.contents_path)?;
@@ -789,7 +789,7 @@ impl Transaction {
 
             Task::CreateRegistry => {
                 if let Err(e) =
-                    registry::remove(&self.lib_app.app.id, &self.lib_app.app.install_scope)
+                    registry::remove(&self.lib_app.app.id, self.lib_app.app.install_scope)
                 {
                     eprintln!("Failed to rollback registry creation: {e:?}");
                 }
@@ -900,7 +900,7 @@ impl Transaction {
         Ok(())
     }
 
-    pub fn commit(mut self) {
+    pub(crate) fn commit(mut self) {
         self.committed = true;
         self.cleanup_on_drop = false;
 
@@ -916,16 +916,16 @@ impl Transaction {
         });
     }
 
-    pub fn disable_cleanup_on_drop(&mut self) {
+    pub(crate) fn disable_cleanup_on_drop(&mut self) {
         self.cleanup_on_drop = false;
     }
 
     #[must_use]
-    pub fn lib_app(&self) -> &LibraryApp {
+    pub(crate) fn lib_app(&self) -> &LibraryApp {
         &self.lib_app
     }
 
-    pub fn lib_app_mut(&mut self) -> &mut LibraryApp {
+    pub(crate) fn lib_app_mut(&mut self) -> &mut LibraryApp {
         &mut self.lib_app
     }
 

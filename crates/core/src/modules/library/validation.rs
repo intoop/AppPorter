@@ -4,7 +4,7 @@ use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 use crate::{
     library::AppValidationStatus,
     prelude::*,
-    utils::{RecoveryAction, RecoveryManager},
+    utils::recovery::{RecoveryAction, RecoveryManager},
 };
 
 impl Library {
@@ -132,40 +132,11 @@ impl Library {
                             );
                         }
                     }
-                    RecoveryAction::ReplayRequired => {
-                        eprintln!(
-                            "Warning: App {} has WAL replay required status, but should have been handled.",
-                            lib_app.app.id
-                        );
-                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                            eprintln!(
-                                "Warning: Cleanup failed for app {}: {:?}",
-                                lib_app.app.id, e
-                            );
-                        }
-                    }
                     RecoveryAction::Replayed => {
                         eprintln!("Successfully replayed WAL for app {}", lib_app.app.id);
                         if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
                             eprintln!(
                                 "Warning: Cleanup failed after replay for app {}: {:?}",
-                                lib_app.app.id, e
-                            );
-                        }
-                    }
-                    RecoveryAction::RollbackRequired => {
-                        eprintln!(
-                            "Warning: App {} requires rollback due to corrupted WAL. Attempting restore from backup.",
-                            lib_app.app.id
-                        );
-                        if let Err(e) = recovery_manager.restore_from_backup_public().await {
-                            eprintln!("Failed to restore app {}: {:?}", lib_app.app.id, e);
-                            errors
-                                .push(format!("Failed to restore app {}: {:?}", lib_app.app.id, e));
-                        }
-                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                            eprintln!(
-                                "Warning: Cleanup failed for app {}: {:?}",
                                 lib_app.app.id, e
                             );
                         }

@@ -1,7 +1,7 @@
 use crate::{
     library::OperationStatus,
     prelude::*,
-    utils::{Task, Transaction},
+    utils::transaction::{Task, Transaction},
 };
 
 pub async fn uninstall(lib_app: LibraryApp) -> Result<()> {

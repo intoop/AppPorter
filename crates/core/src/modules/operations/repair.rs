@@ -3,7 +3,7 @@ use app_porter_utils::icon;
 use crate::{
     library::OperationStatus,
     prelude::*,
-    utils::{Task, Transaction},
+    utils::transaction::{Task, Transaction},
 };
 
 pub async fn repair(lib_app: LibraryApp) -> Result<()> {

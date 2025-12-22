@@ -6,7 +6,7 @@ use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 use crate::{library::App, prelude::*};
 
 #[must_use]
-pub fn is_exists(app_id: &str, install_scope: &InstallScope) -> bool {
+pub(crate) fn is_exists(app_id: &str, install_scope: InstallScope) -> bool {
     match install_scope {
         InstallScope::CurrentUser => {
             let key =
@@ -21,7 +21,7 @@ pub fn is_exists(app_id: &str, install_scope: &InstallScope) -> bool {
     }
 }
 
-pub fn backup(app_id: &str, install_scope: &InstallScope) -> Result<serde_json::Value> {
+pub(crate) fn backup(app_id: &str, install_scope: InstallScope) -> Result<serde_json::Value> {
     use serde_json::json;
 
     let key_path = match install_scope {
@@ -46,8 +46,8 @@ pub fn backup(app_id: &str, install_scope: &InstallScope) -> Result<serde_json::
     if let Ok(v) = key.get_string("DisplayVersion") {
         values.insert("DisplayVersion".to_string(), json!(v));
     }
-    if let Ok(v) = key.get_string("Publisher") {
-        values.insert("Publisher".to_string(), json!(v));
+    if let Ok(v) = key.get_string("pub(crate)lisher") {
+        values.insert("pub(crate)lisher".to_string(), json!(v));
     }
     if let Ok(v) = key.get_string("InstallLocation") {
         values.insert("InstallLocation".to_string(), json!(v));
@@ -65,7 +65,7 @@ pub fn backup(app_id: &str, install_scope: &InstallScope) -> Result<serde_json::
     Ok(json!(values))
 }
 
-pub fn create(config: &App, contents_path: &Path) -> Result<()> {
+pub(crate) fn create(config: &App, contents_path: &Path) -> Result<()> {
     let key = match config.install_scope {
         InstallScope::CurrentUser => CURRENT_USER.create(format!(
             r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
@@ -106,7 +106,7 @@ pub fn create(config: &App, contents_path: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn remove(app_id: &str, install_scope: &InstallScope) -> Result<()> {
+pub(crate) fn remove(app_id: &str, install_scope: InstallScope) -> Result<()> {
     let key;
 
     match install_scope {

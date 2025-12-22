@@ -3,7 +3,7 @@ use app_porter_utils::{archive, atomic_fs, folder, validation::InstallSource};
 use crate::{
     library::OperationStatus,
     prelude::*,
-    utils::{Task, Transaction},
+    utils::transaction::{Task, Transaction},
 };
 
 pub async fn reinstall(

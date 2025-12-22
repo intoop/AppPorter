@@ -3,7 +3,7 @@ use app_porter_utils::{archive, atomic_fs, folder, icon, validation::InstallSour
 use crate::{
     library::OperationStatus,
     prelude::*,
-    utils::{Task, Transaction},
+    utils::transaction::{Task, Transaction},
 };
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]

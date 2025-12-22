@@ -7,25 +7,25 @@ use sha2::{Digest as _, Sha256};
 use crate::prelude::*;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct BackupManifest {
-    pub backup_id: String,
-    pub timestamp: String,
-    pub app_id: String,
-    pub manifest_checksum: Option<String>,
-    pub files: HashMap<String, FileChecksum>,
-    pub verified: bool,
+pub(crate) struct BackupManifest {
+    pub(crate) backup_id: String,
+    pub(crate) timestamp: String,
+    pub(crate) app_id: String,
+    pub(crate) manifest_checksum: Option<String>,
+    pub(crate) files: HashMap<String, FileChecksum>,
+    pub(crate) verified: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct FileChecksum {
-    pub path: PathBuf,
-    pub checksum: String,
-    pub size: u64,
+pub(crate) struct FileChecksum {
+    pub(crate) path: PathBuf,
+    pub(crate) checksum: String,
+    pub(crate) size: u64,
 }
 
 impl BackupManifest {
     #[must_use]
-    pub fn new(app_id: String) -> Self {
+    pub(crate) fn new(app_id: String) -> Self {
         Self {
             backup_id: uuid::Uuid::new_v4().to_string(),
             timestamp: chrono::Utc::now().to_rfc3339(),
@@ -36,7 +36,7 @@ impl BackupManifest {
         }
     }
 
-    pub async fn add_manifest(&mut self, manifest_path: &Path) -> Result<()> {
+    pub(crate) async fn add_manifest(&mut self, manifest_path: &Path) -> Result<()> {
         if manifest_path.exists() {
             let checksum = compute_file_checksum(manifest_path).await?;
             self.manifest_checksum = Some(checksum);
@@ -44,7 +44,7 @@ impl BackupManifest {
         Ok(())
     }
 
-    pub async fn add_directory(&mut self, dir_path: &Path, base_path: &Path) -> Result<()> {
+    pub(crate) async fn add_directory(&mut self, dir_path: &Path, base_path: &Path) -> Result<()> {
         if !dir_path.exists() {
             return Ok(());
         }
@@ -81,7 +81,7 @@ impl BackupManifest {
         Ok(())
     }
 
-    pub async fn verify(&mut self, backup_base_path: &Path) -> Result<bool> {
+    pub(crate) async fn verify(&mut self, backup_base_path: &Path) -> Result<bool> {
         if let Some(expected_checksum) = &self.manifest_checksum {
             let manifest_path = backup_base_path.join("manifest_backup.json");
             if manifest_path.exists() {
@@ -116,7 +116,7 @@ impl BackupManifest {
         Ok(true)
     }
 
-    pub async fn save(&self, path: &Path) -> Result<()> {
+    pub(crate) async fn save(&self, path: &Path) -> Result<()> {
         let json = serde_json::to_string_pretty(self)?;
 
         atomic_fs::async_write(path, json.as_bytes()).await?;
@@ -124,7 +124,7 @@ impl BackupManifest {
         Ok(())
     }
 
-    pub async fn load(path: &Path) -> Result<Self> {
+    pub(crate) async fn load(path: &Path) -> Result<Self> {
         if !path.exists() {
             return Err(err!("Backup manifest does not exist"));
         }
@@ -136,18 +136,9 @@ impl BackupManifest {
     }
 }
 
-pub async fn compute_file_checksum(path: &Path) -> Result<String> {
+pub(crate) async fn compute_file_checksum(path: &Path) -> Result<String> {
     let content = tokio::fs::read(path).await?;
     let mut hasher = Sha256::new();
     hasher.update(&content);
     Ok(format!("{:x}", hasher.finalize()))
-}
-
-pub async fn verify_file_integrity(path: &Path, expected_checksum: &str) -> Result<bool> {
-    if !path.exists() {
-        return Ok(false);
-    }
-
-    let actual_checksum = compute_file_checksum(path).await?;
-    Ok(actual_checksum == expected_checksum)
 }

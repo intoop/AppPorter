@@ -7,17 +7,17 @@ use sha2::{Digest as _, Sha256};
 use crate::prelude::*;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct WalLog {
-    pub operation_id: String,
-    pub operation_type: OperationType,
-    pub app_id: String,
-    pub timestamp: String,
-    pub entries: Vec<WalEntry>,
-    pub checksum: Option<String>,
+pub(crate) struct WalLog {
+    pub(crate) operation_id: String,
+    pub(crate) operation_type: OperationType,
+    pub(crate) app_id: String,
+    pub(crate) timestamp: String,
+    pub(crate) entries: Vec<WalEntry>,
+    pub(crate) checksum: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Copy)]
-pub enum OperationType {
+pub(crate) enum OperationType {
     Install,
     Uninstall,
     Update,
@@ -27,16 +27,16 @@ pub enum OperationType {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct WalEntry {
-    pub sequence: usize,
-    pub action: WalAction,
-    pub status: WalStatus,
-    pub timestamp: String,
-    pub metadata: HashMap<String, String>,
+pub(crate) struct WalEntry {
+    pub(crate) sequence: usize,
+    pub(crate) action: WalAction,
+    pub(crate) status: WalStatus,
+    pub(crate) timestamp: String,
+    pub(crate) metadata: HashMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub enum WalAction {
+pub(crate) enum WalAction {
     BackupManifest {
         path: PathBuf,
     },
@@ -84,7 +84,7 @@ pub enum WalAction {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Copy)]
-pub enum WalStatus {
+pub(crate) enum WalStatus {
     Pending,
     InProgress,
     Completed,
@@ -94,14 +94,14 @@ pub enum WalStatus {
 
 impl WalStatus {
     #[must_use]
-    pub fn is_safe_to_skip(&self) -> bool {
+    pub(crate) fn is_safe_to_skip(self) -> bool {
         matches!(self, WalStatus::Completed)
     }
 }
 
 impl WalLog {
     #[must_use]
-    pub fn new(operation_type: OperationType, app_id: String) -> Self {
+    pub(crate) fn new(operation_type: OperationType, app_id: String) -> Self {
         Self {
             operation_id: uuid::Uuid::new_v4().to_string(),
             operation_type,
@@ -112,7 +112,7 @@ impl WalLog {
         }
     }
 
-    pub fn add_entry(&mut self, action: WalAction) {
+    pub(crate) fn add_entry(&mut self, action: WalAction) {
         let sequence = self.entries.len();
         self.entries.push(WalEntry {
             sequence,
@@ -123,20 +123,14 @@ impl WalLog {
         });
     }
 
-    pub fn update_entry_status(&mut self, sequence: usize, status: WalStatus) {
+    pub(crate) fn update_entry_status(&mut self, sequence: usize, status: WalStatus) {
         if let Some(entry) = self.entries.get_mut(sequence) {
             entry.status = status;
             entry.timestamp = chrono::Utc::now().to_rfc3339();
         }
     }
 
-    pub fn add_entry_metadata(&mut self, sequence: u32, key: String, value: String) {
-        if let Some(entry) = self.entries.get_mut(sequence as usize) {
-            entry.metadata.insert(key, value);
-        }
-    }
-
-    pub fn compute_checksum(&mut self) {
+    pub(crate) fn compute_checksum(&mut self) {
         let mut hasher = Sha256::new();
         let json = serde_json::to_string(&self.entries).unwrap_or_default();
         hasher.update(json.as_bytes());
@@ -144,7 +138,7 @@ impl WalLog {
     }
 
     #[must_use]
-    pub fn verify_checksum(&self) -> bool {
+    pub(crate) fn verify_checksum(&self) -> bool {
         if let Some(stored_checksum) = &self.checksum {
             let mut hasher = Sha256::new();
             let json = serde_json::to_string(&self.entries).unwrap_or_default();
@@ -156,7 +150,7 @@ impl WalLog {
         }
     }
 
-    pub async fn save(&mut self, path: &Path) -> Result<()> {
+    pub(crate) async fn save(&mut self, path: &Path) -> Result<()> {
         self.compute_checksum();
 
         let json =
@@ -169,7 +163,7 @@ impl WalLog {
         Ok(())
     }
 
-    pub async fn load(path: &Path) -> Result<Self> {
+    pub(crate) async fn load(path: &Path) -> Result<Self> {
         if !path.exists() {
             return Err(err!("WAL file does not exist at {}", path.display()));
         }
@@ -191,7 +185,7 @@ impl WalLog {
     }
 
     #[must_use]
-    pub fn get_incomplete_entries(&self) -> Vec<&WalEntry> {
+    pub(crate) fn get_incomplete_entries(&self) -> Vec<&WalEntry> {
         self.entries
             .iter()
             .filter(|e| e.status == WalStatus::Pending || e.status == WalStatus::InProgress)
@@ -199,7 +193,7 @@ impl WalLog {
     }
 
     #[must_use]
-    pub fn get_completed_entries(&self) -> Vec<&WalEntry> {
+    pub(crate) fn get_completed_entries(&self) -> Vec<&WalEntry> {
         self.entries
             .iter()
             .filter(|e| e.status == WalStatus::Completed)
@@ -207,14 +201,14 @@ impl WalLog {
     }
 
     #[must_use]
-    pub fn is_completed(&self) -> bool {
+    pub(crate) fn is_completed(&self) -> bool {
         self.entries
             .iter()
             .all(|e| e.status == WalStatus::Completed)
     }
 
     #[must_use]
-    pub fn needs_rollback(&self) -> bool {
+    pub(crate) fn needs_rollback(&self) -> bool {
         self.entries
             .iter()
             .any(|e| e.status == WalStatus::Failed || e.status == WalStatus::InProgress)
@@ -222,14 +216,14 @@ impl WalLog {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
-pub struct WalManager {
+pub(crate) struct WalManager {
     backup_path: PathBuf,
     wal_path: PathBuf,
 }
 
 impl WalManager {
     #[must_use]
-    pub fn new(backup_path: PathBuf) -> Self {
+    pub(crate) fn new(backup_path: PathBuf) -> Self {
         let wal_path = backup_path.join("operation.wal");
         Self {
             backup_path,
@@ -237,7 +231,7 @@ impl WalManager {
         }
     }
 
-    pub async fn initialize(&self) -> Result<()> {
+    pub(crate) async fn initialize(&self) -> Result<()> {
         tokio::fs::create_dir_all(&self.backup_path)
             .await
             .with_context(|| {
@@ -249,7 +243,7 @@ impl WalManager {
         Ok(())
     }
 
-    pub async fn start_operation(
+    pub(crate) async fn start_operation(
         &self,
         operation_type: OperationType,
         app_id: String,
@@ -272,7 +266,7 @@ impl WalManager {
         Ok(log)
     }
 
-    pub async fn save_log(&self, log: &mut WalLog) -> Result<()> {
+    pub(crate) async fn save_log(&self, log: &mut WalLog) -> Result<()> {
         tokio::fs::create_dir_all(&self.backup_path)
             .await
             .with_context(|| {
@@ -286,11 +280,11 @@ impl WalManager {
             .with_context(|| format!("Failed to save WAL log to {}", self.wal_path.display()))
     }
 
-    pub async fn load_log(&self) -> Result<WalLog> {
+    pub(crate) async fn load_log(&self) -> Result<WalLog> {
         WalLog::load(&self.wal_path).await
     }
 
-    pub async fn cleanup(&self) -> Result<()> {
+    pub(crate) async fn cleanup(&self) -> Result<()> {
         if self.wal_path.exists() {
             tokio::fs::remove_file(&self.wal_path)
                 .await
@@ -301,7 +295,7 @@ impl WalManager {
         Ok(())
     }
 
-    pub async fn has_pending_operation(&self) -> bool {
+    pub(crate) async fn has_pending_operation(&self) -> bool {
         if let Ok(log) = self.load_log().await {
             !log.is_completed()
         } else {

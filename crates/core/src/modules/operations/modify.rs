@@ -3,7 +3,7 @@ use app_porter_utils::{atomic_fs, folder, icon};
 use crate::{
     library::OperationStatus,
     prelude::*,
-    utils::{Task, Transaction},
+    utils::transaction::{Task, Transaction},
 };
 
 pub async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {

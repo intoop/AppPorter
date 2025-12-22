@@ -13,17 +13,17 @@ use crate::{
 };
 
 #[derive(Debug, Clone)]
-pub struct RecoveryManager {
+pub(crate) struct RecoveryManager {
     lib_app: LibraryApp,
 }
 
 impl RecoveryManager {
     #[must_use]
-    pub fn new(lib_app: LibraryApp) -> Self {
+    pub(crate) fn new(lib_app: LibraryApp) -> Self {
         Self { lib_app }
     }
 
-    pub async fn recover(&self) -> Result<RecoveryAction> {
+    pub(crate) async fn recover(&self) -> Result<RecoveryAction> {
         eprintln!("Starting recovery for app: {}", self.lib_app.app.info.name);
 
         let wal_manager = WalManager::new(self.lib_app.backup_path.clone());
@@ -251,11 +251,11 @@ impl RecoveryManager {
                 }
             }
             WalAction::CreateRegistry { .. } => {
-                let _ = registry::remove(&self.lib_app.app.id, &self.lib_app.app.install_scope);
+                let _ = registry::remove(&self.lib_app.app.id, self.lib_app.app.install_scope);
                 registry::create(&self.lib_app.app, &self.lib_app.contents_path)?;
             }
             WalAction::RemoveRegistry { .. } => {
-                let _ = registry::remove(&self.lib_app.app.id, &self.lib_app.app.install_scope);
+                let _ = registry::remove(&self.lib_app.app.id, self.lib_app.app.install_scope);
             }
             WalAction::AddToPath { paths } => {
                 if let Err(e) = path::add(paths, &self.lib_app.app.install_scope) {
@@ -373,7 +373,7 @@ impl RecoveryManager {
                 }
             }
             WalAction::CreateRegistry { .. } => {
-                let _ = registry::remove(&self.lib_app.app.id, &self.lib_app.app.install_scope);
+                let _ = registry::remove(&self.lib_app.app.id, self.lib_app.app.install_scope);
             }
             WalAction::AddToPath { paths } => {
                 let _ = path::remove(paths, &self.lib_app.app.install_scope);
@@ -500,10 +500,7 @@ impl RecoveryManager {
                 &restored_lib_app.app.id,
             )
             .await;
-            let _ = registry::remove(
-                &restored_lib_app.app.id,
-                &restored_lib_app.app.install_scope,
-            );
+            let _ = registry::remove(&restored_lib_app.app.id, restored_lib_app.app.install_scope);
         }
 
         if let Some(path) = &restored_lib_app.app.config.path_entries {
@@ -554,7 +551,7 @@ impl RecoveryManager {
         Ok(())
     }
 
-    pub async fn cleanup_temp_and_backup(&self) -> Result<()> {
+    pub(crate) async fn cleanup_temp_and_backup(&self) -> Result<()> {
         let _ = folder::clean(&self.lib_app.temp_path).await;
 
         if !self
@@ -568,19 +565,13 @@ impl RecoveryManager {
 
         Ok(())
     }
-
-    pub async fn restore_from_backup_public(&self) -> Result<()> {
-        self.restore_from_backup().await
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Copy)]
-pub enum RecoveryAction {
+pub(crate) enum RecoveryAction {
     None,
     CleanupOnly,
     StatusCleared,
-    ReplayRequired,
-    RollbackRequired,
     RolledBack,
     Restored,
     Replayed,
