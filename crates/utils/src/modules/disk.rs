@@ -2,10 +2,21 @@ use sysinfo::Disks;
 
 use crate::prelude::*;
 
-pub fn get_list() -> Result<Vec<Disk>> {
+#[derive(Debug, Error, Clone, Copy)]
+pub enum DiskError {
+    #[error("No disks detected")]
+    NoDisks,
+}
+
+pub type DiskResult<T> = Result<T, DiskError>;
+
+pub fn get_list() -> DiskResult<Vec<Disk>> {
     let mut result = Vec::new();
 
     let disks = Disks::new_with_refreshed_list();
+    if disks.is_empty() {
+        return Err(DiskError::NoDisks);
+    }
     for disk in &disks {
         result.push(Disk {
             mount_point: disk.mount_point().to_path_buf(),

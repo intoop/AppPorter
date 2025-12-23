@@ -1,14 +1,75 @@
 use std::{env, os::windows::process::CommandExt as _, process::Stdio};
 
-use tokio::process::Command;
+use tokio::{io::AsyncReadExt, process::Command};
 
 use crate::prelude::*;
 
-pub async fn get_7z_path() -> Result<PathBuf> {
-    let current_exe = env::current_exe().context("Failed to get current exe path")?;
+#[derive(Debug, Error)]
+pub enum ArchiveError {
+    #[error("Failed to locate current executable path")]
+    CurrentExe(#[source] std::io::Error),
+    #[error("Failed to get executable directory")]
+    MissingExeDirectory,
+    #[error("Failed to read metadata for {path}")]
+    Metadata {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("Failed to write embedded 7-Zip file {path}")]
+    WriteEmbedded {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("Failed to list archive {path}")]
+    List {
+        path: String,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("Wrong password for archive")]
+    WrongPassword,
+    #[error("Failed to list archive contents")]
+    ListFailed,
+    #[error("Path traversal detected in archive entry {entry}")]
+    PathTraversal { entry: String },
+    #[error("Failed to spawn 7-Zip process")]
+    Spawn(#[source] std::io::Error),
+    #[error("Failed to capture 7-Zip stderr")]
+    CaptureStderr,
+    #[error("Failed to convert stderr handle")]
+    ConvertStderr(#[source] std::io::Error),
+    #[error("Failed to read 7-Zip stderr")]
+    ReadStderr(#[source] std::io::Error),
+    #[error("Failed to wait for 7-Zip process")]
+    Wait(#[source] std::io::Error),
+    #[error("Failed to join 7-Zip stderr reader task")]
+    Join(#[source] tokio::task::JoinError),
+    #[error("7-Zip extraction failed")]
+    ExtractionFailed,
+    #[error("Failed to canonicalize path {path}")]
+    Canonicalize {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("Failed to canonicalize archive entry parent {path}")]
+    CanonicalizeEntry {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+}
+
+pub type ArchiveResult<T> = Result<T, ArchiveError>;
+
+pub async fn get_7z_path() -> ArchiveResult<PathBuf> {
+    let current_exe = env::current_exe().map_err(ArchiveError::CurrentExe)?;
     let current_dir = current_exe
         .parent()
-        .ok_or_else(|| err!("Failed to get exe directory"))?;
+        .map(Path::to_path_buf)
+        .ok_or(ArchiveError::MissingExeDirectory)?;
 
     let files = vec![
         (
@@ -23,16 +84,27 @@ pub async fn get_7z_path() -> Result<PathBuf> {
 
     for (filename, bytes) in &files {
         let file_path = current_dir.join(filename);
-        if !file_path.exists()
-            || tokio::fs::metadata(&file_path)
-                .await
-                .with_context(|| format!("Failed to read metadata for {}", file_path.display()))?
-                .len()
-                != bytes.len() as u64
-        {
+        let needs_write = if file_path.exists() {
+            let metadata =
+                tokio::fs::metadata(&file_path)
+                    .await
+                    .map_err(|source| ArchiveError::Metadata {
+                        path: file_path.clone(),
+                        source,
+                    })?;
+
+            metadata.len() != bytes.len() as u64
+        } else {
+            true
+        };
+
+        if needs_write {
             tokio::fs::write(&file_path, bytes)
                 .await
-                .with_context(|| format!("Failed to write {}", file_path.display()))?;
+                .map_err(|source| ArchiveError::WriteEmbedded {
+                    path: file_path.clone(),
+                    source,
+                })?;
         }
     }
 
@@ -53,10 +125,8 @@ pub async fn extract(
     install_path: &Path,
     tx: &OptionalSender<u32>,
     password: Option<&str>,
-) -> Result<()> {
-    let path_7z = get_7z_path()
-        .await
-        .context("Failed to locate 7-Zip binary")?;
+) -> ArchiveResult<()> {
+    let path_7z = get_7z_path().await?;
     let password_arg = format!("-p{}", password.unwrap_or(""));
 
     let output = Command::new(&path_7z)
@@ -64,40 +134,44 @@ pub async fn extract(
         .creation_flags(0x0800_0000)
         .output()
         .await
-        .with_context(|| format!("Failed to list archive {archive_path} with 7-Zip"))?;
+        .map_err(|source| ArchiveError::List {
+            path: archive_path.to_owned(),
+            source,
+        })?;
 
     if !output.status.success() {
         let error_str = String::from_utf8_lossy(&output.stderr);
         return Err(
             if error_str.contains("Cannot open encrypted archive. Wrong password?") {
-                err!("Wrong password")
+                ArchiveError::WrongPassword
             } else {
-                err!("Failed to list archive contents")
+                ArchiveError::ListFailed
             },
         );
     }
 
     let paths = parse_7z_output(&String::from_utf8_lossy(&output.stdout));
-    let canonical_install_path =
-        tokio::fs::canonicalize(install_path)
-            .await
-            .with_context(|| {
-                format!(
-                    "Failed to canonicalize install path {}",
-                    install_path.display()
-                )
-            })?;
+    let canonical_install_path = tokio::fs::canonicalize(install_path)
+        .await
+        .map_err(|source| ArchiveError::Canonicalize {
+            path: install_path.to_path_buf(),
+            source,
+        })?;
 
     for path in &paths {
         let target_path = Path::new(install_path).join(sanitize_path(path));
-        if let Ok(canonical_path) =
-            tokio::fs::canonicalize(target_path.parent().unwrap_or(Path::new(install_path))).await
-            && !canonical_path.starts_with(&canonical_install_path)
-        {
-            return Err(err!(
-                "Security violation: Path traversal detected in archive: {}",
-                path
-            ));
+        let parent_path = target_path.parent().unwrap_or(Path::new(install_path));
+        let canonical_path = tokio::fs::canonicalize(parent_path)
+            .await
+            .map_err(|source| ArchiveError::CanonicalizeEntry {
+                path: parent_path.to_path_buf(),
+                source,
+            })?;
+
+        if !canonical_path.starts_with(&canonical_install_path) {
+            return Err(ArchiveError::PathTraversal {
+                entry: path.clone(),
+            });
         }
     }
 
@@ -121,21 +195,18 @@ pub async fn extract(
         .creation_flags(0x0800_0000)
         .stderr(Stdio::piped())
         .spawn()
-        .context("Failed to start 7-Zip extraction process")?;
+        .map_err(ArchiveError::Spawn)?;
 
-    let stderr = child
-        .stderr
-        .take()
-        .ok_or(err!("Failed to capture stderr"))?;
+    let stderr = child.stderr.take().ok_or(ArchiveError::CaptureStderr)?;
 
     let tx_clone = tx.clone();
     let handle = tokio::task::spawn(async move {
-        let mut stderr = tokio::process::ChildStderr::from_std(stderr)
-            .map_err(|e| err!("Failed to convert stderr: {}", e))?;
+        let mut stderr =
+            tokio::process::ChildStderr::from_std(stderr).map_err(ArchiveError::ConvertStderr)?;
         let mut buffer = [0; 1024];
 
         loop {
-            match tokio::io::AsyncReadExt::read(&mut stderr, &mut buffer).await {
+            match AsyncReadExt::read(&mut stderr, &mut buffer).await {
                 Ok(0) | Err(_) => break,
                 Ok(n) => {
                     if let Ok(output) = String::from_utf8(buffer[..n].to_vec())
@@ -147,17 +218,14 @@ pub async fn extract(
                 }
             }
         }
-        Ok::<(), Error>(())
+        Ok::<(), ArchiveError>(())
     });
 
-    let status = child.wait().context("Failed to wait for 7-Zip process")?;
+    let status = child.wait().map_err(ArchiveError::Wait)?;
     if !status.success() {
-        return Err(err!("7-Zip extraction failed"));
+        return Err(ArchiveError::ExtractionFailed);
     }
-    handle
-        .await
-        .map_err(|_| err!("Task join failed"))
-        .context("Failed to join 7-Zip stderr reader task")??;
+    handle.await.map_err(ArchiveError::Join)??;
 
     Ok(())
 }
