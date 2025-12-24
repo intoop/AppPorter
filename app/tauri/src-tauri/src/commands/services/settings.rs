@@ -6,11 +6,11 @@ use crate::prelude::*;
 #[command(async)]
 #[specta]
 pub(crate) async fn read_settings() -> Result<Settings> {
-    Settings::read().await
+    Settings::read().await.map_cmd_err()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn save_settings(settings: Settings) -> Result<()> {
-    settings.save().await
+    settings.save().await.map_err(|e| Box::new(e.into()))
 }

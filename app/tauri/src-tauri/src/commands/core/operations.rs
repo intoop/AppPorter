@@ -8,19 +8,19 @@ use crate::prelude::*;
 #[command(async)]
 #[specta]
 pub(crate) async fn uninstall_id(id: &str) -> Result<()> {
-    let library = Library::load().await?;
-    let lib_app = library.get_app(id)?;
+    let library = Library::load().await.map_cmd_err()?;
+    let lib_app = library.get_app(id).map_cmd_err()?;
 
-    operations::uninstall(lib_app).await
+    operations::uninstall(lib_app).await.map_cmd_err()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn repair_id(id: &str) -> Result<()> {
-    let library = Library::load().await?;
-    let lib_app = library.get_app(id)?;
+    let library = Library::load().await.map_cmd_err()?;
+    let lib_app = library.get_app(id).map_cmd_err()?;
 
-    operations::repair(lib_app.clone()).await
+    operations::repair(lib_app.clone()).await.map_cmd_err()
 }
 
 #[command(async)]
@@ -30,8 +30,8 @@ pub(crate) async fn reinstall_id(
     source: app_porter_utils::validation::InstallSource,
     app_handle: AppHandle,
 ) -> Result<()> {
-    let library = Library::load().await?;
-    let lib_app = library.get_app(id)?;
+    let library = Library::load().await.map_cmd_err()?;
+    let lib_app = library.get_app(id).map_cmd_err()?;
 
     let (tx, mut rx) = tokio::sync::mpsc::channel(100);
 
@@ -41,25 +41,26 @@ pub(crate) async fn reinstall_id(
         }
     });
 
-    operations::reinstall(lib_app.clone(), source, &OptionalSender(Some(tx))).await
+    operations::reinstall(lib_app.clone(), source, &OptionalSender(Some(tx)))
+        .await
+        .map_cmd_err()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn modify_id(new_lib_app: LibraryApp, id: &str) -> Result<()> {
-    let library = Library::load().await?;
-    let old_lib_app = library.get_app(id)?;
+    let library = Library::load().await.map_cmd_err()?;
+    let old_lib_app = library.get_app(id).map_cmd_err()?;
 
-    operations::modify(new_lib_app, old_lib_app).await
+    operations::modify(new_lib_app, old_lib_app)
+        .await
+        .map_cmd_err()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn new_install_config() -> Result<operations::InstallConfig> {
-    let config = operations::InstallConfig::new()
-        .await
-        .context("Failed to create new install config")?;
-    Ok(config)
+    operations::InstallConfig::new().await.map_cmd_err()
 }
 
 #[command(async)]
@@ -76,5 +77,7 @@ pub(crate) async fn install(
         }
     });
 
-    operations::install(config, &OptionalSender(Some(tx))).await
+    operations::install(config, &OptionalSender(Some(tx)))
+        .await
+        .map_cmd_err()
 }

@@ -5,6 +5,7 @@ pub(crate) mod prelude;
 
 use app_porter_app_services::{integration::theme, settings};
 use app_porter_utils::config_file::ConfigFile as _;
+use commands::error::CommandError;
 use prelude::*;
 use tauri::Manager as _;
 use tauri_plugin_autostart::ManagerExt as _;
@@ -12,16 +13,16 @@ use tauri_plugin_autostart::ManagerExt as _;
 use crate::commands::{core, services, utils};
 
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     if let Err(e) = run().await {
         eprintln!("Application error: {e}");
-        services::integration::exit(1).await?;
+        let _ = services::integration::exit(1).await;
     }
     Ok(())
 }
 
 async fn run() -> Result<()> {
-    settings::Settings::initialize().await?;
+    settings::Settings::initialize().await.map_cmd_err()?;
 
     let builder = tauri_specta::Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
@@ -156,6 +157,7 @@ async fn run() -> Result<()> {
             Some(vec!["--silent"]),
         ))
         .plugin(tauri_plugin_window_state::Builder::default().build())
-        .run(tauri::generate_context!())?;
+        .run(tauri::generate_context!())
+        .map_err(|e| Box::new(CommandError::Other(e.to_string())))?;
     Ok(())
 }

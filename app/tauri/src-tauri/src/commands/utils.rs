@@ -5,7 +5,7 @@ use crate::prelude::*;
 #[command(async)]
 #[specta]
 pub(crate) async fn read_env() -> Result<env::Env> {
-    env::Env::read().await
+    env::Env::read().await.map_cmd_err()
 }
 
 #[command(async)]
@@ -19,13 +19,15 @@ pub(crate) async fn download_from_url(url: &str, app_handle: AppHandle) -> Resul
         }
     });
 
-    download::from_url(url, &OptionalSender(Some(tx))).await
+    download::from_url(url, &OptionalSender(Some(tx)))
+        .await
+        .map_cmd_err()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn get_disk_list() -> Result<Vec<disk::Disk>> {
-    disk::get_list()
+    disk::get_list().map_cmd_err()
 }
 
 #[command(async)]
@@ -34,7 +36,9 @@ pub(crate) async fn build_file_tree(
     path: &str,
     password: Option<&str>,
 ) -> Result<Vec<archive_preview::FileTreeNode>> {
-    archive_preview::build_file_tree(path, password).await
+    archive_preview::build_file_tree(path, password)
+        .await
+        .map_cmd_err()
 }
 
 #[command(async)]
@@ -43,7 +47,7 @@ pub(crate) fn toggle_node_expansion(
     tree: Vec<archive_preview::FileTreeNode>,
     target_key: &str,
 ) -> Result<Vec<archive_preview::FileTreeNode>> {
-    archive_preview::toggle_node_expansion(tree, target_key)
+    archive_preview::toggle_node_expansion(tree, target_key).map_cmd_err()
 }
 
 #[allow(clippy::needless_pass_by_value)]
@@ -52,7 +56,7 @@ pub(crate) fn toggle_node_expansion(
 pub(crate) fn flatten_tree(
     nodes: Vec<archive_preview::FileTreeNode>,
 ) -> Result<Vec<archive_preview::FileTreeNode>> {
-    archive_preview::flatten_tree(&nodes)
+    archive_preview::flatten_tree(&nodes).map_cmd_err()
 }
 
 #[command(async)]
@@ -64,7 +68,7 @@ pub(crate) fn is_file(input: &str) -> Option<PathBuf> {
 #[command(async)]
 #[specta]
 pub(crate) async fn check_url(url_str: &str) -> Result<validation::UrlStatus> {
-    validation::check_url(url_str).await
+    validation::check_url(url_str).await.map_cmd_err()
 }
 
 #[command(async)]
@@ -81,19 +85,21 @@ pub(crate) async fn infer_source(
         }
     });
 
-    validation::infer_source(input, &OptionalSender(Some(tx))).await
+    validation::infer_source(input, &OptionalSender(Some(tx)))
+        .await
+        .map_cmd_err()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn icon_to_base64(path: &str) -> Result<String> {
-    icon::into_base64(path).await
+    icon::into_base64(path).await.map_cmd_err()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn get_metadata(input: metadata::ExePath) -> Result<metadata::ExeDetails> {
-    metadata::get(input).await
+    metadata::get(input).await.map_cmd_err()
 }
 
 #[command(async)]
@@ -119,4 +125,5 @@ pub(crate) async fn open_program_from_archive(
         &OptionalSender(Some(tx)),
     )
     .await
+    .map_cmd_err()
 }

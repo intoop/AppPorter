@@ -19,6 +19,7 @@
 
     specta = { workspace = true }
     specta-typescript = { workspace = true }
+    thiserror = { workspace = true }
     tokio = { workspace = true }
 
     tauri = { workspace = true }
