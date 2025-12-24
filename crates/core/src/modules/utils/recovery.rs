@@ -12,6 +12,42 @@ use crate::{
     utils::registry,
 };
 
+#[derive(Debug, Error)]
+pub(crate) enum RecoveryError {
+    #[error("Failed to save WAL log")]
+    SaveWal(#[source] super::wal::WalError),
+    #[error("No backup manifest found")]
+    NoBackupManifest,
+    #[error("Failed to read backup manifest")]
+    ReadManifest(#[source] std::io::Error),
+    #[error("Failed to parse backup manifest")]
+    ParseManifest(#[source] serde_json::Error),
+    #[error("Failed to load backup manifest")]
+    LoadManifest(#[source] super::integrity::IntegrityError),
+    #[error("Failed to verify backup")]
+    VerifyBackup(#[source] super::integrity::IntegrityError),
+    #[error("Failed to create shortcut")]
+    CreateShortcut(#[source] anyhow::Error),
+    #[error("Failed to create registry entry")]
+    CreateRegistry(#[source] registry::RegistryError),
+    #[error("Failed to copy directory")]
+    CopyDir(#[source] atomic_fs::AtomicFsError),
+    #[error("Failed to move directory")]
+    MoveDir(#[source] atomic_fs::AtomicFsError),
+    #[error("Failed to update manifest")]
+    UpdateManifest(#[source] anyhow::Error),
+    #[error("Unknown operation status: {status}")]
+    UnknownStatus { status: String },
+    #[error("Rollback failed: {message}")]
+    RollbackFailed { message: String },
+    #[error("Failed to create library app")]
+    CreateLibraryApp(#[source] anyhow::Error),
+    #[error("Failed to create transaction")]
+    CreateTransaction(#[source] super::transaction::TransactionError),
+}
+
+pub(crate) type RecoveryResult<T> = Result<T, RecoveryError>;
+
 #[derive(Debug, Clone)]
 pub(crate) struct RecoveryManager {
     lib_app: LibraryApp,
@@ -23,7 +59,7 @@ impl RecoveryManager {
         Self { lib_app }
     }
 
-    pub(crate) async fn recover(&self) -> Result<RecoveryAction> {
+    pub(crate) async fn recover(&self) -> RecoveryResult<RecoveryAction> {
         eprintln!("Starting recovery for app: {}", self.lib_app.app.info.name);
 
         let wal_manager = WalManager::new(self.lib_app.backup_path.clone());
@@ -42,7 +78,7 @@ impl RecoveryManager {
         Ok(RecoveryAction::None)
     }
 
-    async fn recover_from_wal(&self, wal_manager: &WalManager) -> Result<RecoveryAction> {
+    async fn recover_from_wal(&self, wal_manager: &WalManager) -> RecoveryResult<RecoveryAction> {
         let mut wal_log = match wal_manager.load_log().await {
             Ok(log) => log,
             Err(e) => {
@@ -141,7 +177,7 @@ impl RecoveryManager {
         &self,
         wal_log: &mut WalLog,
         wal_manager: &WalManager,
-    ) -> Result<()> {
+    ) -> RecoveryResult<()> {
         let incomplete_entries: Vec<WalEntry> = wal_log
             .get_incomplete_entries()
             .iter()
@@ -157,18 +193,27 @@ impl RecoveryManager {
             );
 
             wal_log.update_entry_status(entry.sequence, WalStatus::InProgress);
-            wal_manager.save_log(wal_log).await?;
+            wal_manager
+                .save_log(wal_log)
+                .await
+                .map_err(RecoveryError::SaveWal)?;
 
             match self.replay_wal_entry(entry).await {
                 Ok(()) => {
                     eprintln!("Successfully replayed entry {}", entry.sequence);
                     wal_log.update_entry_status(entry.sequence, WalStatus::Completed);
-                    wal_manager.save_log(wal_log).await?;
+                    wal_manager
+                        .save_log(wal_log)
+                        .await
+                        .map_err(RecoveryError::SaveWal)?;
                 }
                 Err(e) => {
                     eprintln!("Failed to replay WAL entry {}: {:?}", entry.sequence, e);
                     wal_log.update_entry_status(entry.sequence, WalStatus::Failed);
-                    wal_manager.save_log(wal_log).await?;
+                    wal_manager
+                        .save_log(wal_log)
+                        .await
+                        .map_err(RecoveryError::SaveWal)?;
                     return Err(e);
                 }
             }
@@ -179,35 +224,45 @@ impl RecoveryManager {
         Ok(())
     }
 
-    async fn replay_wal_entry(&self, entry: &WalEntry) -> Result<()> {
+    async fn replay_wal_entry(&self, entry: &WalEntry) -> RecoveryResult<()> {
         match &entry.action {
             WalAction::BackupManifest { path } => {
                 if !path.exists() {
                     let manifest_path = self.lib_app.install_path.join("manifest.json");
                     if manifest_path.exists() {
-                        atomic_fs::async_copy(&manifest_path, path).await?;
+                        atomic_fs::async_copy(&manifest_path, path)
+                            .await
+                            .map_err(RecoveryError::CopyDir)?;
                     }
                 }
             }
             WalAction::BackupContents { from, to } => {
                 if !to.exists() && from.exists() {
-                    atomic_fs::async_copy_dir(from, to).await?;
+                    atomic_fs::async_copy_dir(from, to)
+                        .await
+                        .map_err(RecoveryError::CopyDir)?;
                 }
             }
             WalAction::MoveDirectory { from, to } => {
                 if !to.exists() && from.exists() {
-                    atomic_fs::async_move_dir(from, to).await?;
+                    atomic_fs::async_move_dir(from, to)
+                        .await
+                        .map_err(RecoveryError::MoveDir)?;
                 } else if to.exists() && !from.exists() {
                 }
             }
             WalAction::CopyDirectory { from, to } => {
                 if from.exists() && !to.exists() {
-                    atomic_fs::async_copy_dir(from, to).await?;
+                    atomic_fs::async_copy_dir(from, to)
+                        .await
+                        .map_err(RecoveryError::CopyDir)?;
                 }
             }
             WalAction::RemoveDirectory { path } => {
                 if path.exists() {
-                    atomic_fs::async_delete_dir(path).await?;
+                    atomic_fs::async_delete_dir(path)
+                        .await
+                        .map_err(RecoveryError::MoveDir)?;
                 }
             }
             WalAction::CreateShortcut {
@@ -215,11 +270,13 @@ impl RecoveryManager {
                 path: _,
             } => {
                 if let Some(exe_path) = &self.lib_app.full_exe_path {
-                    let shell_link = ShellLink::new(exe_path)?;
+                    let shell_link = ShellLink::new(exe_path)
+                        .map_err(|e| RecoveryError::CreateShortcut(e.into()))?;
 
                     if shortcut_type == "desktop" {
                         let _ = shortcuts::desktop::remove(&self.lib_app.app.info.name).await;
-                        shortcuts::desktop::create(&shell_link, &self.lib_app.app.info.name)?;
+                        shortcuts::desktop::create(&shell_link, &self.lib_app.app.info.name)
+                            .map_err(|e| RecoveryError::CreateShortcut(e.into()))?;
                     } else if shortcut_type == "start_menu" {
                         let _ = shortcuts::start_menu::remove(
                             &self.lib_app.app.install_scope,
@@ -232,7 +289,8 @@ impl RecoveryManager {
                             &self.lib_app.app.id,
                             &self.lib_app.app.info.name,
                         )
-                        .await?;
+                        .await
+                        .map_err(|e| RecoveryError::CreateShortcut(e.into()))?;
                     }
                 }
             }
@@ -252,7 +310,8 @@ impl RecoveryManager {
             }
             WalAction::CreateRegistry { .. } => {
                 let _ = registry::remove(&self.lib_app.app.id, self.lib_app.app.install_scope);
-                registry::create(&self.lib_app.app, &self.lib_app.contents_path)?;
+                registry::create(&self.lib_app.app, &self.lib_app.contents_path)
+                    .map_err(RecoveryError::CreateRegistry)?;
             }
             WalAction::RemoveRegistry { .. } => {
                 let _ = registry::remove(&self.lib_app.app.id, self.lib_app.app.install_scope);
@@ -269,7 +328,10 @@ impl RecoveryManager {
             }
             WalAction::UpdateManifest { .. } => {
                 let mut lib_app_clone = self.lib_app.clone();
-                lib_app_clone.update_manifest().await?;
+                lib_app_clone
+                    .update_manifest()
+                    .await
+                    .map_err(|e| RecoveryError::UpdateManifest(e.into()))?;
             }
             WalAction::UpdateOperationStatus { status } => {
                 let mut lib_app_clone = self.lib_app.clone();
@@ -283,10 +345,17 @@ impl RecoveryManager {
                         "repairing" => OperationStatus::Repairing,
                         "modifying" => OperationStatus::Modifying,
                         "reinstalling" => OperationStatus::Reinstalling,
-                        _ => return Err(err!("Unknown operation status: {}", status)),
+                        _ => {
+                            return Err(RecoveryError::UnknownStatus {
+                                status: status.clone(),
+                            })
+                        }
                     });
                 }
-                lib_app_clone.update_manifest().await?;
+                lib_app_clone
+                    .update_manifest()
+                    .await
+                    .map_err(|e| RecoveryError::UpdateManifest(e.into()))?;
             }
         }
         Ok(())
@@ -296,7 +365,7 @@ impl RecoveryManager {
         &self,
         wal_log: &mut WalLog,
         wal_manager: &WalManager,
-    ) -> Result<()> {
+    ) -> RecoveryResult<()> {
         let completed_entries: Vec<WalEntry> = wal_log
             .get_completed_entries()
             .iter()
@@ -344,10 +413,12 @@ impl RecoveryManager {
                         eprintln!("  - {error}");
                     }
                 }
-                return Err(err!(
-                    "Rollback failed: backup restoration error and {} rollback errors",
-                    rollback_errors.len()
-                ));
+                return Err(RecoveryError::RollbackFailed {
+                    message: format!(
+                        "backup restoration error and {} rollback errors",
+                        rollback_errors.len()
+                    ),
+                });
             }
         }
 
@@ -356,7 +427,7 @@ impl RecoveryManager {
         Ok(())
     }
 
-    async fn rollback_wal_entry(&self, entry: &WalEntry) -> Result<()> {
+    async fn rollback_wal_entry(&self, entry: &WalEntry) -> RecoveryResult<()> {
         match &entry.action {
             WalAction::CreateShortcut {
                 shortcut_type,
@@ -391,7 +462,7 @@ impl RecoveryManager {
     async fn recover_from_operation_status(
         lib_app: &LibraryApp,
         status: &OperationStatus,
-    ) -> Result<RecoveryAction> {
+    ) -> RecoveryResult<RecoveryAction> {
         eprintln!("Recovering from operation status: {status:?}");
 
         let recovery_manager = RecoveryManager::new(lib_app.clone());
@@ -432,8 +503,10 @@ impl RecoveryManager {
         }
     }
 
-    async fn rollback_failed_install(&self) -> Result<()> {
-        let mut transaction = Transaction::new(self.lib_app.clone()).await?;
+    async fn rollback_failed_install(&self) -> RecoveryResult<()> {
+        let mut transaction = Transaction::new(self.lib_app.clone())
+            .await
+            .map_err(RecoveryError::CreateTransaction)?;
         transaction.disable_cleanup_on_drop();
 
         if self.lib_app.backup_path.join("contents").exists() {
@@ -472,21 +545,31 @@ impl RecoveryManager {
         Ok(())
     }
 
-    async fn restore_from_backup(&self) -> Result<()> {
+    async fn restore_from_backup(&self) -> RecoveryResult<()> {
         let backup_manifest_path = self.lib_app.backup_path.join("manifest_backup.json");
 
         if !backup_manifest_path.exists() {
-            return Err(err!("No backup manifest found"));
+            return Err(RecoveryError::NoBackupManifest);
         }
 
-        let backup_content = tokio::fs::read_to_string(&backup_manifest_path).await?;
-        let old_app: App = serde_json::from_str(&backup_content)?;
-        let restored_lib_app = LibraryApp::from(old_app, &self.lib_app.library_path)?;
+        let backup_content = tokio::fs::read_to_string(&backup_manifest_path)
+            .await
+            .map_err(RecoveryError::ReadManifest)?;
+        let old_app: App = serde_json::from_str(&backup_content)
+            .map_err(RecoveryError::ParseManifest)?;
+        let restored_lib_app = LibraryApp::from(old_app, &self.lib_app.library_path)
+            .map_err(|e| RecoveryError::CreateLibraryApp(e.into()))?;
 
         let integrity_manifest_path = self.lib_app.backup_path.join("backup_manifest.json");
         if integrity_manifest_path.exists() {
-            let mut backup_manifest = BackupManifest::load(&integrity_manifest_path).await?;
-            if !backup_manifest.verify(&self.lib_app.backup_path).await? {
+            let mut backup_manifest = BackupManifest::load(&integrity_manifest_path)
+                .await
+                .map_err(RecoveryError::LoadManifest)?;
+            if !backup_manifest
+                .verify(&self.lib_app.backup_path)
+                .await
+                .map_err(RecoveryError::VerifyBackup)?
+            {
                 eprintln!(
                     "Warning: Backup integrity verification failed, but attempting restore anyway"
                 );
@@ -507,7 +590,9 @@ impl RecoveryManager {
             let _ = path::remove(path, &restored_lib_app.app.install_scope);
         }
 
-        let mut transaction = Transaction::new(restored_lib_app.clone()).await?;
+        let mut transaction = Transaction::new(restored_lib_app.clone())
+            .await
+            .map_err(RecoveryError::CreateTransaction)?;
         transaction.disable_cleanup_on_drop();
 
         if self.lib_app.backup_path.join("contents").exists() {
@@ -551,7 +636,7 @@ impl RecoveryManager {
         Ok(())
     }
 
-    pub(crate) async fn cleanup_temp_and_backup(&self) -> Result<()> {
+    pub(crate) async fn cleanup_temp_and_backup(&self) -> RecoveryResult<()> {
         let _ = folder::clean(&self.lib_app.temp_path).await;
 
         if !self

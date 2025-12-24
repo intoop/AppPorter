@@ -3,6 +3,24 @@ use app_porter_utils::{config_file::ConfigFile, env::Env};
 
 use crate::prelude::*;
 
+#[derive(Debug, Error)]
+pub enum PreferencesError {
+    #[error("Failed to get preferences directory")]
+    NoPreferencesDir,
+    #[error("Failed to read preferences file")]
+    ReadFile(#[source] std::io::Error),
+    #[error("Failed to parse preferences JSON")]
+    ParseJson(#[source] serde_json::Error),
+    #[error("Failed to write preferences file")]
+    WriteFile(#[source] std::io::Error),
+    #[error("Failed to serialize preferences to JSON")]
+    SerializeJson(#[source] serde_json::Error),
+    #[error("Failed to create preferences directory")]
+    CreateDir(#[source] std::io::Error),
+}
+
+pub type PreferencesResult<T> = Result<T, PreferencesError>;
+
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct Preferences {
@@ -11,11 +29,17 @@ pub struct Preferences {
 
 #[async_trait::async_trait]
 impl ConfigFile for Preferences {
-    fn get_file_path() -> Result<PathBuf> {
-        Ok(dirs::config_dir()
-            .ok_or_else(|| err!("Failed to get preferences directory"))?
-            .join("AppPorter")
-            .join("preferences.json"))
+    fn get_file_path() -> Result<PathBuf, app_porter_utils::config_file::ConfigFileError> {
+        let config_dir = dirs::config_dir().ok_or_else(|| {
+            app_porter_utils::config_file::ConfigFileError::CreateDir {
+                path: PathBuf::from("AppPorter"),
+                source: std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    "Config directory not available",
+                ),
+            }
+        })?;
+        Ok(config_dir.join("AppPorter").join("preferences.json"))
     }
 }
 

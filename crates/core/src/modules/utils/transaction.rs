@@ -11,6 +11,96 @@ use crate::{
     utils::registry,
 };
 
+#[derive(Debug, Error)]
+pub(crate) enum TransactionError {
+    #[error("Failed to serialize backup data")]
+    SerializeBackup(#[source] serde_json::Error),
+    #[error("Failed to save backup data to {path}")]
+    SaveBackup {
+        path: PathBuf,
+        #[source]
+        source: atomic_fs::AtomicFsError,
+    },
+    #[error("Failed to read backup data from {path}")]
+    ReadBackup {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("Failed to parse backup data")]
+    ParseBackup(#[source] serde_json::Error),
+    #[error("Failed to create directory {path}")]
+    CreateDir {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("Failed to clean directory {path}")]
+    CleanDir {
+        path: PathBuf,
+        #[source]
+        source: folder::FolderError,
+    },
+    #[error("Failed to estimate required disk space")]
+    EstimateSpace(#[source] size::SizeError),
+    #[error("Failed to check disk space")]
+    CheckDiskSpace(#[source] size::SizeError),
+    #[error("Insufficient disk space. Required: {required} MB")]
+    InsufficientSpace { required: u64 },
+    #[error("Failed to start WAL operation")]
+    StartWal(#[source] super::wal::WalError),
+    #[error("Failed to save WAL log")]
+    SaveWal(#[source] super::wal::WalError),
+    #[error("Failed to prepare backup manifest content")]
+    PrepareManifest,
+    #[error("Failed to add directory to manifest")]
+    AddManifestDir(#[source] super::integrity::IntegrityError),
+    #[error("Failed to save manifest")]
+    SaveManifest(#[source] super::integrity::IntegrityError),
+    #[error("Failed to verify backup")]
+    VerifyBackup(#[source] super::integrity::IntegrityError),
+    #[error("Backup verification failed after {attempts} attempts")]
+    VerificationFailed { attempts: u32 },
+    #[error("Failed to copy directory")]
+    CopyDir(#[source] atomic_fs::AtomicFsError),
+    #[error("Failed to move directory")]
+    MoveDir(#[source] atomic_fs::AtomicFsError),
+    #[error("Source path {path} does not exist")]
+    SourceNotFound { path: PathBuf },
+    #[error("Failed to remove directory {path}")]
+    RemoveDir {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("Failed to create shortcut")]
+    CreateShortcut(#[source] anyhow::Error),
+    #[error("Failed to remove shortcut")]
+    RemoveShortcut(#[source] anyhow::Error),
+    #[error("Failed to create registry entry")]
+    CreateRegistry(#[source] registry::RegistryError),
+    #[error("Failed to remove registry entry")]
+    RemoveRegistry(#[source] registry::RegistryError),
+    #[error("Failed to add to PATH")]
+    AddToPath(#[source] path::PathEnvError),
+    #[error("Failed to remove from PATH")]
+    RemoveFromPath(#[source] path::PathEnvError),
+    #[error("Failed to check if PATH exists")]
+    CheckPath(#[source] path::PathEnvError),
+    #[error("Failed to update manifest")]
+    UpdateManifest(#[source] anyhow::Error),
+    #[error("Failed to create icon")]
+    CreateIcon(#[source] icon::IconError),
+    #[error("Failed to refresh library app")]
+    RefreshLibApp(#[source] anyhow::Error),
+    #[error("Failed to read manifest")]
+    ReadManifest(#[source] std::io::Error),
+    #[error("Failed to parse manifest")]
+    ParseManifest(#[source] serde_json::Error),
+}
+
+pub(crate) type TransactionResult<T> = Result<T, TransactionError>;
+
 #[derive(Debug)]
 pub(crate) struct Transaction {
     tasks: Vec<Task>,
@@ -37,20 +127,32 @@ struct TransactionBackup {
 }
 
 impl TransactionBackup {
-    async fn save(&self, backup_path: &Path) -> Result<()> {
+    async fn save(&self, backup_path: &Path) -> TransactionResult<()> {
         let backup_state_path = backup_path.join("transaction_backup.json");
-        let json = serde_json::to_string_pretty(self)?;
-        atomic_fs::async_write(&backup_state_path, json.as_bytes()).await?;
+        let json = serde_json::to_string_pretty(self)
+            .map_err(TransactionError::SerializeBackup)?;
+        atomic_fs::async_write(&backup_state_path, json.as_bytes())
+            .await
+            .map_err(|e| TransactionError::SaveBackup {
+                path: backup_state_path,
+                source: e,
+            })?;
         Ok(())
     }
 
-    async fn load(backup_path: &Path) -> Result<Option<Self>> {
+    async fn load(backup_path: &Path) -> TransactionResult<Option<Self>> {
         let backup_state_path = backup_path.join("transaction_backup.json");
         if !backup_state_path.exists() {
             return Ok(None);
         }
-        let content = tokio::fs::read_to_string(&backup_state_path).await?;
-        let backup: TransactionBackup = serde_json::from_str(&content)?;
+        let content = tokio::fs::read_to_string(&backup_state_path)
+            .await
+            .map_err(|e| TransactionError::ReadBackup {
+                path: backup_state_path,
+                source: e,
+            })?;
+        let backup: TransactionBackup = serde_json::from_str(&content)
+            .map_err(TransactionError::ParseBackup)?;
         Ok(Some(backup))
     }
 }
@@ -78,17 +180,27 @@ pub(crate) enum Task {
 }
 
 impl Transaction {
-    pub(crate) async fn new(lib_app: LibraryApp) -> Result<Self> {
+    pub(crate) async fn new(lib_app: LibraryApp) -> TransactionResult<Self> {
         let backup_path = &lib_app.backup_path;
 
         if backup_path.exists() {
             let manifest_backup = backup_path.join("manifest_backup.json");
             if !manifest_backup.exists() {
-                folder::clean(backup_path).await?;
+                folder::clean(backup_path)
+                    .await
+                    .map_err(|e| TransactionError::CleanDir {
+                        path: backup_path.clone(),
+                        source: e,
+                    })?;
             }
         }
 
-        tokio::fs::create_dir_all(backup_path).await?;
+        tokio::fs::create_dir_all(backup_path)
+            .await
+            .map_err(|e| TransactionError::CreateDir {
+                path: backup_path.clone(),
+                source: e,
+            })?;
         let wal_manager = WalManager::new(backup_path.clone());
 
         if wal_manager.has_pending_operation().await {
@@ -97,7 +209,12 @@ impl Transaction {
             );
             let _ = wal_manager.cleanup().await;
             let _ = folder::clean(backup_path).await;
-            tokio::fs::create_dir_all(backup_path).await?;
+            tokio::fs::create_dir_all(backup_path)
+                .await
+                .map_err(|e| TransactionError::CreateDir {
+                    path: backup_path.clone(),
+                    source: e,
+                })?;
         }
 
         let backup_manifest = Some(BackupManifest::new(lib_app.app.id.clone()));
@@ -107,7 +224,7 @@ impl Transaction {
             .unwrap_or_default();
 
         let mut lib_app = lib_app;
-        lib_app.refresh()?;
+        lib_app.refresh().map_err(|e| TransactionError::RefreshLibApp(e.into()))?;
 
         Ok(Transaction {
             tasks: Vec::new(),
@@ -174,21 +291,20 @@ impl Transaction {
         self.cleanup_on_drop = false;
     }
 
-    pub(crate) async fn execute(&mut self) -> Result<()> {
+    pub(crate) async fn execute(&mut self) -> TransactionResult<()> {
         let required_space = size::estimate_requiring(
             &self.lib_app.contents_path,
             self.backup_data.contents_backed_up,
         )
         .await
-        .context("Failed to estimate required disk space for operation")?;
+        .map_err(TransactionError::EstimateSpace)?;
 
         if !size::check_disk(&self.lib_app.install_path, required_space)
-            .context("Failed to check available disk space")?
+            .map_err(TransactionError::CheckDiskSpace)?
         {
-            return Err(err!(
-                "Insufficient disk space. Required: {} MB",
-                required_space / 1024 / 1024
-            ));
+            return Err(TransactionError::InsufficientSpace {
+                required: required_space / 1024 / 1024,
+            });
         }
 
         let operation_type =
@@ -209,7 +325,7 @@ impl Transaction {
             .wal_manager
             .start_operation(operation_type, self.lib_app.app.id.clone())
             .await
-            .context("Failed to start WAL operation")?;
+            .map_err(TransactionError::StartWal)?;
 
         for task in &self.tasks {
             let action = self.task_to_wal_action(task);
@@ -221,30 +337,29 @@ impl Transaction {
         self.wal_manager
             .save_log(&mut wal_log)
             .await
-            .context("Failed to save initial WAL log")?;
+            .map_err(TransactionError::SaveWal)?;
         self.wal_log = Some(wal_log);
 
         let task_count = self.tasks.len();
         for index in 0..task_count {
             if let Some(ref mut wal) = self.wal_log {
                 wal.update_entry_status(index, WalStatus::InProgress);
-                self.wal_manager.save_log(wal).await.with_context(|| {
-                    format!("Failed to save WAL log for task {index} (in-progress)")
-                })?;
+                self.wal_manager
+                    .save_log(wal)
+                    .await
+                    .map_err(TransactionError::SaveWal)?;
             }
 
             if let Err(e) = self.execute_task(index).await {
                 if let Some(ref mut wal) = self.wal_log {
                     wal.update_entry_status(index, WalStatus::Failed);
-                    self.wal_manager.save_log(wal).await.with_context(|| {
-                        format!("Failed to save WAL log for task {index} (failed)")
-                    })?;
+                    self.wal_manager
+                        .save_log(wal)
+                        .await
+                        .map_err(TransactionError::SaveWal)?;
                 }
 
-                self.backup_data
-                    .save(&self.lib_app.backup_path)
-                    .await
-                    .context("Failed to save backup data before rollback")?;
+                self.backup_data.save(&self.lib_app.backup_path).await?;
 
                 self.rollback_to(index).await;
                 return Err(e);
@@ -252,9 +367,10 @@ impl Transaction {
 
             if let Some(ref mut wal) = self.wal_log {
                 wal.update_entry_status(index, WalStatus::Completed);
-                self.wal_manager.save_log(wal).await.with_context(|| {
-                    format!("Failed to save WAL log for task {index} (completed)")
-                })?;
+                self.wal_manager
+                    .save_log(wal)
+                    .await
+                    .map_err(TransactionError::SaveWal)?;
             }
 
             let task = &self.tasks[index];
@@ -265,10 +381,7 @@ impl Transaction {
                     | Task::MoveToContents { .. }
                     | Task::RemoveContents
             ) {
-                self.backup_data
-                    .save(&self.lib_app.backup_path)
-                    .await
-                    .with_context(|| format!("Failed to save backup data after task {index}"))?;
+                self.backup_data.save(&self.lib_app.backup_path).await?;
             }
         }
         Ok(())
@@ -332,7 +445,7 @@ impl Transaction {
         }
     }
 
-    async fn execute_task(&mut self, index: usize) -> Result<()> {
+    async fn execute_task(&mut self, index: usize) -> TransactionResult<()> {
         let task = self.tasks[index].clone();
 
         if let Some(_action) = self.task_to_wal_action(&task) {
@@ -345,29 +458,42 @@ impl Transaction {
 
             if let Some(ref mut wal_log) = self.wal_log {
                 wal_log.update_entry_status(index, WalStatus::InProgress);
-                self.wal_manager.save_log(wal_log).await?;
+            self.wal_manager
+                .save_log(wal_log)
+                .await
+                .map_err(TransactionError::SaveWal)?;
             }
         }
 
         match task {
             Task::UpdateOperationStatus(status) => {
                 self.lib_app.app.operation_status = status;
-                self.lib_app.update_manifest().await?;
+                self.lib_app
+                    .update_manifest()
+                    .await
+                    .map_err(|e| TransactionError::UpdateManifest(e.into()))?;
             }
 
             Task::BackupManifest => {
-                self.backup_data.manifest = Some(serde_json::to_string_pretty(&self.lib_app.app)?);
+                self.backup_data.manifest = Some(serde_json::to_string_pretty(&self.lib_app.app)
+                    .map_err(TransactionError::SerializeBackup)?);
                 let backup_manifest_path = self.lib_app.backup_path.join("manifest_backup.json");
                 if let Some(manifest_json) = self.backup_data.manifest.as_ref() {
-                    atomic_fs::async_write(&backup_manifest_path, manifest_json.as_bytes()).await?;
+                    atomic_fs::async_write(&backup_manifest_path, manifest_json.as_bytes())
+                        .await
+                        .map_err(|e| TransactionError::SaveBackup {
+                            path: backup_manifest_path,
+                            source: e,
+                        })?;
                 } else {
-                    return Err(err!("Failed to prepare backup manifest content"));
+                    return Err(TransactionError::PrepareManifest);
                 }
 
                 if let Some(ref mut manifest) = self.backup_manifest {
                     manifest
                         .add_manifest(&self.lib_app.install_path.join("manifest.json"))
-                        .await?;
+                        .await
+                        .map_err(TransactionError::AddManifestDir)?;
                 }
 
                 self.backup_data.save(&self.lib_app.backup_path).await?;
@@ -388,10 +514,15 @@ impl Transaction {
                                     retry + 1,
                                     e
                                 );
-                                folder::clean(&backup_path).await?;
+                                folder::clean(&backup_path)
+                                    .await
+                                    .map_err(|e| TransactionError::CleanDir {
+                                        path: backup_path.clone(),
+                                        source: e,
+                                    })?;
                                 tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
                             }
-                            Err(e) => return Err(e),
+                            Err(e) => return Err(TransactionError::CopyDir(e)),
                         }
                     }
 
@@ -400,35 +531,42 @@ impl Transaction {
                     if let Some(ref mut manifest) = self.backup_manifest {
                         manifest
                             .add_directory(&self.lib_app.contents_path, &self.lib_app.contents_path)
-                            .await?;
+                            .await
+                            .map_err(TransactionError::AddManifestDir)?;
                         manifest
                             .save(&self.lib_app.backup_path.join("backup_manifest.json"))
-                            .await?;
+                            .await
+                            .map_err(TransactionError::SaveManifest)?;
 
                         for verify_retry in 0..3 {
                             match manifest.verify(&self.lib_app.backup_path).await {
                                 Ok(true) => break,
                                 Ok(false) if verify_retry < 2 => {
                                     eprintln!("Backup verification failed, retrying backup...");
-                                    folder::clean(&backup_path).await?;
+                                    folder::clean(&backup_path)
+                                        .await
+                                        .map_err(|e| TransactionError::CleanDir {
+                                            path: backup_path.clone(),
+                                            source: e,
+                                        })?;
                                     atomic_fs::async_copy_dir(
                                         &self.lib_app.contents_path,
                                         &backup_path,
                                     )
-                                    .await?;
+                                    .await
+                                    .map_err(TransactionError::CopyDir)?;
                                     manifest
                                         .add_directory(
                                             &self.lib_app.contents_path,
                                             &self.lib_app.contents_path,
                                         )
-                                        .await?;
+                                        .await
+                                        .map_err(TransactionError::AddManifestDir)?;
                                 }
                                 Ok(false) => {
-                                    return Err(err!(
-                                        "Backup verification failed after 3 attempts"
-                                    ));
+                                    return Err(TransactionError::VerificationFailed { attempts: 3 });
                                 }
-                                Err(e) => return Err(e),
+                                Err(e) => return Err(TransactionError::VerifyBackup(e)),
                             }
                         }
                     }
@@ -442,20 +580,25 @@ impl Transaction {
                     if !self.backup_data.contents_backed_up {
                         let backup_contents = self.lib_app.backup_path.join("contents_removed");
                         atomic_fs::async_copy_dir(&self.lib_app.contents_path, &backup_contents)
-                            .await?;
+                            .await
+                            .map_err(TransactionError::CopyDir)?;
                         self.backup_data.removed_contents = true;
                         self.backup_data.save(&self.lib_app.backup_path).await?;
                     }
-                    tokio::fs::remove_dir_all(&self.lib_app.contents_path).await?;
+                    tokio::fs::remove_dir_all(&self.lib_app.contents_path)
+                        .await
+                        .map_err(|e| TransactionError::RemoveDir {
+                            path: self.lib_app.contents_path.clone(),
+                            source: e,
+                        })?;
                 }
             }
 
             Task::MoveToContents { from } => {
                 if !from.exists() {
-                    return Err(err!(
-                        "Source path '{}' does not exist for MoveToContents",
-                        from.display()
-                    ));
+                    return Err(TransactionError::SourceNotFound {
+                        path: from.clone(),
+                    });
                 }
 
                 if self.lib_app.contents_path.exists() {
@@ -464,31 +607,15 @@ impl Transaction {
                     let temp_old_clone = temp_old.clone();
                     atomic_fs::async_move_dir(&contents_clone, &temp_old_clone)
                         .await
-                        .map_err(|e| {
-                            err!(
-                                "Failed to backup existing contents from {} to {}: {}",
-                                contents_clone.display(),
-                                temp_old_clone.display(),
-                                e
-                            )
-                        })?;
+                        .map_err(TransactionError::MoveDir)?;
                 }
 
                 self.backup_data.moved_from = Some(from.clone());
                 self.backup_data.save(&self.lib_app.backup_path).await?;
 
-                let from_clone = from.clone();
-                let contents_clone = self.lib_app.contents_path.clone();
                 if let Err(e) = atomic_fs::async_move_dir(&from, &self.lib_app.contents_path)
                     .await
-                    .map_err(|e| {
-                        err!(
-                            "Failed to move from {} to {}: {}",
-                            from_clone.display(),
-                            contents_clone.display(),
-                            e
-                        )
-                    })
+                    .map_err(TransactionError::MoveDir)
                 {
                     if self.lib_app.backup_path.join("contents_old_move").exists() {
                         let _ = atomic_fs::async_move_dir(
@@ -509,14 +636,18 @@ impl Transaction {
             }
 
             Task::CopyDirRecursive { from, to } => {
-                atomic_fs::async_copy_dir(&from, &to).await?;
+                atomic_fs::async_copy_dir(&from, &to)
+                    .await
+                    .map_err(TransactionError::CopyDir)?;
                 self.backup_data.copied_pairs.push((from, to));
             }
 
             Task::RemoveDesktopShortcut => {
                 self.backup_data.desktop_shortcut_existed = true;
                 self.backup_data.save(&self.lib_app.backup_path).await?;
-                shortcuts::desktop::remove(&self.lib_app.app.info.name).await?;
+                shortcuts::desktop::remove(&self.lib_app.app.info.name)
+                    .await
+                    .map_err(|e| TransactionError::RemoveShortcut(e.into()))?;
             }
 
             Task::RemoveStartMenuShortcut => {
@@ -526,7 +657,8 @@ impl Transaction {
                     &self.lib_app.app.install_scope,
                     &self.lib_app.app.id,
                 )
-                .await?;
+                .await
+                .map_err(|e| TransactionError::RemoveShortcut(e.into()))?;
             }
 
             Task::RemoveRegistry => {
@@ -536,13 +668,16 @@ impl Transaction {
                     let backup_path = self.lib_app.backup_path.join("registry_backup.json");
                     let _ = atomic_fs::async_write(
                         &backup_path,
-                        serde_json::to_string_pretty(&backup_values)?.as_bytes(),
+                        serde_json::to_string_pretty(&backup_values)
+                            .map_err(TransactionError::SerializeBackup)?
+                            .as_bytes(),
                     )
                     .await;
                     self.backup_data.registry_existed = true;
                 }
                 self.backup_data.save(&self.lib_app.backup_path).await?;
-                registry::remove(&self.lib_app.app.id, self.lib_app.app.install_scope)?;
+                registry::remove(&self.lib_app.app.id, self.lib_app.app.install_scope)
+                    .map_err(TransactionError::RemoveRegistry)?;
             }
 
             Task::CreateDesktopShortcut => {
@@ -551,14 +686,18 @@ impl Transaction {
                 {
                     let _ = shortcuts::desktop::remove(&self.lib_app.app.info.name).await;
 
-                    let mut shell_link = ShellLink::new(self.lib_app.contents_path.join(exe_path))?;
+                    let mut shell_link = ShellLink::new(self.lib_app.contents_path.join(exe_path))
+                        .map_err(|e| TransactionError::CreateShortcut(e.into()))?;
                     if self.lib_app.app.config.custom_icon
                         && let Some(icon) = &self.lib_app.app.info.icon
                     {
-                        let icon_path = icon::from_base64(icon, &self.lib_app.install_path).await?;
+                        let icon_path = icon::from_base64(icon, &self.lib_app.install_path)
+                            .await
+                            .map_err(TransactionError::CreateIcon)?;
                         shell_link.set_icon_location(Some(icon_path));
                     }
-                    shortcuts::desktop::create(&shell_link, &self.lib_app.app.info.name)?;
+                    shortcuts::desktop::create(&shell_link, &self.lib_app.app.info.name)
+                        .map_err(|e| TransactionError::CreateShortcut(e.into()))?;
                 }
             }
 
@@ -569,7 +708,8 @@ impl Transaction {
                         &self.lib_app.app.id,
                         &self.lib_app.app.info.name,
                     )
-                    .await?
+                    .await
+                    .map_err(|e| TransactionError::CreateShortcut(e.into()))?
                 {
                     let _ = shortcuts::start_menu::remove(
                         &self.lib_app.app.install_scope,
@@ -577,11 +717,14 @@ impl Transaction {
                     )
                     .await;
 
-                    let mut shell_link = ShellLink::new(self.lib_app.contents_path.join(exe_path))?;
+                    let mut shell_link = ShellLink::new(self.lib_app.contents_path.join(exe_path))
+                        .map_err(|e| TransactionError::CreateShortcut(e.into()))?;
                     if self.lib_app.app.config.custom_icon
                         && let Some(icon) = &self.lib_app.app.info.icon
                     {
-                        let icon_path = icon::from_base64(icon, &self.lib_app.install_path).await?;
+                        let icon_path = icon::from_base64(icon, &self.lib_app.install_path)
+                            .await
+                            .map_err(TransactionError::CreateIcon)?;
                         shell_link.set_icon_location(Some(icon_path));
                     }
                     shortcuts::start_menu::create(
@@ -590,47 +733,72 @@ impl Transaction {
                         &self.lib_app.app.id,
                         &self.lib_app.app.info.name,
                     )
-                    .await?;
+                    .await
+                    .map_err(|e| TransactionError::CreateShortcut(e.into()))?;
                 }
             }
 
             Task::CreateRegistry => {
                 if registry::is_exists(&self.lib_app.app.id, self.lib_app.app.install_scope) {
                     let _ = registry::remove(&self.lib_app.app.id, self.lib_app.app.install_scope);
-                    registry::create(&self.lib_app.app, &self.lib_app.contents_path)?;
+                    registry::create(&self.lib_app.app, &self.lib_app.contents_path)
+                        .map_err(TransactionError::CreateRegistry)?;
                 } else {
-                    registry::create(&self.lib_app.app, &self.lib_app.contents_path)?;
+                    registry::create(&self.lib_app.app, &self.lib_app.contents_path)
+                        .map_err(TransactionError::CreateRegistry)?;
                 }
             }
 
             Task::RemoveFromPath { paths } => {
                 self.backup_data.path_entries = Some(paths.clone());
                 self.backup_data.save(&self.lib_app.backup_path).await?;
-                path::remove(&paths, &self.lib_app.app.install_scope)?;
+                path::remove(&paths, &self.lib_app.app.install_scope)
+                    .map_err(TransactionError::RemoveFromPath)?;
             }
 
             Task::AddToPath { paths } => {
-                if !path::is_exist(&paths, &self.lib_app.app.install_scope)? {
-                    path::add(&paths, &self.lib_app.app.install_scope)?;
+                if !path::is_exist(&paths, &self.lib_app.app.install_scope)
+                    .map_err(TransactionError::CheckPath)?
+                {
+                    path::add(&paths, &self.lib_app.app.install_scope)
+                        .map_err(TransactionError::AddToPath)?;
                 }
             }
 
             Task::CleanupTemp => {
-                folder::clean(&self.lib_app.temp_path).await?;
+                folder::clean(&self.lib_app.temp_path)
+                    .await
+                    .map_err(|e| TransactionError::CleanDir {
+                        path: self.lib_app.temp_path.clone(),
+                        source: e,
+                    })?;
             }
 
             Task::CleanupBackup => {
-                folder::clean(&self.lib_app.backup_path).await?;
+                folder::clean(&self.lib_app.backup_path)
+                    .await
+                    .map_err(|e| TransactionError::CleanDir {
+                        path: self.lib_app.backup_path.clone(),
+                        source: e,
+                    })?;
             }
 
             Task::RemoveInstallPath => {
                 if self.lib_app.install_path.exists() {
-                    tokio::fs::remove_dir_all(&self.lib_app.install_path).await?;
+                    tokio::fs::remove_dir_all(&self.lib_app.install_path)
+                        .await
+                        .map_err(|e| TransactionError::RemoveDir {
+                            path: self.lib_app.install_path.clone(),
+                            source: e,
+                        })?;
                 }
             }
 
             Task::UpdateManifest => {
-                self.lib_app.update_manifest().await?;
+                self.lib_app
+                    .update_manifest()
+                    .await
+                    .map_err(|e| TransactionError::UpdateManifest(e.into()))?;
             }
         }
 
@@ -767,7 +935,7 @@ impl Transaction {
         let _ = folder::clean(&self.lib_app.temp_path).await;
     }
 
-    async fn rollback_task(&mut self, index: usize) -> Result<()> {
+    async fn rollback_task(&mut self, index: usize) -> TransactionResult<()> {
         let task = self.tasks[index].clone();
         match task {
             Task::CreateDesktopShortcut => {
@@ -799,11 +967,14 @@ impl Transaction {
                 if self.backup_data.desktop_shortcut_existed
                     && let Some(exe_path) = &self.lib_app.app.exe_path
                 {
-                    let mut shell_link = ShellLink::new(self.lib_app.contents_path.join(exe_path))?;
+                    let mut shell_link = ShellLink::new(self.lib_app.contents_path.join(exe_path))
+                        .map_err(|e| TransactionError::CreateShortcut(e.into()))?;
                     if self.lib_app.app.config.custom_icon
                         && let Some(icon) = &self.lib_app.app.info.icon
                     {
-                        let icon_path = icon::from_base64(icon, &self.lib_app.install_path).await?;
+                        let icon_path = icon::from_base64(icon, &self.lib_app.install_path)
+                            .await
+                            .map_err(TransactionError::CreateIcon)?;
                         shell_link.set_icon_location(Some(icon_path));
                     }
                     let _ = shortcuts::desktop::create(&shell_link, &self.lib_app.app.info.name);
@@ -814,11 +985,14 @@ impl Transaction {
                 if self.backup_data.start_menu_shortcut_existed
                     && let Some(exe_path) = &self.lib_app.app.exe_path
                 {
-                    let mut shell_link = ShellLink::new(self.lib_app.contents_path.join(exe_path))?;
+                    let mut shell_link = ShellLink::new(self.lib_app.contents_path.join(exe_path))
+                        .map_err(|e| TransactionError::CreateShortcut(e.into()))?;
                     if self.lib_app.app.config.custom_icon
                         && let Some(icon) = &self.lib_app.app.info.icon
                     {
-                        let icon_path = icon::from_base64(icon, &self.lib_app.install_path).await?;
+                        let icon_path = icon::from_base64(icon, &self.lib_app.install_path)
+                            .await
+                            .map_err(TransactionError::CreateIcon)?;
                         shell_link.set_icon_location(Some(icon_path));
                     }
                     let _ = shortcuts::start_menu::create(
@@ -929,7 +1103,7 @@ impl Transaction {
         &mut self.lib_app
     }
 
-    async fn restore_from_backup_internal(&mut self) -> Result<()> {
+    async fn restore_from_backup_internal(&mut self) -> TransactionResult<()> {
         let backup_contents = self.lib_app.backup_path.join("contents");
 
         if backup_contents.exists() {
@@ -938,14 +1112,22 @@ impl Transaction {
                 let _ = atomic_fs::async_move_dir(&self.lib_app.contents_path, &temp_current).await;
             }
 
-            atomic_fs::async_copy_dir(&backup_contents, &self.lib_app.contents_path).await?;
+            atomic_fs::async_copy_dir(&backup_contents, &self.lib_app.contents_path)
+                .await
+                .map_err(TransactionError::CopyDir)?;
         }
 
         let backup_manifest_path = self.lib_app.backup_path.join("manifest_backup.json");
         if backup_manifest_path.exists() {
-            let manifest_content = tokio::fs::read_to_string(&backup_manifest_path).await?;
-            self.lib_app.app = serde_json::from_str(&manifest_content)?;
-            self.lib_app.update_manifest().await?;
+            let manifest_content = tokio::fs::read_to_string(&backup_manifest_path)
+                .await
+                .map_err(TransactionError::ReadManifest)?;
+            self.lib_app.app = serde_json::from_str(&manifest_content)
+                .map_err(TransactionError::ParseManifest)?;
+            self.lib_app
+                .update_manifest()
+                .await
+                .map_err(|e| TransactionError::UpdateManifest(e.into()))?;
         }
 
         Ok(())

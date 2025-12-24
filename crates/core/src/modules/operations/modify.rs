@@ -1,4 +1,5 @@
 use app_porter_utils::{atomic_fs, folder, icon};
+use app_porter_utils::{atomic_fs::AtomicFsError, folder::FolderError, icon::IconError};
 
 use crate::{
     library::OperationStatus,
@@ -6,8 +7,32 @@ use crate::{
     utils::transaction::{Task, Transaction},
 };
 
-pub async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<()> {
-    let mut transaction = Transaction::new(old_lib_app.clone()).await?;
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum ModifyError {
+    #[error("Failed to start modify transaction")]
+    StartTransaction(#[source] Box<dyn std::error::Error + Send + Sync>),
+    #[error("Failed to setup modify")]
+    Setup(#[source] Box<dyn std::error::Error + Send + Sync>),
+    #[error("Failed to execute modify transaction")]
+    ExecuteTransaction(#[source] Box<dyn std::error::Error + Send + Sync>),
+    #[error("Failed to clean temp path")]
+    CleanTemp(#[source] FolderError),
+    #[error("Failed to move directory")]
+    MoveDir(#[source] AtomicFsError),
+    #[error("Failed to copy directory")]
+    CopyDir(#[source] AtomicFsError),
+    #[error("Failed to decode icon from base64")]
+    DecodeIcon(#[source] IconError),
+}
+
+pub type ModifyResult<T> = Result<T, ModifyError>;
+
+pub async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> ModifyResult<()> {
+    let mut transaction = Transaction::new(old_lib_app.clone())
+        .await
+        .map_err(|e| ModifyError::StartTransaction(Box::new(e)))?;
 
     transaction.add_task(Task::BackupManifest);
     transaction.add_task(Task::BackupContents);
@@ -15,9 +40,15 @@ pub async fn modify(new_lib_app: LibraryApp, old_lib_app: LibraryApp) -> Result<
         OperationStatus::Modifying,
     )));
 
-    match modify_setup(&mut transaction, new_lib_app.clone(), old_lib_app.clone()).await {
+    match modify_setup(&mut transaction, new_lib_app.clone(), old_lib_app.clone())
+        .await
+        .map_err(|e| ModifyError::Setup(Box::new(e)))
+    {
         Ok(()) => {
-            transaction.execute().await?;
+            transaction
+                .execute()
+                .await
+                .map_err(|e| ModifyError::ExecuteTransaction(Box::new(e)))?;
             transaction.commit();
             Ok(())
         }
@@ -32,9 +63,11 @@ async fn modify_setup(
     transaction: &mut Transaction,
     new_lib_app: LibraryApp,
     old_lib_app: LibraryApp,
-) -> Result<()> {
+) -> ModifyResult<()> {
     if old_lib_app.library_path != new_lib_app.library_path {
-        folder::clean(&new_lib_app.temp_path).await?;
+        folder::clean(&new_lib_app.temp_path)
+            .await
+            .map_err(ModifyError::CleanTemp)?;
 
         transaction.add_task(Task::CopyDirRecursive {
             from: old_lib_app.backup_path.join("contents"),
@@ -48,7 +81,9 @@ async fn modify_setup(
             .backup_path
             .join(format!("contents_old_{}", uuid::Uuid::new_v4()));
 
-        atomic_fs::async_move_dir(&old_lib_app.contents_path, &temp_old_path).await?;
+        atomic_fs::async_move_dir(&old_lib_app.contents_path, &temp_old_path)
+            .await
+            .map_err(ModifyError::MoveDir)?;
 
         if let Err(e) = atomic_fs::async_move_dir(
             &old_lib_app.backup_path.join("contents"),
@@ -57,14 +92,15 @@ async fn modify_setup(
         .await
         {
             let _ = atomic_fs::async_move_dir(&temp_old_path, &old_lib_app.contents_path).await;
-            return Err(e);
+            return Err(ModifyError::MoveDir(e));
         }
 
         atomic_fs::async_copy_dir(
             &new_lib_app.contents_path,
             &old_lib_app.backup_path.join("contents"),
         )
-        .await?;
+        .await
+        .map_err(ModifyError::CopyDir)?;
     }
 
     if new_lib_app.app.exe_path.is_some() {
@@ -92,7 +128,9 @@ async fn modify_setup(
             if new_lib_app.app.config.custom_icon
                 && let Some(icon) = &new_lib_app.app.info.icon
             {
-                let _icon_path = icon::from_base64(icon, &new_lib_app.install_path).await?;
+                let _icon_path = icon::from_base64(icon, &new_lib_app.install_path)
+                    .await
+                    .map_err(ModifyError::DecodeIcon)?;
             }
 
             if old_lib_app.app.config.desktop_shortcut {
@@ -128,7 +166,13 @@ async fn modify_setup(
     transaction.add_task(Task::CleanupBackup);
 
     if old_lib_app.library_path != new_lib_app.library_path && old_lib_app.install_path.exists() {
-        tokio::fs::remove_dir_all(&old_lib_app.install_path).await?;
+        tokio::fs::remove_dir_all(&old_lib_app.install_path)
+            .await
+            .map_err(|e| {
+                ModifyError::Setup(Box::new(std::io::Error::other(format!(
+                    "Failed to remove old install path: {e}"
+                ))))
+            })?;
     }
 
     Ok(())

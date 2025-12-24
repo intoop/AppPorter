@@ -2,6 +2,7 @@ use app_porter_shared::types::InstallScope;
 use app_porter_utils::{atomic_fs, config_file::ConfigFile as _};
 use uuid::Uuid;
 
+use super::{LibraryError, LibraryResult};
 use crate::{preferences::Preferences, prelude::*};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
@@ -19,8 +20,10 @@ pub struct LibraryApp {
 }
 
 impl LibraryApp {
-    pub async fn new() -> Result<LibraryApp> {
-        let preferences = Preferences::read().await?;
+    pub async fn new() -> LibraryResult<LibraryApp> {
+        let preferences = Preferences::read()
+            .await
+            .map_err(|e| LibraryError::ReadPreferences(Box::new(e)))?;
         let mut lib_app = LibraryApp {
             library_path: preferences.install_preferences.library_path,
             ..Default::default()
@@ -30,7 +33,7 @@ impl LibraryApp {
         Ok(lib_app)
     }
 
-    pub fn from(app: App, library_path: &Path) -> Result<LibraryApp> {
+    pub fn from(app: App, library_path: &Path) -> LibraryResult<LibraryApp> {
         let mut lib_app = LibraryApp {
             library_path: library_path.to_path_buf(),
             app,
@@ -41,7 +44,7 @@ impl LibraryApp {
         Ok(lib_app)
     }
 
-    pub fn refresh(&mut self) -> Result<()> {
+    pub fn refresh(&mut self) -> LibraryResult<()> {
         self.app.refresh()?;
 
         let install_path = self.library_path.join(&self.app.id);
@@ -55,7 +58,7 @@ impl LibraryApp {
                         .app
                         .exe_path
                         .clone()
-                        .ok_or(err!("Unable to determine full_exe_path"))?,
+                        .ok_or(LibraryError::NoFullExePath)?,
                 ),
             )
         } else {
@@ -70,46 +73,59 @@ impl LibraryApp {
         Ok(())
     }
 
-    pub async fn update_manifest(&mut self) -> Result<()> {
+    pub async fn update_manifest(&mut self) -> LibraryResult<()> {
         let manifest_path = self.library_path.join(&self.app.id).join("manifest.json");
 
         if !self.install_path.exists() {
-            tokio::fs::create_dir_all(&self.install_path).await?;
+            tokio::fs::create_dir_all(&self.install_path)
+                .await
+                .map_err(|source| LibraryError::WriteManifest {
+                    path: self.install_path.clone(),
+                    source,
+                })?;
         }
 
-        let manifest_json = serde_json::to_string_pretty(&self.app)?;
+        let manifest_json =
+            serde_json::to_string_pretty(&self.app).map_err(LibraryError::SerializeManifest)?;
 
-        atomic_fs::async_write(&manifest_path, manifest_json.as_bytes()).await?;
+        atomic_fs::async_write(&manifest_path, manifest_json.as_bytes())
+            .await
+            .map_err(LibraryError::AtomicWrite)?;
 
         let old_timestamp = self.app.timestamp_update.clone();
         self.app.timestamp_update = chrono::Utc::now().to_rfc3339();
 
         if old_timestamp != self.app.timestamp_update {
-            let updated_json = serde_json::to_string_pretty(&self.app)?;
-            atomic_fs::async_write(&manifest_path, updated_json.as_bytes()).await?;
+            let updated_json =
+                serde_json::to_string_pretty(&self.app).map_err(LibraryError::SerializeManifest)?;
+            atomic_fs::async_write(&manifest_path, updated_json.as_bytes())
+                .await
+                .map_err(LibraryError::AtomicWrite)?;
         }
 
         Ok(())
     }
 
-    pub async fn open_app(&self) -> Result<()> {
+    pub async fn open_app(&self) -> LibraryResult<()> {
         app_porter_utils::open::program(
-            &self
-                .full_exe_path
-                .clone()
-                .ok_or(err!("Cannot open app: exe_path is not set"))?,
+            &self.full_exe_path.clone().ok_or(LibraryError::NoExePath)?,
         )
-        .await?;
+        .await
+        .map_err(LibraryError::OpenProgram)?;
         Ok(())
     }
 
-    pub async fn open_contents_folder(&self) -> Result<()> {
-        app_porter_utils::open::folder(&self.contents_path).await?;
+    pub async fn open_contents_folder(&self) -> LibraryResult<()> {
+        app_porter_utils::open::folder(&self.contents_path)
+            .await
+            .map_err(LibraryError::OpenFolder)?;
         Ok(())
     }
 
-    pub async fn open_registry(&self) -> Result<()> {
-        app_porter_utils::open::registry(&self.app.id, &self.app.install_scope).await?;
+    pub async fn open_registry(&self) -> LibraryResult<()> {
+        app_porter_utils::open::registry(&self.app.id, &self.app.install_scope)
+            .await
+            .map_err(LibraryError::OpenRegistry)?;
         Ok(())
     }
 }
@@ -135,7 +151,7 @@ pub struct App {
 }
 
 impl App {
-    pub fn refresh(&mut self) -> Result<()> {
+    pub fn refresh(&mut self) -> LibraryResult<()> {
         if self.id.is_empty() {
             self.id = Uuid::new_v4().to_string();
         }

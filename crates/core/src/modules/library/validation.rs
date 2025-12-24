@@ -1,6 +1,7 @@
 use app_porter_shared::types::InstallScope;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
+use super::{LibraryError, LibraryResult};
 use crate::{
     library::AppValidationStatus,
     prelude::*,
@@ -8,7 +9,7 @@ use crate::{
 };
 
 impl Library {
-    pub async fn validate_installs(&mut self) -> Result<()> {
+    pub async fn validate_installs(&mut self) -> LibraryResult<()> {
         for lib_app in &mut **self {
             let mut app_data = lib_app.app.clone();
 
@@ -57,16 +58,26 @@ impl Library {
 
             let path_entries_exist = if let Some(entries) = &app_data.config.path_entries {
                 let (key, path_key) = match app_data.install_scope {
-                    InstallScope::CurrentUser => (CURRENT_USER.create("Environment")?, "Path"),
+                    InstallScope::CurrentUser => {
+                        (CURRENT_USER.create("Environment").map_err(|e| LibraryError::RegistryKey {
+                            message: e.to_string(),
+                        })?, "Path")
+                    }
                     InstallScope::AllUsers => (
-                        LOCAL_MACHINE.create(
-                            r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment",
-                        )?,
+                        LOCAL_MACHINE
+                            .create(
+                                r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment",
+                            )
+                            .map_err(|e| LibraryError::RegistryKey {
+                                message: e.to_string(),
+                            })?,
                         "path",
                     ),
                 };
 
-                let current_path = key.get_string(path_key)?;
+                let current_path = key.get_string(path_key).map_err(|e| LibraryError::RegistryKey {
+                    message: e.to_string(),
+                })?;
 
                 entries.iter().all(|p| {
                     current_path
@@ -88,16 +99,20 @@ impl Library {
                     .library_path
                     .join(&app_data.id)
                     .join("manifest.json"),
-                serde_json::to_string_pretty(&app_data)?,
+                serde_json::to_string_pretty(&app_data).map_err(LibraryError::SerializeManifest)?,
             )
-            .await?;
+            .await
+            .map_err(|source| LibraryError::WriteManifest {
+                path: lib_app.library_path.join(&app_data.id).join("manifest.json"),
+                source,
+            })?;
 
             lib_app.app = app_data;
         }
         Ok(())
     }
 
-    pub async fn clean_failed_operations(&mut self) -> Result<()> {
+    pub async fn clean_failed_operations(&mut self) -> LibraryResult<()> {
         let mut errors = Vec::new();
 
         for lib_app in &**self {

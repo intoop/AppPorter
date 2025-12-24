@@ -1,10 +1,95 @@
 use app_porter_utils::{archive, atomic_fs, folder, icon, validation::InstallSource};
+use app_porter_utils::{
+    archive::ArchiveError, atomic_fs::AtomicFsError, folder::FolderError, icon::IconError,
+};
 
 use crate::{
     library::OperationStatus,
     prelude::*,
     utils::transaction::{Task, Transaction},
 };
+
+#[derive(Debug, Error)]
+pub enum InstallError {
+    #[error("Failed to initialize library app")]
+    InitLibraryApp(#[source] Box<dyn std::error::Error + Send + Sync>),
+    #[error("Failed to start install transaction")]
+    StartTransaction(#[source] Box<dyn std::error::Error + Send + Sync>),
+    #[error("Failed to prepare install steps")]
+    PrepareInstall(#[source] Box<dyn std::error::Error + Send + Sync>),
+    #[error("Failed to execute install transaction")]
+    ExecuteTransaction(#[source] Box<dyn std::error::Error + Send + Sync>),
+    #[error("Failed to send progress update")]
+    SendProgress(#[source] tokio::sync::mpsc::error::SendError<u32>),
+    #[error("Failed to prepare temp directory at {path}")]
+    PrepareTemp {
+        path: PathBuf,
+        #[source]
+        source: FolderError,
+    },
+    #[error("Invalid executable path")]
+    InvalidExePath,
+    #[error("Failed to copy executable {from} to {to}")]
+    CopyExecutable {
+        from: PathBuf,
+        to: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("Failed to extract archive {path}")]
+    ExtractArchive {
+        path: PathBuf,
+        #[source]
+        source: ArchiveError,
+    },
+    #[error("Failed to read folder source {path}")]
+    ReadFolderSource {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("Failed to read entry in folder {path}")]
+    ReadEntry {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("Failed to copy directory {from} to {to}")]
+    CopyDirectory {
+        from: PathBuf,
+        to: PathBuf,
+        #[source]
+        source: AtomicFsError,
+    },
+    #[error("Failed to copy file {from} to {to}")]
+    CopyFile {
+        from: PathBuf,
+        to: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("Failed to flatten folders with entry {entry} under {path}")]
+    FlattenWithEntry {
+        entry: PathBuf,
+        path: PathBuf,
+        #[source]
+        source: FolderError,
+    },
+    #[error("Failed to flatten folders under {path}")]
+    Flatten {
+        path: PathBuf,
+        #[source]
+        source: FolderError,
+    },
+    #[error("Failed to write custom icon into {path}")]
+    WriteIcon {
+        path: PathBuf,
+        #[source]
+        source: IconError,
+    },
+}
+
+pub type InstallResult<T> = Result<T, InstallError>;
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 pub struct InstallConfig {
@@ -14,20 +99,20 @@ pub struct InstallConfig {
 }
 
 impl InstallConfig {
-    pub async fn new() -> Result<InstallConfig> {
+    pub async fn new() -> InstallResult<InstallConfig> {
         Ok(InstallConfig {
             lib_app: LibraryApp::new()
                 .await
-                .context("Failed to initialize library app")?,
+                .map_err(|e| InstallError::InitLibraryApp(Box::new(e)))?,
             ..Default::default()
         })
     }
 }
 
-pub async fn install(config: InstallConfig, tx: &OptionalSender<u32>) -> Result<LibraryApp> {
+pub async fn install(config: InstallConfig, tx: &OptionalSender<u32>) -> InstallResult<LibraryApp> {
     let mut transaction = Transaction::new(config.lib_app.clone())
         .await
-        .context("Failed to start install transaction")?;
+        .map_err(|e| InstallError::StartTransaction(Box::new(e)))?;
 
     transaction.add_task(Task::BackupManifest);
     transaction.add_task(Task::UpdateOperationStatus(Some(
@@ -36,7 +121,7 @@ pub async fn install(config: InstallConfig, tx: &OptionalSender<u32>) -> Result<
 
     match install_setup(&mut transaction, &config.source, tx)
         .await
-        .context("Failed to prepare install steps")
+        .map_err(|e| InstallError::PrepareInstall(Box::new(e)))
     {
         Ok(()) => {
             transaction.add_task(Task::UpdateOperationStatus(None));
@@ -47,7 +132,7 @@ pub async fn install(config: InstallConfig, tx: &OptionalSender<u32>) -> Result<
             match transaction
                 .execute()
                 .await
-                .context("Failed to execute install transaction")
+                .map_err(|e| InstallError::ExecuteTransaction(Box::new(e)))
             {
                 Ok(()) => {
                     let result = transaction.lib_app().clone();
@@ -71,31 +156,29 @@ async fn install_setup(
     transaction: &mut Transaction,
     source: &InstallSource,
     tx: &OptionalSender<u32>,
-) -> Result<()> {
-    tx.send(1).await?;
+) -> InstallResult<()> {
+    tx.send(1).await.map_err(InstallError::SendProgress)?;
 
     let lib_app = transaction.lib_app_mut();
 
-    folder::clean(&lib_app.temp_path).await.with_context(|| {
-        format!(
-            "Failed to prepare temp directory at {}",
-            lib_app.temp_path.display()
-        )
-    })?;
+    folder::clean(&lib_app.temp_path)
+        .await
+        .map_err(|source| InstallError::PrepareTemp {
+            path: lib_app.temp_path.clone(),
+            source,
+        })?;
 
     match source {
         InstallSource::Executable(path) => {
-            let file_name = path
-                .file_name()
-                .ok_or_else(|| err!("Invalid executable path"))?;
+            let file_name = path.file_name().ok_or(InstallError::InvalidExePath)?;
             let target_path = lib_app.temp_path.join(file_name);
-            tokio::fs::copy(path, &target_path).await.with_context(|| {
-                format!(
-                    "Failed to copy executable {} to {}",
-                    path.display(),
-                    target_path.display()
-                )
-            })?;
+            tokio::fs::copy(path, &target_path)
+                .await
+                .map_err(|source| InstallError::CopyExecutable {
+                    from: path.clone(),
+                    to: target_path.clone(),
+                    source,
+                })?;
         }
         InstallSource::Archive(source_config) => {
             archive::extract(
@@ -105,48 +188,53 @@ async fn install_setup(
                 lib_app.app.archive_password.as_deref(),
             )
             .await
-            .with_context(|| {
-                format!("Failed to extract archive {}", source_config.path.display())
+            .map_err(|source| InstallError::ExtractArchive {
+                path: source_config.path.clone(),
+                source,
             })?;
         }
         InstallSource::Folder(source_config) => {
             let source_path = PathBuf::from(&source_config.path);
-            let mut entries = tokio::fs::read_dir(&source_path).await.with_context(|| {
-                format!("Failed to read folder source {}", source_path.display())
-            })?;
+            let mut entries = tokio::fs::read_dir(&source_path)
+                .await
+                .map_err(|source| InstallError::ReadFolderSource {
+                    path: source_path.clone(),
+                    source,
+                })?;
 
-            while let Some(entry) = entries.next_entry().await.with_context(|| {
-                format!("Failed to read entry in folder {}", source_path.display())
-            })? {
+            while let Some(entry) = entries
+                .next_entry()
+                .await
+                .map_err(|source| InstallError::ReadEntry {
+                    path: source_path.clone(),
+                    source,
+                })?
+            {
                 let source_entry = entry.path();
                 let target = lib_app.temp_path.join(entry.file_name());
 
                 if source_entry.is_dir() {
                     atomic_fs::async_copy_dir(&source_entry, &target)
                         .await
-                        .with_context(|| {
-                            format!(
-                                "Failed to copy directory {} to {}",
-                                source_entry.display(),
-                                target.display()
-                            )
+                        .map_err(|source| InstallError::CopyDirectory {
+                            from: source_entry.clone(),
+                            to: target.clone(),
+                            source,
                         })?;
                 } else {
                     tokio::fs::copy(&source_entry, &target)
                         .await
-                        .with_context(|| {
-                            format!(
-                                "Failed to copy file {} to {}",
-                                source_entry.display(),
-                                target.display()
-                            )
+                        .map_err(|source| InstallError::CopyFile {
+                            from: source_entry.clone(),
+                            to: target.clone(),
+                            source,
                         })?;
                 }
             }
         }
     }
 
-    tx.send(99).await?;
+    tx.send(99).await.map_err(InstallError::SendProgress)?;
 
     {
         let lib_app = transaction.lib_app_mut();
@@ -157,21 +245,17 @@ async fn install_setup(
                     lib_app.app.exe_path =
                         folder::flatten(&lib_app.temp_path, Some(exe_path.clone()))
                             .await
-                            .with_context(|| {
-                                format!(
-                                    "Failed to flatten folders with entry {} under {}",
-                                    exe_path.display(),
-                                    lib_app.temp_path.display()
-                                )
+                            .map_err(|source| InstallError::FlattenWithEntry {
+                                entry: exe_path.clone(),
+                                path: lib_app.temp_path.clone(),
+                                source,
                             })?;
                 } else {
                     folder::flatten(&lib_app.temp_path, None)
                         .await
-                        .with_context(|| {
-                            format!(
-                                "Failed to flatten folders under {}",
-                                lib_app.temp_path.display()
-                            )
+                        .map_err(|source| InstallError::Flatten {
+                            path: lib_app.temp_path.clone(),
+                            source,
                         })?;
                 }
             }
@@ -187,7 +271,7 @@ async fn install_setup(
     transaction.add_task(Task::MoveToContents { from: temp_path });
     transaction.add_task(Task::BackupContents);
 
-    tx.send(100).await?;
+    tx.send(100).await.map_err(InstallError::SendProgress)?;
 
     let (
         has_exe,
@@ -214,11 +298,9 @@ async fn install_setup(
         if needs_icon && let Some(icon) = &icon_data {
             let _icon_path = icon::from_base64(icon, &install_path_clone)
                 .await
-                .with_context(|| {
-                    format!(
-                        "Failed to write custom icon into {}",
-                        install_path_clone.display()
-                    )
+                .map_err(|source| InstallError::WriteIcon {
+                    path: install_path_clone.clone(),
+                    source,
                 })?;
         }
 
@@ -268,7 +350,7 @@ async fn install_setup(
         }
     }
 
-    tx.send(101).await?;
+    tx.send(101).await.map_err(InstallError::SendProgress)?;
 
     Ok(())
 }

@@ -6,6 +6,48 @@ use sha2::{Digest as _, Sha256};
 
 use crate::prelude::*;
 
+#[derive(Debug, Error)]
+pub(crate) enum WalError {
+    #[error("Failed to serialize WAL log to JSON")]
+    Serialize(#[source] serde_json::Error),
+    #[error("Failed to write WAL log to {path}")]
+    Write {
+        path: PathBuf,
+        #[source]
+        source: atomic_fs::AtomicFsError,
+    },
+    #[error("WAL file does not exist at {path}")]
+    FileNotFound { path: PathBuf },
+    #[error("Failed to read WAL file {path}")]
+    Read {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("Failed to parse WAL file {path}")]
+    Parse {
+        path: PathBuf,
+        #[source]
+        source: serde_json::Error,
+    },
+    #[error("WAL checksum verification failed for {path}")]
+    ChecksumFailed { path: PathBuf },
+    #[error("Failed to create WAL backup directory {path}")]
+    CreateDir {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("Failed to remove WAL file {path}")]
+    RemoveFile {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+}
+
+pub(crate) type WalResult<T> = Result<T, WalError>;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct WalLog {
     pub(crate) operation_id: String,
@@ -150,35 +192,45 @@ impl WalLog {
         }
     }
 
-    pub(crate) async fn save(&mut self, path: &Path) -> Result<()> {
+    pub(crate) async fn save(&mut self, path: &Path) -> WalResult<()> {
         self.compute_checksum();
 
-        let json =
-            serde_json::to_string_pretty(self).context("Failed to serialize WAL log to JSON")?;
+        let json = serde_json::to_string_pretty(self)
+            .map_err(WalError::Serialize)?;
 
         atomic_fs::async_write(path, json.as_bytes())
             .await
-            .with_context(|| format!("Failed to write WAL log to {}", path.display()))?;
+            .map_err(|e| WalError::Write {
+                path: path.to_path_buf(),
+                source: e,
+            })?;
 
         Ok(())
     }
 
-    pub(crate) async fn load(path: &Path) -> Result<Self> {
+    pub(crate) async fn load(path: &Path) -> WalResult<Self> {
         if !path.exists() {
-            return Err(err!("WAL file does not exist at {}", path.display()));
+            return Err(WalError::FileNotFound {
+                path: path.to_path_buf(),
+            });
         }
 
         let content = tokio::fs::read_to_string(path)
             .await
-            .with_context(|| format!("Failed to read WAL file {}", path.display()))?;
+            .map_err(|e| WalError::Read {
+                path: path.to_path_buf(),
+                source: e,
+            })?;
         let log: WalLog = serde_json::from_str(&content)
-            .with_context(|| format!("Failed to parse WAL file {}", path.display()))?;
+            .map_err(|e| WalError::Parse {
+                path: path.to_path_buf(),
+                source: e,
+            })?;
 
         if !log.verify_checksum() {
-            return Err(err!(
-                "WAL checksum verification failed for {}",
-                path.display()
-            ));
+            return Err(WalError::ChecksumFailed {
+                path: path.to_path_buf(),
+            });
         }
 
         Ok(log)
@@ -231,14 +283,12 @@ impl WalManager {
         }
     }
 
-    pub(crate) async fn initialize(&self) -> Result<()> {
+    pub(crate) async fn initialize(&self) -> WalResult<()> {
         tokio::fs::create_dir_all(&self.backup_path)
             .await
-            .with_context(|| {
-                format!(
-                    "Failed to initialize WAL backup directory {}",
-                    self.backup_path.display()
-                )
+            .map_err(|e| WalError::CreateDir {
+                path: self.backup_path.clone(),
+                source: e,
             })?;
         Ok(())
     }
@@ -247,15 +297,11 @@ impl WalManager {
         &self,
         operation_type: OperationType,
         app_id: String,
-    ) -> Result<WalLog> {
-        self.initialize()
-            .await
-            .context("Failed to initialize WAL for new operation")?;
+    ) -> WalResult<WalLog> {
+        self.initialize().await?;
 
         if self.wal_path.exists() {
-            let existing_log = WalLog::load(&self.wal_path)
-                .await
-                .context("Failed to load existing WAL log")?;
+            let existing_log = WalLog::load(&self.wal_path).await?;
             if !existing_log.is_completed() {
                 eprintln!("Warning: Found incomplete WAL log. Removing it to start new operation.");
                 let _ = self.cleanup().await;
@@ -266,30 +312,27 @@ impl WalManager {
         Ok(log)
     }
 
-    pub(crate) async fn save_log(&self, log: &mut WalLog) -> Result<()> {
+    pub(crate) async fn save_log(&self, log: &mut WalLog) -> WalResult<()> {
         tokio::fs::create_dir_all(&self.backup_path)
             .await
-            .with_context(|| {
-                format!(
-                    "Failed to create WAL backup directory {}",
-                    self.backup_path.display()
-                )
+            .map_err(|e| WalError::CreateDir {
+                path: self.backup_path.clone(),
+                source: e,
             })?;
-        log.save(&self.wal_path)
-            .await
-            .with_context(|| format!("Failed to save WAL log to {}", self.wal_path.display()))
+        log.save(&self.wal_path).await
     }
 
-    pub(crate) async fn load_log(&self) -> Result<WalLog> {
+    pub(crate) async fn load_log(&self) -> WalResult<WalLog> {
         WalLog::load(&self.wal_path).await
     }
 
-    pub(crate) async fn cleanup(&self) -> Result<()> {
+    pub(crate) async fn cleanup(&self) -> WalResult<()> {
         if self.wal_path.exists() {
             tokio::fs::remove_file(&self.wal_path)
                 .await
-                .with_context(|| {
-                    format!("Failed to remove WAL file {}", self.wal_path.display())
+                .map_err(|e| WalError::RemoveFile {
+                    path: self.wal_path.clone(),
+                    source: e,
                 })?;
         }
         Ok(())

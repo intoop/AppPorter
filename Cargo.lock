@@ -127,6 +127,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "specta",
+ "thiserror 2.0.17",
  "tokio",
  "uuid",
  "windows-registry",
