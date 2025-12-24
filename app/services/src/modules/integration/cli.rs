@@ -5,6 +5,14 @@ use uuid::Uuid;
 
 use crate::prelude::*;
 
+#[derive(Debug, Error)]
+pub enum CliError {
+    #[error("Failed to send CLI message")]
+    Send(#[source] tokio::sync::mpsc::error::SendError<(String, Vec<String>)>),
+}
+
+pub type CliResult<T> = Result<T, CliError>;
+
 type CliChannel = (
     broadcast::Sender<Vec<String>>,
     broadcast::Receiver<Vec<String>>,
@@ -12,7 +20,7 @@ type CliChannel = (
 
 pub static CHANNEL: LazyLock<CliChannel> = LazyLock::new(|| broadcast::channel(1));
 
-pub async fn cli(tx: &OptionalSender<(String, Vec<String>)>) -> Result<()> {
+pub async fn cli(tx: &OptionalSender<(String, Vec<String>)>) -> CliResult<()> {
     let init_args: Vec<String> = std::env::args().collect();
     let args: Vec<String> = init_args
         .into_iter()
@@ -32,16 +40,20 @@ pub async fn cli(tx: &OptionalSender<(String, Vec<String>)>) -> Result<()> {
     }
 }
 
-async fn match_cases(tx: &OptionalSender<(String, Vec<String>)>, args: &[String]) -> Result<()> {
+async fn match_cases(tx: &OptionalSender<(String, Vec<String>)>, args: &[String]) -> CliResult<()> {
     match args[1].as_str() {
         "preview" => {
             let value = args[2].clone();
             let uuid = Uuid::new_v4().to_string();
-            tx.send(("preview".to_owned(), vec![value, uuid])).await?;
+            tx.send(("preview".to_owned(), vec![value, uuid]))
+                .await
+                .map_err(CliError::Send)?;
         }
         "uninstall_app" => {
             let id = args[2].clone();
-            tx.send(("uninstall_app".to_owned(), vec![id])).await?;
+            tx.send(("uninstall_app".to_owned(), vec![id]))
+                .await
+                .map_err(CliError::Send)?;
         }
         _ => {}
     }

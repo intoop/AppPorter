@@ -1,6 +1,27 @@
 use app_porter_utils::{config_file::ConfigFile, env::Env};
 
-use crate::{modules::integration, prelude::*};
+use crate::{
+    modules::integration::{self, context_menu::ContextMenuError, elevate::ElevateError},
+    prelude::*,
+};
+
+#[derive(Debug, Error)]
+pub enum SettingsError {
+    #[error("Failed to get config directory")]
+    NoConfigDir,
+    #[error("Failed to read settings")]
+    ReadSettings(#[source] app_porter_utils::config_file::ConfigFileError),
+    #[error("Failed to read environment")]
+    ReadEnv(#[source] app_porter_utils::env::EnvError),
+    #[error("Failed to check run as admin")]
+    CheckRunAsAdmin(#[source] ElevateError),
+    #[error("Failed to check context menu")]
+    CheckContextMenu(#[source] ContextMenuError),
+    #[error("Failed to save settings")]
+    SaveSettings(#[source] app_porter_utils::config_file::ConfigFileError),
+}
+
+pub type SettingsResult<T> = Result<T, SettingsError>;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
@@ -17,11 +38,17 @@ pub struct Settings {
 
 #[async_trait::async_trait]
 impl ConfigFile for Settings {
-    fn get_file_path() -> Result<PathBuf> {
-        Ok(dirs::config_dir()
-            .ok_or_else(|| err!("Failed to get config directory"))?
-            .join("AppPorter")
-            .join("settings.json"))
+    fn get_file_path() -> Result<PathBuf, app_porter_utils::config_file::ConfigFileError> {
+        let config_dir = dirs::config_dir().ok_or_else(|| {
+            app_porter_utils::config_file::ConfigFileError::CreateDir {
+                path: PathBuf::from("AppPorter"),
+                source: std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    "Config directory not available",
+                ),
+            }
+        })?;
+        Ok(config_dir.join("AppPorter").join("settings.json"))
     }
 }
 
@@ -41,14 +68,18 @@ impl Default for Settings {
 }
 
 impl Settings {
-    pub async fn initialize() -> Result<()> {
-        let mut settings = Settings::read().await?;
-        let env = Env::read().await?;
+    pub async fn initialize() -> SettingsResult<()> {
+        let mut settings = Settings::read()
+            .await
+            .map_err(SettingsError::ReadSettings)?;
+        let env = Env::read().await.map_err(SettingsError::ReadEnv)?;
 
-        settings.run_as_admin = integration::elevate::check_run_as_admin(&env.user_sid)?;
-        settings.context_menu = integration::context_menu::check_and_fix()?;
+        settings.run_as_admin = integration::elevate::check_run_as_admin(&env.user_sid)
+            .map_err(SettingsError::CheckRunAsAdmin)?;
+        settings.context_menu =
+            integration::context_menu::check_and_fix().map_err(SettingsError::CheckContextMenu)?;
 
-        settings.save().await?;
+        settings.save().await.map_err(SettingsError::SaveSettings)?;
         Ok(())
     }
 }

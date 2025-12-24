@@ -12,12 +12,12 @@
     app-porter-shared = { workspace = true }
     app-porter-utils = { workspace = true }
 
-    anyhow = { workspace = true }
     async-trait = { workspace = true }
     dirs = { workspace = true }
     once_cell = { workspace = true }
     serde = { workspace = true }
     specta = { workspace = true }
+    thiserror = { workspace = true }
     tokio = { workspace = true }
     uuid = { workspace = true }
     windows = { workspace = true }
