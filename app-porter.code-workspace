@@ -1,0 +1,79 @@
+{
+  "folders": [
+    {
+      "path": "."
+    },
+    {
+      "name": "Crates",
+      "path": "crates"
+    },
+    {
+      "name": "Tauri",
+      "path": "tauri"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "crates": true,
+      "tauri": true
+    },
+    "rust-analyzer.cargo.target": "x86_64-pc-windows-msvc"
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "type": "lldb",
+        "request": "launch",
+        "name": "Tauri Debug",
+        "cargo": {
+          "args": [
+            "build",
+            "--manifest-path=./src-tauri/Cargo.toml",
+            "--no-default-features"
+          ]
+        },
+        "preLaunchTask": "ui:dev"
+      }
+    ]
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "ui:dev",
+        "type": "shell",
+        "problemMatcher": "$tsc",
+        "isBackground": true,
+        "command": "pnpm",
+        "args": ["dev"]
+      },
+      {
+        "type": "shell",
+        "label": "Tauri Dev",
+        "command": "cargo",
+        "args": ["tauri", "dev"],
+        "group": "build",
+        "presentation": {
+          "echo": true,
+          "reveal": "always",
+          "focus": false,
+          "panel": "shared"
+        }
+      },
+      {
+        "type": "shell",
+        "label": "Tauri Build",
+        "command": "cargo",
+        "args": ["tauri", "build"],
+        "group": "build",
+        "presentation": {
+          "echo": true,
+          "reveal": "always",
+          "focus": false,
+          "panel": "shared"
+        }
+      }
+    ]
+  }
+}

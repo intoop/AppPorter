@@ -1,4 +1,4 @@
-use app_porter_app_services::integration::{cli, context_menu, elevate, exit, theme};
+use app_porter_app::integration::{cli, context_menu, elevate, exit, theme};
 
 use crate::prelude::*;
 

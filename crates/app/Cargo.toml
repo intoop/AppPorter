@@ -3,7 +3,7 @@
     description = { workspace = true }
     edition = { workspace = true }
     license = { workspace = true }
-    name = "app-porter-app-services"
+    name = "app-porter-app"
     publish = { workspace = true }
     repository = { workspace = true }
     version = { workspace = true }

@@ -1,4 +1,4 @@
-use app_porter_app_services::settings::Settings;
+use app_porter_app::settings::Settings;
 use app_porter_utils::config_file::ConfigFile as _;
 
 use crate::prelude::*;

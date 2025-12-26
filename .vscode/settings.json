@@ -1,5 +1,0 @@
-{
-  "prettier.prettierPath": "app/src-ui/node_modules/prettier",
-  "rust-analyzer.cargo.target": "x86_64-pc-windows-msvc",
-  "rust-analyzer.check.allTargets": false
-}

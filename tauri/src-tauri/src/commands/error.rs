@@ -17,17 +17,17 @@ pub enum CommandError {
     #[error("Modify error: {0}")]
     Modify(#[from] app_porter_core::operations::ModifyError),
     #[error("Settings error: {0}")]
-    Settings(#[from] app_porter_app_services::settings::SettingsError),
+    Settings(#[from] app_porter_app::settings::SettingsError),
     #[error("CLI error: {0}")]
-    Cli(#[from] app_porter_app_services::integration::cli::CliError),
+    Cli(#[from] app_porter_app::integration::cli::CliError),
     #[error("Context menu error: {0}")]
-    ContextMenu(#[from] app_porter_app_services::integration::context_menu::ContextMenuError),
+    ContextMenu(#[from] app_porter_app::integration::context_menu::ContextMenuError),
     #[error("Elevate error: {0}")]
-    Elevate(#[from] app_porter_app_services::integration::elevate::ElevateError),
+    Elevate(#[from] app_porter_app::integration::elevate::ElevateError),
     #[error("Exit error: {0}")]
-    Exit(#[from] app_porter_app_services::integration::exit::ExitError),
+    Exit(#[from] app_porter_app::integration::exit::ExitError),
     #[error("Theme error: {0}")]
-    Theme(#[from] app_porter_app_services::integration::theme::ThemeError),
+    Theme(#[from] app_porter_app::integration::theme::ThemeError),
     #[error("Archive error: {0}")]
     Archive(#[from] app_porter_utils::archive::ArchiveError),
     #[error("Archive preview error: {0}")]

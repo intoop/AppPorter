@@ -3,7 +3,7 @@
 mod commands;
 pub(crate) mod prelude;
 
-use app_porter_app_services::{integration::theme, settings};
+use app_porter_app::{integration::theme, settings};
 use app_porter_utils::config_file::ConfigFile as _;
 use commands::error::CommandError;
 use prelude::*;
@@ -66,6 +66,8 @@ async fn run() -> Result<()> {
     #[cfg(debug_assertions)]
     if let Err(e) = builder.export(
         specta_typescript::Typescript::default()
+            .header("/* eslint-disable */\n// @ts-nocheck\n")
+            .formatter(specta_typescript::formatter::prettier)
             .bigint(specta_typescript::BigIntExportBehavior::BigInt),
         "../src/lib/bindings.ts",
     ) {
@@ -129,10 +131,7 @@ async fn run() -> Result<()> {
         })
         .plugin(tauri_plugin_single_instance::init(move |app, args, _| {
             tokio::spawn(async move {
-                if let Err(err) = app_porter_app_services::integration::cli::CHANNEL
-                    .0
-                    .send(args)
-                {
+                if let Err(err) = app_porter_app::integration::cli::CHANNEL.0.send(args) {
                     eprintln!("Failed to send args: {err}");
                 }
             });

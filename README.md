@@ -1,5 +1,5 @@
 <div align="center">
-<img src="app/tauri/static/app-porter.svg" width="128" height="128" alt="AppPorter">
+<img src="tauri/static/app-porter.svg" width="128" height="128" alt="AppPorter">
 <h1>AppPorter</h1>
 <p>Simplify the installation and management of portable software</p>
 

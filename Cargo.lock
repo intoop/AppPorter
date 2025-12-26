@@ -75,7 +75,7 @@ checksum = "a23eb6b1614318a8071c9b2521f36b424b2c83db5eb3a0fead4a6c0809af6e61"
 name = "app-porter"
 version = "0.4.0"
 dependencies = [
- "app-porter-app-services",
+ "app-porter-app",
  "app-porter-core",
  "app-porter-shared",
  "app-porter-utils",
@@ -95,7 +95,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "app-porter-app-services"
+name = "app-porter-app"
 version = "0.4.0"
 dependencies = [
  "app-porter-shared",

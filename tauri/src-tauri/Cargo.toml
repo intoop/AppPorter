@@ -9,10 +9,11 @@
     version = { workspace = true }
 
 [build-dependencies]
-    tauri-build = { workspace = true }
+    tauri-build = { version = "2.5.3", features = [
+    ] }
 
 [dependencies]
-    app-porter-app-services = { workspace = true }
+    app-porter-app = { workspace = true }
     app-porter-core = { workspace = true }
     app-porter-shared = { workspace = true }
     app-porter-utils = { workspace = true }
@@ -22,16 +23,20 @@
     thiserror = { workspace = true }
     tokio = { workspace = true }
 
-    tauri = { workspace = true }
-    tauri-plugin-clipboard-manager = { workspace = true }
-    tauri-plugin-dialog = { workspace = true }
-    tauri-plugin-prevent-default = { workspace = true }
-    tauri-plugin-window-state = { workspace = true }
-    tauri-specta = { workspace = true }
+    tauri = { version = "2.9.5", features = [
+    ] }
+    tauri-plugin-clipboard-manager = "2.3.2"
+    tauri-plugin-dialog = "2.4.2"
+    tauri-plugin-prevent-default = "4.0.3"
+    tauri-plugin-window-state = "2.4.1"
+    tauri-specta = { version = "2.0.0-rc.21", features = [
+        "derive",
+        "typescript",
+    ] }
 
 [target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
-    tauri-plugin-autostart = { workspace = true }
-    tauri-plugin-single-instance = { workspace = true }
+    tauri-plugin-autostart = "2.5.1"
+    tauri-plugin-single-instance = "2.3.6"
 
 [lints]
     workspace = true
