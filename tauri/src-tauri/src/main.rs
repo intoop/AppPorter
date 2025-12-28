@@ -27,47 +27,58 @@ async fn run() -> Result<()> {
     let builder = tauri_specta::Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
         .commands(tauri_specta::collect_commands![
-            utils::get_disk_list,
-            utils::flatten_tree,
-            utils::toggle_node_expansion,
+            core::library::check_updates,
+            core::library::has_link,
+            core::library::load_library,
+            core::library::open_app_registry,
+            core::library::open_app,
+            core::library::open_contents_folder,
+            core::operations::install,
+            core::operations::modify_id,
+            core::operations::new_install_config,
+            core::operations::reinstall_id,
+            core::operations::repair_id,
+            core::operations::uninstall_id,
+            core::preferences::read_preferences,
+            core::preferences::save_preferences,
             services::integration::cli,
-            services::integration::register_context_menu,
-            services::integration::unregister_context_menu,
             services::integration::elevate,
             services::integration::exit,
             services::integration::get_accent_color,
-            core::operations::install,
-            core::operations::uninstall_id,
-            core::operations::repair_id,
-            core::operations::reinstall_id,
-            core::operations::modify_id,
-            core::library::open_app,
-            core::library::open_contents_folder,
-            core::library::open_app_registry,
-            utils::get_metadata,
-            utils::open_program_from_archive,
-            utils::icon_to_base64,
-            utils::is_file,
-            utils::check_url,
-            core::library::check_updates,
-            utils::build_file_tree,
-            utils::read_env,
+            services::integration::register_context_menu,
+            services::integration::unregister_context_menu,
             services::settings::read_settings,
             services::settings::save_settings,
-            core::library::load_library,
-            core::operations::new_install_config,
-            core::library::has_link,
+            utils::build_file_tree,
+            utils::check_url,
             utils::download_from_url,
+            utils::flatten_tree,
+            utils::get_disk_list,
+            utils::get_metadata,
+            utils::icon_to_base64,
             utils::infer_source,
-            core::preferences::read_preferences,
-            core::preferences::save_preferences,
+            utils::is_file,
+            utils::open_program_from_archive,
+            utils::read_env,
+            utils::toggle_node_expansion,
         ]);
 
     #[cfg(debug_assertions)]
     if let Err(e) = builder.export(
         specta_typescript::Typescript::default()
             .header("/* eslint-disable */\n// @ts-nocheck\n")
-            .formatter(specta_typescript::formatter::prettier)
+            .formatter(|file| match std::fs::canonicalize(file) {
+                Ok(path) => std::process::Command::new("cmd")
+                    .arg("/C")
+                    .arg("pnpm")
+                    .arg("prettier")
+                    .arg("--write")
+                    .arg(path)
+                    .output()
+                    .map(|_| ())
+                    .map_err(std::io::Error::other),
+                Err(e) => Err(e),
+            })
             .bigint(specta_typescript::BigIntExportBehavior::BigInt),
         "../src/lib/bindings.ts",
     ) {

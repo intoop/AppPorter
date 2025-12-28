@@ -1,307 +1,390 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import Progress from '$lib/components/progress/Progress.svelte';
-	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card/index.js';
-	import { Archive, CheckCircle, Copy, Folder, Home, Image, Play, X } from '@lucide/svelte';
-	import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-	import { commands, type InstallConfig, type LibraryApp } from '$lib/bindings';
-	import { isInstalling } from '../../../routes/install/_store';
+    import { goto } from "$app/navigation";
+    import Progress from "$lib/components/progress/Progress.svelte";
+    import { Button } from "$lib/components/ui/button";
+    import * as Card from "$lib/components/ui/card/index.js";
+    import {
+        Archive,
+        CheckCircle,
+        Copy,
+        Folder,
+        Home,
+        Image,
+        Play,
+        X,
+    } from "@lucide/svelte";
+    import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+    import {
+        commands,
+        type InstallConfig,
+        type LibraryApp,
+    } from "$lib/bindings";
+    import { isInstalling } from "../../../routes/install/_store";
 
-	interface Props {
-		installConfig: InstallConfig;
-		open: boolean;
-	}
+    interface Props {
+        installConfig: InstallConfig;
+        open: boolean;
+    }
 
-	let { installConfig, open = $bindable(false) }: Props = $props();
+    let { installConfig, open = $bindable(false) }: Props = $props();
 
-	interface InstallProgress {
-		mode: 'determinate' | 'indeterminate';
-		value: number;
-		status: string;
-		isFinished: boolean;
-		canClose: boolean;
-	}
+    interface InstallProgress {
+        mode: "determinate" | "indeterminate";
+        value: number;
+        status: string;
+        isFinished: boolean;
+        canClose: boolean;
+    }
 
-	async function install() {
-		let unlisten: UnlistenFn | null = null;
+    async function install() {
+        let unlisten: UnlistenFn | null = null;
 
-		try {
-			isInstalling.set(true);
-			progress = {
-				mode: 'indeterminate',
-				value: 0,
-				status: 'Preparing...',
-				isFinished: false,
-				canClose: false
-			};
+        try {
+            isInstalling.set(true);
+            progress = {
+                mode: "indeterminate",
+                value: 0,
+                status: "Preparing...",
+                isFinished: false,
+                canClose: false,
+            };
 
-			unlisten = await listen<number>('install_progress', (event) => {
-				const payload = event.payload;
+            unlisten = await listen<number>("install_progress", (event) => {
+                const payload = event.payload;
 
-				if (payload === 0) {
-					progress = {
-						mode: 'indeterminate',
-						value: 0,
-						status: 'Preparing extraction...',
-						isFinished: false,
-						canClose: false
-					};
-				} else if (payload === 101) {
-					progress = {
-						mode: 'determinate',
-						value: 100,
-						status: '',
-						isFinished: true,
-						canClose: true
-					};
-				} else if (payload > 0 && payload <= 100) {
-					progress = {
-						mode: 'determinate',
-						value: payload,
-						status: `Extracting... ${payload}%`,
-						isFinished: false,
-						canClose: false
-					};
-				}
-			});
+                if (payload === 0) {
+                    progress = {
+                        mode: "indeterminate",
+                        value: 0,
+                        status: "Preparing extraction...",
+                        isFinished: false,
+                        canClose: false,
+                    };
+                } else if (payload === 101) {
+                    progress = {
+                        mode: "determinate",
+                        value: 100,
+                        status: "",
+                        isFinished: true,
+                        canClose: true,
+                    };
+                } else if (payload > 0 && payload <= 100) {
+                    progress = {
+                        mode: "determinate",
+                        value: payload,
+                        status: `Extracting... ${payload}%`,
+                        isFinished: false,
+                        canClose: false,
+                    };
+                }
+            });
 
-			installResult = await commands.install(installConfig);
-		} catch (error) {
-			progress = {
-				mode: 'determinate',
-				value: 0,
-				status: 'Installation failed',
-				isFinished: false,
-				canClose: true
-			};
-			throw error;
-		} finally {
-			isInstalling.set(false);
-			if (unlisten) {
-				unlisten();
-			}
-		}
-	}
+            installResult = await commands.install(installConfig);
+        } catch (error) {
+            progress = {
+                mode: "determinate",
+                value: 0,
+                status: "Installation failed",
+                isFinished: false,
+                canClose: true,
+            };
+            throw error;
+        } finally {
+            isInstalling.set(false);
+            if (unlisten) {
+                unlisten();
+            }
+        }
+    }
 
-	let progress = $state<InstallProgress>({
-		mode: 'indeterminate',
-		value: 0,
-		status: '',
-		isFinished: false,
-		canClose: false
-	});
+    let progress = $state<InstallProgress>({
+        mode: "indeterminate",
+        value: 0,
+        status: "",
+        isFinished: false,
+        canClose: false,
+    });
 
-	let installResult = $state<LibraryApp | null>(null);
-	let executablePathCopied = $state(false);
-	let installPathCopied = $state(false);
+    let installResult = $state<LibraryApp | null>(null);
+    let executablePathCopied = $state(false);
+    let installPathCopied = $state(false);
 
-	let hasExe = $derived(() => {
-		const source = installConfig.source;
-		if ('Archive' in source) {
-			return source.Archive.exe_path !== null;
-		} else if ('Folder' in source) {
-			return source.Folder.exe_path !== null;
-		} else if ('Executable' in source) {
-			return true;
-		}
-		return false;
-	});
+    let hasExe = $derived(() => {
+        const source = installConfig.source;
+        if ("Archive" in source) {
+            return source.Archive.exe_path !== null;
+        } else if ("Folder" in source) {
+            return source.Folder.exe_path !== null;
+        } else if ("Executable" in source) {
+            return true;
+        }
+        return false;
+    });
 
-	$effect(() => {
-		if (open) {
-			handleInstall();
-		}
-	});
+    $effect(() => {
+        if (open) {
+            handleInstall();
+        }
+    });
 
-	async function handleInstall() {
-		await install();
-	}
+    async function handleInstall() {
+        await install();
+    }
 
-	async function handleOpenExecutable() {
-		await commands.openApp(installResult!);
-	}
+    async function handleOpenExecutable() {
+        await commands.openApp(installResult!);
+    }
 
-	async function handleOpenInstallFolder() {
-		await commands.openContentsFolder(installResult!);
-	}
+    async function handleOpenInstallFolder() {
+        await commands.openContentsFolder(installResult!);
+    }
 
-	async function handleCopy(text: string, type: 'executable' | 'install') {
-		await navigator.clipboard.writeText(text);
-		if (type === 'executable') {
-			executablePathCopied = true;
-			setTimeout(() => {
-				executablePathCopied = false;
-			}, 2000);
-		} else {
-			installPathCopied = true;
-			setTimeout(() => {
-				installPathCopied = false;
-			}, 2000);
-		}
-	}
+    async function handleCopy(text: string, type: "executable" | "install") {
+        await navigator.clipboard.writeText(text);
+        if (type === "executable") {
+            executablePathCopied = true;
+            setTimeout(() => {
+                executablePathCopied = false;
+            }, 2000);
+        } else {
+            installPathCopied = true;
+            setTimeout(() => {
+                installPathCopied = false;
+            }, 2000);
+        }
+    }
 
-	function handleClose() {
-		open = false;
-		goto('/install/home');
-	}
+    function handleClose() {
+        open = false;
+        goto("/install/home");
+    }
 </script>
 
 {#if open}
-	<div class="bg-background fixed inset-0 z-50 flex items-center justify-center">
-		<div class="flex h-full w-full flex-col">
-			<div class="border-b px-6 py-4">
-				<div class="flex items-center gap-2">
-					<span class={progress.isFinished ? 'text-green-600' : 'text-primary-600'}>
-						{#if progress.isFinished}
-							<CheckCircle class="size-5" />
-						{:else if hasExe()}
-							<Play class="size-5" />
-						{:else}
-							<Archive class="size-5" />
-						{/if}
-					</span>
-					<div>
-						<h2 class="text-lg font-semibold">
-							{hasExe() ? 'Installing App' : 'Extracting Tool'}
-						</h2>
-						<p class="text-muted-foreground text-sm">
-							{hasExe()
-								? 'Installing application with configurations'
-								: 'Extracting files and configuring environment'}
-						</p>
-					</div>
-				</div>
-			</div>
+    <div
+        class="bg-background fixed inset-0 z-50 flex items-center justify-center"
+    >
+        <div class="flex h-full w-full flex-col">
+            <div class="border-b px-6 py-4">
+                <div class="flex items-center gap-2">
+                    <span
+                        class={progress.isFinished
+                            ? "text-green-600"
+                            : "text-primary-600"}
+                    >
+                        {#if progress.isFinished}
+                            <CheckCircle class="size-5" />
+                        {:else if hasExe()}
+                            <Play class="size-5" />
+                        {:else}
+                            <Archive class="size-5" />
+                        {/if}
+                    </span>
+                    <div>
+                        <h2 class="text-lg font-semibold">
+                            {hasExe() ? "Installing App" : "Extracting Tool"}
+                        </h2>
+                        <p class="text-muted-foreground text-sm">
+                            {hasExe()
+                                ? "Installing application with configurations"
+                                : "Extracting files and configuring environment"}
+                        </p>
+                    </div>
+                </div>
+            </div>
 
-			<div class="flex-1 overflow-auto p-6">
-				<div class="mx-auto max-w-2xl">
-					<Card.Root>
-						<Card.Content class="p-6">
-							<div class="space-y-6">
-								<div class="flex items-center gap-3">
-									<div
-										class="bg-muted flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
-									>
-										{#if installConfig.info.icon}
-											<img
-												src={installConfig.info.icon}
-												class="size-10 object-contain"
-												alt="App Icon"
-											/>
-										{:else if hasExe()}
-											<Image class="text-muted-foreground size-8" />
-										{/if}
-									</div>
-									<div class="min-w-0 flex-1">
-										<h3 class="text-lg font-semibold">
-											{installConfig.info.name}
-										</h3>
-										<p class="text-muted-foreground mt-1 text-sm">
-											{installConfig.info.version}
-										</p>
-										{#if installConfig.info.publisher}
-											<p class="text-muted-foreground mt-0.5 text-sm">
-												{installConfig.info.publisher}
-											</p>
-										{/if}
-									</div>
-								</div>
+            <div class="flex-1 overflow-auto p-6">
+                <div class="mx-auto max-w-2xl">
+                    <Card.Root>
+                        <Card.Content class="p-6">
+                            <div class="space-y-6">
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        class="bg-muted flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
+                                    >
+                                        {#if installConfig.info.icon}
+                                            <img
+                                                src={installConfig.info.icon}
+                                                class="size-10 object-contain"
+                                                alt="App Icon"
+                                            />
+                                        {:else if hasExe()}
+                                            <Image
+                                                class="text-muted-foreground size-8"
+                                            />
+                                        {/if}
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <h3 class="text-lg font-semibold">
+                                            {installConfig.info.name}
+                                        </h3>
+                                        <p
+                                            class="text-muted-foreground mt-1 text-sm"
+                                        >
+                                            {installConfig.info.version}
+                                        </p>
+                                        {#if installConfig.info.publisher}
+                                            <p
+                                                class="text-muted-foreground mt-0.5 text-sm"
+                                            >
+                                                {installConfig.info.publisher}
+                                            </p>
+                                        {/if}
+                                    </div>
+                                </div>
 
-								<Progress mode={progress.mode} value={progress.value} status={progress.status} />
+                                <Progress
+                                    mode={progress.mode}
+                                    value={progress.value}
+                                    status={progress.status}
+                                />
 
-								{#if progress.isFinished && installResult}
-									<div class="space-y-2">
-										<div class="flex items-center justify-between">
-											<div class="flex items-center gap-2">
-												<Folder class="size-4" />
-												<span class="text-sm font-medium">Install Path</span>
-											</div>
-											<div class="flex items-center gap-1">
-												<Button
-													variant="outline"
-													size="sm"
-													onclick={() => handleCopy(installResult!.install_path, 'install')}
-												>
-													{#if installPathCopied}
-														<CheckCircle class="mr-1 size-3 text-green-600" />
-														Copied
-													{:else}
-														<Copy class="mr-1 size-3" />
-														Copy
-													{/if}
-												</Button>
-												<Button variant="outline" size="sm" onclick={handleOpenInstallFolder}>
-													<Folder class="mr-1 size-3" />
-													Open Folder
-												</Button>
-											</div>
-										</div>
-										<p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
-											{installResult.install_path}
-										</p>
-									</div>
-								{/if}
+                                {#if progress.isFinished && installResult}
+                                    <div class="space-y-2">
+                                        <div
+                                            class="flex items-center justify-between"
+                                        >
+                                            <div
+                                                class="flex items-center gap-2"
+                                            >
+                                                <Folder class="size-4" />
+                                                <span
+                                                    class="text-sm font-medium"
+                                                    >Install Path</span
+                                                >
+                                            </div>
+                                            <div
+                                                class="flex items-center gap-1"
+                                            >
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onclick={() =>
+                                                        handleCopy(
+                                                            installResult!
+                                                                .install_path,
+                                                            "install",
+                                                        )}
+                                                >
+                                                    {#if installPathCopied}
+                                                        <CheckCircle
+                                                            class="mr-1 size-3 text-green-600"
+                                                        />
+                                                        Copied
+                                                    {:else}
+                                                        <Copy
+                                                            class="mr-1 size-3"
+                                                        />
+                                                        Copy
+                                                    {/if}
+                                                </Button>
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onclick={handleOpenInstallFolder}
+                                                >
+                                                    <Folder
+                                                        class="mr-1 size-3"
+                                                    />
+                                                    Open Folder
+                                                </Button>
+                                            </div>
+                                        </div>
+                                        <p
+                                            class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
+                                        >
+                                            {installResult.install_path}
+                                        </p>
+                                    </div>
+                                {/if}
 
-								{#if installResult?.install_path && progress.isFinished}
-									<div class="space-y-2">
-										<div class="flex items-center justify-between">
-											<div class="flex items-center gap-2">
-												<Play class="size-4" />
-												<span class="text-sm font-medium">Executable Path</span>
-											</div>
-											<div class="flex items-center gap-1">
-												<Button
-													variant="outline"
-													size="sm"
-													onclick={() => handleCopy(installResult!.install_path, 'executable')}
-												>
-													{#if executablePathCopied}
-														<CheckCircle class="mr-1 size-3 text-green-600" />
-														Copied
-													{:else}
-														<Copy class="mr-1 size-3" />
-														Copy
-													{/if}
-												</Button>
-												{#if hasExe()}
-													<Button variant="outline" size="sm" onclick={handleOpenExecutable}>
-														<Play class="mr-1 size-3" />
-														Open
-													</Button>
-												{/if}
-											</div>
-										</div>
-										<p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
-											{installResult.full_exe_path}
-										</p>
-									</div>
-								{/if}
-							</div>
-						</Card.Content>
-					</Card.Root>
-				</div>
-			</div>
+                                {#if installResult?.install_path && progress.isFinished}
+                                    <div class="space-y-2">
+                                        <div
+                                            class="flex items-center justify-between"
+                                        >
+                                            <div
+                                                class="flex items-center gap-2"
+                                            >
+                                                <Play class="size-4" />
+                                                <span
+                                                    class="text-sm font-medium"
+                                                    >Executable Path</span
+                                                >
+                                            </div>
+                                            <div
+                                                class="flex items-center gap-1"
+                                            >
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onclick={() =>
+                                                        handleCopy(
+                                                            installResult!
+                                                                .install_path,
+                                                            "executable",
+                                                        )}
+                                                >
+                                                    {#if executablePathCopied}
+                                                        <CheckCircle
+                                                            class="mr-1 size-3 text-green-600"
+                                                        />
+                                                        Copied
+                                                    {:else}
+                                                        <Copy
+                                                            class="mr-1 size-3"
+                                                        />
+                                                        Copy
+                                                    {/if}
+                                                </Button>
+                                                {#if hasExe()}
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onclick={handleOpenExecutable}
+                                                    >
+                                                        <Play
+                                                            class="mr-1 size-3"
+                                                        />
+                                                        Open
+                                                    </Button>
+                                                {/if}
+                                            </div>
+                                        </div>
+                                        <p
+                                            class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
+                                        >
+                                            {installResult.full_exe_path}
+                                        </p>
+                                    </div>
+                                {/if}
+                            </div>
+                        </Card.Content>
+                    </Card.Root>
+                </div>
+            </div>
 
-			<div class="border-t px-6 py-4">
-				<div class="flex items-center justify-end">
-					<Button
-						disabled={!progress.canClose}
-						variant={progress.isFinished ? 'default' : 'destructive'}
-						size="sm"
-						class="w-28"
-						onclick={handleClose}
-					>
-						{#if progress.isFinished}
-							<Home class="mr-2 size-4" />
-							Finish
-						{:else}
-							<X class="mr-2 size-4" />
-							Close
-						{/if}
-					</Button>
-				</div>
-			</div>
-		</div>
-	</div>
+            <div class="border-t px-6 py-4">
+                <div class="flex items-center justify-end">
+                    <Button
+                        disabled={!progress.canClose}
+                        variant={progress.isFinished
+                            ? "default"
+                            : "destructive"}
+                        size="sm"
+                        class="w-28"
+                        onclick={handleClose}
+                    >
+                        {#if progress.isFinished}
+                            <Home class="mr-2 size-4" />
+                            Finish
+                        {:else}
+                            <X class="mr-2 size-4" />
+                            Close
+                        {/if}
+                    </Button>
+                </div>
+            </div>
+        </div>
+    </div>
 {/if}

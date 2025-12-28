@@ -1,25 +1,25 @@
 name: Knip
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+    push:
+        branches: [main]
+    pull_request:
+        branches: [main]
 
 jobs:
-  knip:
-    runs-on: windows-latest
-    defaults:
-      run:
-        working-directory: tauri
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 20
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
-      - run: pnpm install
-      - run: pnpm build
-      - run: pnpm knip
+    knip:
+        runs-on: windows-latest
+        defaults:
+            run:
+                working-directory: tauri
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 20
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: 9
+            - run: pnpm install
+            - run: pnpm build
+            - run: pnpm knip

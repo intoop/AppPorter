@@ -1,218 +1,218 @@
 {
-  "ui": {
-    "disclaimer": {
-      "header": "免责声明"
+    "ui": {
+        "disclaimer": {
+            "header": "免责声明"
+        },
+        "directory_selector": {
+            "filter": {
+                "directory": "仅目录",
+                "all": "所有"
+            }
+        },
+        "executable_selector": {
+            "filter": {
+                "exe": "仅.exe",
+                "executable": "仅可执行文件",
+                "all": "所有"
+            },
+            "selected": "已选择",
+            "select_prompt": "请选择可执行文件",
+            "no_selection": "未选择",
+            "no_executable": "没有主可执行文件",
+            "no_executables_found": "未找到可执行文件"
+        },
+        "zip_preview": {
+            "no_files": "没有文件"
+        },
+        "settings": {
+            "basic": "基础",
+            "install": {
+                "app": "应用安装",
+                "tool": "工具安装"
+            },
+            "default_install_mode": "默认安装模式"
+        },
+        "select_placeholder": {
+            "archive": "压缩文件路径",
+            "path_directory": "PATH目录（可选）",
+            "dir": "选择文件夹"
+        },
+        "valid": {
+            "invalid_archive": "无效压缩文件",
+            "executable_missing": "没有可执行文件"
+        },
+        "archive": {
+            "password_required": "需要压缩文件密码",
+            "enter_password": "输入密码"
+        },
+        "preview": {
+            "install_as_app": "安装软件",
+            "install_as_library": "安装工具",
+            "header": "选择主可执行文件或安装程序",
+            "subscribed": "已订阅",
+            "subscribe": "订阅"
+        },
+        "install": {
+            "confirm_install": "是否要安装 \"{name}\"？",
+            "start_install": "开始安装",
+            "force_install": "强制安装",
+            "tool_details": "工具详情",
+            "selected_file": "选择的文件",
+            "environment": "环境",
+            "select_path_directory": "选择PATH目录",
+            "progress": {
+                "preparing": "准备中",
+                "preparing_extract": "准备解压",
+                "completed": "完成",
+                "extracting": "解压中",
+                "install_path": "安装路径",
+                "failed": "安装失败",
+                "title": "安装进度",
+                "copy_path": "复制路径",
+                "install_settings": "安装设置",
+                "copy_settings": "复制设置"
+            },
+            "app_details": {
+                "title": "App详情"
+            },
+            "executable_path": "可执行文件路径",
+            "select_executable": "选择可执行文件",
+            "executable_selected": "已选择可执行文件",
+            "config": {
+                "install_options": "安装选项"
+            },
+            "final_path": "最终路径",
+            "shortcuts": {
+                "none": "没有快捷方式"
+            },
+            "path": "路径",
+            "source_archive": "源压缩文件",
+            "selected_executable": "选择的可执行文件",
+            "force_install_confirm": "安装目录不为空，是否要强制安装 \"{name}\"？这将覆盖安装目录中现有的内容"
+        },
+        "library": {
+            "confirm_uninstall_header": "卸载 \"{name}\"？",
+            "no_apps_found": "未找到应用",
+            "install_first": "请先安装应用",
+            "all_apps": "所有应用",
+            "description": "管理已安装的应用和工具",
+            "confirm_delete_header": "删除确认",
+            "confirm_delete_message": "确定要删除 \"{name}\" 吗？",
+            "confirm_remove_header": "移除确认",
+            "confirm_remove_message": "确定要从库中移除 \"{name}\" 吗？",
+            "not_installed": "未安装",
+            "installed": "已安装",
+            "open_install_folder": "打开安装文件夹",
+            "open_registry": "打开注册表"
+        },
+        "validation": {
+            "validation_error": "验证错误",
+            "issue": "检测到 \"{name}\" 存在问题：",
+            "missing_both": "文件和注册表项都不存在。",
+            "missing_file": "主可执行文件不存在。",
+            "missing_registry": "注册表项不存在。",
+            "missing_path": "PATH项不存在"
+        }
     },
-    "directory_selector": {
-      "filter": {
-        "directory": "仅目录",
-        "all": "所有"
-      }
+    "g": {
+        "accept": "接受",
+        "exit": "退出",
+        "open": "打开",
+        "dismiss": "忽略",
+        "warning": "警告",
+        "solve": "解决",
+        "error": "错误",
+        "cancel": "取消",
+        "select": "选择",
+        "loading": "加载中",
+        "browse": "浏览",
+        "reload": "重载",
+        "archive": "压缩文件",
+        "continue": "继续",
+        "ok": "好的",
+        "submit": "提交",
+        "back": "返回",
+        "finish": "完成",
+        "close": "关闭",
+        "optional": "可选",
+        "icon": "图标",
+        "option": "选项",
+        "search": "搜索",
+        "reinstall": "重新安装",
+        "repair": "修复",
+        "delete": "删除",
+        "remove": "移除",
+        "restore": "恢复"
     },
-    "executable_selector": {
-      "filter": {
-        "exe": "仅.exe",
-        "executable": "仅可执行文件",
-        "all": "所有"
-      },
-      "selected": "已选择",
-      "select_prompt": "请选择可执行文件",
-      "no_selection": "未选择",
-      "no_executable": "没有主可执行文件",
-      "no_executables_found": "未找到可执行文件"
-    },
-    "zip_preview": {
-      "no_files": "没有文件"
-    },
-    "settings": {
-      "basic": "基础",
-      "install": {
-        "app": "应用安装",
-        "tool": "工具安装"
-      },
-      "default_install_mode": "默认安装模式"
-    },
-    "select_placeholder": {
-      "archive": "压缩文件路径",
-      "path_directory": "PATH目录（可选）",
-      "dir": "选择文件夹"
-    },
-    "valid": {
-      "invalid_archive": "无效压缩文件",
-      "executable_missing": "没有可执行文件"
-    },
-    "archive": {
-      "password_required": "需要压缩文件密码",
-      "enter_password": "输入密码"
-    },
-    "preview": {
-      "install_as_app": "安装软件",
-      "install_as_library": "安装工具",
-      "header": "选择主可执行文件或安装程序",
-      "subscribed": "已订阅",
-      "subscribe": "订阅"
-    },
-    "install": {
-      "confirm_install": "是否要安装 \"{name}\"？",
-      "start_install": "开始安装",
-      "force_install": "强制安装",
-      "tool_details": "工具详情",
-      "selected_file": "选择的文件",
-      "environment": "环境",
-      "select_path_directory": "选择PATH目录",
-      "progress": {
-        "preparing": "准备中",
-        "preparing_extract": "准备解压",
-        "completed": "完成",
-        "extracting": "解压中",
-        "install_path": "安装路径",
-        "failed": "安装失败",
-        "title": "安装进度",
-        "copy_path": "复制路径",
-        "install_settings": "安装设置",
-        "copy_settings": "复制设置"
-      },
-      "app_details": {
-        "title": "App详情"
-      },
-      "executable_path": "可执行文件路径",
-      "select_executable": "选择可执行文件",
-      "executable_selected": "已选择可执行文件",
-      "config": {
-        "install_options": "安装选项"
-      },
-      "final_path": "最终路径",
-      "shortcuts": {
-        "none": "没有快捷方式"
-      },
-      "path": "路径",
-      "source_archive": "源压缩文件",
-      "selected_executable": "选择的可执行文件",
-      "force_install_confirm": "安装目录不为空，是否要强制安装 \"{name}\"？这将覆盖安装目录中现有的内容"
-    },
-    "library": {
-      "confirm_uninstall_header": "卸载 \"{name}\"？",
-      "no_apps_found": "未找到应用",
-      "install_first": "请先安装应用",
-      "all_apps": "所有应用",
-      "description": "管理已安装的应用和工具",
-      "confirm_delete_header": "删除确认",
-      "confirm_delete_message": "确定要删除 \"{name}\" 吗？",
-      "confirm_remove_header": "移除确认",
-      "confirm_remove_message": "确定要从库中移除 \"{name}\" 吗？",
-      "not_installed": "未安装",
-      "installed": "已安装",
-      "open_install_folder": "打开安装文件夹",
-      "open_registry": "打开注册表"
-    },
-    "validation": {
-      "validation_error": "验证错误",
-      "issue": "检测到 \"{name}\" 存在问题：",
-      "missing_both": "文件和注册表项都不存在。",
-      "missing_file": "主可执行文件不存在。",
-      "missing_registry": "注册表项不存在。",
-      "missing_path": "PATH项不存在"
+    "cls": {
+        "edit": {
+            "cut": "剪切",
+            "copy": "拷贝",
+            "paste": "粘贴",
+            "select_all": "全选"
+        },
+        "uninstall": {
+            "self": "卸载"
+        },
+        "install": {
+            "self": "安装",
+            "modes": {
+                "current_user": "当前用户",
+                "all_users": "所有用户",
+                "self": "安装模式"
+            },
+            "shortcuts": {
+                "desktop": "桌面快捷方式",
+                "registry_key": "注册表项",
+                "start_menu": "开始菜单快捷方式",
+                "add_to_path": "添加到PATH",
+                "self": "快捷方式"
+            },
+            "config": {
+                "install_path": "安装路径",
+                "full_path": "完整路径",
+                "executable_path": "可执行文件路径"
+            },
+            "types": {
+                "app": "软件",
+                "tool": "工具"
+            },
+            "app": {
+                "name": "名称",
+                "publisher": "发布者",
+                "version": "版本",
+                "unknown_version": "未知版本",
+                "unknown_publisher": "未知发布者"
+            }
+        },
+        "library": {
+            "self": "软件库"
+        },
+        "sort": {
+            "name": "名称",
+            "publisher": "发布者",
+            "date": "日期"
+        },
+        "settings": {
+            "self": "设置",
+            "basic": {
+                "language": "语言",
+                "theme": "主题",
+                "minimize_tray": "最小化到托盘",
+                "context_menu": "右键菜单",
+                "auto_startup": "开机自启动"
+            }
+        },
+        "theme": {
+            "system": "跟随系统",
+            "light": "浅色",
+            "dark": "深色"
+        },
+        "subscribe": {
+            "self": "订阅"
+        },
+        "app": {
+            "name": "名称"
+        }
     }
-  },
-  "g": {
-    "accept": "接受",
-    "exit": "退出",
-    "open": "打开",
-    "dismiss": "忽略",
-    "warning": "警告",
-    "solve": "解决",
-    "error": "错误",
-    "cancel": "取消",
-    "select": "选择",
-    "loading": "加载中",
-    "browse": "浏览",
-    "reload": "重载",
-    "archive": "压缩文件",
-    "continue": "继续",
-    "ok": "好的",
-    "submit": "提交",
-    "back": "返回",
-    "finish": "完成",
-    "close": "关闭",
-    "optional": "可选",
-    "icon": "图标",
-    "option": "选项",
-    "search": "搜索",
-    "reinstall": "重新安装",
-    "repair": "修复",
-    "delete": "删除",
-    "remove": "移除",
-    "restore": "恢复"
-  },
-  "cls": {
-    "edit": {
-      "cut": "剪切",
-      "copy": "拷贝",
-      "paste": "粘贴",
-      "select_all": "全选"
-    },
-    "uninstall": {
-      "self": "卸载"
-    },
-    "install": {
-      "self": "安装",
-      "modes": {
-        "current_user": "当前用户",
-        "all_users": "所有用户",
-        "self": "安装模式"
-      },
-      "shortcuts": {
-        "desktop": "桌面快捷方式",
-        "registry_key": "注册表项",
-        "start_menu": "开始菜单快捷方式",
-        "add_to_path": "添加到PATH",
-        "self": "快捷方式"
-      },
-      "config": {
-        "install_path": "安装路径",
-        "full_path": "完整路径",
-        "executable_path": "可执行文件路径"
-      },
-      "types": {
-        "app": "软件",
-        "tool": "工具"
-      },
-      "app": {
-        "name": "名称",
-        "publisher": "发布者",
-        "version": "版本",
-        "unknown_version": "未知版本",
-        "unknown_publisher": "未知发布者"
-      }
-    },
-    "library": {
-      "self": "软件库"
-    },
-    "sort": {
-      "name": "名称",
-      "publisher": "发布者",
-      "date": "日期"
-    },
-    "settings": {
-      "self": "设置",
-      "basic": {
-        "language": "语言",
-        "theme": "主题",
-        "minimize_tray": "最小化到托盘",
-        "context_menu": "右键菜单",
-        "auto_startup": "开机自启动"
-      }
-    },
-    "theme": {
-      "system": "跟随系统",
-      "light": "浅色",
-      "dark": "深色"
-    },
-    "subscribe": {
-      "self": "订阅"
-    },
-    "app": {
-      "name": "名称"
-    }
-  }
 }

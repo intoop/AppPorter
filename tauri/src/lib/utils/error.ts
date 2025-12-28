@@ -1,8 +1,8 @@
-import { toast } from 'svelte-sonner';
+import { toast } from "svelte-sonner";
 
 export function showError(error: unknown) {
-	toast.error('Error', {
-		description: String(error),
-		duration: Infinity
-	});
+    toast.error("Error", {
+        description: String(error),
+        duration: Infinity,
+    });
 }

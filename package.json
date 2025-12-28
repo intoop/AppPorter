@@ -1,0 +1,31 @@
+{
+    "private": true,
+    "scripts": {
+        "dev": "pnpm --filter app-porter dev",
+        "build": "pnpm --filter app-porter build",
+        "fmt": "prettier --write .",
+        "preview": "pnpm --filter app-porter preview",
+        "check": "pnpm --filter app-porter check",
+        "check:watch": "pnpm --filter app-porter check:watch"
+    },
+    "devDependencies": {
+        "globals": "16.5.0",
+        "@eslint/compat": "2.0.0",
+        "@eslint/js": "9.39.2",
+        "eslint": "9.39.2",
+        "eslint-config-prettier": "10.1.8",
+        "eslint-plugin-svelte": "3.13.1",
+        "prettier": "3.7.4",
+        "prettier-plugin-svelte": "3.4.1",
+        "prettier-plugin-tailwindcss": "0.7.2",
+        "typescript-eslint": "8.50.1"
+    },
+    "pnpm": {
+        "onlyBuiltDependencies": [
+            "esbuild"
+        ],
+        "ignoredBuiltDependencies": [
+            "es5-ext"
+        ]
+    }
+}

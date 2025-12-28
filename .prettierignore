@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+
+**/target/
+**/src-tauri/gen
+**/node_modules
+**/.svelte-kit
+**/build/
+components.d.ts
+
+**/*.rs

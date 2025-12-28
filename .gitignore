@@ -14,7 +14,6 @@
 .idea
 
 **/target/
-
 **/src-tauri/gen
 **/node_modules
 **/.svelte-kit
