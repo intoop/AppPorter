@@ -28,7 +28,7 @@
         "@tauri-apps/cli": "2.9.6",
         "bits-ui": "2.14.4",
         "clsx": "2.1.1",
-        "knip": "5.77.1",
+        "knip": "5.78.0",
         "svelte": "5.46.1",
         "svelte-check": "4.3.5",
         "svelte-sonner": "1.0.7",
