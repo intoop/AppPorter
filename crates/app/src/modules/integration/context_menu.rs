@@ -37,26 +37,27 @@ pub fn register() -> ContextMenuResult<()> {
         let base_path =
             format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
 
-        let shell_key = CURRENT_USER.create(&base_path).map_err(|e| {
-            ContextMenuError::CreateKey {
-                key: base_path.clone(),
-                message: e.to_string(),
-            }
-        })?;
-        shell_key.set_string("", "Install using AppPorter").map_err(
-            |e| ContextMenuError::SetValue {
+        let shell_key =
+            CURRENT_USER
+                .create(&base_path)
+                .map_err(|e| ContextMenuError::CreateKey {
+                    key: base_path.clone(),
+                    message: e.to_string(),
+                })?;
+        shell_key
+            .set_string("", "Install using AppPorter")
+            .map_err(|e| ContextMenuError::SetValue {
                 key: base_path.clone(),
                 value: String::new(),
                 message: e.to_string(),
-            },
-        )?;
-        shell_key.set_string("Icon", &app_path).map_err(|e| {
-            ContextMenuError::SetValue {
+            })?;
+        shell_key
+            .set_string("Icon", &app_path)
+            .map_err(|e| ContextMenuError::SetValue {
                 key: base_path.clone(),
                 value: "Icon".to_string(),
                 message: e.to_string(),
-            }
-        })?;
+            })?;
 
         let command_path = format!("{base_path}\\command");
         CURRENT_USER
@@ -80,12 +81,12 @@ pub fn unregister() -> ContextMenuResult<()> {
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
             format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
-        CURRENT_USER.remove_tree(&base_path).map_err(|e| {
-            ContextMenuError::RemoveTree {
+        CURRENT_USER
+            .remove_tree(&base_path)
+            .map_err(|e| ContextMenuError::RemoveTree {
                 key: base_path,
                 message: e.to_string(),
-            }
-        })?;
+            })?;
     }
     Ok(())
 }

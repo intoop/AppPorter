@@ -1,6 +1,6 @@
-use app_porter_utils::{archive, atomic_fs, folder, icon, validation::InstallSource};
 use app_porter_utils::{
-    archive::ArchiveError, atomic_fs::AtomicFsError, folder::FolderError, icon::IconError,
+    archive, archive::ArchiveError, atomic_fs, atomic_fs::AtomicFsError, folder,
+    folder::FolderError, icon, icon::IconError, validation::InstallSource,
 };
 
 use crate::{
@@ -195,20 +195,21 @@ async fn install_setup(
         }
         InstallSource::Folder(source_config) => {
             let source_path = PathBuf::from(&source_config.path);
-            let mut entries = tokio::fs::read_dir(&source_path)
-                .await
-                .map_err(|source| InstallError::ReadFolderSource {
+            let mut entries = tokio::fs::read_dir(&source_path).await.map_err(|source| {
+                InstallError::ReadFolderSource {
                     path: source_path.clone(),
                     source,
-                })?;
+                }
+            })?;
 
-            while let Some(entry) = entries
-                .next_entry()
-                .await
-                .map_err(|source| InstallError::ReadEntry {
-                    path: source_path.clone(),
-                    source,
-                })?
+            while let Some(entry) =
+                entries
+                    .next_entry()
+                    .await
+                    .map_err(|source| InstallError::ReadEntry {
+                        path: source_path.clone(),
+                        source,
+                    })?
             {
                 let source_entry = entry.path();
                 let target = lib_app.temp_path.join(entry.file_name());
@@ -296,12 +297,13 @@ async fn install_setup(
 
     if has_exe {
         if needs_icon && let Some(icon) = &icon_data {
-            let _icon_path = icon::from_base64(icon, &install_path_clone)
-                .await
-                .map_err(|source| InstallError::WriteIcon {
-                    path: install_path_clone.clone(),
-                    source,
-                })?;
+            let _icon_path =
+                icon::from_base64(icon, &install_path_clone)
+                    .await
+                    .map_err(|source| InstallError::WriteIcon {
+                        path: install_path_clone.clone(),
+                        source,
+                    })?;
         }
 
         if desktop_shortcut {

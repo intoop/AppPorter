@@ -74,7 +74,7 @@ pub async fn clean(path: &Path) -> FolderResult<()> {
                         return Err(FolderError::RemoveDir {
                             path: path_clone.clone(),
                             source: e,
-                        })
+                        });
                     }
                 }
             }
@@ -99,21 +99,23 @@ pub async fn flatten(
     original_exe_path: Option<PathBuf>,
 ) -> FolderResult<Option<PathBuf>> {
     for iteration in 0..3 {
-        let mut entries = tokio::fs::read_dir(contents_path)
-            .await
-            .map_err(|source| FolderError::ReadDir {
-                path: contents_path.to_path_buf(),
-                source,
-            })?;
+        let mut entries =
+            tokio::fs::read_dir(contents_path)
+                .await
+                .map_err(|source| FolderError::ReadDir {
+                    path: contents_path.to_path_buf(),
+                    source,
+                })?;
         let mut items = Vec::new();
 
-        while let Some(entry) = entries
-            .next_entry()
-            .await
-            .map_err(|source| FolderError::ReadDirEntry {
-                path: contents_path.to_path_buf(),
-                source,
-            })?
+        while let Some(entry) =
+            entries
+                .next_entry()
+                .await
+                .map_err(|source| FolderError::ReadDirEntry {
+                    path: contents_path.to_path_buf(),
+                    source,
+                })?
         {
             items.push(entry.file_name().to_string_lossy().to_string());
         }
@@ -143,24 +145,25 @@ pub async fn flatten(
                                 from: single_item_path.clone(),
                                 to: temp_dir.clone(),
                                 source: e,
-                            })
+                            });
                         }
                     }
                 }
 
-                let mut temp_entries = tokio::fs::read_dir(&temp_dir)
-                    .await
-                    .map_err(|source| FolderError::ReadDir {
+                let mut temp_entries = tokio::fs::read_dir(&temp_dir).await.map_err(|source| {
+                    FolderError::ReadDir {
                         path: temp_dir.clone(),
                         source,
-                    })?;
-                while let Some(entry) = temp_entries
-                    .next_entry()
-                    .await
-                    .map_err(|source| FolderError::ReadDirEntry {
-                        path: temp_dir.clone(),
-                        source,
-                    })?
+                    }
+                })?;
+                while let Some(entry) =
+                    temp_entries
+                        .next_entry()
+                        .await
+                        .map_err(|source| FolderError::ReadDirEntry {
+                            path: temp_dir.clone(),
+                            source,
+                        })?
                 {
                     let source = entry.path();
                     let target = contents_path.join(entry.file_name());
@@ -176,7 +179,7 @@ pub async fn flatten(
                                     from: source.clone(),
                                     to: target.clone(),
                                     source: e,
-                                })
+                                });
                             }
                         }
                     }
@@ -211,11 +214,9 @@ pub async fn flatten(
 
         let actual_exe_path = find_executable(contents_path, &exe_name)
             .await?
-            .ok_or_else(|| {
-                FolderError::ExecutableNotFound {
-                    name: exe_name.clone(),
-                    root: contents_path.to_path_buf(),
-                }
+            .ok_or_else(|| FolderError::ExecutableNotFound {
+                name: exe_name.clone(),
+                root: contents_path.to_path_buf(),
             })?;
 
         let relative_path = actual_exe_path
@@ -237,20 +238,22 @@ pub fn find_executable<'a>(
     exe_name: &'a str,
 ) -> BoxFuture<'a, FolderResult<Option<PathBuf>>> {
     Box::pin(async move {
-        let mut entries = tokio::fs::read_dir(dir_path)
-            .await
-            .map_err(|source| FolderError::ReadDir {
-                path: dir_path.to_path_buf(),
-                source,
-            })?;
+        let mut entries =
+            tokio::fs::read_dir(dir_path)
+                .await
+                .map_err(|source| FolderError::ReadDir {
+                    path: dir_path.to_path_buf(),
+                    source,
+                })?;
 
-        while let Some(entry) = entries
-            .next_entry()
-            .await
-            .map_err(|source| FolderError::ReadDirEntry {
-                path: dir_path.to_path_buf(),
-                source,
-            })?
+        while let Some(entry) =
+            entries
+                .next_entry()
+                .await
+                .map_err(|source| FolderError::ReadDirEntry {
+                    path: dir_path.to_path_buf(),
+                    source,
+                })?
         {
             let path = entry.path();
             let file_name = entry.file_name().to_string_lossy().to_string();

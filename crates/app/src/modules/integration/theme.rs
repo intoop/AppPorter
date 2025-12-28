@@ -48,9 +48,11 @@ pub fn get_accent_color() -> ThemeResult<String> {
         .map_err(|e| ThemeError::OpenKey {
             message: e.to_string(),
         })?;
-    let color = key.get_u32("AccentColor").map_err(|e| ThemeError::GetValue {
-        message: e.to_string(),
-    })?;
+    let color = key
+        .get_u32("AccentColor")
+        .map_err(|e| ThemeError::GetValue {
+            message: e.to_string(),
+        })?;
 
     let b = (color >> 16) & 0xFF;
     let g = (color >> 8) & 0xFF;

@@ -1,10 +1,10 @@
+use thiserror::Error;
+
 use crate::{
     library::OperationStatus,
     prelude::*,
     utils::transaction::{Task, Transaction},
 };
-
-use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum UninstallError {

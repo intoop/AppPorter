@@ -61,9 +61,7 @@ pub async fn from_base64(base64_data: &str, install_path: &Path) -> IconResult<S
         base64_data.to_owned()
     };
 
-    let image_data = STANDARD
-        .decode(&base64_clean)
-        .map_err(IconError::Decode)?;
+    let image_data = STANDARD.decode(&base64_clean).map_err(IconError::Decode)?;
 
     let output_path = install_path.join("icon.ico");
 
@@ -92,8 +90,8 @@ pub async fn from_base64(base64_data: &str, install_path: &Path) -> IconResult<S
                 .map_err(|e| IconError::IcoEncode(e.into()))?;
             ico_dir.add_entry(entry);
 
-            let mut file = std::fs::File::create(&output_path)
-                .map_err(|source| IconError::CreateFile {
+            let mut file =
+                std::fs::File::create(&output_path).map_err(|source| IconError::CreateFile {
                     path: output_path.clone(),
                     source,
                 })?;
@@ -129,10 +127,11 @@ pub async fn into_base64(path: &str) -> IconResult<String> {
 
     match extension.as_str() {
         "exe" => {
-            let raw_icon = systemicons::get_icon(&path.to_string_lossy(), 64)
-                .map_err(|e| IconError::ExtractExecutable {
+            let raw_icon = systemicons::get_icon(&path.to_string_lossy(), 64).map_err(|e| {
+                IconError::ExtractExecutable {
                     message: format!("{e:?}"),
-                })?;
+                }
+            })?;
             Ok(format!(
                 "data:image/png;base64,{}",
                 STANDARD.encode(&raw_icon)

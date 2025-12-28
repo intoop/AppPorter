@@ -116,12 +116,13 @@ pub async fn get(input: ExePath) -> MetadataResult<ExeDetails> {
                 })?;
         }
 
-        let temp_dir_canonical = tokio::fs::canonicalize(temp_dir.path())
-            .await
-            .map_err(|source| MetadataError::Canonicalize {
-                path: temp_dir.path().to_path_buf(),
-                source,
-            })?;
+        let temp_dir_canonical =
+            tokio::fs::canonicalize(temp_dir.path())
+                .await
+                .map_err(|source| MetadataError::Canonicalize {
+                    path: temp_dir.path().to_path_buf(),
+                    source,
+                })?;
         let parent_canonical = if let Some(parent) = temp_exe_path.parent() {
             tokio::fs::canonicalize(parent)
                 .await
@@ -173,11 +174,11 @@ pub async fn get(input: ExePath) -> MetadataResult<ExeDetails> {
                 .await
                 .map_err(|e| MetadataError::SevenZip(e.into()))?,
         )
-            .args(args)
-            .creation_flags(0x0800_0000)
-            .output()
-            .await
-            .map_err(MetadataError::ExtractIo)?;
+        .args(args)
+        .creation_flags(0x0800_0000)
+        .output()
+        .await
+        .map_err(MetadataError::ExtractIo)?;
         if !output1.status.success() {
             let error_str = String::from_utf8_lossy(&output1.stderr).to_string();
             if error_str.contains("Cannot open encrypted archive. Wrong password?") {
@@ -203,10 +204,11 @@ pub async fn get(input: ExePath) -> MetadataResult<ExeDetails> {
         PathBuf::from(&input.executable_path)
     };
 
-    let raw_icon = get_icon(&extracted_file.to_string_lossy(), 64)
-        .map_err(|e| MetadataError::IconExtract {
+    let raw_icon = get_icon(&extracted_file.to_string_lossy(), 64).map_err(|e| {
+        MetadataError::IconExtract {
             message: format!("{e:?}"),
-        })?;
+        }
+    })?;
     let icon_data_url = format!("data:image/png;base64,{}", STANDARD.encode(&raw_icon));
 
     let extracted_file_str = extracted_file.to_string_lossy();

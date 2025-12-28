@@ -86,7 +86,11 @@ impl BackupManifest {
         Ok(())
     }
 
-    pub(crate) async fn add_directory(&mut self, dir_path: &Path, base_path: &Path) -> IntegrityResult<()> {
+    pub(crate) async fn add_directory(
+        &mut self,
+        dir_path: &Path,
+        base_path: &Path,
+    ) -> IntegrityResult<()> {
         if !dir_path.exists() {
             return Ok(());
         }
@@ -103,10 +107,14 @@ impl BackupManifest {
                 source: e,
             })?;
 
-        while let Some(entry) = entries.next_entry().await.map_err(|e| IntegrityError::ReadDir {
-            path: dir.to_path_buf(),
-            source: e,
-        })? {
+        while let Some(entry) = entries
+            .next_entry()
+            .await
+            .map_err(|e| IntegrityError::ReadDir {
+                path: dir.to_path_buf(),
+                source: e,
+            })?
+        {
             let path = entry.path();
 
             if path.is_dir() {
@@ -115,12 +123,13 @@ impl BackupManifest {
                 let relative_path = path.strip_prefix(base_path).unwrap_or(&path).to_path_buf();
 
                 let checksum = compute_file_checksum(&path).await?;
-                let metadata = tokio::fs::metadata(&path)
-                    .await
-                    .map_err(|e| IntegrityError::Metadata {
-                        path: path.clone(),
-                        source: e,
-                    })?;
+                let metadata =
+                    tokio::fs::metadata(&path)
+                        .await
+                        .map_err(|e| IntegrityError::Metadata {
+                            path: path.clone(),
+                            source: e,
+                        })?;
 
                 self.files.insert(
                     relative_path.to_string_lossy().to_string(),
@@ -161,12 +170,13 @@ impl BackupManifest {
                 return Ok(false);
             }
 
-            let metadata = tokio::fs::metadata(&full_path)
-                .await
-                .map_err(|e| IntegrityError::Metadata {
-                    path: full_path.clone(),
-                    source: e,
-                })?;
+            let metadata =
+                tokio::fs::metadata(&full_path)
+                    .await
+                    .map_err(|e| IntegrityError::Metadata {
+                        path: full_path.clone(),
+                        source: e,
+                    })?;
             if metadata.len() != file_info.size {
                 return Ok(false);
             }
@@ -177,8 +187,7 @@ impl BackupManifest {
     }
 
     pub(crate) async fn save(&self, path: &Path) -> IntegrityResult<()> {
-        let json = serde_json::to_string_pretty(self)
-            .map_err(IntegrityError::Serialize)?;
+        let json = serde_json::to_string_pretty(self).map_err(IntegrityError::Serialize)?;
 
         atomic_fs::async_write(path, json.as_bytes())
             .await
@@ -203,8 +212,8 @@ impl BackupManifest {
                 path: path.to_path_buf(),
                 source: e,
             })?;
-        let manifest: BackupManifest = serde_json::from_str(&content)
-            .map_err(IntegrityError::Parse)?;
+        let manifest: BackupManifest =
+            serde_json::from_str(&content).map_err(IntegrityError::Parse)?;
 
         Ok(manifest)
     }

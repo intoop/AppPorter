@@ -1,15 +1,14 @@
-use app_porter_utils::{archive, atomic_fs, folder, validation::InstallSource};
 use app_porter_utils::{
-    archive::ArchiveError, atomic_fs::AtomicFsError, folder::FolderError,
+    archive, archive::ArchiveError, atomic_fs, atomic_fs::AtomicFsError, folder,
+    folder::FolderError, validation::InstallSource,
 };
+use thiserror::Error;
 
 use crate::{
     library::OperationStatus,
     prelude::*,
     utils::transaction::{Task, Transaction},
 };
-
-use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum ReinstallError {
@@ -123,7 +122,11 @@ async fn reinstall_setup(
                 .await
                 .map_err(ReinstallError::ReadDir)?;
 
-            while let Some(entry) = entries.next_entry().await.map_err(ReinstallError::ReadEntry)? {
+            while let Some(entry) = entries
+                .next_entry()
+                .await
+                .map_err(ReinstallError::ReadEntry)?
+            {
                 let source = entry.path();
                 let target = lib_app.temp_path.join(entry.file_name());
 

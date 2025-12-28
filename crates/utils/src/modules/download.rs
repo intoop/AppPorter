@@ -59,7 +59,11 @@ pub async fn from_url(url: &str, tx: &OptionalSender<DownloadProgress>) -> Downl
 
     let client = reqwest::Client::new();
 
-    let res = client.get(url).send().await.map_err(DownloadError::Request)?;
+    let res = client
+        .get(url)
+        .send()
+        .await
+        .map_err(DownloadError::Request)?;
     let total_size = res
         .content_length()
         .ok_or(DownloadError::ContentLengthMissing)?;

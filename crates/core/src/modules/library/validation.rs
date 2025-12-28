@@ -58,16 +58,17 @@ impl Library {
 
             let path_entries_exist = if let Some(entries) = &app_data.config.path_entries {
                 let (key, path_key) = match app_data.install_scope {
-                    InstallScope::CurrentUser => {
-                        (CURRENT_USER.create("Environment").map_err(|e| LibraryError::RegistryKey {
-                            message: e.to_string(),
-                        })?, "Path")
-                    }
+                    InstallScope::CurrentUser => (
+                        CURRENT_USER.create("Environment").map_err(|e| {
+                            LibraryError::RegistryKey {
+                                message: e.to_string(),
+                            }
+                        })?,
+                        "Path",
+                    ),
                     InstallScope::AllUsers => (
                         LOCAL_MACHINE
-                            .create(
-                                r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment",
-                            )
+                            .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
                             .map_err(|e| LibraryError::RegistryKey {
                                 message: e.to_string(),
                             })?,
@@ -75,9 +76,11 @@ impl Library {
                     ),
                 };
 
-                let current_path = key.get_string(path_key).map_err(|e| LibraryError::RegistryKey {
-                    message: e.to_string(),
-                })?;
+                let current_path =
+                    key.get_string(path_key)
+                        .map_err(|e| LibraryError::RegistryKey {
+                            message: e.to_string(),
+                        })?;
 
                 entries.iter().all(|p| {
                     current_path
@@ -103,7 +106,10 @@ impl Library {
             )
             .await
             .map_err(|source| LibraryError::WriteManifest {
-                path: lib_app.library_path.join(&app_data.id).join("manifest.json"),
+                path: lib_app
+                    .library_path
+                    .join(&app_data.id)
+                    .join("manifest.json"),
                 source,
             })?;
 

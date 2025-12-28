@@ -55,12 +55,12 @@ pub trait ConfigFile: DeserializeOwned + Serialize + Default + Clone + Send + 's
         let config_path = Self::get_file_path()?;
 
         if let Some(parent) = config_path.parent() {
-            tokio::fs::create_dir_all(parent)
-                .await
-                .map_err(|source| ConfigFileError::CreateDir {
+            tokio::fs::create_dir_all(parent).await.map_err(|source| {
+                ConfigFileError::CreateDir {
                     path: parent.to_path_buf(),
                     source,
-                })?;
+                }
+            })?;
         }
 
         tokio::fs::write(
@@ -94,10 +94,12 @@ pub trait ConfigFile: DeserializeOwned + Serialize + Default + Clone + Send + 's
                 path: config_path.clone(),
                 source,
             })?;
-        Ok(serde_json::from_str(&content).map_err(|source| ConfigFileError::Deserialize {
-            path: config_path.clone(),
-            source,
-        })?)
+        Ok(
+            serde_json::from_str(&content).map_err(|source| ConfigFileError::Deserialize {
+                path: config_path.clone(),
+                source,
+            })?,
+        )
     }
 
     async fn save(&self) -> ConfigFileResult<()> {

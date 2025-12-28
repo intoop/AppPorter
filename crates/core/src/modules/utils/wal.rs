@@ -195,8 +195,7 @@ impl WalLog {
     pub(crate) async fn save(&mut self, path: &Path) -> WalResult<()> {
         self.compute_checksum();
 
-        let json = serde_json::to_string_pretty(self)
-            .map_err(WalError::Serialize)?;
+        let json = serde_json::to_string_pretty(self).map_err(WalError::Serialize)?;
 
         atomic_fs::async_write(path, json.as_bytes())
             .await
@@ -221,11 +220,10 @@ impl WalLog {
                 path: path.to_path_buf(),
                 source: e,
             })?;
-        let log: WalLog = serde_json::from_str(&content)
-            .map_err(|e| WalError::Parse {
-                path: path.to_path_buf(),
-                source: e,
-            })?;
+        let log: WalLog = serde_json::from_str(&content).map_err(|e| WalError::Parse {
+            path: path.to_path_buf(),
+            source: e,
+        })?;
 
         if !log.verify_checksum() {
             return Err(WalError::ChecksumFailed {

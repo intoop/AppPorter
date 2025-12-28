@@ -58,7 +58,10 @@ pub(crate) fn is_exists(app_id: &str, install_scope: InstallScope) -> bool {
     }
 }
 
-pub(crate) fn backup(app_id: &str, install_scope: InstallScope) -> RegistryResult<serde_json::Value> {
+pub(crate) fn backup(
+    app_id: &str,
+    install_scope: InstallScope,
+) -> RegistryResult<serde_json::Value> {
     use serde_json::json;
 
     let key_path = match install_scope {
@@ -71,20 +74,24 @@ pub(crate) fn backup(app_id: &str, install_scope: InstallScope) -> RegistryResul
     };
 
     let key = match install_scope {
-        InstallScope::CurrentUser => CURRENT_USER.open(&key_path).map_err(|e| {
-            RegistryError::OpenKey {
-                key: key_path.clone(),
-                scope: "current_user",
-                source: e.into(),
-            }
-        })?,
-        InstallScope::AllUsers => LOCAL_MACHINE.open(&key_path).map_err(|e| {
-            RegistryError::OpenKey {
-                key: key_path.clone(),
-                scope: "all_users",
-                source: e.into(),
-            }
-        })?,
+        InstallScope::CurrentUser => {
+            CURRENT_USER
+                .open(&key_path)
+                .map_err(|e| RegistryError::OpenKey {
+                    key: key_path.clone(),
+                    scope: "current_user",
+                    source: e.into(),
+                })?
+        }
+        InstallScope::AllUsers => {
+            LOCAL_MACHINE
+                .open(&key_path)
+                .map_err(|e| RegistryError::OpenKey {
+                    key: key_path.clone(),
+                    scope: "all_users",
+                    source: e.into(),
+                })?
+        }
     };
 
     let mut values = serde_json::Map::new();
@@ -125,27 +132,31 @@ pub(crate) fn create(config: &App, contents_path: &Path) -> RegistryResult<()> {
             config.id
         ),
     };
-    
+
     let scope = match config.install_scope {
         InstallScope::CurrentUser => "current_user",
         InstallScope::AllUsers => "all_users",
     };
 
     let key = match config.install_scope {
-        InstallScope::CurrentUser => CURRENT_USER.create(&key_path).map_err(|e| {
-            RegistryError::CreateKey {
-                key: key_path.clone(),
-                scope,
-                source: e.into(),
-            }
-        })?,
-        InstallScope::AllUsers => LOCAL_MACHINE.create(&key_path).map_err(|e| {
-            RegistryError::CreateKey {
-                key: key_path.clone(),
-                scope,
-                source: e.into(),
-            }
-        })?,
+        InstallScope::CurrentUser => {
+            CURRENT_USER
+                .create(&key_path)
+                .map_err(|e| RegistryError::CreateKey {
+                    key: key_path.clone(),
+                    scope,
+                    source: e.into(),
+                })?
+        }
+        InstallScope::AllUsers => {
+            LOCAL_MACHINE
+                .create(&key_path)
+                .map_err(|e| RegistryError::CreateKey {
+                    key: key_path.clone(),
+                    scope,
+                    source: e.into(),
+                })?
+        }
     };
 
     key.set_string("Comments", "Installed with AppPorter")
@@ -242,24 +253,24 @@ pub(crate) fn remove(app_id: &str, install_scope: InstallScope) -> RegistryResul
             key =
                 format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
             if CURRENT_USER.open(&key).is_ok() {
-                CURRENT_USER.remove_tree(&key).map_err(|e| {
-                    RegistryError::RemoveTree {
+                CURRENT_USER
+                    .remove_tree(&key)
+                    .map_err(|e| RegistryError::RemoveTree {
                         key: key.clone(),
                         source: e.into(),
-                    }
-                })?;
+                    })?;
             }
         }
         InstallScope::AllUsers => {
             key =
                 format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
             if LOCAL_MACHINE.open(&key).is_ok() {
-                LOCAL_MACHINE.remove_tree(&key).map_err(|e| {
-                    RegistryError::RemoveTree {
+                LOCAL_MACHINE
+                    .remove_tree(&key)
+                    .map_err(|e| RegistryError::RemoveTree {
                         key: key.clone(),
                         source: e.into(),
-                    }
-                })?;
+                    })?;
             }
         }
     }

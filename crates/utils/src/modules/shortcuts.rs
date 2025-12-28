@@ -95,7 +95,9 @@ pub mod start_menu {
         app_id: &str,
         app_name: &str,
     ) -> StartMenuResult<bool> {
-        let env = Env::read().await.map_err(|e| StartMenuError::Env(e.into()))?;
+        let env = Env::read()
+            .await
+            .map_err(|e| StartMenuError::Env(e.into()))?;
         let path = match install_scope {
             InstallScope::CurrentUser => format!(
                 r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}\{}.lnk",
@@ -120,7 +122,9 @@ pub mod start_menu {
         app_id: &str,
         app_name: &str,
     ) -> StartMenuResult<()> {
-        let env = Env::read().await.map_err(|e| StartMenuError::Env(e.into()))?;
+        let env = Env::read()
+            .await
+            .map_err(|e| StartMenuError::Env(e.into()))?;
 
         let path = match install_scope {
             InstallScope::CurrentUser => format!(
@@ -153,7 +157,9 @@ pub mod start_menu {
         Ok(())
     }
     pub async fn remove(install_scope: &InstallScope, app_id: &str) -> StartMenuResult<()> {
-        let env = Env::read().await.map_err(|e| StartMenuError::Env(e.into()))?;
+        let env = Env::read()
+            .await
+            .map_err(|e| StartMenuError::Env(e.into()))?;
         let start_menu_path = match install_scope {
             InstallScope::CurrentUser => format!(
                 r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}",

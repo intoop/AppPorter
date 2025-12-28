@@ -1,13 +1,11 @@
-use app_porter_utils::icon;
-use app_porter_utils::icon::IconError;
+use app_porter_utils::{icon, icon::IconError};
+use thiserror::Error;
 
 use crate::{
     library::OperationStatus,
     prelude::*,
     utils::transaction::{Task, Transaction},
 };
-
-use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum RepairError {

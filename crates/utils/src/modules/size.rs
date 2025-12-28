@@ -49,40 +49,43 @@ pub async fn estimate_directory(path: &Path) -> SizeResult<u64> {
 
     while let Some(current_path) = stack.pop() {
         if current_path.is_dir() {
-            let mut entries = tokio::fs::read_dir(&current_path)
-                .await
-                .map_err(|source| SizeError::ReadDir {
-                    path: current_path.clone(),
-                    source,
-                })?;
-            while let Some(entry) = entries
-                .next_entry()
-                .await
-                .map_err(|source| SizeError::ReadDirEntry {
-                    path: current_path.clone(),
-                    source,
-                })?
+            let mut entries =
+                tokio::fs::read_dir(&current_path)
+                    .await
+                    .map_err(|source| SizeError::ReadDir {
+                        path: current_path.clone(),
+                        source,
+                    })?;
+            while let Some(entry) =
+                entries
+                    .next_entry()
+                    .await
+                    .map_err(|source| SizeError::ReadDirEntry {
+                        path: current_path.clone(),
+                        source,
+                    })?
             {
                 let entry_path = entry.path();
                 if entry_path.is_dir() {
                     stack.push(entry_path);
                 } else {
-                    let metadata = tokio::fs::metadata(&entry_path)
-                        .await
-                        .map_err(|source| SizeError::Metadata {
+                    let metadata = tokio::fs::metadata(&entry_path).await.map_err(|source| {
+                        SizeError::Metadata {
                             path: entry_path.clone(),
                             source,
-                        })?;
+                        }
+                    })?;
                     total_size += metadata.len();
                 }
             }
         } else {
-            let metadata = tokio::fs::metadata(&current_path)
-                .await
-                .map_err(|source| SizeError::Metadata {
-                    path: current_path.clone(),
-                    source,
-                })?;
+            let metadata =
+                tokio::fs::metadata(&current_path)
+                    .await
+                    .map_err(|source| SizeError::Metadata {
+                        path: current_path.clone(),
+                        source,
+                    })?;
             total_size += metadata.len();
         }
     }

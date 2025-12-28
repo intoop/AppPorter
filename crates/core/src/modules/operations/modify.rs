@@ -1,13 +1,13 @@
-use app_porter_utils::{atomic_fs, folder, icon};
-use app_porter_utils::{atomic_fs::AtomicFsError, folder::FolderError, icon::IconError};
+use app_porter_utils::{
+    atomic_fs, atomic_fs::AtomicFsError, folder, folder::FolderError, icon, icon::IconError,
+};
+use thiserror::Error;
 
 use crate::{
     library::OperationStatus,
     prelude::*,
     utils::transaction::{Task, Transaction},
 };
-
-use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum ModifyError {

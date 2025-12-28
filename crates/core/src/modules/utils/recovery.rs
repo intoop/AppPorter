@@ -348,7 +348,7 @@ impl RecoveryManager {
                         _ => {
                             return Err(RecoveryError::UnknownStatus {
                                 status: status.clone(),
-                            })
+                            });
                         }
                     });
                 }
@@ -555,8 +555,8 @@ impl RecoveryManager {
         let backup_content = tokio::fs::read_to_string(&backup_manifest_path)
             .await
             .map_err(RecoveryError::ReadManifest)?;
-        let old_app: App = serde_json::from_str(&backup_content)
-            .map_err(RecoveryError::ParseManifest)?;
+        let old_app: App =
+            serde_json::from_str(&backup_content).map_err(RecoveryError::ParseManifest)?;
         let restored_lib_app = LibraryApp::from(old_app, &self.lib_app.library_path)
             .map_err(|e| RecoveryError::CreateLibraryApp(e.into()))?;
 

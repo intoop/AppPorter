@@ -129,8 +129,7 @@ struct TransactionBackup {
 impl TransactionBackup {
     async fn save(&self, backup_path: &Path) -> TransactionResult<()> {
         let backup_state_path = backup_path.join("transaction_backup.json");
-        let json = serde_json::to_string_pretty(self)
-            .map_err(TransactionError::SerializeBackup)?;
+        let json = serde_json::to_string_pretty(self).map_err(TransactionError::SerializeBackup)?;
         atomic_fs::async_write(&backup_state_path, json.as_bytes())
             .await
             .map_err(|e| TransactionError::SaveBackup {
@@ -151,8 +150,8 @@ impl TransactionBackup {
                 path: backup_state_path,
                 source: e,
             })?;
-        let backup: TransactionBackup = serde_json::from_str(&content)
-            .map_err(TransactionError::ParseBackup)?;
+        let backup: TransactionBackup =
+            serde_json::from_str(&content).map_err(TransactionError::ParseBackup)?;
         Ok(Some(backup))
     }
 }
@@ -209,12 +208,12 @@ impl Transaction {
             );
             let _ = wal_manager.cleanup().await;
             let _ = folder::clean(backup_path).await;
-            tokio::fs::create_dir_all(backup_path)
-                .await
-                .map_err(|e| TransactionError::CreateDir {
+            tokio::fs::create_dir_all(backup_path).await.map_err(|e| {
+                TransactionError::CreateDir {
                     path: backup_path.clone(),
                     source: e,
-                })?;
+                }
+            })?;
         }
 
         let backup_manifest = Some(BackupManifest::new(lib_app.app.id.clone()));
@@ -224,7 +223,9 @@ impl Transaction {
             .unwrap_or_default();
 
         let mut lib_app = lib_app;
-        lib_app.refresh().map_err(|e| TransactionError::RefreshLibApp(e.into()))?;
+        lib_app
+            .refresh()
+            .map_err(|e| TransactionError::RefreshLibApp(e.into()))?;
 
         Ok(Transaction {
             tasks: Vec::new(),
@@ -458,10 +459,10 @@ impl Transaction {
 
             if let Some(ref mut wal_log) = self.wal_log {
                 wal_log.update_entry_status(index, WalStatus::InProgress);
-            self.wal_manager
-                .save_log(wal_log)
-                .await
-                .map_err(TransactionError::SaveWal)?;
+                self.wal_manager
+                    .save_log(wal_log)
+                    .await
+                    .map_err(TransactionError::SaveWal)?;
             }
         }
 
@@ -475,8 +476,10 @@ impl Transaction {
             }
 
             Task::BackupManifest => {
-                self.backup_data.manifest = Some(serde_json::to_string_pretty(&self.lib_app.app)
-                    .map_err(TransactionError::SerializeBackup)?);
+                self.backup_data.manifest = Some(
+                    serde_json::to_string_pretty(&self.lib_app.app)
+                        .map_err(TransactionError::SerializeBackup)?,
+                );
                 let backup_manifest_path = self.lib_app.backup_path.join("manifest_backup.json");
                 if let Some(manifest_json) = self.backup_data.manifest.as_ref() {
                     atomic_fs::async_write(&backup_manifest_path, manifest_json.as_bytes())
@@ -514,12 +517,12 @@ impl Transaction {
                                     retry + 1,
                                     e
                                 );
-                                folder::clean(&backup_path)
-                                    .await
-                                    .map_err(|e| TransactionError::CleanDir {
+                                folder::clean(&backup_path).await.map_err(|e| {
+                                    TransactionError::CleanDir {
                                         path: backup_path.clone(),
                                         source: e,
-                                    })?;
+                                    }
+                                })?;
                                 tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
                             }
                             Err(e) => return Err(TransactionError::CopyDir(e)),
@@ -543,12 +546,12 @@ impl Transaction {
                                 Ok(true) => break,
                                 Ok(false) if verify_retry < 2 => {
                                     eprintln!("Backup verification failed, retrying backup...");
-                                    folder::clean(&backup_path)
-                                        .await
-                                        .map_err(|e| TransactionError::CleanDir {
+                                    folder::clean(&backup_path).await.map_err(|e| {
+                                        TransactionError::CleanDir {
                                             path: backup_path.clone(),
                                             source: e,
-                                        })?;
+                                        }
+                                    })?;
                                     atomic_fs::async_copy_dir(
                                         &self.lib_app.contents_path,
                                         &backup_path,
@@ -564,7 +567,9 @@ impl Transaction {
                                         .map_err(TransactionError::AddManifestDir)?;
                                 }
                                 Ok(false) => {
-                                    return Err(TransactionError::VerificationFailed { attempts: 3 });
+                                    return Err(TransactionError::VerificationFailed {
+                                        attempts: 3,
+                                    });
                                 }
                                 Err(e) => return Err(TransactionError::VerifyBackup(e)),
                             }
@@ -596,9 +601,7 @@ impl Transaction {
 
             Task::MoveToContents { from } => {
                 if !from.exists() {
-                    return Err(TransactionError::SourceNotFound {
-                        path: from.clone(),
-                    });
+                    return Err(TransactionError::SourceNotFound { path: from.clone() });
                 }
 
                 if self.lib_app.contents_path.exists() {
@@ -766,12 +769,12 @@ impl Transaction {
             }
 
             Task::CleanupTemp => {
-                folder::clean(&self.lib_app.temp_path)
-                    .await
-                    .map_err(|e| TransactionError::CleanDir {
+                folder::clean(&self.lib_app.temp_path).await.map_err(|e| {
+                    TransactionError::CleanDir {
                         path: self.lib_app.temp_path.clone(),
                         source: e,
-                    })?;
+                    }
+                })?;
             }
 
             Task::CleanupBackup => {
@@ -1122,8 +1125,8 @@ impl Transaction {
             let manifest_content = tokio::fs::read_to_string(&backup_manifest_path)
                 .await
                 .map_err(TransactionError::ReadManifest)?;
-            self.lib_app.app = serde_json::from_str(&manifest_content)
-                .map_err(TransactionError::ParseManifest)?;
+            self.lib_app.app =
+                serde_json::from_str(&manifest_content).map_err(TransactionError::ParseManifest)?;
             self.lib_app
                 .update_manifest()
                 .await

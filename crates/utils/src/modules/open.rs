@@ -128,13 +128,9 @@ pub async fn program_from_archive(
     }
 
     let output = Command::new(&exe_full_path)
-        .current_dir(
-            exe_full_path
-                .parent()
-                .ok_or(OpenError::ParentMissing {
-                    path: exe_full_path.clone(),
-                })?,
-        )
+        .current_dir(exe_full_path.parent().ok_or(OpenError::ParentMissing {
+            path: exe_full_path.clone(),
+        })?)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
