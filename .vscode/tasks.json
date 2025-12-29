@@ -24,8 +24,8 @@
             "presentation": {
                 "echo": true,
                 "reveal": "always",
-                "focus": false,
-                "panel": "shared"
+                "panel": "dedicated",
+                "group": "build"
             }
         },
         {
@@ -37,8 +37,8 @@
             "presentation": {
                 "echo": true,
                 "reveal": "always",
-                "focus": false,
-                "panel": "shared"
+                "panel": "dedicated",
+                "group": "build"
             }
         }
     ]
