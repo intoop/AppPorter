@@ -1,12 +1,14 @@
 {
     "private": true,
+    "type": "module",
     "scripts": {
         "dev": "pnpm --filter app-porter dev",
         "build": "pnpm --filter app-porter build",
-        "fmt": "prettier --write .",
-        "preview": "pnpm --filter app-porter preview",
         "check": "pnpm --filter app-porter check",
-        "check:watch": "pnpm --filter app-porter check:watch"
+        "check:watch": "pnpm --filter app-porter check:watch",
+        "knip": "pnpm --filter app-porter knip",
+        "fmt": "prettier --write .",
+        "eslint": "eslint ."
     },
     "devDependencies": {
         "globals": "16.5.0",

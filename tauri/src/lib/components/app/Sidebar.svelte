@@ -70,7 +70,7 @@
 <Sidebar.Root
     collapsible="icon"
     variant="sidebar"
-    class="top-[var(--header-height)] h-[calc(100svh-var(--header-height))]"
+    class="top-(--header-height) h-[calc(100svh-var(--header-height))]"
 >
     <Sidebar.Content>
         <Sidebar.Group>
