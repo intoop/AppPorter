@@ -50,7 +50,7 @@ The app is built with Tauri, Rust, Svelte, and shadcn-svelte.
 
 ## Download
 
-[GitHub Releases](https://github.com/intoop/AppPorter/releases)
+[GitHub Releases](https://github.com/AppPorter/AppPorter/releases)
 
 ## License
 
