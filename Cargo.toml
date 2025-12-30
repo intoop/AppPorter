@@ -9,18 +9,18 @@
         authors = [
             "intoop",
         ]
-        description = "AppPorter"
+        description = "UniPorter"
         edition = "2024"
         license = "MPL-2.0"
         publish = false
-        repository = "https://github.com/AppPorter/AppPorter"
+        repository = "https://github.com/UniPorter/UniPorter"
         version = "0.4.0"
 
     [workspace.dependencies]
-        app-porter-app = { path = "./crates/app" }
-        app-porter-core = { path = "./crates/core" }
-        app-porter-shared = { path = "./crates/shared" }
-        app-porter-utils = { path = "./crates/utils" }
+        uniporter-app = { path = "./crates/app" }
+        uniporter-core = { path = "./crates/core" }
+        uniporter-shared = { path = "./crates/shared" }
+        uniporter-utils = { path = "./crates/utils" }
 
         anyhow = "1.0.100"
         async-trait = "0.1.89"

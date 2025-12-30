@@ -1,5 +1,5 @@
-use app_porter_app::settings::Settings;
-use app_porter_utils::config_file::ConfigFile as _;
+use uniporter_app::settings::Settings;
+use uniporter_utils::config_file::ConfigFile as _;
 
 use crate::prelude::*;
 

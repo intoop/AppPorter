@@ -41,8 +41,8 @@
 >
     <div class="flex h-full w-full items-center gap-2 px-4">
         <div class="fixed left-3 flex items-center gap-2">
-            <img src="/app-porter.svg" class="size-6" alt="AppPorter" />
-            <span class="font-semibold">AppPorter</span>
+            <img src="/uniporter.svg" class="size-6" alt="UniPorter" />
+            <span class="font-semibold">UniPorter</span>
         </div>
         <div
             class="fixed top-0 right-0 flex h-7"

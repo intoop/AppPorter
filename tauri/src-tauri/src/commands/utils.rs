@@ -1,4 +1,4 @@
-use app_porter_utils::{archive_preview, disk, download, env, icon, metadata, open, validation};
+use uniporter_utils::{archive_preview, disk, download, env, icon, metadata, open, validation};
 
 use crate::prelude::*;
 

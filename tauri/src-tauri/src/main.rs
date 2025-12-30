@@ -3,8 +3,8 @@
 mod commands;
 pub(crate) mod prelude;
 
-use app_porter_app::{integration::theme, settings};
-use app_porter_utils::config_file::ConfigFile as _;
+use uniporter_app::{integration::theme, settings};
+use uniporter_utils::config_file::ConfigFile as _;
 use commands::error::CommandError;
 use prelude::*;
 use tauri::Manager as _;
@@ -142,7 +142,7 @@ async fn run() -> Result<()> {
         })
         .plugin(tauri_plugin_single_instance::init(move |app, args, _| {
             tokio::spawn(async move {
-                if let Err(err) = app_porter_app::integration::cli::CHANNEL.0.send(args) {
+                if let Err(err) = uniporter_app::integration::cli::CHANNEL.0.send(args) {
                     eprintln!("Failed to send args: {err}");
                 }
             });

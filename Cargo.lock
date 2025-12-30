@@ -72,108 +72,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a23eb6b1614318a8071c9b2521f36b424b2c83db5eb3a0fead4a6c0809af6e61"
 
 [[package]]
-name = "app-porter"
-version = "0.4.0"
-dependencies = [
- "app-porter-app",
- "app-porter-core",
- "app-porter-shared",
- "app-porter-utils",
- "specta",
- "specta-typescript",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-dialog",
- "tauri-plugin-prevent-default",
- "tauri-plugin-single-instance",
- "tauri-plugin-window-state",
- "tauri-specta",
- "thiserror 2.0.17",
- "tokio",
-]
-
-[[package]]
-name = "app-porter-app"
-version = "0.4.0"
-dependencies = [
- "app-porter-shared",
- "app-porter-utils",
- "async-trait",
- "dirs 6.0.0",
- "once_cell",
- "serde",
- "specta",
- "thiserror 2.0.17",
- "tokio",
- "uuid",
- "windows 0.62.2",
- "windows-registry",
-]
-
-[[package]]
-name = "app-porter-core"
-version = "0.4.0"
-dependencies = [
- "anyhow",
- "app-porter-shared",
- "app-porter-utils",
- "async-trait",
- "chrono",
- "dirs 6.0.0",
- "mslnk",
- "reqwest",
- "serde",
- "serde_json",
- "sha2",
- "specta",
- "thiserror 2.0.17",
- "tokio",
- "uuid",
- "windows-registry",
-]
-
-[[package]]
-name = "app-porter-shared"
-version = "0.4.0"
-dependencies = [
- "anyhow",
- "serde",
- "specta",
- "tokio",
-]
-
-[[package]]
-name = "app-porter-utils"
-version = "0.4.0"
-dependencies = [
- "anyhow",
- "app-porter-shared",
- "async-trait",
- "base64 0.22.1",
- "check_elevation",
- "chrono",
- "dirs 6.0.0",
- "fs_extra",
- "futures-util",
- "ico 0.5.0",
- "image",
- "mslnk",
- "reqwest",
- "serde",
- "serde_json",
- "specta",
- "sysinfo",
- "systemicons",
- "tempfile",
- "thiserror 2.0.17",
- "tokio",
- "url",
- "windows-registry",
-]
-
-[[package]]
 name = "arbitrary"
 version = "1.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5675,6 +5573,108 @@ name = "unicode-segmentation"
 version = "1.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6ccf251212114b54433ec949fd6a7841275f9ada20dddd2f29e9ceea4501493"
+
+[[package]]
+name = "uniporter"
+version = "0.4.0"
+dependencies = [
+ "specta",
+ "specta-typescript",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-prevent-default",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-window-state",
+ "tauri-specta",
+ "thiserror 2.0.17",
+ "tokio",
+ "uniporter-app",
+ "uniporter-core",
+ "uniporter-shared",
+ "uniporter-utils",
+]
+
+[[package]]
+name = "uniporter-app"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "dirs 6.0.0",
+ "once_cell",
+ "serde",
+ "specta",
+ "thiserror 2.0.17",
+ "tokio",
+ "uniporter-shared",
+ "uniporter-utils",
+ "uuid",
+ "windows 0.62.2",
+ "windows-registry",
+]
+
+[[package]]
+name = "uniporter-core"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "chrono",
+ "dirs 6.0.0",
+ "mslnk",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "specta",
+ "thiserror 2.0.17",
+ "tokio",
+ "uniporter-shared",
+ "uniporter-utils",
+ "uuid",
+ "windows-registry",
+]
+
+[[package]]
+name = "uniporter-shared"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "specta",
+ "tokio",
+]
+
+[[package]]
+name = "uniporter-utils"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "base64 0.22.1",
+ "check_elevation",
+ "chrono",
+ "dirs 6.0.0",
+ "fs_extra",
+ "futures-util",
+ "ico 0.5.0",
+ "image",
+ "mslnk",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "specta",
+ "sysinfo",
+ "systemicons",
+ "tempfile",
+ "thiserror 2.0.17",
+ "tokio",
+ "uniporter-shared",
+ "url",
+ "windows-registry",
+]
 
 [[package]]
 name = "untrusted"

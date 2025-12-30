@@ -1,4 +1,4 @@
-use app_porter_utils::{
+use uniporter_utils::{
     archive, archive::ArchiveError, atomic_fs, atomic_fs::AtomicFsError, folder,
     folder::FolderError, validation::InstallSource,
 };

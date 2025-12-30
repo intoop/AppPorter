@@ -1,4 +1,4 @@
-use app_porter_utils::{atomic_fs, folder, path, shortcuts};
+use uniporter_utils::{atomic_fs, folder, path, shortcuts};
 use mslnk::ShellLink;
 
 use super::{

@@ -1,15 +1,15 @@
 <div align="center">
-<img src="tauri/static/app-porter.svg" width="128" height="128" alt="AppPorter">
-<h1>AppPorter</h1>
+<img src="tauri/static/uniporter.svg" width="128" height="128" alt="UniPorter">
+<h1>UniPorter</h1>
 <p>Simplify the installation and management of portable software</p>
 
-[![License](https://img.shields.io/github/license/AppPorter/AppPorter)](/LICENSE)
+[![License](https://img.shields.io/github/license/UniPorter/UniPorter)](/LICENSE)
 ![Rust](https://img.shields.io/badge/Rust-D5A789)
 ![Svelte](https://img.shields.io/badge/Svelte-EB5027)
 
-![Repo Size](https://img.shields.io/github/repo-size/AppPorter/AppPorter)
-[![Github Release](https://img.shields.io/github/v/release/AppPorter/AppPorter?filter=*)](https://github.com/AppPorter/AppPorter/releases)
-![GitHub Downloads](https://img.shields.io/github/downloads/AppPorter/AppPorter/total)
+![Repo Size](https://img.shields.io/github/repo-size/UniPorter/UniPorter)
+[![Github Release](https://img.shields.io/github/v/release/UniPorter/UniPorter?filter=*)](https://github.com/UniPorter/UniPorter/releases)
+![GitHub Downloads](https://img.shields.io/github/downloads/UniPorter/UniPorter/total)
 
 </div>
 
@@ -18,9 +18,9 @@
 ![Screenshot 1](/public/Screenshot1.png)
 ![Screenshot 2](/public/Screenshot2.png)
 
-AppPorter is a desktop application designed to simplify the installation and management of portable software (ZIP-packaged applications).
+UniPorter is a desktop application designed to simplify the installation and management of portable software (ZIP-packaged applications).
 
-With its browser extension ([AppPorter Ext](https://github.com/AppPorter/AppPorter-Ext)) integration, users can install apps directly from their web browser and subscribe to the links of them for later use.
+With its browser extension ([UniPorter Ext](https://github.com/UniPorter/UniPorter-Ext)) integration, users can install apps directly from their web browser and subscribe to the links of them for later use.
 
 The app is built with Tauri, Rust, Svelte, and shadcn-svelte.
 
@@ -30,7 +30,7 @@ The app is built with Tauri, Rust, Svelte, and shadcn-svelte.
 
 - [x] Installation
 - [x] Settings
-- [x] AppPorter-Ext
+- [x] UniPorter-Ext
 - [x] Library
 - [x] Uninstallation
 - [x] Add to PATH
@@ -50,10 +50,10 @@ The app is built with Tauri, Rust, Svelte, and shadcn-svelte.
 
 ## Download
 
-[GitHub Releases](https://github.com/intoop/AppPorter/releases)
+[GitHub Releases](https://github.com/intoop/UniPorter/releases)
 
 ## License
 
-AppPorter is licensed under the [Mozilla Public License 2.0 (MPL-2.0)](https://www.mozilla.org/en-US/MPL/2.0/).
+UniPorter is licensed under the [Mozilla Public License 2.0 (MPL-2.0)](https://www.mozilla.org/en-US/MPL/2.0/).
 
 Additionally, this project uses parts of the 7-Zip program which is licensed under the GNU LGPL license. The source code for 7-Zip can be found at [www.7-zip.org](https://www.7-zip.org).

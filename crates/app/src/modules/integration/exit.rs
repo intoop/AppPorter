@@ -11,7 +11,7 @@ pub enum ExitError {
 pub type ExitResult<T> = Result<T, ExitError>;
 
 pub async fn exit(code: i32) -> ExitResult<()> {
-    let temp_dir = std::env::temp_dir().join("AppPorter");
+    let temp_dir = std::env::temp_dir().join("UniPorter");
     if tokio::fs::metadata(&temp_dir)
         .await
         .map_err(ExitError::CheckMetadata)

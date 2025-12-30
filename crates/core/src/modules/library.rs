@@ -6,7 +6,7 @@ pub mod validation;
 use std::ops::{Deref, DerefMut};
 
 pub use app::*;
-use app_porter_utils::disk;
+use uniporter_utils::disk;
 pub use error::{LibraryError, LibraryResult};
 
 use crate::prelude::*;
@@ -86,7 +86,7 @@ pub async fn get_libraries() -> LibraryResult<Vec<PathBuf>> {
     let mut libraries = Vec::new();
 
     for disk in disk::get_list().map_err(LibraryError::GetLibraryPath)? {
-        let library_path = disk.mount_point.join("AppPorter-Library");
+        let library_path = disk.mount_point.join("UniPorter-Library");
         if let Ok(mut dir) = tokio::fs::read_dir(&library_path).await
             && let Ok(Some(_)) = dir.next_entry().await
         {

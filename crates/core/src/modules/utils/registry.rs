@@ -1,6 +1,6 @@
 use std::{env, path::Path};
 
-use app_porter_shared::types::InstallScope;
+use uniporter_shared::types::InstallScope;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 use crate::{library::App, prelude::*};
@@ -47,12 +47,12 @@ pub(crate) fn is_exists(app_id: &str, install_scope: InstallScope) -> bool {
     match install_scope {
         InstallScope::CurrentUser => {
             let key =
-                format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
+                format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\UniPorter {app_id}");
             CURRENT_USER.open(&key).is_ok()
         }
         InstallScope::AllUsers => {
             let key =
-                format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
+                format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\UniPorter {app_id}");
             LOCAL_MACHINE.open(&key).is_ok()
         }
     }
@@ -66,10 +66,10 @@ pub(crate) fn backup(
 
     let key_path = match install_scope {
         InstallScope::CurrentUser => {
-            format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}")
+            format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\UniPorter {app_id}")
         }
         InstallScope::AllUsers => {
-            format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}")
+            format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\UniPorter {app_id}")
         }
     };
 
@@ -124,11 +124,11 @@ pub(crate) fn backup(
 pub(crate) fn create(config: &App, contents_path: &Path) -> RegistryResult<()> {
     let key_path = match config.install_scope {
         InstallScope::CurrentUser => format!(
-            r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
+            r"Software\Microsoft\Windows\CurrentVersion\Uninstall\UniPorter {}",
             config.id
         ),
         InstallScope::AllUsers => format!(
-            r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
+            r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\UniPorter {}",
             config.id
         ),
     };
@@ -159,7 +159,7 @@ pub(crate) fn create(config: &App, contents_path: &Path) -> RegistryResult<()> {
         }
     };
 
-    key.set_string("Comments", "Installed with AppPorter")
+    key.set_string("Comments", "Installed with UniPorter")
         .map_err(|e| RegistryError::SetValue {
             key: key_path.clone(),
             value: "Comments",
@@ -251,7 +251,7 @@ pub(crate) fn remove(app_id: &str, install_scope: InstallScope) -> RegistryResul
     match install_scope {
         InstallScope::CurrentUser => {
             key =
-                format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
+                format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\UniPorter {app_id}");
             if CURRENT_USER.open(&key).is_ok() {
                 CURRENT_USER
                     .remove_tree(&key)
@@ -263,7 +263,7 @@ pub(crate) fn remove(app_id: &str, install_scope: InstallScope) -> RegistryResul
         }
         InstallScope::AllUsers => {
             key =
-                format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
+                format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\UniPorter {app_id}");
             if LOCAL_MACHINE.open(&key).is_ok() {
                 LOCAL_MACHINE
                     .remove_tree(&key)

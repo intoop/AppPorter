@@ -1,5 +1,5 @@
-use app_porter_shared::types::InstallScope;
-use app_porter_utils::{config_file::ConfigFile, env::Env};
+use uniporter_shared::types::InstallScope;
+use uniporter_utils::{config_file::ConfigFile, env::Env};
 
 use crate::prelude::*;
 
@@ -29,17 +29,17 @@ pub struct Preferences {
 
 #[async_trait::async_trait]
 impl ConfigFile for Preferences {
-    fn get_file_path() -> Result<PathBuf, app_porter_utils::config_file::ConfigFileError> {
+    fn get_file_path() -> Result<PathBuf, uniporter_utils::config_file::ConfigFileError> {
         let config_dir = dirs::config_dir().ok_or_else(|| {
-            app_porter_utils::config_file::ConfigFileError::CreateDir {
-                path: PathBuf::from("AppPorter"),
+            uniporter_utils::config_file::ConfigFileError::CreateDir {
+                path: PathBuf::from("UniPorter"),
                 source: std::io::Error::new(
                     std::io::ErrorKind::NotFound,
                     "Config directory not available",
                 ),
             }
         })?;
-        Ok(config_dir.join("AppPorter").join("preferences.json"))
+        Ok(config_dir.join("UniPorter").join("preferences.json"))
     }
 }
 
@@ -50,7 +50,7 @@ impl Default for Preferences {
                 library_path: PathBuf::from(format!(
                     r"{}:\{}",
                     Env::default().system_drive_letter.to_string_lossy(),
-                    "AppPorter-Library"
+                    "UniPorter-Library"
                 )),
                 install_scope: InstallScope::CurrentUser,
                 all_users: InstallOptions {

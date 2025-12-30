@@ -50,7 +50,7 @@ async fn check_item(
         .head(target_url)
         .header(
             "User-Agent",
-            "AppPorter/1.0 (+https://github.com/your-repo)",
+            "UniPorter/1.0 (+https://github.com/your-repo)",
         )
         .timeout(std::time::Duration::from_secs(15));
 

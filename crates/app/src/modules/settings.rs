@@ -1,4 +1,4 @@
-use app_porter_utils::{config_file::ConfigFile, env::Env};
+use uniporter_utils::{config_file::ConfigFile, env::Env};
 
 use crate::{
     modules::integration::{self, context_menu::ContextMenuError, elevate::ElevateError},
@@ -10,15 +10,15 @@ pub enum SettingsError {
     #[error("Failed to get config directory")]
     NoConfigDir,
     #[error("Failed to read settings")]
-    ReadSettings(#[source] app_porter_utils::config_file::ConfigFileError),
+    ReadSettings(#[source] uniporter_utils::config_file::ConfigFileError),
     #[error("Failed to read environment")]
-    ReadEnv(#[source] app_porter_utils::env::EnvError),
+    ReadEnv(#[source] uniporter_utils::env::EnvError),
     #[error("Failed to check run as admin")]
     CheckRunAsAdmin(#[source] ElevateError),
     #[error("Failed to check context menu")]
     CheckContextMenu(#[source] ContextMenuError),
     #[error("Failed to save settings")]
-    SaveSettings(#[source] app_porter_utils::config_file::ConfigFileError),
+    SaveSettings(#[source] uniporter_utils::config_file::ConfigFileError),
 }
 
 pub type SettingsResult<T> = Result<T, SettingsError>;
@@ -38,17 +38,17 @@ pub struct Settings {
 
 #[async_trait::async_trait]
 impl ConfigFile for Settings {
-    fn get_file_path() -> Result<PathBuf, app_porter_utils::config_file::ConfigFileError> {
+    fn get_file_path() -> Result<PathBuf, uniporter_utils::config_file::ConfigFileError> {
         let config_dir = dirs::config_dir().ok_or_else(|| {
-            app_porter_utils::config_file::ConfigFileError::CreateDir {
-                path: PathBuf::from("AppPorter"),
+            uniporter_utils::config_file::ConfigFileError::CreateDir {
+                path: PathBuf::from("UniPorter"),
                 source: std::io::Error::new(
                     std::io::ErrorKind::NotFound,
                     "Config directory not available",
                 ),
             }
         })?;
-        Ok(config_dir.join("AppPorter").join("settings.json"))
+        Ok(config_dir.join("UniPorter").join("settings.json"))
     }
 }
 

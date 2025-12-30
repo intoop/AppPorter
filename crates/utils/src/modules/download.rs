@@ -43,7 +43,7 @@ pub struct DownloadProgress {
 pub type DownloadResult<T> = Result<T, DownloadError>;
 
 pub async fn from_url(url: &str, tx: &OptionalSender<DownloadProgress>) -> DownloadResult<PathBuf> {
-    let temp_dir = std::env::temp_dir().join("AppPorter").join("Downloads");
+    let temp_dir = std::env::temp_dir().join("UniPorter").join("Downloads");
     tokio::fs::create_dir_all(&temp_dir)
         .await
         .map_err(|source| DownloadError::CreateDir {

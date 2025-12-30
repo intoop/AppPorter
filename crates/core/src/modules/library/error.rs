@@ -39,19 +39,19 @@ pub enum LibraryError {
     #[error("Failed to initialize library app")]
     InitLibraryApp(#[source] Box<LibraryError>),
     #[error("Failed to get library path")]
-    GetLibraryPath(#[source] app_porter_utils::disk::DiskError),
+    GetLibraryPath(#[source] uniporter_utils::disk::DiskError),
     #[error("Unable to determine full executable path")]
     NoFullExePath,
     #[error("Failed to write manifest atomic")]
-    AtomicWrite(#[source] app_porter_utils::atomic_fs::AtomicFsError),
+    AtomicWrite(#[source] uniporter_utils::atomic_fs::AtomicFsError),
     #[error("Cannot open app: exe_path is not set")]
     NoExePath,
     #[error("Failed to open program")]
-    OpenProgram(#[source] app_porter_utils::open::OpenError),
+    OpenProgram(#[source] uniporter_utils::open::OpenError),
     #[error("Failed to open folder")]
-    OpenFolder(#[source] app_porter_utils::open::OpenError),
+    OpenFolder(#[source] uniporter_utils::open::OpenError),
     #[error("Failed to open registry")]
-    OpenRegistry(#[source] app_porter_utils::open::OpenError),
+    OpenRegistry(#[source] uniporter_utils::open::OpenError),
     #[error("Failed to read preferences")]
     ReadPreferences(#[source] Box<dyn std::error::Error + Send + Sync>),
     #[error("Failed to refresh app")]

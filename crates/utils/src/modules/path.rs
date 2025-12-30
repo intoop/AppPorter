@@ -1,4 +1,4 @@
-use app_porter_shared::types::InstallScope;
+use uniporter_shared::types::InstallScope;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 use crate::prelude::*;

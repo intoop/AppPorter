@@ -3,51 +3,51 @@ use crate::prelude::*;
 #[derive(Debug, Error)]
 pub enum CommandError {
     #[error("Library error: {0}")]
-    Library(#[from] app_porter_core::library::LibraryError),
+    Library(#[from] uniporter_core::library::LibraryError),
     #[error("Preferences error: {0}")]
-    Preferences(#[from] app_porter_core::preferences::PreferencesError),
+    Preferences(#[from] uniporter_core::preferences::PreferencesError),
     #[error("Install error: {0}")]
-    Install(#[from] app_porter_core::operations::InstallError),
+    Install(#[from] uniporter_core::operations::InstallError),
     #[error("Uninstall error: {0}")]
-    Uninstall(#[from] app_porter_core::operations::UninstallError),
+    Uninstall(#[from] uniporter_core::operations::UninstallError),
     #[error("Reinstall error: {0}")]
-    Reinstall(#[from] app_porter_core::operations::ReinstallError),
+    Reinstall(#[from] uniporter_core::operations::ReinstallError),
     #[error("Repair error: {0}")]
-    Repair(#[from] app_porter_core::operations::RepairError),
+    Repair(#[from] uniporter_core::operations::RepairError),
     #[error("Modify error: {0}")]
-    Modify(#[from] app_porter_core::operations::ModifyError),
+    Modify(#[from] uniporter_core::operations::ModifyError),
     #[error("Settings error: {0}")]
-    Settings(#[from] app_porter_app::settings::SettingsError),
+    Settings(#[from] uniporter_app::settings::SettingsError),
     #[error("CLI error: {0}")]
-    Cli(#[from] app_porter_app::integration::cli::CliError),
+    Cli(#[from] uniporter_app::integration::cli::CliError),
     #[error("Context menu error: {0}")]
-    ContextMenu(#[from] app_porter_app::integration::context_menu::ContextMenuError),
+    ContextMenu(#[from] uniporter_app::integration::context_menu::ContextMenuError),
     #[error("Elevate error: {0}")]
-    Elevate(#[from] app_porter_app::integration::elevate::ElevateError),
+    Elevate(#[from] uniporter_app::integration::elevate::ElevateError),
     #[error("Exit error: {0}")]
-    Exit(#[from] app_porter_app::integration::exit::ExitError),
+    Exit(#[from] uniporter_app::integration::exit::ExitError),
     #[error("Theme error: {0}")]
-    Theme(#[from] app_porter_app::integration::theme::ThemeError),
+    Theme(#[from] uniporter_app::integration::theme::ThemeError),
     #[error("Archive error: {0}")]
-    Archive(#[from] app_porter_utils::archive::ArchiveError),
+    Archive(#[from] uniporter_utils::archive::ArchiveError),
     #[error("Archive preview error: {0}")]
-    ArchivePreview(#[from] app_porter_utils::archive_preview::ArchivePreviewError),
+    ArchivePreview(#[from] uniporter_utils::archive_preview::ArchivePreviewError),
     #[error("Config file error: {0}")]
-    ConfigFile(#[from] app_porter_utils::config_file::ConfigFileError),
+    ConfigFile(#[from] uniporter_utils::config_file::ConfigFileError),
     #[error("Disk error: {0}")]
-    Disk(#[from] app_porter_utils::disk::DiskError),
+    Disk(#[from] uniporter_utils::disk::DiskError),
     #[error("Download error: {0}")]
-    Download(#[from] app_porter_utils::download::DownloadError),
+    Download(#[from] uniporter_utils::download::DownloadError),
     #[error("Environment error: {0}")]
-    Env(#[from] app_porter_utils::env::EnvError),
+    Env(#[from] uniporter_utils::env::EnvError),
     #[error("Icon error: {0}")]
-    Icon(#[from] app_porter_utils::icon::IconError),
+    Icon(#[from] uniporter_utils::icon::IconError),
     #[error("Metadata error: {0}")]
-    Metadata(#[from] app_porter_utils::metadata::MetadataError),
+    Metadata(#[from] uniporter_utils::metadata::MetadataError),
     #[error("Open error: {0}")]
-    Open(#[from] app_porter_utils::open::OpenError),
+    Open(#[from] uniporter_utils::open::OpenError),
     #[error("Validation error: {0}")]
-    Validation(#[from] app_porter_utils::validation::ValidationError),
+    Validation(#[from] uniporter_utils::validation::ValidationError),
     #[error("{0}")]
     Other(String),
 }

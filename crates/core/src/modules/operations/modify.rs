@@ -1,4 +1,4 @@
-use app_porter_utils::{
+use uniporter_utils::{
     atomic_fs, atomic_fs::AtomicFsError, folder, folder::FolderError, icon, icon::IconError,
 };
 use thiserror::Error;
