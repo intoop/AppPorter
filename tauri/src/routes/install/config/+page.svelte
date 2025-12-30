@@ -291,7 +291,7 @@
                         <div class="flex flex-col gap-2">
                             <Label>Install Scope</Label>
                             <div class="flex gap-2">
-                                {#each installModeOptions as option}
+                                {#each installModeOptions as option (option.value)}
                                     <Button
                                         variant={$installConfig.install_scope ===
                                         (option.value as InstallScope)
@@ -379,7 +379,7 @@
                                 </div>
                                 {#if $installConfig.config.path_entries !== null}
                                     <div class="ml-6 flex flex-col gap-2">
-                                        {#each $installConfig.config.path_entries as _, index}
+                                        {#each $installConfig.config.path_entries, index (index)}
                                             <div class="flex gap-2">
                                                 <Input
                                                     bind:value={

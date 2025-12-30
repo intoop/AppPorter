@@ -1,10 +1,11 @@
 <script lang="ts">
     import { Button } from "$lib/components/ui/button";
     import ArchivePreview from "./ArchivePreview.svelte";
+    import { type Component } from "svelte";
 
     interface FilterOptions {
         name: string;
-        icon?: any;
+        icon?: Component;
         folderOnly: boolean;
         filterExtensions: string[];
     }
@@ -45,7 +46,7 @@
             >
                 All
             </Button>
-            {#each filterOptions as filter}
+            {#each filterOptions as filter (filter.name)}
                 <Button
                     variant={activeFilter === filter.name
                         ? "default"

@@ -171,12 +171,12 @@
                                 >
                                     {#if node.node_type === "directory"}
                                         {#if node.expanded}
-                                            <FolderOpen class={"h-4 w-4"} />
+                                            <FolderOpen class="h-4 w-4" />
                                         {:else}
-                                            <Folder class={"h-4 w-4"} />
+                                            <Folder class="h-4 w-4" />
                                         {/if}
                                     {:else}
-                                        <File class={"h-4 w-4"} />
+                                        <File class="h-4 w-4" />
                                     {/if}
                                 </span>
 
@@ -213,7 +213,7 @@
             <div class="absolute inset-0 flex items-center justify-center">
                 <div class="flex flex-col items-center gap-2">
                     <X class="text-destructive h-8 w-8" />
-                    <span class="text-sm">{"Error"}</span>
+                    <span class="text-sm">Error</span>
                 </div>
             </div>
         {/if}

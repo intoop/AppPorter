@@ -208,7 +208,7 @@
                         <div class="flex flex-col gap-2">
                             <Label>Install Scope</Label>
                             <div class="flex gap-2">
-                                {#each installModeOptions as option}
+                                {#each installModeOptions as option (option.value)}
                                     <Button
                                         variant={$modifyConfig.install_scope ===
                                         option.value
@@ -305,7 +305,7 @@
                                 </div>
                                 {#if $modifyConfig.config.path_entries !== null}
                                     <div class="flex flex-col gap-2">
-                                        {#each $modifyConfig.config.path_entries as pathEntry, index}
+                                        {#each $modifyConfig.config.path_entries as pathEntry, index (index)}
                                             <div
                                                 class="flex items-center gap-2"
                                             >

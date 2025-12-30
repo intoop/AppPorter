@@ -17,7 +17,7 @@
         Users,
     } from "@lucide/svelte";
     import { setMode } from "mode-watcher";
-    import { onMount } from "svelte";
+    import { onMount, type Component } from "svelte";
     import { enable, disable } from "@tauri-apps/plugin-autostart";
 
     let initialSettings: typeof $settings | null = $state(null);
@@ -49,7 +49,7 @@
     const installModeOptions: {
         label: string;
         value: InstallScope;
-        icon: any;
+        icon: Component;
     }[] = [
         { label: "Current User", value: "current_user", icon: User },
         { label: "All Users", value: "all_users", icon: Users },
@@ -86,13 +86,13 @@
         }
     });
 
-    $effect(async () => {
+    $effect(() => {
         if (
             initialSettings &&
             $settings.auto_startup !== initialSettings.auto_startup
         ) {
             if ($settings.auto_startup) {
-                await enable();
+                enable();
             } else {
                 disable();
             }
@@ -132,7 +132,7 @@
                                 {languageTriggerContent}
                             </Select.Trigger>
                             <Select.Content>
-                                {#each languageOptions as option}
+                                {#each languageOptions as option (option.value)}
                                     <Select.Item
                                         value={option.value}
                                         label={option.label}
@@ -154,7 +154,7 @@
                                 {themeTriggerContent}
                             </Select.Trigger>
                             <Select.Content>
-                                {#each themeOptions as option}
+                                {#each themeOptions as option (option.value)}
                                     <Select.Item
                                         value={option.value}
                                         label={option.label}
@@ -200,7 +200,7 @@
                     <div class="flex flex-col gap-2">
                         <Label class="mb-1">Default Install Mode</Label>
                         <div class="flex gap-2">
-                            {#each installModeOptions as option}
+                            {#each installModeOptions as option (option.value)}
                                 <Button
                                     variant={$preferences.install_preferences
                                         .install_scope === option.value

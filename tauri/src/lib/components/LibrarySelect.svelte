@@ -108,7 +108,7 @@
                     </div>
                 {:else}
                     <div class="space-y-2 pb-4">
-                        {#each disks as disk}
+                        {#each disks as disk (disk.mount_point)}
                             <button
                                 class="hover:bg-muted w-full rounded-lg border p-4 text-left transition-colors {selectedDisk ===
                                 disk

@@ -72,7 +72,7 @@
                         {sortTriggerContent}
                     </Select.Trigger>
                     <Select.Content>
-                        {#each sortOptions as option}
+                        {#each sortOptions as option (option.value)}
                             <Select.Item
                                 value={option.value}
                                 label={option.label}

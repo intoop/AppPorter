@@ -95,7 +95,7 @@
         </Button>
     </DropdownMenu.Trigger>
     <DropdownMenu.Content class="w-48">
-        {#each menuItems() as menuItem}
+        {#each menuItems() as menuItem (`${menuItem.label}-${menuItem.visible}`)}
             {#if menuItem.visible}
                 <DropdownMenu.Item
                     onclick={() => {
