@@ -16,18 +16,18 @@
         <Card.Content>
             <div class="flex flex-col items-center justify-center">
                 <img
-                    src="/uniporter.svg"
+                    src="/appporter.svg"
                     class="size-24 pb-1"
-                    alt="UniPorter"
+                    alt="AppPorter"
                 />
                 <h1 class="px-6 text-2xl font-semibold whitespace-nowrap">
-                    UniPorter
+                    AppPorter
                 </h1>
                 <p class="pb-2 text-lg">
                     {version ? `v${version}` : "Loading..."}
                 </p>
                 <a
-                    href="https://github.com/UniPorter/UniPorter"
+                    href="https://github.com/AppPorter/AppPorter"
                     target="_blank"
                 >
                     <Badge class="flex items-center px-3 py-1 text-base">

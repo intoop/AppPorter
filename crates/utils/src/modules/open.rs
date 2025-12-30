@@ -1,6 +1,6 @@
 use std::process::Stdio;
 
-use uniporter_shared::types::InstallScope;
+use appporter_shared::types::InstallScope;
 use tokio::process::Command;
 
 use crate::{archive::extract, prelude::*};
@@ -105,7 +105,7 @@ pub async fn program_from_archive(
 ) -> OpenResult<()> {
     let timestamp = chrono::Utc::now().timestamp_millis();
     let temp_dir = std::env::temp_dir()
-        .join("UniPorter")
+        .join("AppPorter")
         .join(format!("installer_{timestamp}"));
     tokio::fs::create_dir_all(&temp_dir)
         .await

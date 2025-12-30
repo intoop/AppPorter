@@ -1,4 +1,4 @@
-use uniporter_utils::env::Env;
+use appporter_utils::env::Env;
 use tokio::process::Command;
 
 use crate::prelude::*;
@@ -6,7 +6,7 @@ use crate::prelude::*;
 #[derive(Debug, Error)]
 pub enum ElevateError {
     #[error("Failed to read environment")]
-    ReadEnv(#[source] uniporter_utils::env::EnvError),
+    ReadEnv(#[source] appporter_utils::env::EnvError),
     #[error("Failed to get current exe path")]
     CurrentExe(#[source] std::io::Error),
     #[error("Failed to execute PowerShell command")]

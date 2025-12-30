@@ -2,11 +2,11 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "pnpm --filter uniporter dev",
-        "build": "pnpm --filter uniporter build",
-        "check": "pnpm --filter uniporter check",
-        "check:watch": "pnpm --filter uniporter check:watch",
-        "knip": "pnpm --filter uniporter knip",
+        "dev": "pnpm --filter appporter dev",
+        "build": "pnpm --filter appporter build",
+        "check": "pnpm --filter appporter check",
+        "check:watch": "pnpm --filter appporter check:watch",
+        "knip": "pnpm --filter appporter knip",
         "fmt": "prettier --write .",
         "eslint": "eslint ."
     },

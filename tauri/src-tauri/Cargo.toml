@@ -3,7 +3,7 @@
     description = { workspace = true }
     edition = { workspace = true }
     license = { workspace = true }
-    name = "uniporter"
+    name = "appporter"
     publish = { workspace = true }
     repository = { workspace = true }
     version = { workspace = true }
@@ -13,10 +13,10 @@
     ] }
 
 [dependencies]
-    uniporter-app = { workspace = true }
-    uniporter-core = { workspace = true }
-    uniporter-shared = { workspace = true }
-    uniporter-utils = { workspace = true }
+    appporter-app = { workspace = true }
+    appporter-core = { workspace = true }
+    appporter-shared = { workspace = true }
+    appporter-utils = { workspace = true }
 
     specta = { workspace = true }
     specta-typescript = { workspace = true }

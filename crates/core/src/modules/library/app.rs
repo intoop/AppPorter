@@ -1,5 +1,5 @@
-use uniporter_shared::types::InstallScope;
-use uniporter_utils::{atomic_fs, config_file::ConfigFile as _};
+use appporter_shared::types::InstallScope;
+use appporter_utils::{atomic_fs, config_file::ConfigFile as _};
 use uuid::Uuid;
 
 use super::{LibraryError, LibraryResult};
@@ -107,7 +107,7 @@ impl LibraryApp {
     }
 
     pub async fn open_app(&self) -> LibraryResult<()> {
-        uniporter_utils::open::program(
+        appporter_utils::open::program(
             &self.full_exe_path.clone().ok_or(LibraryError::NoExePath)?,
         )
         .await
@@ -116,14 +116,14 @@ impl LibraryApp {
     }
 
     pub async fn open_contents_folder(&self) -> LibraryResult<()> {
-        uniporter_utils::open::folder(&self.contents_path)
+        appporter_utils::open::folder(&self.contents_path)
             .await
             .map_err(LibraryError::OpenFolder)?;
         Ok(())
     }
 
     pub async fn open_registry(&self) -> LibraryResult<()> {
-        uniporter_utils::open::registry(&self.app.id, &self.app.install_scope)
+        appporter_utils::open::registry(&self.app.id, &self.app.install_scope)
             .await
             .map_err(LibraryError::OpenRegistry)?;
         Ok(())

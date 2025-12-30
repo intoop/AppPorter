@@ -35,7 +35,7 @@ pub fn register() -> ContextMenuResult<()> {
 
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
-            format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\UniPorter");
+            format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
 
         let shell_key =
             CURRENT_USER
@@ -45,7 +45,7 @@ pub fn register() -> ContextMenuResult<()> {
                     message: e.to_string(),
                 })?;
         shell_key
-            .set_string("", "Install using UniPorter")
+            .set_string("", "Install using AppPorter")
             .map_err(|e| ContextMenuError::SetValue {
                 key: base_path.clone(),
                 value: String::new(),
@@ -80,7 +80,7 @@ pub fn register() -> ContextMenuResult<()> {
 pub fn unregister() -> ContextMenuResult<()> {
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
-            format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\UniPorter");
+            format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
         CURRENT_USER
             .remove_tree(&base_path)
             .map_err(|e| ContextMenuError::RemoveTree {
@@ -98,14 +98,14 @@ pub fn check_and_fix() -> ContextMenuResult<bool> {
         .ok_or(ContextMenuError::ExePathToString)?
         .to_owned();
     let expected_command = format!(r#""{app_path}" preview "%1""#);
-    let expected_display_name = "Install using UniPorter";
+    let expected_display_name = "Install using AppPorter";
 
     let mut any_exists = false;
     let mut needs_fix = false;
 
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
-            format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\UniPorter");
+            format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
 
         if let Ok(shell_key) = CURRENT_USER.open(&base_path) {
             any_exists = true;

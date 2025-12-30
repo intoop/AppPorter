@@ -59,7 +59,7 @@ pub mod desktop {
 }
 
 pub mod start_menu {
-    use uniporter_shared::types::InstallScope;
+    use appporter_shared::types::InstallScope;
     use mslnk::ShellLink;
 
     use crate::{modules::env::Env, prelude::*};
@@ -100,14 +100,14 @@ pub mod start_menu {
             .map_err(|e| StartMenuError::Env(e.into()))?;
         let path = match install_scope {
             InstallScope::CurrentUser => format!(
-                r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\UniPorter-Library\{}\{}.lnk",
+                r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}\{}.lnk",
                 env.system_drive_letter.to_string_lossy(),
                 env.username,
                 app_id,
                 app_name
             ),
             InstallScope::AllUsers => format!(
-                r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\UniPorter-Library\{}\{}.lnk",
+                r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}\{}.lnk",
                 env.system_drive_letter.to_string_lossy(),
                 app_id,
                 app_name
@@ -128,13 +128,13 @@ pub mod start_menu {
 
         let path = match install_scope {
             InstallScope::CurrentUser => format!(
-                r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\UniPorter-Library\{}",
+                r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}",
                 env.system_drive_letter.to_string_lossy(),
                 env.username,
                 app_id
             ),
             InstallScope::AllUsers => format!(
-                r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\UniPorter-Library\{}",
+                r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}",
                 env.system_drive_letter.to_string_lossy(),
                 app_id
             ),
@@ -162,13 +162,13 @@ pub mod start_menu {
             .map_err(|e| StartMenuError::Env(e.into()))?;
         let start_menu_path = match install_scope {
             InstallScope::CurrentUser => format!(
-                r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\UniPorter-Library\{}",
+                r"{}:\Users\{}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}",
                 env.system_drive_letter.to_string_lossy(),
                 env.username,
                 app_id
             ),
             InstallScope::AllUsers => format!(
-                r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\UniPorter-Library\{}",
+                r"{}:\ProgramData\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{}",
                 env.system_drive_letter.to_string_lossy(),
                 app_id
             ),

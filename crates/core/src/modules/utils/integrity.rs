@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use uniporter_utils::atomic_fs;
+use appporter_utils::atomic_fs;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 

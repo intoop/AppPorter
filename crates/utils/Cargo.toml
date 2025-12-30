@@ -3,13 +3,13 @@
     description = { workspace = true }
     edition = { workspace = true }
     license = { workspace = true }
-    name = "uniporter-utils"
+    name = "appporter-utils"
     publish = { workspace = true }
     repository = { workspace = true }
     version = { workspace = true }
 
 [dependencies]
-    uniporter-shared = { workspace = true }
+    appporter-shared = { workspace = true }
 
     anyhow = { workspace = true }
     async-trait = { workspace = true }

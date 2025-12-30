@@ -1,4 +1,4 @@
-use uniporter_utils::{icon, icon::IconError};
+use appporter_utils::{icon, icon::IconError};
 use thiserror::Error;
 
 use crate::{

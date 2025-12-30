@@ -1,4 +1,4 @@
-use uniporter_shared::types::InstallScope;
+use appporter_shared::types::InstallScope;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 use super::{LibraryError, LibraryResult};
@@ -41,17 +41,17 @@ impl Library {
             let registry_exist = if app_data.config.registry_key {
                 let key = match app_data.install_scope {
                     InstallScope::CurrentUser => CURRENT_USER.open(format!(
-                        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\UniPorter {}",
+                        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
                         app_data.id
                     )),
                     InstallScope::AllUsers => LOCAL_MACHINE.open(format!(
-                        r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\UniPorter {}",
+                        r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
                         app_data.id
                     )),
                 };
 
                 key.and_then(|key| key.get_string("Comments"))
-                    .is_ok_and(|v| v == "Installed with UniPorter")
+                    .is_ok_and(|v| v == "Installed with AppPorter")
             } else {
                 true
             };

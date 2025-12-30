@@ -3,4 +3,4 @@ pub(crate) use std::path::PathBuf;
 pub(crate) use serde::{Deserialize, Serialize};
 pub(crate) use specta::Type;
 pub(crate) use thiserror::Error;
-pub(crate) use uniporter_shared::mpsc::OptionalSender;
+pub(crate) use appporter_shared::mpsc::OptionalSender;

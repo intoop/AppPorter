@@ -1,4 +1,4 @@
-use uniporter_app::integration::{cli, context_menu, elevate, exit, theme};
+use appporter_app::integration::{cli, context_menu, elevate, exit, theme};
 
 use crate::prelude::*;
 

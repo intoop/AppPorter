@@ -1,4 +1,4 @@
-use uniporter_core::{
+use appporter_core::{
     library::{Library, LibraryApp},
     operations,
 };
@@ -27,7 +27,7 @@ pub(crate) async fn repair_id(id: &str) -> Result<()> {
 #[specta]
 pub(crate) async fn reinstall_id(
     id: &str,
-    source: uniporter_utils::validation::InstallSource,
+    source: appporter_utils::validation::InstallSource,
     app_handle: AppHandle,
 ) -> Result<()> {
     let library = Library::load().await.map_cmd_err()?;

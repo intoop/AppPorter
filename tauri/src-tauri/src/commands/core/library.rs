@@ -1,4 +1,4 @@
-use uniporter_core::library::{Library, LibraryApp, update};
+use appporter_core::library::{Library, LibraryApp, update};
 
 use crate::prelude::*;
 

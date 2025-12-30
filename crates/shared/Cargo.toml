@@ -3,7 +3,7 @@
     description = { workspace = true }
     edition = { workspace = true }
     license = { workspace = true }
-    name = "uniporter-shared"
+    name = "appporter-shared"
     publish = { workspace = true }
     repository = { workspace = true }
     version = { workspace = true }

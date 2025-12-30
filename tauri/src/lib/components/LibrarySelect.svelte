@@ -55,7 +55,7 @@
     }
 
     function formatLibraryPath(mountPoint: string): string {
-        return `${mountPoint}UniPorter-Library`;
+        return `${mountPoint}AppPorter-Library`;
     }
 
     function findDiskByLibraryPath(libraryPath: string): Disk | null {
