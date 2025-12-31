@@ -106,11 +106,3 @@
     lto = "fat"
     panic = 'abort'
     strip = true
-
-[profile.fast-release]
-    inherits = "release"
-
-    codegen-units = 16
-    incremental = true
-    lto = false
-    opt-level = 2
