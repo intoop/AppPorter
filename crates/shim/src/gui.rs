@@ -1,20 +1,13 @@
 #![windows_subsystem = "windows"]
 
-use std::{ffi::OsStr, os::windows::ffi::OsStrExt as _, process::exit};
+use std::process::exit;
 
 use appporter_shim::shim;
 use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
 
-fn to_wide_chars(s: &str) -> Vec<u16> {
-    OsStr::new(s)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect()
-}
-
 fn show_error_dialog(message: &str) {
-    let title = to_wide_chars("PAM Launcher Error");
-    let msg = to_wide_chars(message);
+    let msg = shim::to_wide_null(message);
+    let title = shim::to_wide_null("AppPorter Shim Error");
 
     unsafe {
         MessageBoxW(
@@ -27,8 +20,11 @@ fn show_error_dialog(message: &str) {
 }
 
 fn main() {
-    if let Err(e) = shim::run() {
-        show_error_dialog(&e);
-        exit(1);
+    match shim::run() {
+        Ok(code) => exit(code),
+        Err(e) => {
+            show_error_dialog(&e);
+            exit(1);
+        }
     }
 }

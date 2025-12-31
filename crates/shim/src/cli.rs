@@ -8,8 +8,11 @@ use std::{
 use appporter_shim::shim;
 
 fn main() {
-    if let Err(e) = shim::run() {
-        let _ = writeln!(io::stderr(), "Failed to launch: {e}");
-        exit(1);
+    match shim::run() {
+        Ok(code) => exit(code),
+        Err(e) => {
+            let _ = writeln!(io::stderr(), "Failed to launch: {e}");
+            exit(1);
+        }
     }
 }
