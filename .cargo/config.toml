@@ -1,12 +1,2 @@
 [build]
     target = "x86_64-pc-windows-msvc"
-
-[unstable]
-    build-std = [
-        "panic_abort",
-        "std",
-    ]
-    build-std-features = [
-        "optimize_for_size",
-        "panic_immediate_abort",
-    ]

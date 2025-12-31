@@ -1,5 +1,3 @@
-#![allow(unused_crate_dependencies)]
-
 pub mod shim {
     use std::{
         env,

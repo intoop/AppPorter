@@ -1,5 +1,3 @@
-#![allow(unused_crate_dependencies)]
-
 use std::{
     io::{self, Write as _},
     process::exit,

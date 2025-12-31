@@ -1,8 +1,7 @@
-cargo-features = [
-    "panic-immediate-abort",
-]
-
 [workspace]
+    exclude = [
+        "crates/shim",
+    ]
     members = [
         "crates/*",
         "tauri/src-tauri",
@@ -104,7 +103,14 @@ cargo-features = [
 
 [profile.release]
     codegen-units = 1
-    lto = true
-    opt-level = "z"
-    panic = "immediate-abort"
+    lto = "fat"
+    panic = 'abort'
     strip = true
+
+[profile.fast-release]
+    inherits = "release"
+
+    codegen-units = 16
+    incremental = true
+    lto = false
+    opt-level = 2
