@@ -10,3 +10,9 @@ impl<T> OptionalSender<T> {
         }
     }
 }
+
+impl<T> From<Option<tokio::sync::mpsc::Sender<T>>> for OptionalSender<T> {
+    fn from(value: Option<tokio::sync::mpsc::Sender<T>>) -> Self {
+        OptionalSender(value)
+    }
+}

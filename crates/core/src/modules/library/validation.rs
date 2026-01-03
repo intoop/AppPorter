@@ -1,4 +1,4 @@
-use appporter_shared::types::InstallScope;
+use appporter_shared::types::Scope;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 use super::{LibraryError, LibraryResult};
@@ -39,12 +39,12 @@ impl Library {
             };
 
             let registry_exist = if app_data.config.registry_key {
-                let key = match app_data.install_scope {
-                    InstallScope::CurrentUser => CURRENT_USER.open(format!(
+                let key = match app_data.scope {
+                    Scope::CurrentUser => CURRENT_USER.open(format!(
                         r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
                         app_data.id
                     )),
-                    InstallScope::AllUsers => LOCAL_MACHINE.open(format!(
+                    Scope::AllUsers => LOCAL_MACHINE.open(format!(
                         r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
                         app_data.id
                     )),
@@ -57,8 +57,8 @@ impl Library {
             };
 
             let path_entries_exist = if let Some(entries) = &app_data.config.path_entries {
-                let (key, path_key) = match app_data.install_scope {
-                    InstallScope::CurrentUser => (
+                let (key, path_key) = match app_data.scope {
+                    Scope::CurrentUser => (
                         CURRENT_USER.create("Environment").map_err(|e| {
                             LibraryError::RegistryKey {
                                 message: e.to_string(),
@@ -66,7 +66,7 @@ impl Library {
                         })?,
                         "Path",
                     ),
-                    InstallScope::AllUsers => (
+                    Scope::AllUsers => (
                         LOCAL_MACHINE
                             .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
                             .map_err(|e| LibraryError::RegistryKey {

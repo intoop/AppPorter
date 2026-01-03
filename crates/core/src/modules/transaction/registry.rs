@@ -1,6 +1,6 @@
 use std::{env, path::Path};
 
-use appporter_shared::types::InstallScope;
+use appporter_shared::types::Scope;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 use crate::{library::App, prelude::*};
@@ -10,21 +10,21 @@ pub(crate) enum RegistryError {
     #[error("Failed to open registry key {key} for {scope}")]
     OpenKey {
         key: String,
-        scope: &'static str,
+        scope: String,
         #[source]
         source: anyhow::Error,
     },
     #[error("Failed to create registry key {key} for {scope}")]
     CreateKey {
         key: String,
-        scope: &'static str,
+        scope: String,
         #[source]
         source: anyhow::Error,
     },
     #[error("Failed to set registry value {value} in key {key}")]
     SetValue {
         key: String,
-        value: &'static str,
+        value: String,
         #[source]
         source: anyhow::Error,
     },
@@ -43,14 +43,14 @@ pub(crate) enum RegistryError {
 pub(crate) type RegistryResult<T> = Result<T, RegistryError>;
 
 #[must_use]
-pub(crate) fn is_exists(app_id: &str, install_scope: InstallScope) -> bool {
-    match install_scope {
-        InstallScope::CurrentUser => {
+pub(crate) fn is_exists(app_id: &str, scope: Scope) -> bool {
+    match scope {
+        Scope::CurrentUser => {
             let key =
                 format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
             CURRENT_USER.open(&key).is_ok()
         }
-        InstallScope::AllUsers => {
+        Scope::AllUsers => {
             let key =
                 format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
             LOCAL_MACHINE.open(&key).is_ok()
@@ -58,102 +58,39 @@ pub(crate) fn is_exists(app_id: &str, install_scope: InstallScope) -> bool {
     }
 }
 
-pub(crate) fn backup(
-    app_id: &str,
-    install_scope: InstallScope,
-) -> RegistryResult<serde_json::Value> {
-    use serde_json::json;
-
-    let key_path = match install_scope {
-        InstallScope::CurrentUser => {
-            format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}")
-        }
-        InstallScope::AllUsers => {
-            format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}")
-        }
-    };
-
-    let key = match install_scope {
-        InstallScope::CurrentUser => {
-            CURRENT_USER
-                .open(&key_path)
-                .map_err(|e| RegistryError::OpenKey {
-                    key: key_path.clone(),
-                    scope: "current_user",
-                    source: e.into(),
-                })?
-        }
-        InstallScope::AllUsers => {
-            LOCAL_MACHINE
-                .open(&key_path)
-                .map_err(|e| RegistryError::OpenKey {
-                    key: key_path.clone(),
-                    scope: "all_users",
-                    source: e.into(),
-                })?
-        }
-    };
-
-    let mut values = serde_json::Map::new();
-
-    if let Ok(v) = key.get_string("DisplayName") {
-        values.insert("DisplayName".to_string(), json!(v));
-    }
-    if let Ok(v) = key.get_string("DisplayVersion") {
-        values.insert("DisplayVersion".to_string(), json!(v));
-    }
-    if let Ok(v) = key.get_string("pub(crate)lisher") {
-        values.insert("pub(crate)lisher".to_string(), json!(v));
-    }
-    if let Ok(v) = key.get_string("InstallLocation") {
-        values.insert("InstallLocation".to_string(), json!(v));
-    }
-    if let Ok(v) = key.get_string("DisplayIcon") {
-        values.insert("DisplayIcon".to_string(), json!(v));
-    }
-    if let Ok(v) = key.get_string("UninstallString") {
-        values.insert("UninstallString".to_string(), json!(v));
-    }
-    if let Ok(v) = key.get_string("Comments") {
-        values.insert("Comments".to_string(), json!(v));
-    }
-
-    Ok(json!(values))
-}
-
 pub(crate) fn create(config: &App, contents_path: &Path) -> RegistryResult<()> {
-    let key_path = match config.install_scope {
-        InstallScope::CurrentUser => format!(
+    let key_path = match config.scope {
+        Scope::CurrentUser => format!(
             r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
             config.id
         ),
-        InstallScope::AllUsers => format!(
+        Scope::AllUsers => format!(
             r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
             config.id
         ),
     };
 
-    let scope = match config.install_scope {
-        InstallScope::CurrentUser => "current_user",
-        InstallScope::AllUsers => "all_users",
+    let scope = match config.scope {
+        Scope::CurrentUser => "current_user",
+        Scope::AllUsers => "all_users",
     };
 
-    let key = match config.install_scope {
-        InstallScope::CurrentUser => {
+    let key = match config.scope {
+        Scope::CurrentUser => {
             CURRENT_USER
                 .create(&key_path)
                 .map_err(|e| RegistryError::CreateKey {
                     key: key_path.clone(),
-                    scope,
+                    scope: scope.to_string(),
                     source: e.into(),
                 })?
         }
-        InstallScope::AllUsers => {
+        Scope::AllUsers => {
             LOCAL_MACHINE
                 .create(&key_path)
                 .map_err(|e| RegistryError::CreateKey {
                     key: key_path.clone(),
-                    scope,
+                    scope: scope.to_string(),
                     source: e.into(),
                 })?
         }
@@ -162,7 +99,7 @@ pub(crate) fn create(config: &App, contents_path: &Path) -> RegistryResult<()> {
     key.set_string("Comments", "Installed with AppPorter")
         .map_err(|e| RegistryError::SetValue {
             key: key_path.clone(),
-            value: "Comments",
+            value: "Comments".to_string(),
             source: e.into(),
         })?;
     key.set_string(
@@ -178,52 +115,52 @@ pub(crate) fn create(config: &App, contents_path: &Path) -> RegistryResult<()> {
     )
     .map_err(|e| RegistryError::SetValue {
         key: key_path.clone(),
-        value: "DisplayIcon",
+        value: "DisplayIcon".to_string(),
         source: e.into(),
     })?;
     key.set_string("DisplayName", &config.info.name)
         .map_err(|e| RegistryError::SetValue {
             key: key_path.clone(),
-            value: "DisplayName",
+            value: "DisplayName".to_string(),
             source: e.into(),
         })?;
     if let Some(version) = &config.info.version {
         key.set_string("DisplayVersion", version)
             .map_err(|e| RegistryError::SetValue {
                 key: key_path.clone(),
-                value: "DisplayVersion",
+                value: "DisplayVersion".to_string(),
                 source: e.into(),
             })?;
     }
     key.set_string("InstallLocation", contents_path.to_string_lossy())
         .map_err(|e| RegistryError::SetValue {
             key: key_path.clone(),
-            value: "InstallLocation",
+            value: "InstallLocation".to_string(),
             source: e.into(),
         })?;
     key.set_u32("NoModify", 0)
         .map_err(|e| RegistryError::SetValue {
             key: key_path.clone(),
-            value: "NoModify",
+            value: "NoModify".to_string(),
             source: e.into(),
         })?;
     key.set_u32("NoRemove", 0)
         .map_err(|e| RegistryError::SetValue {
             key: key_path.clone(),
-            value: "NoRemove",
+            value: "NoRemove".to_string(),
             source: e.into(),
         })?;
     key.set_u32("NoRepair", 0)
         .map_err(|e| RegistryError::SetValue {
             key: key_path.clone(),
-            value: "NoRepair",
+            value: "NoRepair".to_string(),
             source: e.into(),
         })?;
     if let Some(publisher) = &config.info.publisher {
         key.set_string("Publisher", publisher)
             .map_err(|e| RegistryError::SetValue {
                 key: key_path.clone(),
-                value: "Publisher",
+                value: "Publisher".to_string(),
                 source: e.into(),
             })?;
     }
@@ -239,17 +176,17 @@ pub(crate) fn create(config: &App, contents_path: &Path) -> RegistryResult<()> {
     )
     .map_err(|e| RegistryError::SetValue {
         key: key_path.clone(),
-        value: "UninstallString",
+        value: "UninstallString".to_string(),
         source: e.into(),
     })?;
     Ok(())
 }
 
-pub(crate) fn remove(app_id: &str, install_scope: InstallScope) -> RegistryResult<()> {
+pub(crate) fn remove(app_id: &str, scope: Scope) -> RegistryResult<()> {
     let key;
 
-    match install_scope {
-        InstallScope::CurrentUser => {
+    match scope {
+        Scope::CurrentUser => {
             key =
                 format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
             if CURRENT_USER.open(&key).is_ok() {
@@ -261,7 +198,7 @@ pub(crate) fn remove(app_id: &str, install_scope: InstallScope) -> RegistryResul
                     })?;
             }
         }
-        InstallScope::AllUsers => {
+        Scope::AllUsers => {
             key =
                 format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {app_id}");
             if LOCAL_MACHINE.open(&key).is_ok() {

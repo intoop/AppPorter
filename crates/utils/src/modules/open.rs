@@ -1,6 +1,6 @@
 use std::process::Stdio;
 
-use appporter_shared::types::InstallScope;
+use appporter_shared::types::Scope;
 use tokio::process::Command;
 
 use crate::{archive::extract, prelude::*};
@@ -56,12 +56,12 @@ pub async fn folder(path: &Path) -> OpenResult<()> {
     Ok(())
 }
 
-pub async fn registry(name: &str, install_scope: &InstallScope) -> OpenResult<()> {
-    let regpath = match install_scope {
-        InstallScope::CurrentUser => {
+pub async fn registry(name: &str, scope: &Scope) -> OpenResult<()> {
+    let regpath = match scope {
+        Scope::CurrentUser => {
             r"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\"
         }
-        InstallScope::AllUsers => {
+        Scope::AllUsers => {
             r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\"
         }
     };
@@ -98,7 +98,7 @@ pub async fn registry(name: &str, install_scope: &InstallScope) -> OpenResult<()
 }
 
 pub async fn program_from_archive(
-    archive_path: &str,
+    archive_path: &Path,
     executable_path: &str,
     password: Option<&str>,
     tx: &OptionalSender<u32>,

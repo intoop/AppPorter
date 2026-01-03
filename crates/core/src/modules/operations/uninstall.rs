@@ -23,8 +23,6 @@ pub async fn uninstall(lib_app: LibraryApp) -> UninstallResult<()> {
         .await
         .map_err(|e| UninstallError::StartTransaction(Box::new(e)))?;
 
-    transaction.add_task(Task::BackupManifest);
-    transaction.add_task(Task::BackupContents);
     transaction.add_task(Task::UpdateOperationStatus(Some(
         OperationStatus::Uninstalling,
     )));
@@ -75,7 +73,6 @@ async fn uninstall_setup(transaction: &mut Transaction) -> UninstallResult<()> {
     transaction.add_task(Task::RemoveContents);
     transaction.add_task(Task::UpdateOperationStatus(None));
     transaction.add_task(Task::UpdateManifest);
-    transaction.add_task(Task::CleanupBackup);
     transaction.add_task(Task::RemoveInstallPath);
 
     Ok(())

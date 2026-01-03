@@ -1,4 +1,4 @@
-use appporter_shared::types::InstallScope;
+use appporter_shared::types::Scope;
 use appporter_utils::{config_file::ConfigFile, env::Env};
 
 use crate::prelude::*;
@@ -52,7 +52,7 @@ impl Default for Preferences {
                     Env::default().system_drive_letter.to_string_lossy(),
                     "AppPorter-Library"
                 )),
-                install_scope: InstallScope::CurrentUser,
+                scope: Scope::CurrentUser,
                 all_users: InstallOptions {
                     desktop_shortcut: false,
                     registry_key: true,
@@ -74,7 +74,7 @@ impl Default for Preferences {
 #[serde(default)]
 pub struct DefaultInstallPreferences {
     pub library_path: PathBuf,
-    pub install_scope: InstallScope,
+    pub scope: Scope,
     pub all_users: InstallOptions,
     pub current_user: InstallOptions,
 }

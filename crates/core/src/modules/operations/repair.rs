@@ -26,8 +26,6 @@ pub async fn repair(lib_app: LibraryApp) -> RepairResult<()> {
         .await
         .map_err(|e| RepairError::StartTransaction(Box::new(e)))?;
 
-    transaction.add_task(Task::BackupManifest);
-    transaction.add_task(Task::BackupContents);
     transaction.add_task(Task::UpdateOperationStatus(Some(
         OperationStatus::Repairing,
     )));

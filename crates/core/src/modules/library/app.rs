@@ -1,4 +1,4 @@
-use appporter_shared::types::InstallScope;
+use appporter_shared::types::Scope;
 use appporter_utils::{atomic_fs, config_file::ConfigFile as _};
 use uuid::Uuid;
 
@@ -11,7 +11,6 @@ pub struct LibraryApp {
     pub library_path: PathBuf,
     pub install_path: PathBuf,
     pub temp_path: PathBuf,
-    pub backup_path: PathBuf,
     pub contents_path: PathBuf,
     pub full_exe_path: Option<PathBuf>,
 
@@ -49,7 +48,6 @@ impl LibraryApp {
 
         let install_path = self.library_path.join(&self.app.id);
         let temp_path = install_path.join("Temp");
-        let backup_path = install_path.join("Backup");
         let contents_path = install_path.join("Contents");
         let full_exe_path = if self.app.exe_path.is_some() {
             Some(
@@ -67,7 +65,6 @@ impl LibraryApp {
 
         self.install_path = install_path;
         self.temp_path = temp_path;
-        self.backup_path = backup_path;
         self.contents_path = contents_path;
         self.full_exe_path = full_exe_path;
         Ok(())
@@ -107,11 +104,9 @@ impl LibraryApp {
     }
 
     pub async fn open_app(&self) -> LibraryResult<()> {
-        appporter_utils::open::program(
-            &self.full_exe_path.clone().ok_or(LibraryError::NoExePath)?,
-        )
-        .await
-        .map_err(LibraryError::OpenProgram)?;
+        appporter_utils::open::program(&self.full_exe_path.clone().ok_or(LibraryError::NoExePath)?)
+            .await
+            .map_err(LibraryError::OpenProgram)?;
         Ok(())
     }
 
@@ -123,7 +118,7 @@ impl LibraryApp {
     }
 
     pub async fn open_registry(&self) -> LibraryResult<()> {
-        appporter_utils::open::registry(&self.app.id, &self.app.install_scope)
+        appporter_utils::open::registry(&self.app.id, &self.app.scope)
             .await
             .map_err(LibraryError::OpenRegistry)?;
         Ok(())
@@ -138,7 +133,7 @@ pub struct App {
     pub timestamp_update: String,
     pub url: String,
     pub archive_password: Option<String>,
-    pub install_scope: InstallScope,
+    pub scope: Scope,
 
     pub exe_path: Option<PathBuf>,
 
@@ -147,7 +142,6 @@ pub struct App {
 
     pub validation_status: AppValidationStatus,
     pub update_status: UpdateStatus,
-    pub operation_status: Option<OperationStatus>,
 }
 
 impl App {
@@ -198,15 +192,4 @@ pub struct UpdateStatus {
     pub last_etag: String,
     pub last_modify: String,
     pub last_check: String,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
-#[serde(rename_all = "snake_case")]
-pub enum OperationStatus {
-    Installing,
-    Uninstalling,
-    Updating,
-    Repairing,
-    Modifying,
-    Reinstalling,
 }

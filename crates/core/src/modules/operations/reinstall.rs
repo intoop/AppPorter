@@ -51,8 +51,6 @@ pub async fn reinstall(
         .await
         .map_err(|e| ReinstallError::StartTransaction(Box::new(e)))?;
 
-    transaction.add_task(Task::BackupManifest);
-    transaction.add_task(Task::BackupContents);
     transaction.add_task(Task::UpdateOperationStatus(Some(
         OperationStatus::Reinstalling,
     )));
@@ -87,7 +85,7 @@ async fn reinstall_setup(
 
     if lib_app.contents_path.exists() {
         let temp_old_path = lib_app
-            .backup_path
+            .temp_path
             .join(format!("contents_old_{}", uuid::Uuid::new_v4()));
         atomic_fs::async_move_dir(&lib_app.contents_path, &temp_old_path)
             .await
@@ -158,7 +156,6 @@ async fn reinstall_setup(
 
     transaction.add_task(Task::UpdateOperationStatus(None));
     transaction.add_task(Task::UpdateManifest);
-    transaction.add_task(Task::CleanupBackup);
 
     tx.send(101).await.map_err(ReinstallError::SendProgress)?;
 

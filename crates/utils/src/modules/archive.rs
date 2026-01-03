@@ -24,7 +24,7 @@ pub enum ArchiveError {
     },
     #[error("Failed to list archive {path}")]
     List {
-        path: String,
+        path: PathBuf,
         #[source]
         source: std::io::Error,
     },
@@ -121,7 +121,7 @@ pub fn sanitize_path(path: &str) -> String {
 }
 
 pub async fn extract(
-    archive_path: &str,
+    archive_path: &Path,
     install_path: &Path,
     tx: &OptionalSender<u32>,
     password: Option<&str>,
@@ -130,7 +130,12 @@ pub async fn extract(
     let password_arg = format!("-p{}", password.unwrap_or(""));
 
     let output = Command::new(&path_7z)
-        .args(["l", archive_path, "-y", &password_arg])
+        .args([
+            "l",
+            archive_path.to_str().unwrap_or_default(),
+            "-y",
+            &password_arg,
+        ])
         .creation_flags(0x0800_0000)
         .output()
         .await
@@ -179,7 +184,7 @@ pub async fn extract(
     let mut extract_args = vec![
         "-bsp2",
         "x",
-        archive_path,
+        archive_path.to_str().unwrap_or_default(),
         &output_dir,
         "-y",
         "-aoa",

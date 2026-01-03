@@ -114,7 +114,6 @@ pub async fn install(config: InstallConfig, tx: &OptionalSender<u32>) -> Install
         .await
         .map_err(|e| InstallError::StartTransaction(Box::new(e)))?;
 
-    transaction.add_task(Task::BackupManifest);
     transaction.add_task(Task::UpdateOperationStatus(Some(
         OperationStatus::Installing,
     )));
@@ -127,7 +126,6 @@ pub async fn install(config: InstallConfig, tx: &OptionalSender<u32>) -> Install
             transaction.add_task(Task::UpdateOperationStatus(None));
             transaction.add_task(Task::UpdateManifest);
             transaction.add_task(Task::CleanupTemp);
-            transaction.add_task(Task::CleanupBackup);
 
             match transaction
                 .execute()
@@ -270,7 +268,6 @@ async fn install_setup(
 
     let temp_path = transaction.lib_app().temp_path.clone();
     transaction.add_task(Task::MoveToContents { from: temp_path });
-    transaction.add_task(Task::BackupContents);
 
     tx.send(100).await.map_err(InstallError::SendProgress)?;
 
