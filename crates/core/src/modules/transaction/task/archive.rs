@@ -5,7 +5,7 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum ArchiveTask {
+pub(crate) enum ArchiveTask {
     Extract {
         archive_path: PathBuf,
         destination_path: PathBuf,

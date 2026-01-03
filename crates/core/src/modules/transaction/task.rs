@@ -4,14 +4,14 @@ mod path_shim;
 mod registry;
 mod shortcut;
 
+pub(crate) use archive::ArchiveTask;
+pub(crate) use dir::DirTask;
+pub(crate) use path_shim::PathShimTask;
+pub(crate) use registry::{RegistryKeyPath, RegistryTask};
+pub(crate) use shortcut::{ShortcutPath, ShortcutTask};
+
 use super::*;
-use crate::{
-    prelude::*,
-    transaction::task::{
-        archive::ArchiveTask, dir::DirTask, path_shim::PathShimTask, registry::RegistryTask,
-        shortcut::ShortcutTask,
-    },
-};
+use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -35,4 +35,12 @@ impl Transaction {
             Task::Shortcut(shortcut_task) => shortcut_task.execute().await,
         }
     }
+}
+
+pub(crate) trait TaskExecute {
+    async fn execute(&self) -> TransactionResult<()>;
+}
+
+pub(crate) trait TaskInverseExecute {
+    async fn inverse_execute(&self) -> TransactionResult<()>;
 }

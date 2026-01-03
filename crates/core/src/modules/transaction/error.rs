@@ -1,6 +1,6 @@
 use appporter_utils::{archive, atomic_fs, env_var, folder, icon, path_shim};
 
-use crate::{prelude::*, transaction::registry};
+use crate::prelude::*;
 
 #[derive(Debug, Error)]
 pub(crate) enum TransactionError {
@@ -37,9 +37,9 @@ pub(crate) enum TransactionError {
     #[error("Failed to remove shortcut")]
     DeleteShortcut(#[source] anyhow::Error),
     #[error("Failed to create registry entry")]
-    CreateRegistry(#[source] registry::RegistryError),
+    CreateRegistry(#[source] crate::transaction::RegistryError),
     #[error("Failed to remove registry entry")]
-    RemoveRegistry(#[source] registry::RegistryError),
+    RemoveRegistry(#[source] crate::transaction::RegistryError),
     #[error("Failed to handle environment variable")]
     EnvVar(#[from] env_var::EnvVarError),
     #[error("Failed to update manifest")]

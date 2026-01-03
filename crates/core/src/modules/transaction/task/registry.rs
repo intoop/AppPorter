@@ -1,20 +1,48 @@
-use std::collections::HashMap;
-
 use appporter_shared::types::Scope;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
 use super::*;
-use crate::{
-    modules::transaction::registry::{RegistryError, RegistryResult},
-    prelude::*,
-};
+use crate::prelude::*;
+
+#[derive(Debug, Error)]
+pub(crate) enum RegistryError {
+    #[error("Failed to open registry key {key} for {scope}")]
+    OpenKey {
+        key: String,
+        scope: String,
+        #[source]
+        source: anyhow::Error,
+    },
+    #[error("Failed to create registry key {key} for {scope}")]
+    CreateKey {
+        key: String,
+        scope: String,
+        #[source]
+        source: anyhow::Error,
+    },
+    #[error("Failed to set registry value {value} in key {key}")]
+    SetValue {
+        key: String,
+        value: String,
+        #[source]
+        source: anyhow::Error,
+    },
+    #[error("Failed to remove registry tree {key}")]
+    RemoveTree {
+        key: String,
+        #[source]
+        source: anyhow::Error,
+    },
+}
+
+pub(crate) type RegistryResult<T> = Result<T, RegistryError>;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum RegistryTask {
+pub(crate) enum RegistryTask {
     Create {
         key_path: RegistryKeyPath,
-        value: HashMap<String, String>,
+        value: Vec<(String, String)>,
     },
     Remove {
         key_path: RegistryKeyPath,
@@ -23,13 +51,13 @@ pub(super) enum RegistryTask {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum RegistryKeyPath {
+pub(crate) enum RegistryKeyPath {
     Uninstall { scope: Scope, name: String },
     Custom { scope: Scope, path: String },
 }
 
 impl RegistryTask {
-    pub(super) fn execute(&self) -> TransactionResult<()> {
+    pub(crate) fn execute(&self) -> TransactionResult<()> {
         match self {
             RegistryTask::Create { key_path, value } => {
                 let key = key_path

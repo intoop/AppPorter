@@ -8,7 +8,7 @@ use crate::{
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum ShortcutTask {
+pub(crate) enum ShortcutTask {
     Create {
         shortcut_dir_path: ShortcutPath,
         shortcut_name: String,
@@ -23,7 +23,7 @@ pub(super) enum ShortcutTask {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum ShortcutPath {
+pub(crate) enum ShortcutPath {
     Desktop,
     StartMenu { scope: Scope, id: String },
     Library,

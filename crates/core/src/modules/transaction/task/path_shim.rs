@@ -6,7 +6,7 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum PathShimTask {
+pub(crate) enum PathShimTask {
     Add {
         scope: Scope,
         main_library_path: PathBuf,
@@ -31,7 +31,8 @@ impl PathShimTask {
                 target_path,
                 is_gui,
             } => {
-                path_shim::init(*scope, main_library_path).map_err(TransactionError::AddToPathShim)?;
+                path_shim::init(*scope, main_library_path)
+                    .map_err(TransactionError::AddToPathShim)?;
 
                 path_shim::add(*scope, main_library_path, name, target_path, *is_gui)
                     .await
