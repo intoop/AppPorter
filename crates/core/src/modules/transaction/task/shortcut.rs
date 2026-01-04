@@ -1,6 +1,8 @@
 use appporter_shared::types::Scope;
 use appporter_utils::{env::Env, shortcut};
+use async_trait::async_trait;
 
+use super::*;
 use crate::{
     prelude::*,
     transaction::{TransactionError, TransactionResult},
@@ -31,36 +33,120 @@ pub(crate) enum ShortcutPath {
     Custom(PathBuf),
 }
 
-impl ShortcutTask {
-    pub(super) async fn execute(&self) -> TransactionResult<()> {
+#[derive(Debug)]
+struct ShortcutCreateCommit {
+    handle: shortcut::ShortcutHandle,
+}
+
+#[async_trait]
+impl TaskCommit for ShortcutCreateCommit {
+    async fn commit(self: Box<Self>) -> TransactionResult<()> {
+        shortcut::create_commit(self.handle)
+            .map_err(|e| TransactionError::CreateShortcut(e.into()))?;
+        Ok(())
+    }
+}
+
+#[derive(Debug)]
+struct ShortcutDeleteCommit {
+    handle: Option<shortcut::ShortcutDeleteHandle>,
+}
+
+#[async_trait]
+impl TaskCommit for ShortcutDeleteCommit {
+    async fn commit(self: Box<Self>) -> TransactionResult<()> {
+        shortcut::delete_commit(self.handle)
+            .await
+            .map_err(|e| TransactionError::DeleteShortcut(e.into()))?;
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl TaskExecute for ShortcutTask {
+    async fn prepare(&self) -> TransactionResult<Box<dyn TaskCommit>> {
         match self {
             ShortcutTask::Create {
                 shortcut_dir_path,
                 shortcut_name,
                 shortcut_icon_path,
                 target_path,
-            } => shortcut::create(
-                &shortcut_dir_path
-                    .resolve()
-                    .await
-                    .ok_or(TransactionError::ResolveShortcutPath)?,
-                shortcut_name,
-                shortcut_icon_path.as_deref(),
-                target_path.to_str().ok_or(TransactionError::InvalidPath)?,
-            )
-            .map_err(|e| TransactionError::CreateShortcut(e.into())),
+            } => {
+                let handle = shortcut::create_prepare(
+                    &shortcut_dir_path
+                        .resolve()
+                        .await
+                        .ok_or(TransactionError::ResolveShortcutPath)?,
+                    shortcut_name,
+                    shortcut_icon_path.as_deref(),
+                    target_path.to_str().ok_or(TransactionError::InvalidPath)?,
+                )
+                .map_err(|e| TransactionError::CreateShortcut(e.into()))?;
+                Ok(Box::new(ShortcutCreateCommit { handle }))
+            }
             ShortcutTask::Delete {
                 shortcut_path,
                 shortcut_name,
-            } => shortcut::delete(
-                shortcut_path
+            } => {
+                let handle = shortcut::delete_prepare(
+                    shortcut_path
+                        .resolve()
+                        .await
+                        .ok_or(TransactionError::ResolveShortcutPath)?,
+                    shortcut_name,
+                )
+                .map_err(|e| TransactionError::DeleteShortcut(e.into()))?;
+                Ok(Box::new(ShortcutDeleteCommit { handle }))
+            }
+        }
+    }
+}
+
+#[derive(Debug)]
+enum ShortcutInverseCommit {
+    Delete { path: PathBuf },
+    None,
+}
+
+#[async_trait]
+impl TaskInverseCommit for ShortcutInverseCommit {
+    async fn commit_inverse(self: Box<Self>) -> TransactionResult<()> {
+        match *self {
+            ShortcutInverseCommit::Delete { path } => {
+                if path.exists() {
+                    tokio::fs::remove_file(&path)
+                        .await
+                        .map_err(|e| TransactionError::DeleteShortcut(e.into()))?;
+                }
+            }
+            ShortcutInverseCommit::None => {}
+        }
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl TaskInverseExecute for ShortcutTask {
+    async fn prepare_inverse(&self) -> TransactionResult<Box<dyn TaskInverseCommit>> {
+        match self {
+            ShortcutTask::Create {
+                shortcut_dir_path,
+                shortcut_name,
+                ..
+            } => {
+                let path = shortcut_dir_path
                     .resolve()
                     .await
-                    .ok_or(TransactionError::ResolveShortcutPath)?,
-                shortcut_name,
-            )
-            .await
-            .map_err(|e| TransactionError::DeleteShortcut(e.into())),
+                    .ok_or(TransactionError::ResolveShortcutPath)?
+                    .join(format!("{shortcut_name}.lnk"));
+
+                if path.exists() {
+                    Ok(Box::new(ShortcutInverseCommit::None))
+                } else {
+                    Ok(Box::new(ShortcutInverseCommit::Delete { path }))
+                }
+            }
+            ShortcutTask::Delete { .. } => Ok(Box::new(ShortcutInverseCommit::None)),
         }
     }
 }

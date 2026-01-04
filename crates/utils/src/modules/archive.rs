@@ -1,6 +1,6 @@
-use std::{env, os::windows::process::CommandExt as _, process::Stdio};
+use std::{env, process::Stdio};
 
-use tokio::{io::AsyncReadExt, process::Command};
+use tokio::{io::AsyncReadExt as _, process::Command};
 
 use crate::prelude::*;
 
@@ -120,12 +120,18 @@ pub fn sanitize_path(path: &str) -> String {
         .join("\\")
 }
 
-pub async fn extract(
+#[derive(Debug)]
+pub struct ExtractHandle {
+    temp_dir: tempfile::TempDir,
+    install_path: PathBuf,
+}
+
+pub async fn extract_prepare(
     archive_path: &Path,
     install_path: &Path,
     tx: &OptionalSender<u32>,
     password: Option<&str>,
-) -> ArchiveResult<()> {
+) -> ArchiveResult<ExtractHandle> {
     let path_7z = get_7z_path().await?;
     let password_arg = format!("-p{}", password.unwrap_or(""));
 
@@ -180,7 +186,16 @@ pub async fn extract(
         }
     }
 
-    let output_dir = format!("-o{}", install_path.to_string_lossy());
+    let parent_path = install_path
+        .parent()
+        .ok_or(ArchiveError::MissingExeDirectory)?;
+    let temp_dir =
+        tempfile::TempDir::new_in(parent_path).map_err(|e| ArchiveError::WriteEmbedded {
+            path: parent_path.to_path_buf(),
+            source: e,
+        })?;
+
+    let output_dir = format!("-o{}", temp_dir.path().to_string_lossy());
     let mut extract_args = vec![
         "-bsp2",
         "x",
@@ -195,44 +210,80 @@ pub async fn extract(
         extract_args.push(&password_arg);
     }
 
-    let mut child = std::process::Command::new(&path_7z)
+    let mut child = Command::new(&path_7z)
         .args(extract_args)
         .creation_flags(0x0800_0000)
+        .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .map_err(ArchiveError::Spawn)?;
 
-    let stderr = child.stderr.take().ok_or(ArchiveError::CaptureStderr)?;
+    let mut stderr = child.stderr.take().ok_or(ArchiveError::CaptureStderr)?;
+    let mut stdout = child.stdout.take().ok_or(ArchiveError::CaptureStderr)?;
 
     let tx_clone = tx.clone();
-    let handle = tokio::task::spawn(async move {
-        let mut stderr =
-            tokio::process::ChildStderr::from_std(stderr).map_err(ArchiveError::ConvertStderr)?;
+    let stderr_task = tokio::task::spawn(async move {
         let mut buffer = [0; 1024];
-
-        loop {
-            match AsyncReadExt::read(&mut stderr, &mut buffer).await {
-                Ok(0) | Err(_) => break,
-                Ok(n) => {
-                    if let Ok(output) = String::from_utf8(buffer[..n].to_vec())
-                        && let Some(percent_str) = output.split('%').next()
-                        && let Ok(percent) = percent_str.trim().parse::<u32>()
-                    {
-                        let _ = tx_clone.send(percent).await;
-                    }
-                }
+        while let Ok(n) = stderr.read(&mut buffer).await {
+            if n == 0 {
+                break;
             }
         }
-        Ok::<(), ArchiveError>(())
     });
 
-    let status = child.wait().map_err(ArchiveError::Wait)?;
+    let stdout_task = tokio::task::spawn(async move {
+        let mut buffer = [0; 1024];
+        while let Ok(n) = stdout.read(&mut buffer).await {
+            if n == 0 {
+                break;
+            }
+            let output = String::from_utf8_lossy(&buffer[..n]);
+            if let Some(percentage) = parse_7z_progress(&output) {
+                let _ = tx_clone.send(percentage).await;
+            }
+        }
+    });
+
+    let status = child.wait().await.map_err(ArchiveError::Wait)?;
+    stderr_task.await.map_err(ArchiveError::Join)?;
+    stdout_task.await.map_err(ArchiveError::Join)?;
+
     if !status.success() {
         return Err(ArchiveError::ExtractionFailed);
     }
-    handle.await.map_err(ArchiveError::Join)??;
 
+    Ok(ExtractHandle {
+        temp_dir,
+        install_path: install_path.to_path_buf(),
+    })
+}
+
+pub async fn extract_commit(handle: ExtractHandle) -> ArchiveResult<()> {
+    if handle.install_path.exists() {
+        tokio::fs::remove_dir_all(&handle.install_path)
+            .await
+            .map_err(|e| ArchiveError::Metadata {
+                path: handle.install_path.clone(),
+                source: e,
+            })?;
+    }
+    tokio::fs::rename(handle.temp_dir.path(), &handle.install_path)
+        .await
+        .map_err(|e| ArchiveError::Metadata {
+            path: handle.install_path.clone(),
+            source: e,
+        })?;
     Ok(())
+}
+
+pub async fn extract(
+    archive_path: &Path,
+    install_path: &Path,
+    tx: &OptionalSender<u32>,
+    password: Option<&str>,
+) -> ArchiveResult<()> {
+    let handle = extract_prepare(archive_path, install_path, tx, password).await?;
+    extract_commit(handle).await
 }
 
 #[must_use]
@@ -262,4 +313,16 @@ pub fn parse_7z_output(output: &str) -> Vec<String> {
         }
     }
     result
+}
+
+fn parse_7z_progress(output: &str) -> Option<u32> {
+    if let Some(percent_str) = output.split('%').next() {
+        if let Some(last_space) = percent_str.rfind(' ') {
+            percent_str[last_space + 1..].trim().parse::<u32>().ok()
+        } else {
+            percent_str.trim().parse::<u32>().ok()
+        }
+    } else {
+        None
+    }
 }

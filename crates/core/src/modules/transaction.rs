@@ -35,12 +35,27 @@ impl Transaction {
 
     pub(crate) async fn execute(&mut self) -> TransactionResult<()> {
         let task_count = self.tasks.len();
+        let mut forward_handles = Vec::with_capacity(task_count);
+        let mut inverse_handles = Vec::with_capacity(task_count);
+
         for index in 0..task_count {
-            self.execute_task(index).await?;
+            inverse_handles.push(self.tasks[index].prepare_inverse().await?);
+            forward_handles.push(self.prepare_task(index).await?);
+        }
+
+        for (index, handle) in forward_handles.into_iter().enumerate() {
+            if let Err(e) = handle.commit().await {
+                for i in (0..=index).rev() {
+                    let _ = inverse_handles.remove(i).commit_inverse().await;
+                }
+                return Err(e);
+            }
             self.stage = Stage::Executing {
                 last_finished_index: index,
             };
         }
+
+        self.stage = Stage::Completed;
         Ok(())
     }
 

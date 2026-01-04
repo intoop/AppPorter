@@ -37,9 +37,9 @@ pub(crate) enum TransactionError {
     #[error("Failed to remove shortcut")]
     DeleteShortcut(#[source] anyhow::Error),
     #[error("Failed to create registry entry")]
-    CreateRegistry(#[source] crate::transaction::RegistryError),
+    CreateRegistry(#[source] super::RegistryError),
     #[error("Failed to remove registry entry")]
-    RemoveRegistry(#[source] crate::transaction::RegistryError),
+    RemoveRegistry(#[source] super::RegistryError),
     #[error("Failed to handle environment variable")]
     EnvVar(#[from] env_var::EnvVarError),
     #[error("Failed to update manifest")]
