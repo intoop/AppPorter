@@ -6,7 +6,7 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum Shortcut {
+pub enum Shortcut {
     Create {
         shortcut_dir_path: ShortcutPath,
         shortcut_name: String,
@@ -21,7 +21,7 @@ pub(crate) enum Shortcut {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum ShortcutPath {
+pub enum ShortcutPath {
     Desktop,
     StartMenu { scope: Scope, id: String },
     Library,

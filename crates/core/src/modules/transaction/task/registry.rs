@@ -8,7 +8,7 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum Registry {
+pub enum Registry {
     Create {
         key_path: RegistryKeyPath,
         value: Vec<(String, String)>,
@@ -20,7 +20,7 @@ pub(crate) enum Registry {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum RegistryKeyPath {
+pub enum RegistryKeyPath {
     Uninstall { scope: Scope, name: String },
     Custom { scope: Scope, path: String },
 }

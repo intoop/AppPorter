@@ -1,26 +1,26 @@
 mod progress;
-mod task;
+pub mod task;
 
-pub(crate) use task::*;
+pub use task::*;
 
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct Transaction {
+pub struct Transaction {
     tasks: Vec<Task>,
     stage: Stage,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum Stage {
+pub enum Stage {
     Preparing,
     Executing { last_finished_index: usize },
     Completed,
 }
 
 impl Transaction {
-    pub(crate) fn new(
+    pub fn new(
         tasks: Vec<Task>,
         progress_sender: OptionalSender<u32>,
     ) -> Result<Self> {
@@ -31,7 +31,7 @@ impl Transaction {
         })
     }
 
-    pub(crate) async fn execute(&mut self) -> Result<()> {
+    pub async fn execute(&mut self) -> Result<()> {
         let task_count = self.tasks.len();
         let mut forward_handles = Vec::with_capacity(task_count);
         let mut inverse_handles = Vec::with_capacity(task_count);

@@ -119,7 +119,7 @@ pub(crate) async fn open_program_from_archive(
     });
 
     open::program_from_archive(
-        archive_path,
+        Path::new(archive_path),
         executable_path,
         password,
         &OptionalSender(Some(tx)),

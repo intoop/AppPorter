@@ -8,7 +8,7 @@ use crate::{
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct PortableApps {
+pub struct PortableApps {
     pub lib_app: LibraryApp,
     pub source: InstallSource,
 }

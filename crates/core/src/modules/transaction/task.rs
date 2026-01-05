@@ -1,27 +1,27 @@
-mod archive;
-mod dir;
-mod path_shim;
-mod registry;
-mod shortcut;
+pub mod archive;
+pub mod dir;
+pub mod path_shim;
+pub mod registry;
+pub mod shortcut;
 
-pub(crate) use archive::Archive;
+pub use archive::Archive;
 use async_trait::async_trait;
-pub(crate) use dir::Dir;
-pub(crate) use path_shim::PathShim;
-pub(crate) use registry::{Registry, RegistryKeyPath};
-pub(crate) use shortcut::{Shortcut, ShortcutPath};
+pub use dir::Dir;
+pub use path_shim::PathShim;
+pub use registry::{Registry, RegistryKeyPath};
+pub use shortcut::{Shortcut, ShortcutPath};
 
 use super::{Transaction, progress};
 use crate::prelude::*;
 
 #[async_trait]
-pub(crate) trait TaskCommit: Send + std::fmt::Debug {
+pub trait TaskCommit: Send + std::fmt::Debug {
     async fn commit(self: Box<Self>) -> Result<()>;
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum Task {
+pub enum Task {
     Archive(Archive),
     Dir(Dir),
     PathShim(PathShim),

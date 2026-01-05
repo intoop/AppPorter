@@ -1,6 +1,7 @@
-mod portable_apps;
+pub mod portable_apps;
 
 use async_trait::async_trait;
+pub use portable_apps::PortableApps;
 
 use crate::{
     prelude::*,
@@ -9,7 +10,7 @@ use crate::{
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum OperationType {
+pub enum OperationType {
     Install,
     Uninstall,
     Update,
@@ -20,27 +21,27 @@ pub(crate) enum OperationType {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) struct InstallOperation {
+pub struct InstallOperation {
     pub tasks: Vec<Task>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) struct RequiredOperation {
+pub struct RequiredOperation {
     pub deriving: bool,
     pub tasks: Vec<Task>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) struct OptionalOperation {
+pub struct OptionalOperation {
     pub enabled: bool,
     pub deriving: bool,
     pub tasks: Vec<Task>,
 }
 
 #[async_trait]
-pub(crate) trait Source {
+pub trait Source {
     fn install(&self) -> InstallOperation;
     fn uninstall(&self) -> RequiredOperation {
         RequiredOperation {
@@ -81,6 +82,7 @@ pub(crate) trait Source {
         &self,
         operation_type: OperationType,
         old_source: Option<&(dyn Source + Send + Sync)>,
+        tx: OptionalSender<u32>,
     ) -> Result<()> {
         let tasks = match operation_type {
             OperationType::Install => self.install().tasks,
@@ -178,7 +180,7 @@ pub(crate) trait Source {
             }
         };
 
-        let mut transaction = transaction::Transaction::new(tasks, None.into())?;
+        let mut transaction = transaction::Transaction::new(tasks, tx)?;
         transaction.execute().await
     }
 }

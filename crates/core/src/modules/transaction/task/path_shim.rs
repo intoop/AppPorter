@@ -8,7 +8,7 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum PathShim {
+pub enum PathShim {
     Add {
         scope: Scope,
         main_library_path: PathBuf,

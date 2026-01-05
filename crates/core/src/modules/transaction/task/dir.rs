@@ -6,7 +6,7 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum Dir {
+pub enum Dir {
     Copy { from: PathBuf, to: PathBuf },
     Move { from: PathBuf, to: PathBuf },
     Delete { path: PathBuf },
