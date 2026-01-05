@@ -1,10 +1,9 @@
 use chrono::{DateTime, Duration, Utc};
 use reqwest::Client;
 
-use super::{LibraryError, LibraryResult};
 use crate::{library::UpdateStatus, prelude::*};
 
-pub async fn check() -> LibraryResult<()> {
+pub async fn check() -> Result<()> {
     let mut library = Library::load().await?;
     let client = Client::new();
     let now = Utc::now();
@@ -39,7 +38,7 @@ async fn check_item(
     client: &Client,
     original_url: &str,
     current_status: &UpdateStatus,
-) -> LibraryResult<UpdateStatus> {
+) -> Result<UpdateStatus> {
     let target_url = if current_status.last_final_url.is_empty() {
         original_url
     } else {
@@ -62,7 +61,7 @@ async fn check_item(
         request = request.header("If-Modified-Since", &current_status.last_modify);
     }
 
-    let response = request.send().await.map_err(LibraryError::HttpRequest)?;
+    let response = request.send().await.context("Failed to send HTTP request")?;
     let status_code = response.status().as_u16();
     let final_url = response.url().to_string();
     let now = Utc::now().to_rfc3339();
@@ -106,7 +105,7 @@ async fn check_item(
                 Ok(new_status)
             }
         }
-        400..=599 => Err(LibraryError::HttpStatus { status_code }),
+        400..=599 => anyhow::bail!("HTTP error: {}", status_code),
         _ => {
             new_status.update_available = false;
             Ok(new_status)

@@ -2,10 +2,7 @@ use appporter_utils::{env::Env, shortcut};
 use async_trait::async_trait;
 
 use super::{TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute};
-use crate::{
-    prelude::*,
-    transaction::{TransactionError, TransactionResult},
-};
+use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -39,9 +36,8 @@ struct ShortcutCreateCommit {
 
 #[async_trait]
 impl TaskCommit for ShortcutCreateCommit {
-    async fn commit(self: Box<Self>) -> TransactionResult<()> {
-        shortcut::create_commit(&self.handle)
-            .map_err(|e| TransactionError::CreateShortcut(e.into()))?;
+    async fn commit(self: Box<Self>) -> Result<()> {
+        shortcut::create_commit(&self.handle).context("Failed to create shortcut")?;
         Ok(())
     }
 }
@@ -53,17 +49,17 @@ struct ShortcutDeleteCommit {
 
 #[async_trait]
 impl TaskCommit for ShortcutDeleteCommit {
-    async fn commit(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit(self: Box<Self>) -> Result<()> {
         shortcut::delete_commit(self.handle)
             .await
-            .map_err(|e| TransactionError::DeleteShortcut(e.into()))?;
+            .context("Failed to delete shortcut")?;
         Ok(())
     }
 }
 
 #[async_trait]
 impl TaskExecute for ShortcutTask {
-    async fn prepare(&self) -> TransactionResult<Box<dyn TaskCommit>> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
             ShortcutTask::Create {
                 shortcut_dir_path,
@@ -75,12 +71,14 @@ impl TaskExecute for ShortcutTask {
                     &shortcut_dir_path
                         .resolve()
                         .await
-                        .ok_or(TransactionError::ResolveShortcutPath)?,
+                        .context("Failed to resolve shortcut path")?,
                     shortcut_name,
                     shortcut_icon_path.as_deref(),
-                    target_path.to_str().ok_or(TransactionError::InvalidPath)?,
+                    target_path
+                        .to_str()
+                        .context("Invalid target path for shortcut")?,
                 )
-                .map_err(|e| TransactionError::CreateShortcut(e.into()))?;
+                .context("Failed to prepare shortcut creation")?;
                 Ok(Box::new(ShortcutCreateCommit { handle }))
             }
             ShortcutTask::Delete {
@@ -91,10 +89,10 @@ impl TaskExecute for ShortcutTask {
                     shortcut_path
                         .resolve()
                         .await
-                        .ok_or(TransactionError::ResolveShortcutPath)?,
+                        .context("Failed to resolve shortcut path")?,
                     shortcut_name,
                 )
-                .map_err(|e| TransactionError::DeleteShortcut(e.into()))?;
+                .context("Failed to prepare shortcut deletion")?;
                 Ok(Box::new(ShortcutDeleteCommit { handle }))
             }
         }
@@ -109,13 +107,13 @@ enum ShortcutInverseCommit {
 
 #[async_trait]
 impl TaskInverseCommit for ShortcutInverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit_inverse(self: Box<Self>) -> Result<()> {
         match *self {
             ShortcutInverseCommit::Delete { path } => {
                 if path.exists() {
                     tokio::fs::remove_file(&path)
                         .await
-                        .map_err(|e| TransactionError::DeleteShortcut(e.into()))?;
+                        .with_context(|| format!("Failed to delete shortcut at {}", path.display()))?;
                 }
             }
             ShortcutInverseCommit::None => {}
@@ -126,7 +124,7 @@ impl TaskInverseCommit for ShortcutInverseCommit {
 
 #[async_trait]
 impl TaskInverseExecute for ShortcutTask {
-    async fn prepare_inverse(&self) -> TransactionResult<Box<dyn TaskInverseCommit>> {
+    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
             ShortcutTask::Create {
                 shortcut_dir_path,
@@ -136,7 +134,7 @@ impl TaskInverseExecute for ShortcutTask {
                 let path = shortcut_dir_path
                     .resolve()
                     .await
-                    .ok_or(TransactionError::ResolveShortcutPath)?
+                    .context("Failed to resolve shortcut path for inverse operation")?
                     .join(format!("{shortcut_name}.lnk"));
 
                 if path.exists() {

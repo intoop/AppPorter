@@ -2,8 +2,7 @@ use appporter_utils::path_shim;
 use async_trait::async_trait;
 
 use super::{
-    TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute, TransactionError,
-    TransactionResult,
+    TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute,
 };
 use crate::prelude::*;
 
@@ -34,12 +33,12 @@ struct PathShimAddCommit {
 
 #[async_trait]
 impl TaskCommit for PathShimAddCommit {
-    async fn commit(self: Box<Self>) -> TransactionResult<()> {
-        path_shim::init_commit(self.init_handle).map_err(TransactionError::AddToPathShim)?;
+    async fn commit(self: Box<Self>) -> Result<()> {
+        path_shim::init_commit(self.init_handle).context("Failed to add to path shim")?;
 
         path_shim::add_commit(self.add_handle)
             .await
-            .map_err(TransactionError::AddToPathShim)?;
+            .context("Failed to add to path shim")?;
         Ok(())
     }
 }
@@ -51,17 +50,17 @@ struct PathShimDeleteCommit {
 
 #[async_trait]
 impl TaskCommit for PathShimDeleteCommit {
-    async fn commit(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit(self: Box<Self>) -> Result<()> {
         path_shim::delete_commit(self.handle)
             .await
-            .map_err(TransactionError::AddToPathShim)?;
+            .context("Failed to add to path shim")?;
         Ok(())
     }
 }
 
 #[async_trait]
 impl TaskExecute for PathShimTask {
-    async fn prepare(&self) -> TransactionResult<Box<dyn TaskCommit>> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
             PathShimTask::Add {
                 scope,
@@ -71,12 +70,12 @@ impl TaskExecute for PathShimTask {
                 is_gui,
             } => {
                 let init_handle = path_shim::init_prepare(*scope, main_library_path)
-                    .map_err(TransactionError::AddToPathShim)?;
+                    .context("Failed to add to path shim")?;
 
                 let add_handle =
                     path_shim::add_prepare(*scope, main_library_path, name, target_path, *is_gui)
                         .await
-                        .map_err(TransactionError::AddToPathShim)?;
+                        .context("Failed to add to path shim")?;
 
                 Ok(Box::new(PathShimAddCommit {
                     init_handle,
@@ -90,7 +89,7 @@ impl TaskExecute for PathShimTask {
                 name,
             } => {
                 let handle = path_shim::delete_prepare(*scope, main_library_path, name)
-                    .map_err(TransactionError::AddToPathShim)?;
+                    .context("Failed to add to path shim")?;
                 Ok(Box::new(PathShimDeleteCommit { handle }))
             }
         }
@@ -116,7 +115,7 @@ enum PathShimInverseCommit {
 
 #[async_trait]
 impl TaskInverseCommit for PathShimInverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit_inverse(self: Box<Self>) -> Result<()> {
         match *self {
             PathShimInverseCommit::Delete {
                 scope,
@@ -124,10 +123,10 @@ impl TaskInverseCommit for PathShimInverseCommit {
                 name,
             } => {
                 let handle = path_shim::delete_prepare(scope, &main_library_path, &name)
-                    .map_err(TransactionError::AddToPathShim)?;
+                    .context("Failed to add to path shim")?;
                 path_shim::delete_commit(handle)
                     .await
-                    .map_err(TransactionError::AddToPathShim)?;
+                    .context("Failed to add to path shim")?;
             }
             PathShimInverseCommit::Restore {
                 scope,
@@ -139,10 +138,10 @@ impl TaskInverseCommit for PathShimInverseCommit {
                 let handle =
                     path_shim::add_prepare(scope, &main_library_path, &name, &target_path, is_gui)
                         .await
-                        .map_err(TransactionError::AddToPathShim)?;
+                        .context("Failed to add to path shim")?;
                 path_shim::add_commit(handle)
                     .await
-                    .map_err(TransactionError::AddToPathShim)?;
+                    .context("Failed to add to path shim")?;
             }
             PathShimInverseCommit::None => {}
         }
@@ -152,7 +151,7 @@ impl TaskInverseCommit for PathShimInverseCommit {
 
 #[async_trait]
 impl TaskInverseExecute for PathShimTask {
-    async fn prepare_inverse(&self) -> TransactionResult<Box<dyn TaskInverseCommit>> {
+    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
             PathShimTask::Add {
                 scope,
@@ -161,7 +160,7 @@ impl TaskInverseExecute for PathShimTask {
                 ..
             } => {
                 let handle = path_shim::delete_prepare(*scope, main_library_path, name)
-                    .map_err(TransactionError::AddToPathShim)?;
+                    .context("Failed to add to path shim")?;
 
                 if handle.bin_path.exists() {
                     Ok(Box::new(PathShimInverseCommit::None))
@@ -179,12 +178,12 @@ impl TaskInverseExecute for PathShimTask {
                 name,
             } => {
                 let handle = path_shim::delete_prepare(*scope, main_library_path, name)
-                    .map_err(TransactionError::AddToPathShim)?;
+                    .context("Failed to add to path shim")?;
 
                 if handle.shim_config_path.exists() {
                     let target_path_str = tokio::fs::read_to_string(&handle.shim_config_path)
                         .await
-                        .map_err(|_| TransactionError::InvalidPath)?;
+                        .context("Invalid path")?;
 
                     Ok(Box::new(PathShimInverseCommit::Restore {
                         scope: *scope,

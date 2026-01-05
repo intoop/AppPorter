@@ -81,7 +81,7 @@ pub(crate) trait Source {
         &self,
         operation_type: OperationType,
         old_source: Option<&(dyn Source + Send + Sync)>,
-    ) -> transaction::TransactionResult<()> {
+    ) -> Result<()> {
         let tasks = match operation_type {
             OperationType::Install => self.install().tasks,
             OperationType::Uninstall => {
@@ -99,7 +99,7 @@ pub(crate) trait Source {
                 tasks
             }
             OperationType::Update => {
-                let old_source = old_source.expect("Update requires old source");
+                let old_source = old_source.context("Update requires old source")?;
                 let operation = self.update(old_source);
                 if operation.enabled {
                     let mut tasks = operation.tasks;
@@ -119,7 +119,7 @@ pub(crate) trait Source {
                 }
             }
             OperationType::Modify => {
-                let old_source = old_source.expect("Modify requires old source");
+                let old_source = old_source.context("Modify requires old source")?;
                 let operation = self.modify(old_source);
                 if operation.enabled {
                     let mut tasks = operation.tasks;
@@ -178,7 +178,7 @@ pub(crate) trait Source {
             }
         };
 
-        let mut transaction = transaction::Transaction::new(tasks, None.into()).await?;
+        let mut transaction = transaction::Transaction::new(tasks, None.into())?;
         transaction.execute().await
     }
 }

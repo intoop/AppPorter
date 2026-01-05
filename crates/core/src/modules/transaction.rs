@@ -1,8 +1,6 @@
-mod error;
 mod progress;
 mod task;
 
-pub(crate) use error::*;
 pub(crate) use task::*;
 
 use crate::prelude::*;
@@ -22,18 +20,18 @@ pub(crate) enum Stage {
 }
 
 impl Transaction {
-    pub(crate) async fn new(
+    pub(crate) fn new(
         tasks: Vec<Task>,
         progress_sender: OptionalSender<u32>,
-    ) -> TransactionResult<Self> {
-        progress::SENDER.set(progress_sender)?;
+    ) -> Result<Self> {
+        progress::SENDER.set(progress_sender).context("Failed to set progress sender")?;
         Ok(Transaction {
             tasks,
             stage: Stage::Preparing,
         })
     }
 
-    pub(crate) async fn execute(&mut self) -> TransactionResult<()> {
+    pub(crate) async fn execute(&mut self) -> Result<()> {
         let task_count = self.tasks.len();
         let mut forward_handles = Vec::with_capacity(task_count);
         let mut inverse_handles = Vec::with_capacity(task_count);
@@ -59,7 +57,8 @@ impl Transaction {
         Ok(())
     }
 
-    pub(crate) async fn abort(self) {}
+    #[allow(clippy::unused_self)]
+    pub(crate) fn abort(self) {}
 }
 
 impl Drop for Transaction {

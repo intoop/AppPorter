@@ -8,15 +8,15 @@ pub(crate) use archive::ArchiveTask;
 use async_trait::async_trait;
 pub(crate) use dir::DirTask;
 pub(crate) use path_shim::PathShimTask;
-pub(crate) use registry::{RegistryError, RegistryKeyPath, RegistryTask};
+pub(crate) use registry::{RegistryKeyPath, RegistryTask};
 pub(crate) use shortcut::{ShortcutPath, ShortcutTask};
 
-use super::{Transaction, TransactionError, TransactionResult, progress};
+use super::{Transaction, progress};
 use crate::prelude::*;
 
 #[async_trait]
 pub(crate) trait TaskCommit: Send + std::fmt::Debug {
-    async fn commit(self: Box<Self>) -> TransactionResult<()>;
+    async fn commit(self: Box<Self>) -> Result<()>;
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -34,19 +34,19 @@ impl Transaction {
     pub(super) async fn prepare_task(
         &mut self,
         index: usize,
-    ) -> TransactionResult<Box<dyn TaskCommit>> {
+    ) -> Result<Box<dyn TaskCommit>> {
         self.tasks[index].prepare().await
     }
 }
 
 #[async_trait]
 pub(crate) trait TaskExecute {
-    async fn prepare(&self) -> TransactionResult<Box<dyn TaskCommit>>;
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit>>;
 }
 
 #[async_trait]
 impl TaskExecute for Task {
-    async fn prepare(&self) -> TransactionResult<Box<dyn TaskCommit>> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
             Task::Archive(task) => task.prepare().await,
             Task::Dir(task) => task.prepare().await,
@@ -66,24 +66,24 @@ struct InverseTaskCommit(Box<dyn TaskInverseCommit>);
 
 #[async_trait]
 impl TaskCommit for InverseTaskCommit {
-    async fn commit(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit(self: Box<Self>) -> Result<()> {
         self.0.commit_inverse().await
     }
 }
 
 #[async_trait]
 pub(crate) trait TaskInverseCommit: Send + std::fmt::Debug {
-    async fn commit_inverse(self: Box<Self>) -> TransactionResult<()>;
+    async fn commit_inverse(self: Box<Self>) -> Result<()>;
 }
 
 #[async_trait]
 pub(crate) trait TaskInverseExecute {
-    async fn prepare_inverse(&self) -> TransactionResult<Box<dyn TaskInverseCommit>>;
+    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>>;
 }
 
 #[async_trait]
 impl TaskInverseExecute for Task {
-    async fn prepare_inverse(&self) -> TransactionResult<Box<dyn TaskInverseCommit>> {
+    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
             Task::Archive(task) => task.prepare_inverse().await,
             Task::Dir(task) => task.prepare_inverse().await,
@@ -103,7 +103,7 @@ struct InverseTaskInverseCommit(Box<dyn TaskCommit>);
 
 #[async_trait]
 impl TaskInverseCommit for InverseTaskInverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit_inverse(self: Box<Self>) -> Result<()> {
         self.0.commit().await
     }
 }

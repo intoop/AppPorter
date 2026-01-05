@@ -1,6 +1,5 @@
 use std::sync::{OnceLock, RwLock};
 
-use super::{TransactionError, TransactionResult};
 use crate::prelude::*;
 
 pub(crate) struct GlobalSender(pub(super) OnceLock<RwLock<OptionalSender<u32>>>);
@@ -8,17 +7,18 @@ pub(crate) struct GlobalSender(pub(super) OnceLock<RwLock<OptionalSender<u32>>>)
 pub(super) static SENDER: GlobalSender = GlobalSender(OnceLock::new());
 
 impl GlobalSender {
-    pub(super) fn set(&self, sender: OptionalSender<u32>) -> TransactionResult<()> {
+    pub(super) fn set(&self, sender: OptionalSender<u32>) -> Result<()> {
         self.0
             .set(RwLock::new(sender))
-            .map_err(|_| TransactionError::SetProgressSender)
+            .map_err(|_| anyhow!("Failed to set progress sender"))
     }
 
     pub(super) fn get(&self) -> OptionalSender<u32> {
+        #[allow(clippy::expect_used)]
         self.0
             .get_or_init(|| RwLock::new(None.into()))
             .read()
-            .unwrap_or_else(|e| panic!("Failed to read progress sender: {}", e))
+            .expect("Failed to read progress sender lock")
             .clone()
     }
 }
@@ -30,11 +30,11 @@ pub(super) enum ProgressTask {
 }
 
 impl ProgressTask {
-    pub(super) async fn execute(&self) -> TransactionResult<()> {
+    pub(super) async fn execute(&self) -> Result<()> {
         match self {
             ProgressTask::Send { progress } => {
                 let sender = SENDER.get();
-                sender.send(*progress).await;
+                let _ = sender.send(*progress).await;
                 Ok(())
             }
         }

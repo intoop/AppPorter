@@ -1,5 +1,4 @@
 mod app;
-mod error;
 pub mod update;
 pub mod validation;
 
@@ -7,7 +6,6 @@ use std::ops::{Deref, DerefMut};
 
 pub use app::*;
 use appporter_utils::disk;
-pub use error::{LibraryError, LibraryResult};
 
 use crate::prelude::*;
 
@@ -16,7 +14,7 @@ use crate::prelude::*;
 pub struct Library(pub Vec<LibraryApp>);
 
 impl Library {
-    pub async fn read() -> LibraryResult<Library> {
+    pub async fn read() -> Result<Library> {
         let mut result = Vec::new();
 
         for library in get_libraries().await? {
@@ -47,7 +45,7 @@ impl Library {
         Ok(Library(result))
     }
 
-    pub async fn load() -> LibraryResult<Library> {
+    pub async fn load() -> Result<Library> {
         let mut library = Library::read().await?;
         library.validate_installs().await?;
         Ok(library)
@@ -58,11 +56,11 @@ impl Library {
         self.iter().any(|x| x.app.url == url)
     }
 
-    pub fn get_app(&self, id: &str) -> LibraryResult<LibraryApp> {
+    pub fn get_app(&self, id: &str) -> Result<LibraryApp> {
         if let Some(app) = self.iter().find(|x| x.app.id == id) {
             Ok(app.clone())
         } else {
-            Err(LibraryError::AppNotFound { id: id.to_string() })
+            anyhow::bail!("App with ID '{}' not found", id)
         }
     }
 }
@@ -81,10 +79,10 @@ impl DerefMut for Library {
     }
 }
 
-pub async fn get_libraries() -> LibraryResult<Vec<PathBuf>> {
+pub async fn get_libraries() -> Result<Vec<PathBuf>> {
     let mut libraries = Vec::new();
 
-    for disk in disk::get_list().map_err(LibraryError::GetLibraryPath)? {
+    for disk in disk::get_list().context("Failed to get library path")? {
         let library_path = disk.mount_point.join("AppPorter-Library");
         if let Ok(mut dir) = tokio::fs::read_dir(&library_path).await
             && let Ok(Some(_)) = dir.next_entry().await

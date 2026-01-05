@@ -1,9 +1,8 @@
-use appporter_utils::{archive, atomic_fs};
+use appporter_utils::archive;
 use async_trait::async_trait;
 
 use super::{
-    TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute, TransactionError,
-    TransactionResult, progress,
+    TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute, progress,
 };
 use crate::prelude::*;
 
@@ -24,20 +23,17 @@ struct ArchiveCommit {
 
 #[async_trait]
 impl TaskCommit for ArchiveCommit {
-    async fn commit(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit(self: Box<Self>) -> Result<()> {
         archive::extract_commit(self.handle)
             .await
-            .map_err(|source| TransactionError::ExtractArchive {
-                path: PathBuf::new(), // TODO: improve error reporting
-                source,
-            })?;
+            .context("Failed to extract archive")?;
         Ok(())
     }
 }
 
 #[async_trait]
 impl TaskExecute for ArchiveTask {
-    async fn prepare(&self) -> TransactionResult<Box<dyn TaskCommit>> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
             ArchiveTask::Extract {
                 archive_path,
@@ -51,10 +47,7 @@ impl TaskExecute for ArchiveTask {
                     password.as_deref(),
                 )
                 .await
-                .map_err(|source| TransactionError::ExtractArchive {
-                    path: archive_path.clone(),
-                    source,
-                })?;
+                .with_context(|| format!("Failed to extract archive {}", archive_path.display()))?;
                 Ok(Box::new(ArchiveCommit { handle }))
             }
         }
@@ -69,7 +62,7 @@ struct ArchiveInverseCommit {
 
 #[async_trait]
 impl TaskInverseCommit for ArchiveInverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit_inverse(self: Box<Self>) -> Result<()> {
         if !self.existed_before && self.destination_path.exists() {
             tokio::task::spawn_blocking({
                 let path = self.destination_path.clone();
@@ -82,14 +75,8 @@ impl TaskInverseCommit for ArchiveInverseCommit {
                 }
             })
             .await
-            .map_err(|e| TransactionError::DeleteDir {
-                path: self.destination_path.clone(),
-                source: atomic_fs::AtomicFsError::Join(e),
-            })?
-            .map_err(|e| TransactionError::DeleteDir {
-                path: self.destination_path.clone(),
-                source: atomic_fs::AtomicFsError::Io(e),
-            })?;
+            .with_context(|| format!("Failed to delete directory {}", self.destination_path.display()))?
+            .with_context(|| format!("Failed to delete directory {}", self.destination_path.display()))?;
         }
         Ok(())
     }
@@ -97,7 +84,7 @@ impl TaskInverseCommit for ArchiveInverseCommit {
 
 #[async_trait]
 impl TaskInverseExecute for ArchiveTask {
-    async fn prepare_inverse(&self) -> TransactionResult<Box<dyn TaskInverseCommit>> {
+    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
             ArchiveTask::Extract {
                 destination_path, ..

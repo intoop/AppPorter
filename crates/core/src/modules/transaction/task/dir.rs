@@ -2,8 +2,7 @@ use appporter_utils::atomic_fs;
 use async_trait::async_trait;
 
 use super::{
-    TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute, TransactionError,
-    TransactionResult,
+    TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute,
 };
 use crate::prelude::*;
 
@@ -24,17 +23,13 @@ struct DirCopyCommit {
 
 #[async_trait]
 impl TaskCommit for DirCopyCommit {
-    async fn commit(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
         tokio::task::spawn_blocking(move || atomic_fs::copy_dir_commit(self.handle))
             .await
-            .map_err(|e| TransactionError::CopyDir {
-                from: from.clone(),
-                to: to.clone(),
-                source: atomic_fs::AtomicFsError::Join(e),
-            })?
-            .map_err(|source| TransactionError::CopyDir { from, to, source })?;
+            .with_context(|| format!("Failed to copy directory from {} to {}", from.display(), to.display()))?
+            .with_context(|| format!("Failed to copy directory from {} to {}", from.display(), to.display()))?;
         Ok(())
     }
 }
@@ -48,17 +43,13 @@ struct DirMoveCommit {
 
 #[async_trait]
 impl TaskCommit for DirMoveCommit {
-    async fn commit(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
         tokio::task::spawn_blocking(move || atomic_fs::move_dir_commit(self.handle))
             .await
-            .map_err(|e| TransactionError::MoveDir {
-                from: from.clone(),
-                to: to.clone(),
-                source: atomic_fs::AtomicFsError::Join(e),
-            })?
-            .map_err(|source| TransactionError::MoveDir { from, to, source })?;
+            .with_context(|| format!("Failed to move directory from {} to {}", from.display(), to.display()))?
+            .with_context(|| format!("Failed to move directory from {} to {}", from.display(), to.display()))?;
         Ok(())
     }
 }
@@ -71,22 +62,19 @@ struct DirDeleteCommit {
 
 #[async_trait]
 impl TaskCommit for DirDeleteCommit {
-    async fn commit(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit(self: Box<Self>) -> Result<()> {
         let path = self.path.clone();
         tokio::task::spawn_blocking(move || atomic_fs::delete_dir_commit(self.handle))
             .await
-            .map_err(|e| TransactionError::DeleteDir {
-                path: path.clone(),
-                source: atomic_fs::AtomicFsError::Join(e),
-            })?
-            .map_err(|source| TransactionError::DeleteDir { path, source })?;
+            .with_context(|| format!("Failed to delete directory {}", path.display()))?
+            .with_context(|| format!("Failed to delete directory {}", path.display()))?;
         Ok(())
     }
 }
 
 #[async_trait]
 impl TaskExecute for DirTask {
-    async fn prepare(&self) -> TransactionResult<Box<dyn TaskCommit>> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
             DirTask::Copy { from, to } => {
                 let from_c = from.clone();
@@ -95,16 +83,8 @@ impl TaskExecute for DirTask {
                     atomic_fs::copy_dir_prepare(&from_c, &to_c)
                 })
                 .await
-                .map_err(|e| TransactionError::CopyDir {
-                    from: from.clone(),
-                    to: to.clone(),
-                    source: atomic_fs::AtomicFsError::Join(e),
-                })?
-                .map_err(|source| TransactionError::CopyDir {
-                    from: from.clone(),
-                    to: to.clone(),
-                    source,
-                })?;
+                .with_context(|| format!("Failed to copy directory from {} to {}", from.display(), to.display()))?
+                .with_context(|| format!("Failed to copy directory from {} to {}", from.display(), to.display()))?;
                 Ok(Box::new(DirCopyCommit {
                     handle,
                     from: from.clone(),
@@ -118,16 +98,8 @@ impl TaskExecute for DirTask {
                     atomic_fs::move_dir_prepare(&from_c, &to_c)
                 })
                 .await
-                .map_err(|e| TransactionError::MoveDir {
-                    from: from.clone(),
-                    to: to.clone(),
-                    source: atomic_fs::AtomicFsError::Join(e),
-                })?
-                .map_err(|source| TransactionError::MoveDir {
-                    from: from.clone(),
-                    to: to.clone(),
-                    source,
-                })?;
+                .with_context(|| format!("Failed to move directory from {} to {}", from.display(), to.display()))?
+                .with_context(|| format!("Failed to move directory from {} to {}", from.display(), to.display()))?;
                 Ok(Box::new(DirMoveCommit {
                     handle,
                     from: from.clone(),
@@ -139,14 +111,8 @@ impl TaskExecute for DirTask {
                 let handle =
                     tokio::task::spawn_blocking(move || atomic_fs::delete_dir_prepare(&path_c))
                         .await
-                        .map_err(|e| TransactionError::DeleteDir {
-                            path: path.clone(),
-                            source: atomic_fs::AtomicFsError::Join(e),
-                        })?
-                        .map_err(|source| TransactionError::DeleteDir {
-                            path: path.clone(),
-                            source,
-                        })?;
+                        .with_context(|| format!("Failed to delete directory {}", path.display()))?
+                        .with_context(|| format!("Failed to delete directory {}", path.display()))?;
                 Ok(Box::new(DirDeleteCommit {
                     handle,
                     path: path.clone(),
@@ -174,7 +140,7 @@ enum DirInverseCommit {
 
 #[async_trait]
 impl TaskInverseCommit for DirInverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit_inverse(self: Box<Self>) -> Result<()> {
         match *self {
             DirInverseCommit::Copy { to, backup } => {
                 if to.exists() {
@@ -189,24 +155,15 @@ impl TaskInverseCommit for DirInverseCommit {
                         }
                     })
                     .await
-                    .map_err(|e| TransactionError::DeleteDir {
-                        path: to.clone(),
-                        source: atomic_fs::AtomicFsError::Join(e),
-                    })?
-                    .map_err(|e| TransactionError::DeleteDir {
-                        path: to.clone(),
-                        source: atomic_fs::AtomicFsError::Io(e),
-                    })?;
+                    .with_context(|| format!("Failed to delete directory {}", to.display()))?
+                    .with_context(|| format!("Failed to delete directory {}", to.display()))?;
                 }
                 if let Some(handle) = backup {
                     let path = handle.original_path.clone();
                     tokio::task::spawn_blocking(move || atomic_fs::delete_dir_rollback(handle))
                         .await
-                        .map_err(|e| TransactionError::DeleteDir {
-                            path: path.clone(),
-                            source: atomic_fs::AtomicFsError::Join(e),
-                        })?
-                        .map_err(|source| TransactionError::DeleteDir { path, source })?;
+                        .with_context(|| format!("Failed to delete directory {}", path.display()))?
+                        .with_context(|| format!("Failed to delete directory {}", path.display()))?;
                 }
             }
             DirInverseCommit::Move { from, to, backup } => {
@@ -217,26 +174,15 @@ impl TaskInverseCommit for DirInverseCommit {
                         move || std::fs::rename(to, from)
                     })
                     .await
-                    .map_err(|e| TransactionError::MoveDir {
-                        from: to.clone(),
-                        to: from.clone(),
-                        source: atomic_fs::AtomicFsError::Join(e),
-                    })?
-                    .map_err(|e| TransactionError::MoveDir {
-                        from: to.clone(),
-                        to: from.clone(),
-                        source: atomic_fs::AtomicFsError::Io(e),
-                    })?;
+                    .with_context(|| format!("Failed to move directory from {} to {}", to.display(), from.display()))?
+                    .with_context(|| format!("Failed to move directory from {} to {}", to.display(), from.display()))?;
                 }
                 if let Some(handle) = backup {
                     let path = handle.original_path.clone();
                     tokio::task::spawn_blocking(move || atomic_fs::delete_dir_rollback(handle))
                         .await
-                        .map_err(|e| TransactionError::DeleteDir {
-                            path: path.clone(),
-                            source: atomic_fs::AtomicFsError::Join(e),
-                        })?
-                        .map_err(|source| TransactionError::DeleteDir { path, source })?;
+                        .with_context(|| format!("Failed to delete directory {}", path.display()))?
+                        .with_context(|| format!("Failed to delete directory {}", path.display()))?;
                 }
             }
             DirInverseCommit::Delete { backup } => {
@@ -244,11 +190,8 @@ impl TaskInverseCommit for DirInverseCommit {
                     let path = handle.original_path.clone();
                     tokio::task::spawn_blocking(move || atomic_fs::delete_dir_rollback(handle))
                         .await
-                        .map_err(|e| TransactionError::DeleteDir {
-                            path: path.clone(),
-                            source: atomic_fs::AtomicFsError::Join(e),
-                        })?
-                        .map_err(|source| TransactionError::DeleteDir { path, source })?;
+                        .with_context(|| format!("Failed to delete directory {}", path.display()))?
+                        .with_context(|| format!("Failed to delete directory {}", path.display()))?;
                 }
             }
         }
@@ -258,27 +201,17 @@ impl TaskInverseCommit for DirInverseCommit {
 
 #[async_trait]
 impl TaskInverseExecute for DirTask {
-    async fn prepare_inverse(&self) -> TransactionResult<Box<dyn TaskInverseCommit>> {
+    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
             DirTask::Copy { to, .. } => {
-                let backup = atomic_fs::delete_dir_prepare(to).map_err(|source| {
-                    TransactionError::DeleteDir {
-                        path: to.clone(),
-                        source,
-                    }
-                })?;
+                let backup = atomic_fs::delete_dir_prepare(to).with_context(|| format!("Failed to delete directory {}", to.display()))?;
                 Ok(Box::new(DirInverseCommit::Copy {
                     to: to.clone(),
                     backup,
                 }))
             }
             DirTask::Move { from, to } => {
-                let backup = atomic_fs::delete_dir_prepare(to).map_err(|source| {
-                    TransactionError::DeleteDir {
-                        path: to.clone(),
-                        source,
-                    }
-                })?;
+                let backup = atomic_fs::delete_dir_prepare(to).with_context(|| format!("Failed to delete directory {}", to.display()))?;
                 Ok(Box::new(DirInverseCommit::Move {
                     from: from.clone(),
                     to: to.clone(),
@@ -286,12 +219,7 @@ impl TaskInverseExecute for DirTask {
                 }))
             }
             DirTask::Delete { path } => {
-                let backup = atomic_fs::delete_dir_prepare(path).map_err(|source| {
-                    TransactionError::DeleteDir {
-                        path: path.clone(),
-                        source,
-                    }
-                })?;
+                let backup = atomic_fs::delete_dir_prepare(path).with_context(|| format!("Failed to delete directory {}", path.display()))?;
                 Ok(Box::new(DirInverseCommit::Delete { backup }))
             }
         }

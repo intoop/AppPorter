@@ -1,11 +1,9 @@
-use appporter_shared::types::Scope;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
-use super::{LibraryError, LibraryResult};
 use crate::{library::AppValidationStatus, prelude::*};
 
 impl Library {
-    pub async fn validate_installs(&mut self) -> LibraryResult<()> {
+    pub async fn validate_installs(&mut self) -> Result<()> {
         for lib_app in &mut **self {
             let mut app_data = lib_app.app.clone();
 
@@ -56,27 +54,21 @@ impl Library {
                 let (key, path_key) = match app_data.scope {
                     Scope::CurrentUser => (
                         CURRENT_USER.create("Environment").map_err(|e| {
-                            LibraryError::RegistryKey {
-                                message: e.to_string(),
-                            }
+                            anyhow::anyhow!("Failed to get registry key: {}", e)
                         })?,
                         "Path",
                     ),
                     Scope::AllUsers => (
                         LOCAL_MACHINE
                             .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
-                            .map_err(|e| LibraryError::RegistryKey {
-                                message: e.to_string(),
-                            })?,
+                            .map_err(|e| anyhow::anyhow!("Failed to get registry key: {}", e))?,
                         "path",
                     ),
                 };
 
                 let current_path =
                     key.get_string(path_key)
-                        .map_err(|e| LibraryError::RegistryKey {
-                            message: e.to_string(),
-                        })?;
+                        .map_err(|e| anyhow::anyhow!("Failed to get registry key: {}", e))?;
 
                 entries.iter().all(|p| {
                     current_path
@@ -98,15 +90,18 @@ impl Library {
                     .library_path
                     .join(&app_data.id)
                     .join("manifest.json"),
-                serde_json::to_string_pretty(&app_data).map_err(LibraryError::SerializeManifest)?,
+                serde_json::to_string_pretty(&app_data).context("Failed to serialize manifest to JSON")?,
             )
             .await
-            .map_err(|source| LibraryError::WriteManifest {
-                path: lib_app
-                    .library_path
-                    .join(&app_data.id)
-                    .join("manifest.json"),
-                source,
+            .with_context(|| {
+                format!(
+                    "Failed to write manifest file {}",
+                    lib_app
+                        .library_path
+                        .join(&app_data.id)
+                        .join("manifest.json")
+                        .display()
+                )
             })?;
 
             lib_app.app = app_data;

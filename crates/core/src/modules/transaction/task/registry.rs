@@ -2,43 +2,9 @@ use async_trait::async_trait;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
 use super::{
-    TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute, TransactionError,
-    TransactionResult,
+    TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute,
 };
 use crate::prelude::*;
-
-#[derive(Debug, Error)]
-pub(crate) enum RegistryError {
-    #[error("Failed to open registry key {key} for {scope}")]
-    OpenKey {
-        key: String,
-        scope: String,
-        #[source]
-        source: anyhow::Error,
-    },
-    #[error("Failed to create registry key {key} for {scope}")]
-    CreateKey {
-        key: String,
-        scope: String,
-        #[source]
-        source: anyhow::Error,
-    },
-    #[error("Failed to set registry value {value} in key {key}")]
-    SetValue {
-        key: String,
-        value: String,
-        #[source]
-        source: anyhow::Error,
-    },
-    #[error("Failed to remove registry tree {key}")]
-    RemoveTree {
-        key: String,
-        #[source]
-        source: anyhow::Error,
-    },
-}
-
-pub(crate) type RegistryResult<T> = Result<T, RegistryError>;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -66,21 +32,16 @@ struct RegistryCommit {
 
 #[async_trait]
 impl TaskCommit for RegistryCommit {
-    async fn commit(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit(self: Box<Self>) -> Result<()> {
         match self.task {
             RegistryTask::Create { key_path, value } => {
                 let key = key_path
                     .resolve()
-                    .map_err(TransactionError::CreateRegistry)?;
+                    .context("Failed to create registry entry")?;
 
                 for (k, v) in value {
                     key.set_string(&k, &v)
-                        .map_err(|e| RegistryError::SetValue {
-                            key: key_path.path(),
-                            value: k,
-                            source: e.into(),
-                        })
-                        .map_err(TransactionError::CreateRegistry)?;
+                        .with_context(|| format!("Failed to set registry value {} in key {}", k, key_path.path()))?;
                 }
             }
             RegistryTask::Remove { key_path } => {
@@ -89,11 +50,7 @@ impl TaskCommit for RegistryCommit {
                     Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
                     Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
                 }
-                .map_err(|e| RegistryError::RemoveTree {
-                    key: path,
-                    source: e.into(),
-                })
-                .map_err(TransactionError::RemoveRegistry)?;
+                .with_context(|| format!("Failed to remove registry tree {path}"))?;
             }
         }
         Ok(())
@@ -102,7 +59,7 @@ impl TaskCommit for RegistryCommit {
 
 #[async_trait]
 impl TaskExecute for RegistryTask {
-    async fn prepare(&self) -> TransactionResult<Box<dyn TaskCommit>> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         Ok(Box::new(RegistryCommit { task: self.clone() }))
     }
 }
@@ -119,41 +76,33 @@ enum RegistryInverseCommit {
 
 #[async_trait]
 impl TaskInverseCommit for RegistryInverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> TransactionResult<()> {
+    async fn commit_inverse(self: Box<Self>) -> Result<()> {
         match *self {
             RegistryInverseCommit::Restore {
                 key_path,
                 old_values,
                 key_existed_before,
             } => {
-                if !key_existed_before {
+                if key_existed_before {
+                    let key = key_path
+                        .resolve()
+                        .context("Failed to resolve registry key for restoration")?;
+                    for (k, v) in old_values {
+                        if let Some(val) = v {
+                            key.set_string(&k, &val).with_context(|| {
+                                format!("Failed to restore registry value {k} in key {}", key_path.path())
+                            })?;
+                        } else {
+                            let _ = key.remove_value(&k);
+                        }
+                    }
+                } else {
                     let path = key_path.path();
                     match key_path.scope() {
                         Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
                         Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
                     }
-                    .map_err(|e| RegistryError::RemoveTree {
-                        key: path,
-                        source: e.into(),
-                    })
-                    .map_err(TransactionError::RemoveRegistry)?;
-                } else {
-                    let key = key_path
-                        .resolve()
-                        .map_err(TransactionError::CreateRegistry)?;
-                    for (k, v) in old_values {
-                        if let Some(val) = v {
-                            key.set_string(&k, &val)
-                                .map_err(|e| RegistryError::SetValue {
-                                    key: key_path.path(),
-                                    value: k.clone(),
-                                    source: e.into(),
-                                })
-                                .map_err(TransactionError::CreateRegistry)?;
-                        } else {
-                            let _ = key.remove_value(&k);
-                        }
-                    }
+                    .with_context(|| format!("Failed to remove registry tree {path}"))?;
                 }
             }
             RegistryInverseCommit::None => {}
@@ -164,10 +113,10 @@ impl TaskInverseCommit for RegistryInverseCommit {
 
 #[async_trait]
 impl TaskInverseExecute for RegistryTask {
-    async fn prepare_inverse(&self) -> TransactionResult<Box<dyn TaskInverseCommit>> {
+    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
             RegistryTask::Create { key_path, value } => {
-                let key_opt = key_path.open().map_err(TransactionError::CreateRegistry)?;
+                let key_opt = key_path.open();
                 let mut old_values = Vec::new();
                 let key_existed_before = key_opt.is_some();
 
@@ -190,7 +139,7 @@ impl TaskInverseExecute for RegistryTask {
 }
 
 impl RegistryKeyPath {
-    fn open(&self) -> RegistryResult<Option<Key>> {
+    fn open(&self) -> Option<Key> {
         let path = self.path();
         let scope = self.scope();
 
@@ -199,10 +148,7 @@ impl RegistryKeyPath {
             Scope::AllUsers => LOCAL_MACHINE.open(&path),
         };
 
-        match result {
-            Ok(key) => Ok(Some(key)),
-            Err(_) => Ok(None),
-        }
+        result.ok()
     }
 
     fn path(&self) -> String {
@@ -222,27 +168,17 @@ impl RegistryKeyPath {
         }
     }
 
-    fn resolve(&self) -> RegistryResult<Key> {
+    fn resolve(&self) -> Result<Key> {
         let path = self.path();
         let scope = self.scope();
 
         match scope {
-            Scope::CurrentUser => {
-                CURRENT_USER
-                    .create(&path)
-                    .map_err(|e| RegistryError::CreateKey {
-                        key: path,
-                        scope: "current_user".to_string(),
-                        source: e.into(),
-                    })
-            }
+            Scope::CurrentUser => CURRENT_USER
+                .create(&path)
+                .with_context(|| format!("Failed to create registry key {path} in CURRENT_USER")),
             Scope::AllUsers => LOCAL_MACHINE
                 .create(&path)
-                .map_err(|e| RegistryError::CreateKey {
-                    key: path,
-                    scope: "all_users".to_string(),
-                    source: e.into(),
-                }),
+                .with_context(|| format!("Failed to create registry key {path} in LOCAL_MACHINE")),
         }
     }
 }
