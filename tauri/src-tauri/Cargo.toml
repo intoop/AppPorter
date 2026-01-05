@@ -17,6 +17,7 @@
     appporter-core = { workspace = true }
     appporter-utils = { workspace = true }
 
+    anyhow = { workspace = true }
     specta = { workspace = true }
     specta-typescript = { workspace = true }
     thiserror = { workspace = true }
