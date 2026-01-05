@@ -3,24 +3,8 @@ use tokio::process::Command;
 
 use crate::prelude::*;
 
-#[derive(Debug, Error)]
-pub enum ElevateError {
-    #[error("Failed to read environment")]
-    ReadEnv(#[source] appporter_utils::env::EnvError),
-    #[error("Failed to get current exe path")]
-    CurrentExe(#[source] std::io::Error),
-    #[error("Failed to execute PowerShell command")]
-    PowerShell(#[source] std::io::Error),
-    #[error("PowerShell command failed: {message}")]
-    PowerShellFailed { message: String },
-    #[error("Failed to open registry key")]
-    OpenRegistry { message: String },
-}
-
-pub type ElevateResult<T> = Result<T, ElevateError>;
-
-pub async fn elevate(revert: bool) -> ElevateResult<()> {
-    let env = Env::read().await.map_err(ElevateError::ReadEnv)?;
+pub async fn elevate(revert: bool) -> Result<()> {
+    let env = Env::read().await.context("Failed to read environment")?;
 
     let operation = if revert {
         "Remove-ItemProperty -Path $regPath -Name $programPath -ErrorAction SilentlyContinue"
@@ -36,7 +20,7 @@ pub async fn elevate(revert: bool) -> ElevateResult<()> {
         {}
         "#,
         std::env::current_exe()
-            .map_err(ElevateError::CurrentExe)?
+            .context("Failed to get current exe path")?
             .to_string_lossy(),
         env.user_sid,
         operation
@@ -54,29 +38,28 @@ pub async fn elevate(revert: bool) -> ElevateResult<()> {
         .creation_flags(0x0800_0000)
         .output()
         .await
-        .map_err(ElevateError::PowerShell)?;
+        .context("Failed to execute PowerShell command")?;
 
     if !output.status.success() {
-        return Err(ElevateError::PowerShellFailed {
-            message: String::from_utf8_lossy(&output.stderr).to_string(),
-        });
+        anyhow::bail!(
+            "PowerShell command failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
     Ok(())
 }
 
-pub fn check_run_as_admin(user_sid: &str) -> ElevateResult<bool> {
+pub fn check_run_as_admin(user_sid: &str) -> Result<bool> {
     let registry_path =
         format!(r"{user_sid}\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers");
     let exe_path = std::env::current_exe()
-        .map_err(ElevateError::CurrentExe)?
+        .context("Failed to get current exe path")?
         .to_string_lossy()
         .to_string();
 
     Ok(windows_registry::USERS
         .open(registry_path)
-        .map_err(|e| ElevateError::OpenRegistry {
-            message: e.to_string(),
-        })?
+        .map_err(|e| anyhow!("Failed to open registry key: {e}"))?
         .get_string(exe_path)
         .is_ok_and(|value| value.contains("RUNASADMIN")))
 }

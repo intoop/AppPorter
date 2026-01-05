@@ -17,16 +17,6 @@ use windows_registry::CURRENT_USER;
 
 use crate::prelude::*;
 
-#[derive(Debug, Error)]
-pub enum ThemeError {
-    #[error("Failed to open registry key")]
-    OpenKey { message: String },
-    #[error("Failed to get registry value")]
-    GetValue { message: String },
-}
-
-pub type ThemeResult<T> = Result<T, ThemeError>;
-
 static OLD_WNDPROC: OnceCell<WNDPROC> = OnceCell::new();
 static LAST_THEME_CHANGE: Mutex<Option<Instant>> = Mutex::new(None);
 static TX_THEME: OnceCell<OptionalSender<String>> = OnceCell::new();
@@ -42,17 +32,13 @@ pub fn init_theme(hwnd: *mut std::ffi::c_void, tx: OptionalSender<String>) {
     }
 }
 
-pub fn get_accent_color() -> ThemeResult<String> {
+pub fn get_accent_color() -> Result<String> {
     let key = CURRENT_USER
         .open(r"Software\Microsoft\Windows\DWM")
-        .map_err(|e| ThemeError::OpenKey {
-            message: e.to_string(),
-        })?;
+        .map_err(|e| anyhow!("Failed to open registry key: {e}"))?;
     let color = key
         .get_u32("AccentColor")
-        .map_err(|e| ThemeError::GetValue {
-            message: e.to_string(),
-        })?;
+        .map_err(|e| anyhow!("Failed to get registry value: {e}"))?;
 
     let b = (color >> 16) & 0xFF;
     let g = (color >> 8) & 0xFF;
@@ -74,7 +60,7 @@ async fn handle_theme_change() {
     }
 
     if let (Some(tx), Ok(color)) = (TX_THEME.get(), get_accent_color()) {
-        tx.send(color).await.ok();
+        let _ = tx.send(color).await;
     }
 }
 

@@ -2,100 +2,56 @@ use windows_registry::CURRENT_USER;
 
 use crate::prelude::*;
 
-#[derive(Debug, Error)]
-pub enum ContextMenuError {
-    #[error("Failed to get current exe path")]
-    CurrentExe(#[source] std::io::Error),
-    #[error("Failed to convert exe path to string")]
-    ExePathToString,
-    #[error("Failed to create registry key {key}: {message}")]
-    CreateKey { key: String, message: String },
-    #[error("Failed to set registry value {value} in key {key}: {message}")]
-    SetValue {
-        key: String,
-        value: String,
-        message: String,
-    },
-    #[error("Failed to remove registry tree {key}: {message}")]
-    RemoveTree { key: String, message: String },
-    #[error("Failed to open registry key {key}: {message}")]
-    OpenKey { key: String, message: String },
-}
-
-pub type ContextMenuResult<T> = Result<T, ContextMenuError>;
-
 const SUPPORTED_EXTENSIONS: [&str; 8] = ["zip", "7z", "rar", "tar", "gz", "bz2", "xz", "cab"];
 
-pub fn register() -> ContextMenuResult<()> {
+pub fn register() -> Result<()> {
     let app_path = std::env::current_exe()
-        .map_err(ContextMenuError::CurrentExe)?
+        .context("Failed to get current exe path")?
         .to_str()
-        .ok_or(ContextMenuError::ExePathToString)?
+        .context("Failed to convert exe path to string")?
         .to_owned();
 
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
             format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
 
-        let shell_key =
-            CURRENT_USER
-                .create(&base_path)
-                .map_err(|e| ContextMenuError::CreateKey {
-                    key: base_path.clone(),
-                    message: e.to_string(),
-                })?;
+        let shell_key = CURRENT_USER
+            .create(&base_path)
+            .with_context(|| format!("Failed to create registry key {base_path}"))?;
         shell_key
             .set_string("", "Install using AppPorter")
-            .map_err(|e| ContextMenuError::SetValue {
-                key: base_path.clone(),
-                value: String::new(),
-                message: e.to_string(),
-            })?;
+            .with_context(|| format!("Failed to set display name in {base_path}"))?;
         shell_key
             .set_string("Icon", &app_path)
-            .map_err(|e| ContextMenuError::SetValue {
-                key: base_path.clone(),
-                value: "Icon".to_string(),
-                message: e.to_string(),
-            })?;
+            .with_context(|| format!("Failed to set icon in {base_path}"))?;
 
         let command_path = format!("{base_path}\\command");
         CURRENT_USER
             .create(&command_path)
-            .map_err(|e| ContextMenuError::CreateKey {
-                key: command_path.clone(),
-                message: e.to_string(),
-            })?
+            .with_context(|| format!("Failed to create registry key {command_path}"))?
             .set_string("", format!(r#""{app_path}" preview "%1""#))
-            .map_err(|e| ContextMenuError::SetValue {
-                key: command_path.clone(),
-                value: String::new(),
-                message: e.to_string(),
-            })?;
+            .with_context(|| format!("Failed to set command in {command_path}"))?;
     }
 
     Ok(())
 }
 
-pub fn unregister() -> ContextMenuResult<()> {
+pub fn unregister() -> Result<()> {
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
             format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
         CURRENT_USER
             .remove_tree(&base_path)
-            .map_err(|e| ContextMenuError::RemoveTree {
-                key: base_path,
-                message: e.to_string(),
-            })?;
+            .with_context(|| format!("Failed to remove registry tree {base_path}"))?;
     }
     Ok(())
 }
 
-pub fn check_and_fix() -> ContextMenuResult<bool> {
+pub fn check_and_fix() -> Result<bool> {
     let app_path = std::env::current_exe()
-        .map_err(ContextMenuError::CurrentExe)?
+        .context("Failed to get current exe path")?
         .to_str()
-        .ok_or(ContextMenuError::ExePathToString)?
+        .context("Failed to convert exe path to string")?
         .to_owned();
     let expected_command = format!(r#""{app_path}" preview "%1""#);
     let expected_display_name = "Install using AppPorter";
