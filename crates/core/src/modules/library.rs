@@ -60,7 +60,7 @@ impl Library {
         if let Some(app) = self.iter().find(|x| x.app.id == id) {
             Ok(app.clone())
         } else {
-            anyhow::bail!("App with ID '{}' not found", id)
+            anyhow::bail!("App with ID '{id}' not found")
         }
     }
 }

@@ -1,14 +1,12 @@
 use appporter_utils::archive;
 use async_trait::async_trait;
 
-use super::{
-    TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute, progress,
-};
+use super::{TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute, progress};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum ArchiveTask {
+pub(crate) enum Archive {
     Extract {
         archive_path: PathBuf,
         destination_path: PathBuf,
@@ -32,10 +30,10 @@ impl TaskCommit for ArchiveCommit {
 }
 
 #[async_trait]
-impl TaskExecute for ArchiveTask {
+impl TaskExecute for Archive {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
-            ArchiveTask::Extract {
+            Archive::Extract {
                 archive_path,
                 destination_path,
                 password,
@@ -75,18 +73,28 @@ impl TaskInverseCommit for ArchiveInverseCommit {
                 }
             })
             .await
-            .with_context(|| format!("Failed to delete directory {}", self.destination_path.display()))?
-            .with_context(|| format!("Failed to delete directory {}", self.destination_path.display()))?;
+            .with_context(|| {
+                format!(
+                    "Failed to delete directory {}",
+                    self.destination_path.display()
+                )
+            })?
+            .with_context(|| {
+                format!(
+                    "Failed to delete directory {}",
+                    self.destination_path.display()
+                )
+            })?;
         }
         Ok(())
     }
 }
 
 #[async_trait]
-impl TaskInverseExecute for ArchiveTask {
+impl TaskInverseExecute for Archive {
     async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
-            ArchiveTask::Extract {
+            Archive::Extract {
                 destination_path, ..
             } => Ok(Box::new(ArchiveInverseCommit {
                 existed_before: destination_path.exists(),

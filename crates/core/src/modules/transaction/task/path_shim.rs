@@ -8,7 +8,7 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum PathShimTask {
+pub(crate) enum PathShim {
     Add {
         scope: Scope,
         main_library_path: PathBuf,
@@ -59,10 +59,10 @@ impl TaskCommit for PathShimDeleteCommit {
 }
 
 #[async_trait]
-impl TaskExecute for PathShimTask {
+impl TaskExecute for PathShim {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
-            PathShimTask::Add {
+            PathShim::Add {
                 scope,
                 main_library_path,
                 name,
@@ -83,7 +83,7 @@ impl TaskExecute for PathShimTask {
                 }))
             }
 
-            PathShimTask::Delete {
+            PathShim::Delete {
                 scope,
                 main_library_path,
                 name,
@@ -150,10 +150,10 @@ impl TaskInverseCommit for PathShimInverseCommit {
 }
 
 #[async_trait]
-impl TaskInverseExecute for PathShimTask {
+impl TaskInverseExecute for PathShim {
     async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
-            PathShimTask::Add {
+            PathShim::Add {
                 scope,
                 main_library_path,
                 name,
@@ -172,7 +172,7 @@ impl TaskInverseExecute for PathShimTask {
                     }))
                 }
             }
-            PathShimTask::Delete {
+            PathShim::Delete {
                 scope,
                 main_library_path,
                 name,

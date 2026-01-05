@@ -8,7 +8,7 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum RegistryTask {
+pub(crate) enum Registry {
     Create {
         key_path: RegistryKeyPath,
         value: Vec<(String, String)>,
@@ -27,14 +27,14 @@ pub(crate) enum RegistryKeyPath {
 
 #[derive(Debug)]
 struct RegistryCommit {
-    task: RegistryTask,
+    task: Registry,
 }
 
 #[async_trait]
 impl TaskCommit for RegistryCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         match self.task {
-            RegistryTask::Create { key_path, value } => {
+            Registry::Create { key_path, value } => {
                 let key = key_path
                     .resolve()
                     .context("Failed to create registry entry")?;
@@ -44,7 +44,7 @@ impl TaskCommit for RegistryCommit {
                         .with_context(|| format!("Failed to set registry value {} in key {}", k, key_path.path()))?;
                 }
             }
-            RegistryTask::Remove { key_path } => {
+            Registry::Remove { key_path } => {
                 let path = key_path.path();
                 match key_path.scope() {
                     Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
@@ -58,7 +58,7 @@ impl TaskCommit for RegistryCommit {
 }
 
 #[async_trait]
-impl TaskExecute for RegistryTask {
+impl TaskExecute for Registry {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         Ok(Box::new(RegistryCommit { task: self.clone() }))
     }
@@ -112,10 +112,10 @@ impl TaskInverseCommit for RegistryInverseCommit {
 }
 
 #[async_trait]
-impl TaskInverseExecute for RegistryTask {
+impl TaskInverseExecute for Registry {
     async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
-            RegistryTask::Create { key_path, value } => {
+            Registry::Create { key_path, value } => {
                 let key_opt = key_path.open();
                 let mut old_values = Vec::new();
                 let key_existed_before = key_opt.is_some();
@@ -133,7 +133,7 @@ impl TaskInverseExecute for RegistryTask {
                     key_existed_before,
                 }))
             }
-            RegistryTask::Remove { .. } => Ok(Box::new(RegistryInverseCommit::None)),
+            Registry::Remove { .. } => Ok(Box::new(RegistryInverseCommit::None)),
         }
     }
 }

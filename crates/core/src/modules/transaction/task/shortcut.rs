@@ -6,7 +6,7 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum ShortcutTask {
+pub(crate) enum Shortcut {
     Create {
         shortcut_dir_path: ShortcutPath,
         shortcut_name: String,
@@ -58,10 +58,10 @@ impl TaskCommit for ShortcutDeleteCommit {
 }
 
 #[async_trait]
-impl TaskExecute for ShortcutTask {
+impl TaskExecute for Shortcut {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
-            ShortcutTask::Create {
+            Shortcut::Create {
                 shortcut_dir_path,
                 shortcut_name,
                 shortcut_icon_path,
@@ -81,7 +81,7 @@ impl TaskExecute for ShortcutTask {
                 .context("Failed to prepare shortcut creation")?;
                 Ok(Box::new(ShortcutCreateCommit { handle }))
             }
-            ShortcutTask::Delete {
+            Shortcut::Delete {
                 shortcut_path,
                 shortcut_name,
             } => {
@@ -123,10 +123,10 @@ impl TaskInverseCommit for ShortcutInverseCommit {
 }
 
 #[async_trait]
-impl TaskInverseExecute for ShortcutTask {
+impl TaskInverseExecute for Shortcut {
     async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
-            ShortcutTask::Create {
+            Shortcut::Create {
                 shortcut_dir_path,
                 shortcut_name,
                 ..
@@ -143,7 +143,7 @@ impl TaskInverseExecute for ShortcutTask {
                     Ok(Box::new(ShortcutInverseCommit::Delete { path }))
                 }
             }
-            ShortcutTask::Delete { .. } => Ok(Box::new(ShortcutInverseCommit::None)),
+            Shortcut::Delete { .. } => Ok(Box::new(ShortcutInverseCommit::None)),
         }
     }
 }

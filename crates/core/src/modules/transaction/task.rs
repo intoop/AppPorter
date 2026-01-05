@@ -4,12 +4,12 @@ mod path_shim;
 mod registry;
 mod shortcut;
 
-pub(crate) use archive::ArchiveTask;
+pub(crate) use archive::Archive;
 use async_trait::async_trait;
-pub(crate) use dir::DirTask;
-pub(crate) use path_shim::PathShimTask;
-pub(crate) use registry::{RegistryKeyPath, RegistryTask};
-pub(crate) use shortcut::{ShortcutPath, ShortcutTask};
+pub(crate) use dir::Dir;
+pub(crate) use path_shim::PathShim;
+pub(crate) use registry::{Registry, RegistryKeyPath};
+pub(crate) use shortcut::{Shortcut, ShortcutPath};
 
 use super::{Transaction, progress};
 use crate::prelude::*;
@@ -22,12 +22,42 @@ pub(crate) trait TaskCommit: Send + std::fmt::Debug {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Task {
-    Archive(ArchiveTask),
-    Dir(DirTask),
-    PathShim(PathShimTask),
-    Registry(RegistryTask),
-    Shortcut(ShortcutTask),
+    Archive(Archive),
+    Dir(Dir),
+    PathShim(PathShim),
+    Registry(Registry),
+    Shortcut(Shortcut),
     Inverse(Box<Task>),
+}
+
+impl From<Archive> for Task {
+    fn from(t: Archive) -> Self {
+        Task::Archive(t)
+    }
+}
+
+impl From<Dir> for Task {
+    fn from(t: Dir) -> Self {
+        Task::Dir(t)
+    }
+}
+
+impl From<PathShim> for Task {
+    fn from(t: PathShim) -> Self {
+        Task::PathShim(t)
+    }
+}
+
+impl From<Registry> for Task {
+    fn from(t: Registry) -> Self {
+        Task::Registry(t)
+    }
+}
+
+impl From<Shortcut> for Task {
+    fn from(t: Shortcut) -> Self {
+        Task::Shortcut(t)
+    }
 }
 
 impl Transaction {
