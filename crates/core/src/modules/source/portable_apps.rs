@@ -18,13 +18,6 @@ impl Source for PortableApps {
     fn install(&self) -> InstallOperation {
         let mut tasks = Vec::new();
 
-        tasks.push(
-            Dir::Delete {
-                path: self.lib_app.temp_path.clone(),
-            }
-            .into(),
-        );
-
         match &self.source {
             InstallSource::Executable(path) => {
                 if let Some(file_name) = path.file_name() {

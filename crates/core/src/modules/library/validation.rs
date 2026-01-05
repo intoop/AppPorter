@@ -53,22 +53,22 @@ impl Library {
             let path_entries_exist = if let Some(entries) = &app_data.config.path_entries {
                 let (key, path_key) = match app_data.scope {
                     Scope::CurrentUser => (
-                        CURRENT_USER.create("Environment").map_err(|e| {
-                            anyhow::anyhow!("Failed to get registry key: {}", e)
-                        })?,
+                        CURRENT_USER
+                            .create("Environment")
+                            .map_err(|e| anyhow::anyhow!("Failed to get registry key: {e}"))?,
                         "Path",
                     ),
                     Scope::AllUsers => (
                         LOCAL_MACHINE
                             .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
-                            .map_err(|e| anyhow::anyhow!("Failed to get registry key: {}", e))?,
+                            .map_err(|e| anyhow::anyhow!("Failed to get registry key: {e}"))?,
                         "path",
                     ),
                 };
 
-                let current_path =
-                    key.get_string(path_key)
-                        .map_err(|e| anyhow::anyhow!("Failed to get registry key: {}", e))?;
+                let current_path = key
+                    .get_string(path_key)
+                    .map_err(|e| anyhow::anyhow!("Failed to get registry key: {e}"))?;
 
                 entries.iter().all(|p| {
                     current_path
@@ -90,7 +90,8 @@ impl Library {
                     .library_path
                     .join(&app_data.id)
                     .join("manifest.json"),
-                serde_json::to_string_pretty(&app_data).context("Failed to serialize manifest to JSON")?,
+                serde_json::to_string_pretty(&app_data)
+                    .context("Failed to serialize manifest to JSON")?,
             )
             .await
             .with_context(|| {

@@ -61,7 +61,10 @@ async fn check_item(
         request = request.header("If-Modified-Since", &current_status.last_modify);
     }
 
-    let response = request.send().await.context("Failed to send HTTP request")?;
+    let response = request
+        .send()
+        .await
+        .context("Failed to send HTTP request")?;
     let status_code = response.status().as_u16();
     let final_url = response.url().to_string();
     let now = Utc::now().to_rfc3339();
@@ -105,7 +108,7 @@ async fn check_item(
                 Ok(new_status)
             }
         }
-        400..=599 => anyhow::bail!("HTTP error: {}", status_code),
+        400..=599 => anyhow::bail!("HTTP error: {status_code}"),
         _ => {
             new_status.update_available = false;
             Ok(new_status)
