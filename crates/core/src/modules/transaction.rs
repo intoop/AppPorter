@@ -11,7 +11,7 @@ pub struct Transaction {
     stage: Stage,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
 #[serde(rename_all = "snake_case")]
 pub enum Stage {
     Preparing,
@@ -20,11 +20,10 @@ pub enum Stage {
 }
 
 impl Transaction {
-    pub fn new(
-        tasks: Vec<Task>,
-        progress_sender: OptionalSender<u32>,
-    ) -> Result<Self> {
-        progress::SENDER.set(progress_sender).context("Failed to set progress sender")?;
+    pub fn new(tasks: Vec<Task>, progress_sender: OptionalSender<u32>) -> Result<Self> {
+        progress::SENDER
+            .set(progress_sender)
+            .context("Failed to set progress sender")?;
         Ok(Transaction {
             tasks,
             stage: Stage::Preparing,

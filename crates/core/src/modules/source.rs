@@ -8,7 +8,7 @@ use crate::{
     transaction::{self, Task},
 };
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
 #[serde(rename_all = "snake_case")]
 pub enum OperationType {
     Install,

@@ -1,7 +1,8 @@
 use appporter_core::{
     library::{Library, LibraryApp},
-    source::{OperationType, PortableApps, Source},
+    source::{OperationType, PortableApps, Source as _},
 };
+use appporter_utils::validation::InstallSource;
 
 use crate::prelude::*;
 
@@ -13,7 +14,7 @@ pub(crate) async fn uninstall_id(id: &str) -> Result<()> {
 
     let source = PortableApps {
         lib_app,
-        source: Default::default(),
+        source: InstallSource::default(),
     };
 
     source
@@ -30,7 +31,7 @@ pub(crate) async fn repair_id(id: &str) -> Result<()> {
 
     let source = PortableApps {
         lib_app,
-        source: Default::default(),
+        source: InstallSource::default(),
     };
 
     source
@@ -43,7 +44,7 @@ pub(crate) async fn repair_id(id: &str) -> Result<()> {
 #[specta]
 pub(crate) async fn reinstall_id(
     id: &str,
-    source: appporter_utils::validation::InstallSource,
+    source: InstallSource,
     app_handle: AppHandle,
 ) -> Result<()> {
     let library = Library::load().await.map_cmd_err()?;
@@ -73,11 +74,11 @@ pub(crate) async fn modify_id(new_lib_app: LibraryApp, id: &str) -> Result<()> {
 
     let old_source = PortableApps {
         lib_app: old_lib_app,
-        source: Default::default(),
+        source: InstallSource::default(),
     };
     let new_source = PortableApps {
         lib_app: new_lib_app,
-        source: Default::default(),
+        source: InstallSource::default(),
     };
 
     new_source
@@ -91,7 +92,7 @@ pub(crate) async fn modify_id(new_lib_app: LibraryApp, id: &str) -> Result<()> {
 pub(crate) async fn new_install_config() -> Result<PortableApps> {
     Ok(PortableApps {
         lib_app: LibraryApp::new().await.map_cmd_err()?,
-        source: Default::default(),
+        source: InstallSource::default(),
     })
 }
 
