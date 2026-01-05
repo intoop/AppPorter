@@ -2,11 +2,7 @@ use appporter_shared::types::Scope;
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 use super::{LibraryError, LibraryResult};
-use crate::{
-    library::AppValidationStatus,
-    prelude::*,
-    utils::recovery::{RecoveryAction, RecoveryManager},
-};
+use crate::{library::AppValidationStatus, prelude::*};
 
 impl Library {
     pub async fn validate_installs(&mut self) -> LibraryResult<()> {
@@ -115,71 +111,6 @@ impl Library {
 
             lib_app.app = app_data;
         }
-        Ok(())
-    }
-
-    pub async fn clean_failed_operations(&mut self) -> LibraryResult<()> {
-        let mut errors = Vec::new();
-
-        for lib_app in &**self {
-            let recovery_manager = RecoveryManager::new(lib_app.clone());
-
-            match recovery_manager.recover().await {
-                Ok(action) => match action {
-                    RecoveryAction::None => {}
-                    RecoveryAction::CleanupOnly | RecoveryAction::StatusCleared => {
-                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                            eprintln!(
-                                "Warning: Cleanup failed for app {}: {:?}",
-                                lib_app.app.id, e
-                            );
-                        }
-                    }
-                    RecoveryAction::RolledBack => {
-                        eprintln!("Successfully rolled back app {}", lib_app.app.id);
-                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                            eprintln!(
-                                "Warning: Cleanup failed after rollback for app {}: {:?}",
-                                lib_app.app.id, e
-                            );
-                        }
-                    }
-                    RecoveryAction::Restored => {
-                        eprintln!("Successfully restored app {} from backup", lib_app.app.id);
-                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                            eprintln!(
-                                "Warning: Cleanup failed after restore for app {}: {:?}",
-                                lib_app.app.id, e
-                            );
-                        }
-                    }
-                    RecoveryAction::Replayed => {
-                        eprintln!("Successfully replayed WAL for app {}", lib_app.app.id);
-                        if let Err(e) = recovery_manager.cleanup_temp_and_backup().await {
-                            eprintln!(
-                                "Warning: Cleanup failed after replay for app {}: {:?}",
-                                lib_app.app.id, e
-                            );
-                        }
-                    }
-                },
-                Err(e) => {
-                    eprintln!("Recovery failed for app {}: {:?}", lib_app.app.id, e);
-                    errors.push(format!(
-                        "Recovery failed for app {}: {:?}",
-                        lib_app.app.id, e
-                    ));
-                }
-            }
-        }
-
-        if !errors.is_empty() {
-            eprintln!("Recovery completed with {} errors", errors.len());
-            for error in &errors {
-                eprintln!("  - {error}");
-            }
-        }
-
         Ok(())
     }
 }

@@ -1,6 +1,6 @@
 use std::sync::{OnceLock, RwLock};
 
-use super::*;
+use super::{TransactionError, TransactionResult};
 use crate::prelude::*;
 
 pub(crate) struct GlobalSender(pub(super) OnceLock<RwLock<OptionalSender<u32>>>);
@@ -34,7 +34,7 @@ impl ProgressTask {
         match self {
             ProgressTask::Send { progress } => {
                 let sender = SENDER.get();
-                sender.send(*progress);
+                sender.send(*progress).await;
                 Ok(())
             }
         }

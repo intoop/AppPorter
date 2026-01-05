@@ -11,7 +11,7 @@ pub(crate) use path_shim::PathShimTask;
 pub(crate) use registry::{RegistryError, RegistryKeyPath, RegistryTask};
 pub(crate) use shortcut::{ShortcutPath, ShortcutTask};
 
-use super::*;
+use super::{Transaction, TransactionError, TransactionResult, progress};
 use crate::prelude::*;
 
 #[async_trait]
@@ -27,6 +27,7 @@ pub(crate) enum Task {
     PathShim(PathShimTask),
     Registry(RegistryTask),
     Shortcut(ShortcutTask),
+    Inverse(Box<Task>),
 }
 
 impl Transaction {
@@ -52,7 +53,21 @@ impl TaskExecute for Task {
             Task::PathShim(task) => task.prepare().await,
             Task::Registry(task) => task.prepare().await,
             Task::Shortcut(task) => task.prepare().await,
+            Task::Inverse(task) => {
+                let inverse_commit = task.prepare_inverse().await?;
+                Ok(Box::new(InverseTaskCommit(inverse_commit)))
+            }
         }
+    }
+}
+
+#[derive(Debug)]
+struct InverseTaskCommit(Box<dyn TaskInverseCommit>);
+
+#[async_trait]
+impl TaskCommit for InverseTaskCommit {
+    async fn commit(self: Box<Self>) -> TransactionResult<()> {
+        self.0.commit_inverse().await
     }
 }
 
@@ -75,6 +90,20 @@ impl TaskInverseExecute for Task {
             Task::PathShim(task) => task.prepare_inverse().await,
             Task::Registry(task) => task.prepare_inverse().await,
             Task::Shortcut(task) => task.prepare_inverse().await,
+            Task::Inverse(task) => {
+                let forward_commit = task.prepare().await?;
+                Ok(Box::new(InverseTaskInverseCommit(forward_commit)))
+            }
         }
+    }
+}
+
+#[derive(Debug)]
+struct InverseTaskInverseCommit(Box<dyn TaskCommit>);
+
+#[async_trait]
+impl TaskInverseCommit for InverseTaskInverseCommit {
+    async fn commit_inverse(self: Box<Self>) -> TransactionResult<()> {
+        self.0.commit().await
     }
 }

@@ -50,7 +50,6 @@ impl Library {
     pub async fn load() -> LibraryResult<Library> {
         let mut library = Library::read().await?;
         library.validate_installs().await?;
-        library.clean_failed_operations().await?;
         Ok(library)
     }
 

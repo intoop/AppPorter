@@ -2,7 +2,10 @@ use appporter_shared::types::Scope;
 use async_trait::async_trait;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
-use super::*;
+use super::{
+    TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute, TransactionError,
+    TransactionResult,
+};
 use crate::prelude::*;
 
 #[derive(Debug, Error)]

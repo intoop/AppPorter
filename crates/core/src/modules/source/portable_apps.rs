@@ -1,4 +1,5 @@
 use appporter_utils::validation::InstallSource;
+use async_trait::async_trait;
 
 use crate::{
     modules::source::{InstallOperation, Source},
@@ -14,6 +15,7 @@ pub(crate) struct PortableApps {
     pub source: InstallSource,
 }
 
+#[async_trait]
 impl Source for PortableApps {
     fn install(&self) -> InstallOperation {
         let mut tasks = Vec::new();
