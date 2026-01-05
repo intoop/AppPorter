@@ -9,50 +9,6 @@ use crate::{
     prelude::*,
 };
 
-#[derive(Debug, Error)]
-pub enum MetadataError {
-    #[error("Failed to create temporary directory")]
-    TempDir(#[source] std::io::Error),
-    #[error("Failed to create directory {path}")]
-    CreateDir {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to convert temp directory path to string")]
-    TempDirString,
-    #[error("Path traversal detected for {path}")]
-    PathTraversal { path: PathBuf },
-    #[error("Failed to canonicalize path {path}")]
-    Canonicalize {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to extract from archive")]
-    ExtractIo(#[source] std::io::Error),
-    #[error("Wrong archive password")]
-    WrongPassword,
-    #[error("Archive extraction failed: {message}")]
-    ExtractFailed { message: String },
-    #[error("Failed to locate executable file name")]
-    MissingFileName,
-    #[error("Executable not found: {path}")]
-    ExecutableNotFound { path: PathBuf },
-    #[error("Failed to extract icon: {message}")]
-    IconExtract { message: String },
-    #[error("PowerShell execution failed")]
-    PowerShellIo(#[source] std::io::Error),
-    #[error("PowerShell returned error: {stderr}")]
-    PowerShellFailed { stderr: String },
-    #[error("Failed to parse version metadata")]
-    JsonParse(#[source] serde_json::Error),
-    #[error("Failed to obtain 7z path")]
-    SevenZip(#[source] anyhow::Error),
-}
-
-pub type MetadataResult<T> = Result<T, MetadataError>;
-
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct ExePath {
     pub archive_path: String,
@@ -68,7 +24,7 @@ pub struct ExeDetails {
     pub icon_data_url: String,
 }
 
-pub async fn get(input: ExePath) -> MetadataResult<ExeDetails> {
+pub async fn get(input: ExePath) -> Result<ExeDetails> {
     let archive_path = Path::new(&input.archive_path);
     let exe_path = Path::new(&input.executable_path);
 
@@ -102,7 +58,7 @@ pub async fn get(input: ExePath) -> MetadataResult<ExeDetails> {
             });
 
     let extracted_file = if is_archive {
-        let temp_dir = tempdir().map_err(MetadataError::TempDir)?;
+        let temp_dir = tempdir().context("Failed to create temporary directory")?;
 
         let sanitized_path = sanitize_path(&input.executable_path);
         let temp_exe_path = temp_dir.path().join(&sanitized_path);
@@ -110,26 +66,18 @@ pub async fn get(input: ExePath) -> MetadataResult<ExeDetails> {
         if let Some(parent) = temp_exe_path.parent() {
             tokio::fs::create_dir_all(parent)
                 .await
-                .map_err(|source| MetadataError::CreateDir {
-                    path: parent.to_path_buf(),
-                    source,
-                })?;
+                .with_context(|| format!("Failed to create directory {}", parent.display()))?;
         }
 
-        let temp_dir_canonical =
-            tokio::fs::canonicalize(temp_dir.path())
-                .await
-                .map_err(|source| MetadataError::Canonicalize {
-                    path: temp_dir.path().to_path_buf(),
-                    source,
-                })?;
+        let temp_dir_canonical = tokio::fs::canonicalize(temp_dir.path())
+            .await
+            .with_context(|| {
+                format!("Failed to canonicalize path {}", temp_dir.path().display())
+            })?;
         let parent_canonical = if let Some(parent) = temp_exe_path.parent() {
             tokio::fs::canonicalize(parent)
                 .await
-                .map_err(|source| MetadataError::Canonicalize {
-                    path: parent.to_path_buf(),
-                    source,
-                })
+                .with_context(|| format!("Failed to canonicalize path {}", parent.display()))
                 .ok()
         } else {
             Some(temp_dir_canonical.clone())
@@ -138,9 +86,7 @@ pub async fn get(input: ExePath) -> MetadataResult<ExeDetails> {
         if let Some(parent_path) = parent_canonical
             && !parent_path.starts_with(&temp_dir_canonical)
         {
-            return Err(MetadataError::PathTraversal {
-                path: temp_exe_path.clone(),
-            });
+            anyhow::bail!("Path traversal detected for {}", temp_exe_path.display());
         }
 
         let dir = format!(
@@ -148,7 +94,7 @@ pub async fn get(input: ExePath) -> MetadataResult<ExeDetails> {
             temp_dir
                 .path()
                 .to_str()
-                .ok_or(MetadataError::TempDirString)?
+                .context("Failed to convert temp directory path to string")?
         );
 
         let mut args = vec![
@@ -169,34 +115,28 @@ pub async fn get(input: ExePath) -> MetadataResult<ExeDetails> {
             args.push(password_str.as_str());
         }
 
-        let output1 = Command::new(
-            get_7z_path()
-                .await
-                .map_err(|e| MetadataError::SevenZip(e.into()))?,
-        )
-        .args(args)
-        .creation_flags(0x0800_0000)
-        .output()
-        .await
-        .map_err(MetadataError::ExtractIo)?;
+        let output1 = Command::new(get_7z_path().await.context("Failed to obtain 7z path")?)
+            .args(args)
+            .creation_flags(0x0800_0000)
+            .output()
+            .await
+            .context("Failed to extract from archive")?;
         if !output1.status.success() {
             let error_str = String::from_utf8_lossy(&output1.stderr).to_string();
             if error_str.contains("Cannot open encrypted archive. Wrong password?") {
-                return Err(MetadataError::WrongPassword);
+                anyhow::bail!("Wrong archive password");
             }
-            return Err(MetadataError::ExtractFailed { message: error_str });
+            anyhow::bail!("Archive extraction failed: {error_str}");
         }
 
         let file_name = Path::new(&sanitized_path)
             .file_name()
-            .ok_or(MetadataError::MissingFileName)?;
+            .context("Failed to locate executable file name")?;
 
         let extracted_file = temp_dir.path().join(file_name);
 
         if !extracted_file.exists() {
-            return Err(MetadataError::ExecutableNotFound {
-                path: extracted_file,
-            });
+            anyhow::bail!("Executable not found: {}", extracted_file.display());
         }
 
         extracted_file
@@ -204,11 +144,8 @@ pub async fn get(input: ExePath) -> MetadataResult<ExeDetails> {
         PathBuf::from(&input.executable_path)
     };
 
-    let raw_icon = get_icon(&extracted_file.to_string_lossy(), 64).map_err(|e| {
-        MetadataError::IconExtract {
-            message: format!("{e:?}"),
-        }
-    })?;
+    let raw_icon = get_icon(&extracted_file.to_string_lossy(), 64)
+        .map_err(|e| anyhow::anyhow!("Failed to extract icon: {e:?}"))?;
     let icon_data_url = format!("data:image/png;base64,{}", STANDARD.encode(&raw_icon));
 
     let extracted_file_str = extracted_file.to_string_lossy();
@@ -247,16 +184,18 @@ pub async fn get(input: ExePath) -> MetadataResult<ExeDetails> {
         .creation_flags(0x0800_0000)
         .output()
         .await
-        .map_err(MetadataError::PowerShellIo)?;
+        .context("PowerShell execution failed")?;
 
     if !output2.status.success() {
-        return Err(MetadataError::PowerShellFailed {
-            stderr: String::from_utf8_lossy(&output2.stderr).to_string(),
-        });
+        anyhow::bail!(
+            "PowerShell returned error: {}",
+            String::from_utf8_lossy(&output2.stderr)
+        );
     }
 
     let output_str = String::from_utf8_lossy(&output2.stdout);
-    let details: Value = serde_json::from_str(&output_str).map_err(MetadataError::JsonParse)?;
+    let details: Value =
+        serde_json::from_str(&output_str).context("Failed to parse version metadata")?;
 
     let product_name = get_valid_str(&details["product_name"])
         .or_else(|| get_valid_str(&details["file_description"]))

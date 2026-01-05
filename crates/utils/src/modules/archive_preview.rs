@@ -5,40 +5,6 @@ use tokio::process::Command;
 
 use crate::prelude::*;
 
-#[derive(Debug, Error)]
-pub enum ArchivePreviewError {
-    #[error("Failed to read metadata for {path}")]
-    Metadata {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to read directory {path}")]
-    ReadDir {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to read directory entry in {path}")]
-    ReadDirEntry {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to compute relative path for {path}")]
-    RelativePath { path: PathBuf },
-    #[error("Failed to obtain 7-Zip path")]
-    SevenZip(#[source] anyhow::Error),
-    #[error("Failed to execute archive listing command")]
-    Command(#[source] std::io::Error),
-    #[error("Wrong archive password")]
-    WrongPassword,
-    #[error("Archive listing failed: {message}")]
-    CommandFailure { message: String },
-}
-
-pub type ArchivePreviewResult<T> = Result<T, ArchivePreviewError>;
-
 #[derive(Copy, Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub enum PathSource {
     Folder,
@@ -57,10 +23,7 @@ pub struct FileTreeNode {
     pub has_children: bool,
 }
 
-pub async fn build_file_tree(
-    path: &str,
-    password: Option<&str>,
-) -> ArchivePreviewResult<Vec<FileTreeNode>> {
+pub async fn build_file_tree(path: &str, password: Option<&str>) -> Result<Vec<FileTreeNode>> {
     let source_type = determine_path_source(path).await?;
 
     match source_type {
@@ -69,16 +32,12 @@ pub async fn build_file_tree(
     }
 }
 
-async fn determine_path_source(path: &str) -> ArchivePreviewResult<PathSource> {
+async fn determine_path_source(path: &str) -> Result<PathSource> {
     let path_buf = PathBuf::from(path);
 
-    let metadata =
-        tokio::fs::metadata(&path_buf)
-            .await
-            .map_err(|source| ArchivePreviewError::Metadata {
-                path: path_buf.clone(),
-                source,
-            })?;
+    let metadata = tokio::fs::metadata(&path_buf)
+        .await
+        .with_context(|| format!("Failed to read metadata for {}", path_buf.display()))?;
 
     if metadata.is_dir() {
         Ok(PathSource::Folder)
@@ -87,10 +46,7 @@ async fn determine_path_source(path: &str) -> ArchivePreviewResult<PathSource> {
     }
 }
 
-async fn build_archive_file_tree(
-    path: &str,
-    password: Option<&str>,
-) -> ArchivePreviewResult<Vec<FileTreeNode>> {
+async fn build_archive_file_tree(path: &str, password: Option<&str>) -> Result<Vec<FileTreeNode>> {
     let paths = get_archive_content(path, password).await?;
     let mut dir_map = HashMap::new();
     let mut all_nodes = HashMap::new();
@@ -167,7 +123,7 @@ async fn build_archive_file_tree(
     Ok(root_nodes)
 }
 
-async fn build_folder_file_tree(path: &str) -> ArchivePreviewResult<Vec<FileTreeNode>> {
+async fn build_folder_file_tree(path: &str) -> Result<Vec<FileTreeNode>> {
     let root_path = PathBuf::from(path);
     let mut all_nodes = HashMap::new();
 
@@ -203,29 +159,24 @@ fn collect_folder_nodes<'a>(
     current_path: &'a Path,
     root_path: &'a Path,
     all_nodes: &'a mut HashMap<String, FileTreeNode>,
-) -> BoxFuture<'a, ArchivePreviewResult<()>> {
+) -> BoxFuture<'a, Result<()>> {
     Box::pin(async move {
-        let mut entries = tokio::fs::read_dir(current_path).await.map_err(|source| {
-            ArchivePreviewError::ReadDir {
-                path: current_path.to_path_buf(),
-                source,
-            }
-        })?;
+        let mut entries = tokio::fs::read_dir(current_path)
+            .await
+            .with_context(|| format!("Failed to read directory {}", current_path.display()))?;
 
-        while let Some(entry) =
-            entries
-                .next_entry()
-                .await
-                .map_err(|source| ArchivePreviewError::ReadDirEntry {
-                    path: current_path.to_path_buf(),
-                    source,
-                })?
-        {
+        while let Some(entry) = entries.next_entry().await.with_context(|| {
+            format!(
+                "Failed to read directory entry in {}",
+                current_path.display()
+            )
+        })? {
             let entry_path = entry.path();
-            let relative_path = entry_path.strip_prefix(root_path).map_err(|_| {
-                ArchivePreviewError::RelativePath {
-                    path: entry_path.clone(),
-                }
+            let relative_path = entry_path.strip_prefix(root_path).with_context(|| {
+                format!(
+                    "Failed to compute relative path for {}",
+                    entry_path.display()
+                )
             })?;
             let relative_str = relative_path.to_string_lossy().replace('/', "\\");
 
@@ -291,7 +242,7 @@ fn set_has_children(nodes: &mut [FileTreeNode]) {
 pub fn toggle_node_expansion(
     mut tree: Vec<FileTreeNode>,
     target_key: &str,
-) -> ArchivePreviewResult<Vec<FileTreeNode>> {
+) -> Result<Vec<FileTreeNode>> {
     fn update(nodes: &mut [FileTreeNode], key: &str) -> bool {
         for n in nodes {
             if n.key == key {
@@ -311,7 +262,7 @@ pub fn toggle_node_expansion(
     Ok(tree)
 }
 
-pub fn flatten_tree(nodes: &[FileTreeNode]) -> ArchivePreviewResult<Vec<FileTreeNode>> {
+pub fn flatten_tree(nodes: &[FileTreeNode]) -> Result<Vec<FileTreeNode>> {
     fn flat(nodes: &[FileTreeNode]) -> Vec<FileTreeNode> {
         let mut res = Vec::new();
         let exts = [".exe", ".bat", ".cmd", ".ps1", ".sh", ".jar"];
@@ -352,29 +303,24 @@ pub fn flatten_tree(nodes: &[FileTreeNode]) -> ArchivePreviewResult<Vec<FileTree
     Ok(flat(nodes))
 }
 
-pub async fn get_archive_content(
-    path: &str,
-    password: Option<&str>,
-) -> ArchivePreviewResult<Vec<String>> {
+pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<Vec<String>> {
     let output = Command::new(
         crate::archive::get_7z_path()
             .await
-            .map_err(|e| ArchivePreviewError::SevenZip(e.into()))?,
+            .context("Failed to obtain 7-Zip path")?,
     )
     .args(["l", path, "-y", &format!("-p{}", password.unwrap_or(""))])
     .creation_flags(0x0800_0000)
     .output()
     .await
-    .map_err(ArchivePreviewError::Command)?;
+    .context("Failed to execute archive listing command")?;
 
     if !output.status.success() {
         let error_str = String::from_utf8_lossy(&output.stderr);
         if error_str.contains("Cannot open encrypted archive. Wrong password?") {
-            return Err(ArchivePreviewError::WrongPassword);
+            anyhow::bail!("Wrong archive password");
         }
-        return Err(ArchivePreviewError::CommandFailure {
-            message: error_str.to_string(),
-        });
+        anyhow::bail!("Archive listing failed: {error_str}");
     }
 
     let output_str = String::from_utf8_lossy(&output.stdout);

@@ -5,58 +5,38 @@ use tokio::process::Command;
 
 use crate::{archive::extract, prelude::*};
 
-#[derive(Debug, Error)]
-pub enum OpenError {
-    #[error("Failed to launch program: {message}")]
-    ProgramLaunch { message: String },
-    #[error("Failed to open folder: {message}")]
-    FolderOpen { message: String },
-    #[error("Failed to open registry: {message}")]
-    Registry { message: String },
-    #[error("Executable not found: {path}")]
-    ExecutableMissing { path: PathBuf },
-    #[error("Failed to get parent directory for {path}")]
-    ParentMissing { path: PathBuf },
-    #[error("Installer failed: {message}")]
-    InstallerFailed { message: String },
-}
-
-pub type OpenResult<T> = Result<T, OpenError>;
-
-pub async fn program(path: &Path) -> OpenResult<()> {
+pub async fn program(path: &Path) -> Result<()> {
     let output = Command::new(path)
         .creation_flags(0x0800_0000)
         .output()
         .await
-        .map_err(|e| OpenError::ProgramLaunch {
-            message: e.to_string(),
-        })?;
+        .with_context(|| format!("Failed to launch program: {}", path.display()))?;
     if !output.stderr.is_empty() {
-        return Err(OpenError::ProgramLaunch {
-            message: String::from_utf8_lossy(&output.stderr).to_string(),
-        });
+        anyhow::bail!(
+            "Failed to launch program: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
     Ok(())
 }
 
-pub async fn folder(path: &Path) -> OpenResult<()> {
+pub async fn folder(path: &Path) -> Result<()> {
     let output = Command::new("explorer")
         .arg(path)
         .creation_flags(0x0800_0000)
         .output()
         .await
-        .map_err(|e| OpenError::FolderOpen {
-            message: e.to_string(),
-        })?;
+        .with_context(|| format!("Failed to open folder: {}", path.display()))?;
     if !output.stderr.is_empty() {
-        return Err(OpenError::FolderOpen {
-            message: String::from_utf8_lossy(&output.stderr).to_string(),
-        });
+        anyhow::bail!(
+            "Failed to open folder: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
     Ok(())
 }
 
-pub async fn registry(name: &str, scope: &Scope) -> OpenResult<()> {
+pub async fn registry(name: &str, scope: &Scope) -> Result<()> {
     let regpath = match scope {
         Scope::CurrentUser => {
             r"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\"
@@ -85,14 +65,13 @@ pub async fn registry(name: &str, scope: &Scope) -> OpenResult<()> {
         .creation_flags(0x0800_0000)
         .output()
         .await
-        .map_err(|e| OpenError::Registry {
-            message: e.to_string(),
-        })?;
+        .context("Failed to open registry")?;
 
     if !output.status.success() {
-        return Err(OpenError::Registry {
-            message: String::from_utf8_lossy(&output.stderr).to_string(),
-        });
+        anyhow::bail!(
+            "Failed to open registry: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
     Ok(())
 }
@@ -102,58 +81,47 @@ pub async fn program_from_archive(
     executable_path: &str,
     password: Option<&str>,
     tx: &OptionalSender<u32>,
-) -> OpenResult<()> {
+) -> Result<()> {
     let timestamp = chrono::Utc::now().timestamp_millis();
     let temp_dir = std::env::temp_dir()
         .join("AppPorter")
         .join(format!("installer_{timestamp}"));
-    tokio::fs::create_dir_all(&temp_dir)
-        .await
-        .map_err(|e| OpenError::FolderOpen {
-            message: e.to_string(),
-        })?;
+    tokio::fs::create_dir_all(&temp_dir).await.with_context(|| {
+        format!("Failed to open folder: {}", temp_dir.display())
+    })?;
 
     extract(archive_path, &temp_dir, tx, password)
         .await
-        .map_err(|e| OpenError::InstallerFailed {
-            message: e.to_string(),
-        })?;
+        .context("Installer failed")?;
 
     let exe_full_path = temp_dir.join(executable_path.replace('/', "\\"));
 
     if !exe_full_path.exists() {
-        return Err(OpenError::ExecutableMissing {
-            path: exe_full_path,
-        });
+        anyhow::bail!("Executable not found: {}", exe_full_path.display());
     }
 
     let output = Command::new(&exe_full_path)
-        .current_dir(exe_full_path.parent().ok_or(OpenError::ParentMissing {
-            path: exe_full_path.clone(),
+        .current_dir(exe_full_path.parent().with_context(|| {
+            format!("Failed to get parent directory for {}", exe_full_path.display())
         })?)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| OpenError::ProgramLaunch {
-            message: e.to_string(),
-        })?
+        .with_context(|| format!("Failed to launch program: {}", exe_full_path.display()))?
         .wait_with_output()
         .await
-        .map_err(|e| OpenError::ProgramLaunch {
-            message: e.to_string(),
-        })?;
+        .with_context(|| format!("Failed to launch program: {}", exe_full_path.display()))?;
 
-    tokio::fs::remove_dir_all(&temp_dir)
-        .await
-        .map_err(|e| OpenError::FolderOpen {
-            message: e.to_string(),
-        })?;
+    tokio::fs::remove_dir_all(&temp_dir).await.with_context(|| {
+        format!("Failed to open folder: {}", temp_dir.display())
+    })?;
 
     if output.stderr.is_empty() {
         Ok(())
     } else {
-        Err(OpenError::InstallerFailed {
-            message: String::from_utf8_lossy(&output.stderr).to_string(),
-        })
+        anyhow::bail!(
+            "Installer failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
 }

@@ -3,14 +3,6 @@ use url::Url;
 
 use crate::prelude::*;
 
-#[derive(Debug, Error)]
-pub enum ValidationError {
-    #[error("Download failed")]
-    Download(#[source] anyhow::Error),
-}
-
-pub type ValidationResult<T> = Result<T, ValidationError>;
-
 #[must_use]
 pub fn is_file(input: &str) -> Option<PathBuf> {
     let input = Path::new(input);
@@ -43,7 +35,7 @@ pub enum UrlStatus {
     InvalidUrl(String),
 }
 
-pub async fn check_url(url_str: &str) -> ValidationResult<UrlStatus> {
+pub async fn check_url(url_str: &str) -> Result<UrlStatus> {
     let url = match Url::parse(url_str) {
         Ok(url) => url,
         Err(e) => return Ok(UrlStatus::InvalidUrl(e.to_string())),
@@ -143,7 +135,7 @@ impl Default for InstallSource {
 pub async fn infer_source(
     input: &str,
     tx: &OptionalSender<crate::download::DownloadProgress>,
-) -> ValidationResult<Option<(InstallSource, Option<String>)>> {
+) -> Result<Option<(InstallSource, Option<String>)>> {
     let mut input = input.to_string();
 
     let mut url = None;
@@ -154,7 +146,7 @@ pub async fn infer_source(
         downloaded_path = Some(
             crate::download::from_url(&valid_url, tx)
                 .await
-                .map_err(|e| ValidationError::Download(e.into()))?,
+                .context("Download failed")?,
         );
         url = Some(valid_url);
     }

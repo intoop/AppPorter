@@ -2,94 +2,31 @@ use futures_util::future::BoxFuture;
 
 use crate::prelude::*;
 
-#[derive(Debug, Error)]
-pub enum FolderError {
-    #[error("Failed to remove directory {path}")]
-    RemoveDir {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to create directory {path}")]
-    CreateDir {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to read directory {path}")]
-    ReadDir {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to read directory entry in {path}")]
-    ReadDirEntry {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to read metadata for {path}")]
-    Metadata {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to rename {from} to {to}")]
-    Rename {
-        from: PathBuf,
-        to: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to remove directory {path}")]
-    Remove {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to find executable file name")]
-    MissingExecutableName,
-    #[error("Executable {name} not found under {root}")]
-    ExecutableNotFound { name: String, root: PathBuf },
-    #[error("Failed to compute relative path for {path}")]
-    RelativePath { path: PathBuf },
-    #[error("Failed to join blocking task")]
-    Join(#[source] tokio::task::JoinError),
-}
-
-pub type FolderResult<T> = Result<T, FolderError>;
-
-pub async fn clean(path: &Path) -> FolderResult<()> {
+pub async fn clean(path: &Path) -> Result<()> {
     if path.exists() {
         let path_clone = path.to_path_buf();
 
         tokio::task::spawn_blocking(move || {
             for attempt in 0..10 {
                 match std::fs::remove_dir_all(&path_clone) {
-                    Ok(()) => return Ok::<(), FolderError>(()),
+                    Ok(()) => return Ok::<(), anyhow::Error>(()),
                     Err(_) if attempt < 9 => {
                         std::thread::sleep(std::time::Duration::from_millis(100 * (attempt + 1)));
                     }
                     Err(e) => {
-                        return Err(FolderError::RemoveDir {
-                            path: path_clone.clone(),
-                            source: e,
-                        });
+                        anyhow::bail!("Failed to remove directory {}: {}", path_clone.display(), e);
                     }
                 }
             }
             Ok(())
         })
         .await
-        .map_err(FolderError::Join)??;
+        .context("Failed to join blocking task")??;
     }
 
-    tokio::fs::create_dir_all(path)
-        .await
-        .map_err(|source| FolderError::CreateDir {
-            path: path.to_path_buf(),
-            source,
-        })?;
+    tokio::fs::create_dir_all(path).await.with_context(|| {
+        format!("Failed to create directory {}", path.display())
+    })?;
 
     Ok(())
 }
@@ -97,26 +34,16 @@ pub async fn clean(path: &Path) -> FolderResult<()> {
 pub async fn flatten(
     contents_path: &Path,
     original_exe_path: Option<PathBuf>,
-) -> FolderResult<Option<PathBuf>> {
+) -> Result<Option<PathBuf>> {
     for iteration in 0..3 {
-        let mut entries =
-            tokio::fs::read_dir(contents_path)
-                .await
-                .map_err(|source| FolderError::ReadDir {
-                    path: contents_path.to_path_buf(),
-                    source,
-                })?;
+        let mut entries = tokio::fs::read_dir(contents_path).await.with_context(|| {
+            format!("Failed to read directory {}", contents_path.display())
+        })?;
         let mut items = Vec::new();
 
-        while let Some(entry) =
-            entries
-                .next_entry()
-                .await
-                .map_err(|source| FolderError::ReadDirEntry {
-                    path: contents_path.to_path_buf(),
-                    source,
-                })?
-        {
+        while let Some(entry) = entries.next_entry().await.with_context(|| {
+            format!("Failed to read directory entry in {}", contents_path.display())
+        })? {
             items.push(entry.file_name().to_string_lossy().to_string());
         }
 
@@ -126,9 +53,8 @@ pub async fn flatten(
 
             if tokio::fs::metadata(&single_item_path)
                 .await
-                .map_err(|source| FolderError::Metadata {
-                    path: single_item_path.clone(),
-                    source,
+                .with_context(|| {
+                    format!("Failed to read metadata for {}", single_item_path.display())
                 })?
                 .is_dir()
             {
@@ -141,30 +67,22 @@ pub async fn flatten(
                             tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
                         }
                         Err(e) => {
-                            return Err(FolderError::Rename {
-                                from: single_item_path.clone(),
-                                to: temp_dir.clone(),
-                                source: e,
-                            });
+                            anyhow::bail!(
+                                "Failed to rename {} to {}: {}",
+                                single_item_path.display(),
+                                temp_dir.display(),
+                                e
+                            );
                         }
                     }
                 }
 
-                let mut temp_entries = tokio::fs::read_dir(&temp_dir).await.map_err(|source| {
-                    FolderError::ReadDir {
-                        path: temp_dir.clone(),
-                        source,
-                    }
+                let mut temp_entries = tokio::fs::read_dir(&temp_dir).await.with_context(|| {
+                    format!("Failed to read directory {}", temp_dir.display())
                 })?;
-                while let Some(entry) =
-                    temp_entries
-                        .next_entry()
-                        .await
-                        .map_err(|source| FolderError::ReadDirEntry {
-                            path: temp_dir.clone(),
-                            source,
-                        })?
-                {
+                while let Some(entry) = temp_entries.next_entry().await.with_context(|| {
+                    format!("Failed to read directory entry in {}", temp_dir.display())
+                })? {
                     let source = entry.path();
                     let target = contents_path.join(entry.file_name());
 
@@ -175,22 +93,20 @@ pub async fn flatten(
                                 tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
                             }
                             Err(e) => {
-                                return Err(FolderError::Rename {
-                                    from: source.clone(),
-                                    to: target.clone(),
-                                    source: e,
-                                });
+                                anyhow::bail!(
+                                    "Failed to rename {} to {}: {}",
+                                    source.display(),
+                                    target.display(),
+                                    e
+                                );
                             }
                         }
                     }
                 }
 
-                tokio::fs::remove_dir(&temp_dir)
-                    .await
-                    .map_err(|source| FolderError::Remove {
-                        path: temp_dir.clone(),
-                        source,
-                    })?;
+                tokio::fs::remove_dir(&temp_dir).await.with_context(|| {
+                    format!("Failed to remove directory {}", temp_dir.display())
+                })?;
             } else {
                 break;
             }
@@ -208,22 +124,28 @@ pub async fn flatten(
 
         let exe_name = exe_path
             .file_name()
-            .ok_or(FolderError::MissingExecutableName)?
+            .context("Failed to find executable file name")?
             .to_string_lossy()
             .to_string();
 
         let actual_exe_path = find_executable(contents_path, &exe_name)
             .await?
-            .ok_or_else(|| FolderError::ExecutableNotFound {
-                name: exe_name.clone(),
-                root: contents_path.to_path_buf(),
+            .with_context(|| {
+                format!(
+                    "Executable {} not found under {}",
+                    exe_name,
+                    contents_path.display()
+                )
             })?;
 
         let relative_path = actual_exe_path
             .strip_prefix(contents_path)
             .map(Path::to_path_buf)
-            .map_err(|_| FolderError::RelativePath {
-                path: actual_exe_path.clone(),
+            .with_context(|| {
+                format!(
+                    "Failed to compute relative path for {}",
+                    actual_exe_path.display()
+                )
             })?;
 
         Ok(Some(relative_path))
@@ -236,25 +158,15 @@ pub async fn flatten(
 pub fn find_executable<'a>(
     dir_path: &'a Path,
     exe_name: &'a str,
-) -> BoxFuture<'a, FolderResult<Option<PathBuf>>> {
+) -> BoxFuture<'a, Result<Option<PathBuf>>> {
     Box::pin(async move {
-        let mut entries =
-            tokio::fs::read_dir(dir_path)
-                .await
-                .map_err(|source| FolderError::ReadDir {
-                    path: dir_path.to_path_buf(),
-                    source,
-                })?;
+        let mut entries = tokio::fs::read_dir(dir_path).await.with_context(|| {
+            format!("Failed to read directory {}", dir_path.display())
+        })?;
 
-        while let Some(entry) =
-            entries
-                .next_entry()
-                .await
-                .map_err(|source| FolderError::ReadDirEntry {
-                    path: dir_path.to_path_buf(),
-                    source,
-                })?
-        {
+        while let Some(entry) = entries.next_entry().await.with_context(|| {
+            format!("Failed to read directory entry in {}", dir_path.display())
+        })? {
             let path = entry.path();
             let file_name = entry.file_name().to_string_lossy().to_string();
 

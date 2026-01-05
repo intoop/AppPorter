@@ -4,72 +4,12 @@ use tokio::{io::AsyncReadExt as _, process::Command};
 
 use crate::prelude::*;
 
-#[derive(Debug, Error)]
-pub enum ArchiveError {
-    #[error("Failed to locate current executable path")]
-    CurrentExe(#[source] std::io::Error),
-    #[error("Failed to get executable directory")]
-    MissingExeDirectory,
-    #[error("Failed to read metadata for {path}")]
-    Metadata {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to write embedded 7-Zip file {path}")]
-    WriteEmbedded {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to list archive {path}")]
-    List {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Wrong password for archive")]
-    WrongPassword,
-    #[error("Failed to list archive contents")]
-    ListFailed,
-    #[error("Path traversal detected in archive entry {entry}")]
-    PathTraversal { entry: String },
-    #[error("Failed to spawn 7-Zip process")]
-    Spawn(#[source] std::io::Error),
-    #[error("Failed to capture 7-Zip stderr")]
-    CaptureStderr,
-    #[error("Failed to convert stderr handle")]
-    ConvertStderr(#[source] std::io::Error),
-    #[error("Failed to read 7-Zip stderr")]
-    ReadStderr(#[source] std::io::Error),
-    #[error("Failed to wait for 7-Zip process")]
-    Wait(#[source] std::io::Error),
-    #[error("Failed to join 7-Zip stderr reader task")]
-    Join(#[source] tokio::task::JoinError),
-    #[error("7-Zip extraction failed")]
-    ExtractionFailed,
-    #[error("Failed to canonicalize path {path}")]
-    Canonicalize {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to canonicalize archive entry parent {path}")]
-    CanonicalizeEntry {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-}
-
-pub type ArchiveResult<T> = Result<T, ArchiveError>;
-
-pub async fn get_7z_path() -> ArchiveResult<PathBuf> {
-    let current_exe = env::current_exe().map_err(ArchiveError::CurrentExe)?;
+pub async fn get_7z_path() -> Result<PathBuf> {
+    let current_exe = env::current_exe().context("Failed to locate current executable path")?;
     let current_dir = current_exe
         .parent()
         .map(Path::to_path_buf)
-        .ok_or(ArchiveError::MissingExeDirectory)?;
+        .context("Failed to get executable directory")?;
 
     let files = vec![
         (
@@ -85,13 +25,9 @@ pub async fn get_7z_path() -> ArchiveResult<PathBuf> {
     for (filename, bytes) in &files {
         let file_path = current_dir.join(filename);
         let needs_write = if file_path.exists() {
-            let metadata =
-                tokio::fs::metadata(&file_path)
-                    .await
-                    .map_err(|source| ArchiveError::Metadata {
-                        path: file_path.clone(),
-                        source,
-                    })?;
+            let metadata = tokio::fs::metadata(&file_path)
+                .await
+                .with_context(|| format!("Failed to read metadata for {}", file_path.display()))?;
 
             metadata.len() != bytes.len() as u64
         } else {
@@ -99,12 +35,12 @@ pub async fn get_7z_path() -> ArchiveResult<PathBuf> {
         };
 
         if needs_write {
-            tokio::fs::write(&file_path, bytes)
-                .await
-                .map_err(|source| ArchiveError::WriteEmbedded {
-                    path: file_path.clone(),
-                    source,
-                })?;
+            tokio::fs::write(&file_path, bytes).await.with_context(|| {
+                format!(
+                    "Failed to write embedded 7-Zip file {}",
+                    file_path.display()
+                )
+            })?;
         }
     }
 
@@ -131,7 +67,7 @@ pub async fn extract_prepare(
     install_path: &Path,
     tx: &OptionalSender<u32>,
     password: Option<&str>,
-) -> ArchiveResult<ExtractHandle> {
+) -> Result<ExtractHandle> {
     let path_7z = get_7z_path().await?;
     let password_arg = format!("-p{}", password.unwrap_or(""));
 
@@ -145,55 +81,47 @@ pub async fn extract_prepare(
         .creation_flags(0x0800_0000)
         .output()
         .await
-        .map_err(|source| ArchiveError::List {
-            path: archive_path.to_owned(),
-            source,
-        })?;
+        .with_context(|| format!("Failed to list archive {}", archive_path.display()))?;
 
     if !output.status.success() {
         let error_str = String::from_utf8_lossy(&output.stderr);
-        return Err(
-            if error_str.contains("Cannot open encrypted archive. Wrong password?") {
-                ArchiveError::WrongPassword
-            } else {
-                ArchiveError::ListFailed
-            },
-        );
+        if error_str.contains("Cannot open encrypted archive. Wrong password?") {
+            anyhow::bail!("Wrong password for archive");
+        }
+        anyhow::bail!("Failed to list archive contents");
     }
 
     let paths = parse_7z_output(&String::from_utf8_lossy(&output.stdout));
     let canonical_install_path = tokio::fs::canonicalize(install_path)
         .await
-        .map_err(|source| ArchiveError::Canonicalize {
-            path: install_path.to_path_buf(),
-            source,
-        })?;
+        .with_context(|| format!("Failed to canonicalize path {}", install_path.display()))?;
 
     for path in &paths {
         let target_path = Path::new(install_path).join(sanitize_path(path));
         let parent_path = target_path.parent().unwrap_or(Path::new(install_path));
         let canonical_path = tokio::fs::canonicalize(parent_path)
             .await
-            .map_err(|source| ArchiveError::CanonicalizeEntry {
-                path: parent_path.to_path_buf(),
-                source,
+            .with_context(|| {
+                format!(
+                    "Failed to canonicalize archive entry parent {}",
+                    parent_path.display()
+                )
             })?;
 
         if !canonical_path.starts_with(&canonical_install_path) {
-            return Err(ArchiveError::PathTraversal {
-                entry: path.clone(),
-            });
+            anyhow::bail!("Path traversal detected in archive entry {path}");
         }
     }
 
     let parent_path = install_path
         .parent()
-        .ok_or(ArchiveError::MissingExeDirectory)?;
-    let temp_dir =
-        tempfile::TempDir::new_in(parent_path).map_err(|e| ArchiveError::WriteEmbedded {
-            path: parent_path.to_path_buf(),
-            source: e,
-        })?;
+        .context("Failed to get executable directory")?;
+    let temp_dir = tempfile::TempDir::new_in(parent_path).with_context(|| {
+        format!(
+            "Failed to write embedded 7-Zip file {}",
+            parent_path.display()
+        )
+    })?;
 
     let output_dir = format!("-o{}", temp_dir.path().to_string_lossy());
     let mut extract_args = vec![
@@ -216,10 +144,16 @@ pub async fn extract_prepare(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(ArchiveError::Spawn)?;
+        .context("Failed to spawn 7-Zip process")?;
 
-    let mut stderr = child.stderr.take().ok_or(ArchiveError::CaptureStderr)?;
-    let mut stdout = child.stdout.take().ok_or(ArchiveError::CaptureStderr)?;
+    let mut stderr = child
+        .stderr
+        .take()
+        .context("Failed to capture 7-Zip stderr")?;
+    let mut stdout = child
+        .stdout
+        .take()
+        .context("Failed to capture 7-Zip stderr")?;
 
     let tx_clone = tx.clone();
     let stderr_task = tokio::task::spawn(async move {
@@ -244,12 +178,19 @@ pub async fn extract_prepare(
         }
     });
 
-    let status = child.wait().await.map_err(ArchiveError::Wait)?;
-    stderr_task.await.map_err(ArchiveError::Join)?;
-    stdout_task.await.map_err(ArchiveError::Join)?;
+    let status = child
+        .wait()
+        .await
+        .context("Failed to wait for 7-Zip process")?;
+    stderr_task
+        .await
+        .context("Failed to join 7-Zip stderr reader task")?;
+    stdout_task
+        .await
+        .context("Failed to join 7-Zip stderr reader task")?;
 
     if !status.success() {
-        return Err(ArchiveError::ExtractionFailed);
+        anyhow::bail!("7-Zip extraction failed");
     }
 
     Ok(ExtractHandle {
@@ -258,20 +199,24 @@ pub async fn extract_prepare(
     })
 }
 
-pub async fn extract_commit(handle: ExtractHandle) -> ArchiveResult<()> {
+pub async fn extract_commit(handle: ExtractHandle) -> Result<()> {
     if handle.install_path.exists() {
         tokio::fs::remove_dir_all(&handle.install_path)
             .await
-            .map_err(|e| ArchiveError::Metadata {
-                path: handle.install_path.clone(),
-                source: e,
+            .with_context(|| {
+                format!(
+                    "Failed to read metadata for {}",
+                    handle.install_path.display()
+                )
             })?;
     }
     tokio::fs::rename(handle.temp_dir.path(), &handle.install_path)
         .await
-        .map_err(|e| ArchiveError::Metadata {
-            path: handle.install_path.clone(),
-            source: e,
+        .with_context(|| {
+            format!(
+                "Failed to read metadata for {}",
+                handle.install_path.display()
+            )
         })?;
     Ok(())
 }
@@ -281,7 +226,7 @@ pub async fn extract(
     install_path: &Path,
     tx: &OptionalSender<u32>,
     password: Option<&str>,
-) -> ArchiveResult<()> {
+) -> Result<()> {
     let handle = extract_prepare(archive_path, install_path, tx, password).await?;
     extract_commit(handle).await
 }

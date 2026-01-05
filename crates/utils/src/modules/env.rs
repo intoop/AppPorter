@@ -5,18 +5,6 @@ use tokio::process::Command;
 
 use crate::prelude::*;
 
-#[derive(Debug, Error)]
-pub enum EnvError {
-    #[error("Failed to query user SID")]
-    QuerySid(#[source] std::io::Error),
-    #[error("Failed to read SID: {stderr}")]
-    SidCommandFailed { stderr: String },
-    #[error("SID output parse error")]
-    SidParse,
-}
-
-pub type EnvResult<T> = Result<T, EnvError>;
-
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct Env {
@@ -45,7 +33,7 @@ impl Default for Env {
 }
 
 impl Env {
-    pub async fn read() -> EnvResult<Env> {
+    pub async fn read() -> Result<Env> {
         if let Some(cached) = CACHED_ENV.get() {
             return Ok(cached.clone());
         }
@@ -60,7 +48,7 @@ impl Env {
         Ok(env)
     }
 
-    async fn get_user_sid() -> EnvResult<String> {
+    async fn get_user_sid() -> Result<String> {
         let output = Command::new("powershell")
             .args([
                 "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
@@ -70,16 +58,17 @@ impl Env {
             .creation_flags(0x0800_0000)
             .output()
             .await
-            .map_err(EnvError::QuerySid)?;
+            .context("Failed to query user SID")?;
 
         if !output.status.success() {
-            return Err(EnvError::SidCommandFailed {
-                stderr: String::from_utf8_lossy(&output.stderr).to_string(),
-            });
+            anyhow::bail!(
+                "Failed to read SID: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
         }
         let sid = String::from_utf8_lossy(&output.stdout).trim().to_owned();
         if sid.is_empty() {
-            return Err(EnvError::SidParse);
+            anyhow::bail!("SID output parse error");
         }
         Ok(sid)
     }

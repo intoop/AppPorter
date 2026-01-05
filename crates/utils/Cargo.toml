@@ -16,7 +16,6 @@
     base64 = { workspace = true }
     check_elevation = { workspace = true }
     chrono = { workspace = true }
-    dirs = { workspace = true }
     fs_extra = { workspace = true }
     futures-util = { workspace = true }
     ico = { workspace = true }
@@ -29,7 +28,6 @@
     sysinfo = { workspace = true }
     systemicons = { workspace = true }
     tempfile = { workspace = true }
-    thiserror = { workspace = true }
     tokio = { workspace = true }
     url = { workspace = true }
     windows-registry = { workspace = true }

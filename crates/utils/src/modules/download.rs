@@ -5,34 +5,6 @@ use tokio::io::AsyncWriteExt as _;
 
 use crate::prelude::*;
 
-#[derive(Debug, Error)]
-pub enum DownloadError {
-    #[error("Failed to create download directory {path}")]
-    CreateDir {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to extract filename from url")]
-    FilenameMissing,
-    #[error("Request failed")]
-    Request(#[source] reqwest::Error),
-    #[error("Failed to get content length")]
-    ContentLengthMissing,
-    #[error("Failed to create file {path}")]
-    CreateFile {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to write download chunk to {path}")]
-    WriteChunk {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-}
-
 #[derive(Debug, Serialize, Clone, Type, Copy)]
 pub struct DownloadProgress {
     pub downloaded: u64,
@@ -40,51 +12,36 @@ pub struct DownloadProgress {
     pub percentage: u64,
 }
 
-pub type DownloadResult<T> = Result<T, DownloadError>;
-
-pub async fn from_url(url: &str, tx: &OptionalSender<DownloadProgress>) -> DownloadResult<PathBuf> {
+pub async fn from_url(url: &str, tx: &OptionalSender<DownloadProgress>) -> Result<PathBuf> {
     let temp_dir = std::env::temp_dir().join("AppPorter").join("Downloads");
-    tokio::fs::create_dir_all(&temp_dir)
-        .await
-        .map_err(|source| DownloadError::CreateDir {
-            path: temp_dir.clone(),
-            source,
-        })?;
+    tokio::fs::create_dir_all(&temp_dir).await.with_context(|| {
+        format!("Failed to create download directory {}", temp_dir.display())
+    })?;
 
     let url_path = url
         .split('/')
         .next_back()
-        .ok_or(DownloadError::FilenameMissing)?;
+        .context("Failed to extract filename from url")?;
     let file_path = temp_dir.join(url_path);
 
     let client = reqwest::Client::new();
 
-    let res = client
-        .get(url)
-        .send()
-        .await
-        .map_err(DownloadError::Request)?;
+    let res = client.get(url).send().await.context("Request failed")?;
     let total_size = res
         .content_length()
-        .ok_or(DownloadError::ContentLengthMissing)?;
+        .context("Failed to get content length")?;
 
-    let mut file = tokio::fs::File::create(&file_path)
-        .await
-        .map_err(|source| DownloadError::CreateFile {
-            path: file_path.clone(),
-            source,
-        })?;
+    let mut file = tokio::fs::File::create(&file_path).await.with_context(|| {
+        format!("Failed to create file {}", file_path.display())
+    })?;
     let mut downloaded: u64 = 0;
     let mut stream = res.bytes_stream();
 
     while let Some(item) = stream.next().await {
-        let chunk = item.map_err(DownloadError::Request)?;
-        file.write_all(&chunk)
-            .await
-            .map_err(|source| DownloadError::WriteChunk {
-                path: file_path.clone(),
-                source,
-            })?;
+        let chunk = item.context("Request failed")?;
+        file.write_all(&chunk).await.with_context(|| {
+            format!("Failed to write download chunk to {}", file_path.display())
+        })?;
         let new = min(downloaded + (chunk.len() as u64), total_size);
         downloaded = new;
 
