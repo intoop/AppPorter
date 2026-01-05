@@ -1,4 +1,3 @@
-use appporter_shared::types::Scope;
 use appporter_utils::{env::Env, shortcut};
 use async_trait::async_trait;
 
@@ -41,7 +40,7 @@ struct ShortcutCreateCommit {
 #[async_trait]
 impl TaskCommit for ShortcutCreateCommit {
     async fn commit(self: Box<Self>) -> TransactionResult<()> {
-        shortcut::create_commit(self.handle)
+        shortcut::create_commit(&self.handle)
             .map_err(|e| TransactionError::CreateShortcut(e.into()))?;
         Ok(())
     }

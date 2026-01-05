@@ -9,8 +9,6 @@
     version = { workspace = true }
 
 [dependencies]
-    appporter-shared = { workspace = true }
-
     anyhow = { workspace = true }
     async-trait = { workspace = true }
     base64 = { workspace = true }

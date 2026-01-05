@@ -15,7 +15,6 @@
 [dependencies]
     appporter-app = { workspace = true }
     appporter-core = { workspace = true }
-    appporter-shared = { workspace = true }
     appporter-utils = { workspace = true }
 
     specta = { workspace = true }

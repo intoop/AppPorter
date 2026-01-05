@@ -1,5 +1,3 @@
-use appporter_shared::types::Scope;
-
 use crate::{env_var, prelude::*};
 
 const SHIM_CLI_BIN: &[u8] = include_bytes!("../../resources/appporter-shim-cli.exe");
@@ -17,10 +15,7 @@ pub struct PathShimInitHandle {
     new_path: String,
 }
 
-pub fn init_prepare(
-    scope: Scope,
-    main_library_path: &Path,
-) -> Result<Option<PathShimInitHandle>> {
+pub fn init_prepare(scope: Scope, main_library_path: &Path) -> Result<Option<PathShimInitHandle>> {
     let path_shim_path = resolve_shim_path(scope, main_library_path);
     let path_shim_path = path_shim_path.to_string_lossy();
 
@@ -90,7 +85,12 @@ pub async fn add_prepare(
 
     tokio::fs::create_dir_all(&path_shim_config_path)
         .await
-        .with_context(|| format!("Failed to create directory {}", path_shim_config_path.display()))?;
+        .with_context(|| {
+            format!(
+                "Failed to create directory {}",
+                path_shim_config_path.display()
+            )
+        })?;
 
     let bin_path = Path::new(&path_shim_path).join(format!("{name}.exe"));
     let shim_config_path = path_shim_config_path.join(format!("{name}.shim"));
@@ -153,7 +153,12 @@ pub async fn delete_commit(handle: PathShimDeleteHandle) -> Result<()> {
     if handle.shim_config_path.exists() {
         tokio::fs::remove_file(&handle.shim_config_path)
             .await
-            .with_context(|| format!("Failed to remove file {}", handle.shim_config_path.display()))?;
+            .with_context(|| {
+                format!(
+                    "Failed to remove file {}",
+                    handle.shim_config_path.display()
+                )
+            })?;
     }
 
     Ok(())

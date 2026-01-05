@@ -1,4 +1,3 @@
-use appporter_shared::types::Scope;
 use async_trait::async_trait;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 

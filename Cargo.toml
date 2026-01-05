@@ -22,7 +22,6 @@
     [workspace.dependencies]
         appporter-app = { path = "./crates/app" }
         appporter-core = { path = "./crates/core" }
-        appporter-shared = { path = "./crates/shared" }
         appporter-utils = { path = "./crates/utils" }
 
         anyhow = "1.0.100"

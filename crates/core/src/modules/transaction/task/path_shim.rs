@@ -1,4 +1,3 @@
-use appporter_shared::types::Scope;
 use appporter_utils::path_shim;
 use async_trait::async_trait;
 

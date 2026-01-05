@@ -1,4 +1,3 @@
-use appporter_shared::types::Scope;
 use appporter_utils::{config_file::ConfigFile, env::Env};
 
 use crate::prelude::*;

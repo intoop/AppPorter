@@ -1,6 +1,5 @@
 use std::process::Stdio;
 
-use appporter_shared::types::Scope;
 use tokio::process::Command;
 
 use crate::{archive::extract, prelude::*};
@@ -86,9 +85,9 @@ pub async fn program_from_archive(
     let temp_dir = std::env::temp_dir()
         .join("AppPorter")
         .join(format!("installer_{timestamp}"));
-    tokio::fs::create_dir_all(&temp_dir).await.with_context(|| {
-        format!("Failed to open folder: {}", temp_dir.display())
-    })?;
+    tokio::fs::create_dir_all(&temp_dir)
+        .await
+        .with_context(|| format!("Failed to open folder: {}", temp_dir.display()))?;
 
     extract(archive_path, &temp_dir, tx, password)
         .await
@@ -102,7 +101,10 @@ pub async fn program_from_archive(
 
     let output = Command::new(&exe_full_path)
         .current_dir(exe_full_path.parent().with_context(|| {
-            format!("Failed to get parent directory for {}", exe_full_path.display())
+            format!(
+                "Failed to get parent directory for {}",
+                exe_full_path.display()
+            )
         })?)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -112,9 +114,9 @@ pub async fn program_from_archive(
         .await
         .with_context(|| format!("Failed to launch program: {}", exe_full_path.display()))?;
 
-    tokio::fs::remove_dir_all(&temp_dir).await.with_context(|| {
-        format!("Failed to open folder: {}", temp_dir.display())
-    })?;
+    tokio::fs::remove_dir_all(&temp_dir)
+        .await
+        .with_context(|| format!("Failed to open folder: {}", temp_dir.display()))?;
 
     if output.stderr.is_empty() {
         Ok(())

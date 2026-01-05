@@ -77,7 +77,6 @@ version = "0.4.0"
 dependencies = [
  "appporter-app",
  "appporter-core",
- "appporter-shared",
  "appporter-utils",
  "specta",
  "specta-typescript",
@@ -98,7 +97,6 @@ dependencies = [
 name = "appporter-app"
 version = "0.4.0"
 dependencies = [
- "appporter-shared",
  "appporter-utils",
  "async-trait",
  "dirs 6.0.0",
@@ -117,7 +115,6 @@ name = "appporter-core"
 version = "0.4.0"
 dependencies = [
  "anyhow",
- "appporter-shared",
  "appporter-utils",
  "async-trait",
  "chrono",
@@ -133,21 +130,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "appporter-shared"
-version = "0.4.0"
-dependencies = [
- "anyhow",
- "serde",
- "specta",
- "tokio",
-]
-
-[[package]]
 name = "appporter-utils"
 version = "0.4.0"
 dependencies = [
  "anyhow",
- "appporter-shared",
  "async-trait",
  "base64 0.22.1",
  "check_elevation",

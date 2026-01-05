@@ -9,7 +9,6 @@
     version = { workspace = true }
 
 [dependencies]
-    appporter-shared = { workspace = true }
     appporter-utils = { workspace = true }
 
     anyhow = { workspace = true }
