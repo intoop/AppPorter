@@ -1,7 +1,6 @@
-pub mod portable_apps;
+pub mod js;
 
 use async_trait::async_trait;
-pub use portable_apps::PortableApps;
 
 use crate::{
     prelude::*,
@@ -41,7 +40,7 @@ pub struct OptionalOperation {
 }
 
 #[async_trait]
-pub trait Source {
+pub trait PorterProvider {
     fn install(&self) -> InstallOperation;
     fn uninstall(&self) -> RequiredOperation {
         RequiredOperation {
@@ -49,14 +48,14 @@ pub trait Source {
             tasks: Vec::new(),
         }
     }
-    fn update(&self, _old_source: &(dyn Source + Send + Sync)) -> OptionalOperation {
+    fn update(&self, _old_source: &(dyn PorterProvider + Send + Sync)) -> OptionalOperation {
         OptionalOperation {
             enabled: true,
             deriving: true,
             tasks: Vec::new(),
         }
     }
-    fn modify(&self, _old_source: &(dyn Source + Send + Sync)) -> OptionalOperation {
+    fn modify(&self, _old_source: &(dyn PorterProvider + Send + Sync)) -> OptionalOperation {
         OptionalOperation {
             enabled: true,
             deriving: true,
@@ -81,7 +80,7 @@ pub trait Source {
     async fn execute(
         &self,
         operation_type: OperationType,
-        old_source: Option<&(dyn Source + Send + Sync)>,
+        old_source: Option<&(dyn PorterProvider + Send + Sync)>,
         tx: OptionalSender<u32>,
     ) -> Result<()> {
         let tasks = match operation_type {

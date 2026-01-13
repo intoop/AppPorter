@@ -2,7 +2,7 @@ use appporter_utils::validation::InstallSource;
 use async_trait::async_trait;
 
 use crate::{
-    modules::source::{InstallOperation, Source},
+    modules::porter::{InstallOperation, Source},
     prelude::*,
     transaction::{Archive, Dir, Registry, RegistryKeyPath, Shortcut, ShortcutPath},
 };
@@ -24,7 +24,7 @@ impl Source for PortableApps {
                     tasks.push(
                         Dir::Copy {
                             from: path.clone(),
-                            to: self.lib_app.temp_path.join(file_name),
+                            to: temp_path.join(file_name),
                         }
                         .into(),
                     );
@@ -34,7 +34,7 @@ impl Source for PortableApps {
                 tasks.push(
                     Archive::Extract {
                         archive_path: config.path.clone(),
-                        destination_path: self.lib_app.temp_path.clone(),
+                        destination_path: temp_path.clone(),
                         password: self.lib_app.app.archive_password.clone(),
                     }
                     .into(),
@@ -44,7 +44,7 @@ impl Source for PortableApps {
                 tasks.push(
                     Dir::Copy {
                         from: PathBuf::from(&config.path),
-                        to: self.lib_app.temp_path.clone(),
+                        to: temp_path.clone(),
                     }
                     .into(),
                 );
@@ -53,14 +53,14 @@ impl Source for PortableApps {
 
         tasks.push(
             Dir::Move {
-                from: self.lib_app.temp_path.clone(),
-                to: self.lib_app.contents_path.clone(),
+                from: temp_path.clone(),
+                to: contents_path.clone(),
             }
             .into(),
         );
 
         if let Some(exe_path) = &self.lib_app.app.exe_path {
-            let target_path = self.lib_app.contents_path.join(exe_path);
+            let target_path = contents_path.join(exe_path);
 
             if self.lib_app.app.config.desktop_shortcut {
                 tasks.push(
@@ -105,7 +105,7 @@ impl Source for PortableApps {
                     ),
                     (
                         "InstallLocation".to_string(),
-                        self.lib_app.contents_path.to_string_lossy().into_owned(),
+                        contents_path.to_string_lossy().into_owned(),
                     ),
                     ("NoModify".to_string(), "0".to_string()),
                     ("NoRemove".to_string(), "0".to_string()),
