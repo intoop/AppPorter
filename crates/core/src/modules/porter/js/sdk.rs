@@ -1,8 +1,13 @@
 #![allow(clippy::unwrap_used)]
 
+use std::io::Write as _;
+
+use specta::datatype::Function;
+
 #[test]
 fn export() {
     let mut types = specta::TypeCollection::default();
+
     types.register::<crate::transaction::Task>();
 
     specta_typescript::Typescript::default()
@@ -22,4 +27,106 @@ fn export() {
         .bigint(specta_typescript::BigIntExportBehavior::BigInt)
         .export_to("../../porters/types/porter-sdk.d.ts", &types)
         .unwrap();
+
+    let functions =
+        specta::function::collect_functions![crate::transaction::helper::autofill::file_metadata](
+            &mut types,
+        );
+
+    export_functions_to_dts(&functions, "../../porters/types/porter-sdk.d.ts").unwrap();
+}
+
+pub fn export_functions_to_dts<P: AsRef<std::path::Path>>(
+    functions: &[Function],
+    output_path: P,
+) -> anyhow::Result<()> {
+    let mut content = String::new();
+
+    if functions.iter().any(|f| {
+        matches!(
+            f.result(),
+            Some(specta::datatype::FunctionResultVariant::Result(_, _))
+        )
+    }) {
+        content.push_str("type Result<T, E> = \n");
+        content.push_str("  | { status: 'ok', data: T }\n");
+        content.push_str("  | { status: 'error', error: E };\n\n");
+    }
+
+    for function in functions {
+        content.push('\n');
+        content.push_str(&function_to_ts(function));
+        content.push('\n');
+    }
+
+    let mut file = std::fs::OpenOptions::new().append(true).open(output_path)?;
+
+    file.write_all(content.as_bytes())?;
+
+    Ok(())
+}
+
+fn function_to_ts(func: &Function) -> String {
+    let name = func.name();
+    let async_keyword = if func.asyncness() { "async " } else { "" };
+
+    let args: Vec<String> = func
+        .args()
+        .map(|(arg_name, arg_type)| {
+            let ts_type = datatype_to_ts(arg_type);
+            format!("{arg_name}: {ts_type}")
+        })
+        .collect();
+    let args_str = args.join(", ");
+
+    let return_type = match func.result() {
+        Some(result) => match result {
+            specta::datatype::FunctionResultVariant::Value(dt) => datatype_to_ts(dt),
+            specta::datatype::FunctionResultVariant::Result(ok, err) => {
+                format!("Result<{}, {}>", datatype_to_ts(ok), datatype_to_ts(err))
+            }
+        },
+        None => "void".to_string(),
+    };
+
+    let docs = if func.docs().is_empty() {
+        String::new()
+    } else {
+        format!("/**{} */\n", func.docs())
+    };
+
+    format!(
+        "{}{}export {}function {}({}): {}",
+        docs,
+        if func.deprecated().is_some() {
+            "/** @deprecated */\n"
+        } else {
+            ""
+        },
+        async_keyword,
+        name,
+        args_str,
+        return_type
+    )
+}
+
+fn datatype_to_ts(dt: &specta::datatype::DataType) -> String {
+    use specta::datatype::DataType;
+
+    match dt {
+        DataType::Primitive(prim) => match prim {
+            specta::datatype::PrimitiveType::String => "string".to_string(),
+            specta::datatype::PrimitiveType::i32 => "number".to_string(),
+            specta::datatype::PrimitiveType::bool => "boolean".to_string(),
+            _ => "any".to_string(),
+        },
+        DataType::Reference(ref_dt) => ref_dt.name().to_string(),
+        DataType::List(list) => {
+            format!("{}[]", datatype_to_ts(list.ty()))
+        }
+        DataType::Nullable(inner) => {
+            format!("{} | null", datatype_to_ts(inner))
+        }
+        _ => "any".to_string(),
+    }
 }
