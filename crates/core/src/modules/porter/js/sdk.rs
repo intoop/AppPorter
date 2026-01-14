@@ -67,7 +67,7 @@ pub fn export_functions_to_dts<P: AsRef<std::path::Path>>(
 }
 
 fn function_to_ts(func: &Function) -> String {
-    let name = func.name();
+    let name = to_camel_case(func.name());
     let async_keyword = if func.asyncness() { "async " } else { "" };
 
     let args: Vec<String> = func
@@ -108,6 +108,26 @@ fn function_to_ts(func: &Function) -> String {
         args_str,
         return_type
     )
+}
+
+fn to_camel_case(s: &str) -> String {
+    let mut result = String::new();
+    let mut next_upper = false;
+
+    for (i, c) in s.chars().enumerate() {
+        if c == '_' {
+            next_upper = true;
+        } else if next_upper {
+            result.push(c.to_ascii_uppercase());
+            next_upper = false;
+        } else if i == 0 {
+            result.push(c.to_ascii_lowercase());
+        } else {
+            result.push(c);
+        }
+    }
+
+    result
 }
 
 fn datatype_to_ts(dt: &specta::datatype::DataType) -> String {

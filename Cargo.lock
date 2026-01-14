@@ -132,6 +132,7 @@ dependencies = [
  "serde_json",
  "specta",
  "specta-typescript",
+ "tempfile",
  "tokio",
  "uuid",
  "windows-registry",

@@ -1,3 +1,5 @@
+import { fileMetadata } from "porter-sdk";
+
 export const metadata = {
     name: "Portable Apps",
     icon: null,
@@ -47,6 +49,8 @@ export const entries = {
 } as const;
 
 export async function inputs(inputs: unknown): Promise<unknown> {
+    const metadata = await fileMetadata(inputs.executable_path);
+
     return {
         all: [
             {
@@ -56,24 +60,21 @@ export async function inputs(inputs: unknown): Promise<unknown> {
                         name: "name",
                         label: "Name",
                         type: "string",
-                        autofill: await getFileMetadata(inputs.executable_path)
-                            .name,
+                        autofill: metadata.name,
                         default: "",
                     },
                     {
                         name: "version",
                         label: "Version",
                         type: "string",
-                        autofill: await getFileMetadata(inputs.executable_path)
-                            .version,
+                        autofill: metadata.version,
                         default: "",
                     },
                     {
                         name: "publisher",
                         label: "Publisher",
                         type: "string",
-                        autofill: await getFileMetadata(inputs.executable_path)
-                            .publisher,
+                        autofill: metadata.publisher,
                         default: "",
                     },
                 ],

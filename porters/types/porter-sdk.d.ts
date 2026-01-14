@@ -66,4 +66,4 @@ export type Task =
     | { shortcut: Shortcut }
     | { inverse: Task };
 
-export async function file_metadata(): void
+export async function fileMetadata(path: string): ExeDetails

@@ -1,0 +1,7 @@
+{
+    "compilerOptions": {
+        "paths": {
+            "porter-sdk": ["./types/porter-sdk.d.ts"]
+        }
+    }
+}

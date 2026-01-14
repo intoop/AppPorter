@@ -1,20 +1,9 @@
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::Value;
 use systemicons::get_icon;
-use tempfile::tempdir;
 use tokio::process::Command;
 
-use crate::{
-    archive::{get_7z_path, sanitize_path},
-    prelude::*,
-};
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct ExePath {
-    pub archive_path: String,
-    pub executable_path: String,
-    pub password: Option<String>,
-}
+use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct ExeDetails {
@@ -24,132 +13,18 @@ pub struct ExeDetails {
     pub icon_data_url: String,
 }
 
-pub async fn get(input: ExePath) -> Result<ExeDetails> {
-    let archive_path = Path::new(&input.archive_path);
-    let exe_path = Path::new(&input.executable_path);
+pub async fn get(file_path: String) -> Result<ExeDetails> {
+    let file = Path::new(&file_path);
 
-    let archive_canonical = tokio::fs::canonicalize(archive_path).await.ok();
-    let exe_canonical = tokio::fs::canonicalize(exe_path).await.ok();
+    if !file.exists() {
+        anyhow::bail!("File not found: {}", file.display());
+    }
 
-    let is_same_file = match (archive_canonical, exe_canonical) {
-        (Some(ap), Some(ep)) => ap == ep,
-        _ => archive_path == exe_path,
-    };
-
-    let is_archive = archive_path.is_file()
-        && !is_same_file
-        && archive_path
-            .extension()
-            .and_then(|e| e.to_str())
-            .is_some_and(|ext| {
-                matches!(
-                    ext.to_lowercase().as_str(),
-                    "zip"
-                        | "7z"
-                        | "rar"
-                        | "tar"
-                        | "gz"
-                        | "bz2"
-                        | "xz"
-                        | "tar.gz"
-                        | "tar.bz2"
-                        | "tar.xz"
-                )
-            });
-
-    let extracted_file = if is_archive {
-        let temp_dir = tempdir().context("Failed to create temporary directory")?;
-
-        let sanitized_path = sanitize_path(&input.executable_path);
-        let temp_exe_path = temp_dir.path().join(&sanitized_path);
-
-        if let Some(parent) = temp_exe_path.parent() {
-            tokio::fs::create_dir_all(parent)
-                .await
-                .with_context(|| format!("Failed to create directory {}", parent.display()))?;
-        }
-
-        let temp_dir_canonical = tokio::fs::canonicalize(temp_dir.path())
-            .await
-            .with_context(|| {
-                format!("Failed to canonicalize path {}", temp_dir.path().display())
-            })?;
-        let parent_canonical = if let Some(parent) = temp_exe_path.parent() {
-            tokio::fs::canonicalize(parent)
-                .await
-                .with_context(|| format!("Failed to canonicalize path {}", parent.display()))
-                .ok()
-        } else {
-            Some(temp_dir_canonical.clone())
-        };
-
-        if let Some(parent_path) = parent_canonical
-            && !parent_path.starts_with(&temp_dir_canonical)
-        {
-            anyhow::bail!("Path traversal detected for {}", temp_exe_path.display());
-        }
-
-        let dir = format!(
-            "-o{}",
-            temp_dir
-                .path()
-                .to_str()
-                .context("Failed to convert temp directory path to string")?
-        );
-
-        let mut args = vec![
-            "e",
-            &input.archive_path,
-            &input.executable_path,
-            &dir,
-            "-y",
-            "-aoa",
-            "-snl",
-        ];
-
-        let password_arg = input
-            .password
-            .as_ref()
-            .map(|password| format!("-p{password}"));
-        if let Some(password_str) = &password_arg {
-            args.push(password_str.as_str());
-        }
-
-        let output1 = Command::new(get_7z_path().await.context("Failed to obtain 7z path")?)
-            .args(args)
-            .creation_flags(0x0800_0000)
-            .output()
-            .await
-            .context("Failed to extract from archive")?;
-        if !output1.status.success() {
-            let error_str = String::from_utf8_lossy(&output1.stderr).to_string();
-            if error_str.contains("Cannot open encrypted archive. Wrong password?") {
-                anyhow::bail!("Wrong archive password");
-            }
-            anyhow::bail!("Archive extraction failed: {error_str}");
-        }
-
-        let file_name = Path::new(&sanitized_path)
-            .file_name()
-            .context("Failed to locate executable file name")?;
-
-        let extracted_file = temp_dir.path().join(file_name);
-
-        if !extracted_file.exists() {
-            anyhow::bail!("Executable not found: {}", extracted_file.display());
-        }
-
-        extracted_file
-    } else {
-        PathBuf::from(&input.executable_path)
-    };
-
-    let raw_icon = get_icon(&extracted_file.to_string_lossy(), 64)
-        .map_err(|e| anyhow::anyhow!("Failed to extract icon: {e:?}"))?;
+    let raw_icon =
+        get_icon(&file_path, 64).map_err(|e| anyhow::anyhow!("Failed to extract icon: {e:?}"))?;
     let icon_data_url = format!("data:image/png;base64,{}", STANDARD.encode(&raw_icon));
 
-    let extracted_file_str = extracted_file.to_string_lossy();
-    let safe_path_for_ps = extracted_file_str.replace('\'', "''");
+    let safe_path_for_ps = file_path.replace('\'', "''");
     let ps_command = format!(
         r"[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;
         $ErrorActionPreference = 'Stop';

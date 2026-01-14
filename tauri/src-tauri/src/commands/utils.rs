@@ -98,7 +98,7 @@ pub(crate) async fn icon_to_base64(path: &str) -> Result<String> {
 
 #[command(async)]
 #[specta]
-pub(crate) async fn get_metadata(input: metadata::ExePath) -> Result<metadata::ExeDetails> {
+pub(crate) async fn get_metadata(input: String) -> Result<metadata::ExeDetails> {
     metadata::get(input).await.map_cmd_err()
 }
 
