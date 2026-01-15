@@ -26,7 +26,7 @@
     tauri = { version = "2.9.5", features = [
     ] }
     tauri-plugin-clipboard-manager = "2.3.2"
-    tauri-plugin-dialog = "2.4.2"
+    tauri-plugin-dialog = "2.5.0"
     tauri-plugin-prevent-default = "4.0.3"
     tauri-plugin-window-state = "2.4.1"
     tauri-specta = { version = "2.0.0-rc.21", features = [
@@ -36,7 +36,7 @@
 
 [target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
     tauri-plugin-autostart = "2.5.1"
-    tauri-plugin-single-instance = "2.3.6"
+    tauri-plugin-single-instance = "2.3.7"
 
 [lints]
     workspace = true
