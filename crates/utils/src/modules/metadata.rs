@@ -13,7 +13,7 @@ pub struct ExeDetails {
     pub icon_data_url: String,
 }
 
-pub async fn get(file_path: String) -> Result<ExeDetails> {
+pub async fn get(file_path: &str) -> Result<ExeDetails> {
     let file = Path::new(&file_path);
 
     if !file.exists() {
@@ -21,7 +21,7 @@ pub async fn get(file_path: String) -> Result<ExeDetails> {
     }
 
     let raw_icon =
-        get_icon(&file_path, 64).map_err(|e| anyhow::anyhow!("Failed to extract icon: {e:?}"))?;
+        get_icon(file_path, 64).map_err(|e| anyhow::anyhow!("Failed to extract icon: {e:?}"))?;
     let icon_data_url = format!("data:image/png;base64,{}", STANDARD.encode(&raw_icon));
 
     let safe_path_for_ps = file_path.replace('\'', "''");

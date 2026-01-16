@@ -13,10 +13,80 @@ export type Archive = {
     };
 };
 
+export type ArchiveEntry = {
+    enable_select: boolean;
+    folder_only: boolean;
+    filter_extensions: string[];
+    select_extensions: string[];
+};
+
+export type ArchiveEntryInput = {
+    archive_path: string;
+    password: string | null;
+    selected_path: string | null;
+};
+
+export type Config = {
+    all: Section[];
+    archive: Section[];
+    dir: Section[];
+    executable: Section[];
+};
+
 export type Dir =
     | { copy: { from: string; to: string } }
     | { move: { from: string; to: string } }
     | { delete: { path: string } };
+
+export type DirEntry = {
+    enable_select: boolean;
+    folder_only: boolean;
+    filter_extensions: string[];
+    select_extensions: string[];
+};
+
+export type DirEntryInput = { path: string };
+
+export type Entries = {
+    archive: ArchiveEntry;
+    dir: DirEntry;
+    executable: ExecutableEntry;
+};
+
+export type EntryInput =
+    | ({ type: "archive" } & ArchiveEntryInput)
+    | ({ type: "dir" } & DirEntryInput)
+    | ({ type: "executable" } & ExecutableEntryInput);
+
+export type ExecutableEntry = Record<string, never>;
+
+export type ExecutableEntryInput = { path: string };
+
+export type Input = {
+    name: string;
+    label: string;
+    type: InputType;
+    options: string[] | null;
+    default: JsonValue | null;
+};
+
+export type InputType = "string" | "number" | "bool" | "path" | "select";
+
+export type JsonValue =
+    | null
+    | boolean
+    | number
+    | string
+    | JsonValue[]
+    | Partial<{ [key in string]: JsonValue }>;
+
+export type Metadata = {
+    name: string;
+    icon: string | null;
+    version: string;
+    author: string;
+    description: string;
+};
 
 export type PathShim =
     | {
@@ -30,6 +100,8 @@ export type PathShim =
       }
     | { delete: { scope: Scope; main_library_path: string; name: string } };
 
+export type Porter = { metadata: Metadata; entries: Entries; config: Config };
+
 export type Registry =
     | { create: { key_path: RegistryKeyPath; value: [string, string][] } }
     | { remove: { key_path: RegistryKeyPath } };
@@ -39,6 +111,8 @@ export type RegistryKeyPath =
     | { custom: { scope: Scope; path: string } };
 
 export type Scope = "current_user" | "all_users";
+
+export type Section = { name: string; config: Input[] };
 
 export type Shortcut =
     | {
@@ -66,4 +140,6 @@ export type Task =
     | { shortcut: Shortcut }
     | { inverse: Task };
 
-export async function fileMetadata(path: string): ExeDetails
+export async function getFileMetadata(path: string): ExeDetails
+
+export async function extract(archive_path: string, selected_path: string, password: string | null): string

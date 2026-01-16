@@ -1,4 +1,10 @@
-import { fileMetadata } from "porter-sdk";
+import {
+    EntryInput,
+    getFileMetadata,
+    Config,
+    Section,
+    extract,
+} from "porter-sdk";
 
 export const metadata = {
     name: "Portable Apps",
@@ -10,77 +16,80 @@ export const metadata = {
 
 export const entries = {
     archive: {
-        settings: {
-            enable_select: true,
-            folderOnly: false,
-            filterExtensions: [
-                "exe",
-                "msi",
-                "bat",
-                "cmd",
-                "ps1",
-                "vbs",
-                "wsf",
-                "com",
-                "scr",
-            ],
-            selectExtensions: "*",
-        },
+        enable_select: true,
+        folderOnly: false,
+        filterExtensions: [
+            "exe",
+            "msi",
+            "bat",
+            "cmd",
+            "ps1",
+            "vbs",
+            "wsf",
+            "com",
+            "scr",
+        ],
+        selectExtensions: ["*"],
     },
     dir: {
-        settings: {
-            enable_select: true,
-            folderOnly: false,
-            filterExtensions: [
-                "exe",
-                "msi",
-                "bat",
-                "cmd",
-                "ps1",
-                "vbs",
-                "wsf",
-                "com",
-                "scr",
-            ],
-            selectExtensions: "*",
-        },
+        enable_select: true,
+        folderOnly: false,
+        filterExtensions: [
+            "exe",
+            "msi",
+            "bat",
+            "cmd",
+            "ps1",
+            "vbs",
+            "wsf",
+            "com",
+            "scr",
+        ],
+        selectExtensions: ["*"],
     },
     executable: {},
 } as const;
 
-export async function inputs(inputs: unknown): Promise<unknown> {
-    const metadata = await fileMetadata(inputs.executable_path);
+export async function config(entry_input: EntryInput): Promise<Config> {
+    let file_path: string;
+    if (entry_input.type === "archive") {
+        file_path = extract(
+            entry_input.archive_path,
+            entry_input.selected_path!,
+            entry_input.password,
+        );
+    } else {
+        file_path = entry_input.path;
+    }
+    const metadata = await getFileMetadata(file_path);
 
     return {
         all: [
             {
-                section_name: "Details",
+                name: "Details",
                 config: [
                     {
                         name: "name",
                         label: "Name",
                         type: "string",
-                        autofill: metadata.name,
-                        default: "",
+                        default: metadata.name,
                     },
                     {
                         name: "version",
                         label: "Version",
                         type: "string",
-                        autofill: metadata.version,
-                        default: "",
+                        default: metadata.version,
                     },
                     {
                         name: "publisher",
                         label: "Publisher",
                         type: "string",
-                        autofill: metadata.publisher,
-                        default: "",
+                        default: metadata.publisher,
                     },
                 ],
-            },
+            } as Section,
             {
-                section_name: "Config",
+                name: "Config",
                 config: [
                     {
                         name: "desktop_shortcut",
@@ -101,8 +110,11 @@ export async function inputs(inputs: unknown): Promise<unknown> {
                         default: true,
                     },
                 ],
-            },
+            } as Section,
         ],
+        archive: [] as Section[],
+        dir: [] as Section[],
+        executable: [] as Section[],
     } as const;
 }
 

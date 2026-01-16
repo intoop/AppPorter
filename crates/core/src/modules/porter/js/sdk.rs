@@ -8,7 +8,10 @@ use specta::datatype::Function;
 fn export() {
     let mut types = specta::TypeCollection::default();
 
-    types.register::<crate::transaction::Task>();
+    types
+        .register::<crate::transaction::Task>()
+        .register::<crate::porter::js::Porter>()
+        .register::<crate::porter::js::EntryInput>();
 
     specta_typescript::Typescript::default()
         .header("/* eslint-disable */\n// @ts-nocheck\n")
@@ -28,10 +31,10 @@ fn export() {
         .export_to("../../porters/types/porter-sdk.d.ts", &types)
         .unwrap();
 
-    let functions =
-        specta::function::collect_functions![crate::transaction::helper::autofill::file_metadata](
-            &mut types,
-        );
+    let functions = specta::function::collect_functions![
+        crate::transaction::helper::get_file_metadata,
+        crate::transaction::helper::extract
+    ](&mut types);
 
     export_functions_to_dts(&functions, "../../porters/types/porter-sdk.d.ts").unwrap();
 }

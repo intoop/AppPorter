@@ -8,12 +8,97 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
+pub struct Porter {
+    pub metadata: Metadata,
+    pub entries: Entries,
+    pub config: Config,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
 pub struct Metadata {
     pub name: String,
     pub icon: Option<String>,
     pub version: String,
     pub author: String,
     pub description: String,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub struct Entries {
+    archive: ArchiveEntry,
+    dir: DirEntry,
+    executable: ExecutableEntry,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub struct ArchiveEntry {
+    pub enable_select: bool,
+    pub folder_only: bool,
+    pub filter_extensions: Vec<String>,
+    pub select_extensions: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub struct DirEntry {
+    pub enable_select: bool,
+    pub folder_only: bool,
+    pub filter_extensions: Vec<String>,
+    pub select_extensions: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
+#[serde(rename_all = "snake_case")]
+pub struct ExecutableEntry {}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+#[serde(tag = "type")]
+pub enum EntryInput {
+    #[serde(rename = "archive")]
+    Archive(ArchiveEntryInput),
+    #[serde(rename = "dir")]
+    Dir(DirEntryInput),
+    #[serde(rename = "executable")]
+    Executable(ExecutableEntryInput),
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub struct ArchiveEntryInput {
+    pub archive_path: String,
+    pub password: Option<String>,
+    pub selected_path: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub struct DirEntryInput {
+    pub path: String,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub struct ExecutableEntryInput {
+    pub path: String,
+}
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub struct Config {
+    pub all: Vec<Section>,
+    pub archive: Vec<Section>,
+    pub dir: Vec<Section>,
+    pub executable: Vec<Section>,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub struct Section {
+    pub name: String,
+    pub config: Vec<Input>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]

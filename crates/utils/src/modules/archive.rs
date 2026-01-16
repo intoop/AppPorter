@@ -271,3 +271,116 @@ fn parse_7z_progress(output: &str) -> Option<u32> {
         None
     }
 }
+
+pub async fn extract_single_file(
+    archive_path: &Path,
+    file_path_in_archive: &str,
+    password: Option<&str>,
+) -> Result<PathBuf> {
+    if !archive_path.exists() {
+        anyhow::bail!("Archive not found: {}", archive_path.display());
+    }
+
+    let is_archive = archive_path.is_file()
+        && archive_path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|ext| {
+                matches!(
+                    ext.to_lowercase().as_str(),
+                    "zip"
+                        | "7z"
+                        | "rar"
+                        | "tar"
+                        | "gz"
+                        | "bz2"
+                        | "xz"
+                        | "tar.gz"
+                        | "tar.bz2"
+                        | "tar.xz"
+                )
+            });
+
+    if !is_archive {
+        anyhow::bail!("Not a supported archive: {}", archive_path.display());
+    }
+
+    let temp_dir = tempfile::tempdir().context("Failed to create temporary directory")?;
+
+    let sanitized_path = sanitize_path(file_path_in_archive);
+    let temp_file_path = temp_dir.path().join(&sanitized_path);
+
+    if let Some(parent) = temp_file_path.parent() {
+        tokio::fs::create_dir_all(parent)
+            .await
+            .with_context(|| format!("Failed to create directory {}", parent.display()))?;
+    }
+
+    let temp_dir_canonical = tokio::fs::canonicalize(temp_dir.path())
+        .await
+        .with_context(|| format!("Failed to canonicalize path {}", temp_dir.path().display()))?;
+    let parent_canonical = if let Some(parent) = temp_file_path.parent() {
+        tokio::fs::canonicalize(parent)
+            .await
+            .with_context(|| format!("Failed to canonicalize path {}", parent.display()))
+            .ok()
+    } else {
+        Some(temp_dir_canonical.clone())
+    };
+
+    if let Some(parent_path) = parent_canonical
+        && !parent_path.starts_with(&temp_dir_canonical)
+    {
+        anyhow::bail!("Path traversal detected for {}", temp_file_path.display());
+    }
+
+    let dir = format!(
+        "-o{}",
+        temp_dir
+            .path()
+            .to_str()
+            .context("Failed to convert temp directory path to string")?
+    );
+
+    let mut args = vec![
+        "e",
+        archive_path.to_str().unwrap_or_default(),
+        file_path_in_archive,
+        &dir,
+        "-y",
+        "-aoa",
+        "-snl",
+    ];
+
+    let password_arg = password.map(|p| format!("-p{p}"));
+    if let Some(password_str) = &password_arg {
+        args.push(password_str.as_str());
+    }
+
+    let output = Command::new(get_7z_path().await?)
+        .args(args)
+        .creation_flags(0x0800_0000)
+        .output()
+        .await
+        .context("Failed to extract from archive")?;
+
+    if !output.status.success() {
+        let error_str = String::from_utf8_lossy(&output.stderr).to_string();
+        if error_str.contains("Cannot open encrypted archive. Wrong password?") {
+            anyhow::bail!("Wrong archive password");
+        }
+        anyhow::bail!("Archive extraction failed: {error_str}");
+    }
+
+    let file_name = Path::new(&sanitized_path)
+        .file_name()
+        .context("Failed to locate file name")?;
+
+    let extracted_file = temp_dir.path().join(file_name);
+
+    if !extracted_file.exists() {
+        anyhow::bail!("File not found in archive: {}", extracted_file.display());
+    }
+
+    Ok(extracted_file)
+}
