@@ -1,7 +1,7 @@
 use rquickjs::{Context, Runtime};
 
 use super::{Metadata, Task};
-use crate::prelude::*;
+use crate::{porter::js::Entries, prelude::*};
 
 const JS_PRELUDE: &str = r"
 globalThis.Archive = {
@@ -92,19 +92,19 @@ pub fn extract_metadata(script: &str) -> Result<Metadata> {
     })
 }
 
-pub fn extract_inputs(script: &str) -> Result<Metadata> {
+pub fn extract_entries(script: &str) -> Result<Entries> {
     let runtime = Runtime::new()?;
     let ctx = Context::full(&runtime)?;
-    ctx.with(|js_ctx| -> Result<Metadata> {
+    ctx.with(|js_ctx| -> Result<Entries> {
         js_ctx.eval::<(), _>(script)?;
 
-        let parameters_val: rquickjs::Value = js_ctx.globals().get("parameters")?;
-        let parameters_json: String = js_ctx
-            .json_stringify(parameters_val)?
-            .ok_or_else(|| anyhow!("parameters not found"))?
+        let entries_val: rquickjs::Value = js_ctx.globals().get("entries")?;
+        let entries_json: String = js_ctx
+            .json_stringify(entries_val)?
+            .ok_or_else(|| anyhow!("entries not found"))?
             .to_string()?;
 
-        let parameters: Metadata = serde_json::from_str(&parameters_json)?;
-        Ok(parameters)
+        let entries: Entries = serde_json::from_str(&entries_json)?;
+        Ok(entries)
     })
 }
