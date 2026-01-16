@@ -1,13 +1,12 @@
 use async_trait::async_trait;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
-use super::{
-    TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute,
-};
+use super::{TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
+#[serde(tag = "type")]
 pub enum Registry {
     Create {
         key_path: RegistryKeyPath,
@@ -20,6 +19,7 @@ pub enum Registry {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
+#[serde(tag = "type")]
 pub enum RegistryKeyPath {
     Uninstall { scope: Scope, name: String },
     Custom { scope: Scope, path: String },
@@ -40,8 +40,13 @@ impl TaskCommit for RegistryCommit {
                     .context("Failed to create registry entry")?;
 
                 for (k, v) in value {
-                    key.set_string(&k, &v)
-                        .with_context(|| format!("Failed to set registry value {} in key {}", k, key_path.path()))?;
+                    key.set_string(&k, &v).with_context(|| {
+                        format!(
+                            "Failed to set registry value {} in key {}",
+                            k,
+                            key_path.path()
+                        )
+                    })?;
                 }
             }
             Registry::Remove { key_path } => {
@@ -90,7 +95,10 @@ impl TaskInverseCommit for RegistryInverseCommit {
                     for (k, v) in old_values {
                         if let Some(val) = v {
                             key.set_string(&k, &val).with_context(|| {
-                                format!("Failed to restore registry value {k} in key {}", key_path.path())
+                                format!(
+                                    "Failed to restore registry value {k} in key {}",
+                                    key_path.path()
+                                )
                             })?;
                         } else {
                             let _ = key.remove_value(&k);

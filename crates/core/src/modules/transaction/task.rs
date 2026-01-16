@@ -61,10 +61,7 @@ impl From<Shortcut> for Task {
 }
 
 impl Transaction {
-    pub(super) async fn prepare_task(
-        &mut self,
-        index: usize,
-    ) -> Result<Box<dyn TaskCommit>> {
+    pub(super) async fn prepare_task(&mut self, index: usize) -> Result<Box<dyn TaskCommit>> {
         self.tasks[index].prepare().await
     }
 }

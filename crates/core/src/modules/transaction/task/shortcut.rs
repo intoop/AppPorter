@@ -6,6 +6,7 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
+#[serde(tag = "type")]
 pub enum Shortcut {
     Create {
         shortcut_dir_path: ShortcutPath,
@@ -111,9 +112,9 @@ impl TaskInverseCommit for ShortcutInverseCommit {
         match *self {
             ShortcutInverseCommit::Delete { path } => {
                 if path.exists() {
-                    tokio::fs::remove_file(&path)
-                        .await
-                        .with_context(|| format!("Failed to delete shortcut at {}", path.display()))?;
+                    tokio::fs::remove_file(&path).await.with_context(|| {
+                        format!("Failed to delete shortcut at {}", path.display())
+                    })?;
                 }
             }
             ShortcutInverseCommit::None => {}
