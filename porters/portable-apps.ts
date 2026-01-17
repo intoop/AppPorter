@@ -149,7 +149,7 @@ export async function install<T extends EntryInput>(
             "archive.extract": {
                 archive_path: entry_input.archive_path,
                 destination_path: temp_path,
-                password: lib_app.app.archive_password,
+                password: entry_input.password,
             },
         });
     } else if (entry_input.type === "dir") {
@@ -172,24 +172,18 @@ export async function install<T extends EntryInput>(
     if (exe_path) {
         const target_path = `${contents_path}\\${exe_path}`;
 
-        if (
-            config_input.desktop_shortcut ??
-            lib_app.app.config.desktop_shortcut
-        ) {
+        if (config_input.desktop_shortcut) {
             tasks.push({
                 "shortcut.create": {
                     shortcut_dir_path: "desktop",
-                    shortcut_name: config_input.name ?? lib_app.app.info.name,
+                    shortcut_name: config_input.name,
                     shortcut_icon_path: null,
                     target_path: target_path,
                 },
             });
         }
 
-        if (
-            config_input.start_menu_shortcut ??
-            lib_app.app.config.start_menu_shortcut
-        ) {
+        if (config_input.start_menu_shortcut) {
             tasks.push({
                 "shortcut.create": {
                     shortcut_dir_path: {
@@ -198,34 +192,30 @@ export async function install<T extends EntryInput>(
                             id: lib_app.app.id,
                         },
                     },
-                    shortcut_name: config_input.name ?? lib_app.app.info.name,
+                    shortcut_name: config_input.name,
                     shortcut_icon_path: null,
                     target_path: target_path,
                 },
             });
         }
 
-        if (
-            config_input.register_uninstall ??
-            lib_app.app.config.registry_key
-        ) {
+        if (config_input.register_uninstall) {
             const values: [string, string][] = [
                 ["Comments", "Installed with AppPorter"],
                 ["DisplayIcon", target_path],
-                ["DisplayName", config_input.name ?? lib_app.app.info.name],
+                ["DisplayName", config_input.name],
                 ["InstallLocation", contents_path],
                 ["NoModify", "0"],
                 ["NoRemove", "0"],
                 ["NoRepair", "0"],
             ];
 
-            const version = config_input.version ?? lib_app.app.info.version;
+            const version = config_input.version;
             if (version) {
                 values.push(["DisplayVersion", version]);
             }
 
-            const publisher =
-                config_input.publisher ?? lib_app.app.info.publisher;
+            const publisher = config_input.publisher;
             if (publisher) {
                 values.push(["Publisher", publisher]);
             }
@@ -234,7 +224,7 @@ export async function install<T extends EntryInput>(
                 "registry.create": {
                     key_path: {
                         uninstall: {
-                            scope: lib_app.app.scope,
+                            scope: config_input.scope,
                             name: `AppPorter ${lib_app.app.id}`,
                         },
                     },
