@@ -6,20 +6,18 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-#[serde(tag = "type")]
 pub enum Registry {
+    #[serde(rename = "registry.create")]
     Create {
         key_path: RegistryKeyPath,
         value: Vec<(String, String)>,
     },
-    Remove {
-        key_path: RegistryKeyPath,
-    },
+    #[serde(rename = "registry.remove")]
+    Remove { key_path: RegistryKeyPath },
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-#[serde(tag = "type")]
 pub enum RegistryKeyPath {
     Uninstall { scope: Scope, name: String },
     Custom { scope: Scope, path: String },

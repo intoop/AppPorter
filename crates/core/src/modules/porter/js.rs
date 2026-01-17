@@ -58,11 +58,8 @@ pub struct ExecutableEntry {}
 #[serde(rename_all = "snake_case")]
 #[serde(tag = "type")]
 pub enum EntryInput {
-    #[serde(rename = "archive")]
     Archive(ArchiveEntryInput),
-    #[serde(rename = "dir")]
     Dir(DirEntryInput),
-    #[serde(rename = "executable")]
     Executable(ExecutableEntryInput),
 }
 
@@ -107,16 +104,29 @@ pub struct Input {
     pub name: String,
     pub label: String,
     pub r#type: InputType,
-    pub options: Option<Vec<String>>,
     pub default: Option<Value>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum InputType {
     String,
     Number,
     Bool,
     Path,
-    Select,
+    Select(SelectInput),
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum SelectInput {
+    Scope,
+    Custom(SelectType, Vec<String>),
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
+#[serde(rename_all = "snake_case")]
+pub enum SelectType {
+    Single,
+    Multiple,
 }

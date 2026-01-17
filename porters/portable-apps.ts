@@ -4,6 +4,7 @@ import {
     Config,
     Section,
     extract,
+    Task,
 } from "porter-sdk";
 
 export const metadata = {
@@ -92,6 +93,12 @@ export async function config(entry_input: EntryInput): Promise<Config> {
                 name: "Config",
                 config: [
                     {
+                        name: "scope",
+                        label: "Install Scope",
+                        type: { select: "scope" },
+                        default: "current_user",
+                    },
+                    {
                         name: "desktop_shortcut",
                         label: "Create Desktop Shortcut",
                         type: "bool",
@@ -118,8 +125,8 @@ export async function config(entry_input: EntryInput): Promise<Config> {
     } as const;
 }
 
-export async function install(inputs: unknown) {
-    const tasks = [];
+export async function install(inputs: unknown): Promise<Task[]> {
+    const tasks: Task[] = [];
     const { entry_input, lib_app, user_inputs } = inputs as {
         entry_input: EntryInput;
         lib_app: {
@@ -163,9 +170,7 @@ export async function install(inputs: unknown) {
         const file_name = path.split(/[/\\]/).pop();
         if (file_name) {
             tasks.push({
-                type: "dir",
-                dir: {
-                    type: "copy",
+                "dir.copy": {
                     from: path,
                     to: `${temp_path}\\${file_name}`,
                 },
@@ -173,9 +178,7 @@ export async function install(inputs: unknown) {
         }
     } else if (entry_input.type === "archive") {
         tasks.push({
-            type: "archive",
-            archive: {
-                type: "extract",
+            "archive.extract": {
                 archive_path: entry_input.archive_path,
                 destination_path: temp_path,
                 password: lib_app.app.archive_password,
@@ -183,9 +186,7 @@ export async function install(inputs: unknown) {
         });
     } else if (entry_input.type === "dir") {
         tasks.push({
-            type: "dir",
-            dir: {
-                type: "copy",
+            "dir.copy": {
                 from: entry_input.path,
                 to: temp_path,
             },
@@ -193,9 +194,7 @@ export async function install(inputs: unknown) {
     }
 
     tasks.push({
-        type: "dir",
-        dir: {
-            type: "move",
+        "dir.move": {
             from: temp_path,
             to: contents_path,
         },
@@ -210,9 +209,7 @@ export async function install(inputs: unknown) {
             lib_app.app.config.desktop_shortcut
         ) {
             tasks.push({
-                type: "shortcut",
-                shortcut: {
-                    type: "create",
+                "shortcut.create": {
                     shortcut_dir_path: "desktop",
                     shortcut_name: user_inputs.name ?? lib_app.app.info.name,
                     shortcut_icon_path: null,
@@ -226,13 +223,12 @@ export async function install(inputs: unknown) {
             lib_app.app.config.start_menu_shortcut
         ) {
             tasks.push({
-                type: "shortcut",
-                shortcut: {
-                    type: "create",
+                "shortcut.create": {
                     shortcut_dir_path: {
-                        type: "start_menu",
-                        scope: lib_app.app.scope,
-                        id: lib_app.app.id,
+                        start_menu: {
+                            scope: lib_app.app.scope,
+                            id: lib_app.app.id,
+                        },
                     },
                     shortcut_name: user_inputs.name ?? lib_app.app.info.name,
                     shortcut_icon_path: null,
@@ -264,13 +260,12 @@ export async function install(inputs: unknown) {
             }
 
             tasks.push({
-                type: "registry",
-                registry: {
-                    type: "create",
+                "registry.create": {
                     key_path: {
-                        type: "uninstall",
-                        scope: lib_app.app.scope,
-                        name: `AppPorter ${lib_app.app.id}`,
+                        uninstall: {
+                            scope: lib_app.app.scope,
+                            name: `AppPorter ${lib_app.app.id}`,
+                        },
                     },
                     value: values,
                 },

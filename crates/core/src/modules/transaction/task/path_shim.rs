@@ -1,14 +1,13 @@
 use appporter_utils::path_shim;
 use async_trait::async_trait;
 
-use super::{
-    TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute,
-};
+use super::{TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum PathShim {
+    #[serde(rename = "path_shim.add")]
     Add {
         scope: Scope,
         main_library_path: PathBuf,
@@ -16,6 +15,7 @@ pub enum PathShim {
         target_path: PathBuf,
         is_gui: bool,
     },
+    #[serde(rename = "path_shim.delete")]
     Delete {
         scope: Scope,
         main_library_path: PathBuf,

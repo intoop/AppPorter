@@ -1,15 +1,36 @@
 pub mod helper;
+mod inverse_task;
 mod progress;
 pub mod task;
 
 pub use helper::*;
+pub use inverse_task::InverseTask;
 pub use task::*;
 
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum TaskOrInverse {
+    Task(Task),
+    Inverse(InverseTask),
+}
+
+impl From<Task> for TaskOrInverse {
+    fn from(task: Task) -> Self {
+        TaskOrInverse::Task(task)
+    }
+}
+
+impl From<InverseTask> for TaskOrInverse {
+    fn from(inverse: InverseTask) -> Self {
+        TaskOrInverse::Inverse(inverse)
+    }
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Transaction {
-    tasks: Vec<Task>,
+    tasks: Vec<TaskOrInverse>,
     stage: Stage,
 }
 
@@ -22,7 +43,7 @@ pub enum Stage {
 }
 
 impl Transaction {
-    pub fn new(tasks: Vec<Task>, progress_sender: OptionalSender<u32>) -> Result<Self> {
+    pub fn new(tasks: Vec<TaskOrInverse>, progress_sender: OptionalSender<u32>) -> Result<Self> {
         progress::SENDER
             .set(progress_sender)
             .context("Failed to set progress sender")?;
@@ -38,8 +59,20 @@ impl Transaction {
         let mut inverse_handles = Vec::with_capacity(task_count);
 
         for index in 0..task_count {
-            inverse_handles.push(self.tasks[index].prepare_inverse().await?);
-            forward_handles.push(self.prepare_task(index).await?);
+            let (forward, inverse) = match &self.tasks[index] {
+                TaskOrInverse::Task(task) => {
+                    let forward = task.prepare().await?;
+                    let inverse = task.prepare_inverse().await?;
+                    (forward, inverse)
+                }
+                TaskOrInverse::Inverse(inverse_task) => {
+                    let forward = inverse_task.prepare().await?;
+                    let inverse = inverse_task.prepare_inverse().await?;
+                    (forward, inverse)
+                }
+            };
+            inverse_handles.push(inverse);
+            forward_handles.push(forward);
         }
 
         for (index, handle) in forward_handles.into_iter().enumerate() {

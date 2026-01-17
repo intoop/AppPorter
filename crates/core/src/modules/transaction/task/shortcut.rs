@@ -6,14 +6,15 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-#[serde(tag = "type")]
 pub enum Shortcut {
+    #[serde(rename = "shortcut.create")]
     Create {
         shortcut_dir_path: ShortcutPath,
         shortcut_name: String,
         shortcut_icon_path: Option<String>,
         target_path: PathBuf,
     },
+    #[serde(rename = "shortcut.delete")]
     Delete {
         shortcut_path: ShortcutPath,
         shortcut_name: String,

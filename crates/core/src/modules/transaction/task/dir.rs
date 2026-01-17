@@ -6,10 +6,12 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-#[serde(tag = "type")]
 pub enum Dir {
+    #[serde(rename = "dir.copy")]
     Copy { from: PathBuf, to: PathBuf },
+    #[serde(rename = "dir.move")]
     Move { from: PathBuf, to: PathBuf },
+    #[serde(rename = "dir.delete")]
     Delete { path: PathBuf },
 }
 
