@@ -1,10 +1,9 @@
 import {
     EntryInput,
     getFileMetadata,
-    Config,
-    Section,
     extract,
     Task,
+    ConfigInput,
 } from "porter-sdk";
 
 export const metadata = {
@@ -51,7 +50,7 @@ export const entries = {
     executable: {},
 } as const;
 
-export async function config(entry_input: EntryInput): Promise<Config> {
+export async function config(entry_input: EntryInput) {
     let file_path: string;
     if (entry_input.type === "archive") {
         file_path = extract(
@@ -88,7 +87,7 @@ export async function config(entry_input: EntryInput): Promise<Config> {
                         default: metadata.publisher,
                     },
                 ],
-            } as Section,
+            },
             {
                 name: "Config",
                 config: [
@@ -117,50 +116,19 @@ export async function config(entry_input: EntryInput): Promise<Config> {
                         default: true,
                     },
                 ],
-            } as Section,
+            },
         ],
-        archive: [] as Section[],
-        dir: [] as Section[],
-        executable: [] as Section[],
+        archive: [],
+        dir: [],
+        executable: [],
     } as const;
 }
 
-export async function install(inputs: unknown): Promise<Task[]> {
+export async function install<T extends EntryInput>(
+    entry_input: T,
+    config_input: ConfigInput<typeof config, T>,
+): Promise<Task[]> {
     const tasks: Task[] = [];
-    const { entry_input, lib_app, user_inputs } = inputs as {
-        entry_input: EntryInput;
-        lib_app: {
-            library_path: string;
-            install_path: string;
-            temp_path: string;
-            contents_path: string;
-            full_exe_path: string | null;
-            app: {
-                id: string;
-                scope: "current_user" | "all_users";
-                exe_path: string | null;
-                archive_password: string | null;
-                info: {
-                    name: string;
-                    version: string | null;
-                    publisher: string | null;
-                };
-                config: {
-                    desktop_shortcut: boolean;
-                    start_menu_shortcut: boolean;
-                    registry_key: boolean;
-                };
-            };
-        };
-        user_inputs: {
-            name?: string;
-            version?: string;
-            publisher?: string;
-            desktop_shortcut?: boolean;
-            start_menu_shortcut?: boolean;
-            register_uninstall?: boolean;
-        };
-    };
 
     const temp_path = lib_app.temp_path;
     const contents_path = lib_app.contents_path;
@@ -205,13 +173,13 @@ export async function install(inputs: unknown): Promise<Task[]> {
         const target_path = `${contents_path}\\${exe_path}`;
 
         if (
-            user_inputs.desktop_shortcut ??
+            config_input.desktop_shortcut ??
             lib_app.app.config.desktop_shortcut
         ) {
             tasks.push({
                 "shortcut.create": {
                     shortcut_dir_path: "desktop",
-                    shortcut_name: user_inputs.name ?? lib_app.app.info.name,
+                    shortcut_name: config_input.name ?? lib_app.app.info.name,
                     shortcut_icon_path: null,
                     target_path: target_path,
                 },
@@ -219,7 +187,7 @@ export async function install(inputs: unknown): Promise<Task[]> {
         }
 
         if (
-            user_inputs.start_menu_shortcut ??
+            config_input.start_menu_shortcut ??
             lib_app.app.config.start_menu_shortcut
         ) {
             tasks.push({
@@ -230,31 +198,34 @@ export async function install(inputs: unknown): Promise<Task[]> {
                             id: lib_app.app.id,
                         },
                     },
-                    shortcut_name: user_inputs.name ?? lib_app.app.info.name,
+                    shortcut_name: config_input.name ?? lib_app.app.info.name,
                     shortcut_icon_path: null,
                     target_path: target_path,
                 },
             });
         }
 
-        if (user_inputs.register_uninstall ?? lib_app.app.config.registry_key) {
+        if (
+            config_input.register_uninstall ??
+            lib_app.app.config.registry_key
+        ) {
             const values: [string, string][] = [
                 ["Comments", "Installed with AppPorter"],
                 ["DisplayIcon", target_path],
-                ["DisplayName", user_inputs.name ?? lib_app.app.info.name],
+                ["DisplayName", config_input.name ?? lib_app.app.info.name],
                 ["InstallLocation", contents_path],
                 ["NoModify", "0"],
                 ["NoRemove", "0"],
                 ["NoRepair", "0"],
             ];
 
-            const version = user_inputs.version ?? lib_app.app.info.version;
+            const version = config_input.version ?? lib_app.app.info.version;
             if (version) {
                 values.push(["DisplayVersion", version]);
             }
 
             const publisher =
-                user_inputs.publisher ?? lib_app.app.info.publisher;
+                config_input.publisher ?? lib_app.app.info.publisher;
             if (publisher) {
                 values.push(["Publisher", publisher]);
             }
