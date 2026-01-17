@@ -56,6 +56,11 @@
             "serde_json",
         ] }
         specta-typescript = "0.0.9"
+        sqlx = { version = "0.8.6", features = [
+            "runtime-tokio",
+            "sqlite",
+            "tls-rustls",
+        ] }
         sysinfo = "0.37.2"
         systemicons = "0.9.13"
         tempfile = "3.24.0"
