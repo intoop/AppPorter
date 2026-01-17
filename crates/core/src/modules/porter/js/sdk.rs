@@ -28,15 +28,16 @@ fn export() {
             Err(e) => Err(e),
         })
         .bigint(specta_typescript::BigIntExportBehavior::BigInt)
-        .export_to("../../porters/types/porter-sdk.d.ts", &types)
+        .export_to("../../porters/types/types.d.ts", &types)
         .unwrap();
 
     let functions = specta::function::collect_functions![
         crate::transaction::helper::get_file_metadata,
-        crate::transaction::helper::extract
+        crate::transaction::helper::extract,
+        crate::transaction::helper::get_library,
     ](&mut types);
 
-    export_functions_to_dts(&functions, "../../porters/types/porter-sdk.d.ts").unwrap();
+    export_functions_to_dts(&functions, "../../porters/types/types.d.ts").unwrap();
 }
 
 pub fn export_functions_to_dts<P: AsRef<std::path::Path>>(

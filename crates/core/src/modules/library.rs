@@ -1,5 +1,4 @@
 mod app;
-pub mod update;
 pub mod validation;
 
 use std::ops::{Deref, DerefMut};
@@ -11,7 +10,7 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct Library(pub Vec<LibraryApp>);
+pub struct Library(pub Vec<App>);
 
 impl Library {
     pub async fn read() -> Result<Library> {
@@ -30,7 +29,7 @@ impl Library {
                                 tokio::fs::read_to_string(&manifest_path).await
                             && let Ok(app) = serde_json::from_str::<App>(&manifest_content)
                         {
-                            result.push(LibraryApp::from(app, &library)?);
+                            result.push(app);
                             is_valid_app = true;
                         }
 
@@ -51,13 +50,8 @@ impl Library {
         Ok(library)
     }
 
-    #[must_use]
-    pub fn has_link(&self, url: &str) -> bool {
-        self.iter().any(|x| x.app.url == url)
-    }
-
-    pub fn get_app(&self, id: &str) -> Result<LibraryApp> {
-        if let Some(app) = self.iter().find(|x| x.app.id == id) {
+    pub fn get_app(&self, id: &str) -> Result<App> {
+        if let Some(app) = self.iter().find(|x| x.id == id) {
             Ok(app.clone())
         } else {
             anyhow::bail!("App with ID '{id}' not found")
@@ -66,7 +60,7 @@ impl Library {
 }
 
 impl Deref for Library {
-    type Target = Vec<LibraryApp>;
+    type Target = Vec<App>;
 
     fn deref(&self) -> &Self::Target {
         &self.0

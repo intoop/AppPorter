@@ -1,10 +1,11 @@
+import { ConfigInput } from "porter-sdk/config-input";
 import {
     EntryInput,
     getFileMetadata,
     extract,
     Task,
-    ConfigInput,
-} from "porter-sdk";
+    getLibrary,
+} from "porter-sdk/types";
 
 export const metadata = {
     name: "Portable Apps",
@@ -130,8 +131,12 @@ export async function install<T extends EntryInput>(
 ): Promise<Task[]> {
     const tasks: Task[] = [];
 
-    const temp_path = lib_app.temp_path;
-    const contents_path = lib_app.contents_path;
+    const library_path = await getLibrary(null);
+
+    const temp_path = `${library_path}\\temp_path`;
+    const contents_path = `${library_path}\\contents`;
+
+    const id = "";
 
     if (entry_input.type === "executable") {
         const path = entry_input.path;
@@ -168,7 +173,7 @@ export async function install<T extends EntryInput>(
         },
     });
 
-    const exe_path = lib_app.app.exe_path;
+    const exe_path = `${metadata.name}.exe`;
     if (exe_path) {
         const target_path = `${contents_path}\\${exe_path}`;
 
@@ -188,8 +193,8 @@ export async function install<T extends EntryInput>(
                 "shortcut.create": {
                     shortcut_dir_path: {
                         start_menu: {
-                            scope: lib_app.app.scope,
-                            id: lib_app.app.id,
+                            scope: config_input.scope,
+                            id,
                         },
                     },
                     shortcut_name: config_input.name,
@@ -225,7 +230,7 @@ export async function install<T extends EntryInput>(
                     key_path: {
                         uninstall: {
                             scope: config_input.scope,
-                            name: `AppPorter ${lib_app.app.id}`,
+                            name: `AppPorter ${id}`,
                         },
                     },
                     value: values,

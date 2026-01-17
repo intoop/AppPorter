@@ -1,112 +1,83 @@
-use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
+use windows_registry::CURRENT_USER;
 
 use crate::{library::AppValidationStatus, prelude::*};
 
 impl Library {
     pub async fn validate_installs(&mut self) -> Result<()> {
-        for lib_app in &mut **self {
-            let mut app_data = lib_app.app.clone();
+        for app in &mut **self {
+            let file_entries_exist = validate_file_entries(&app.file_entries).await;
+            let registry_entries_exist = validate_registry_entries(&app.registry_entries);
+            let path_entries_exist = validate_path_entries(&app.path_entries);
+            let shortcut_entries_exist = validate_shortcut_entries(&app.shortcut_entries).await;
 
-            let files_exist = if let Some(exe_path) = &app_data.exe_path {
-                tokio::fs::try_exists(&lib_app.contents_path.join(exe_path))
-                    .await
-                    .unwrap_or(false)
-            } else {
-                true
-            } && if let Some(entries) = &app_data.config.path_entries {
-                let mut all = true;
-                for entry in entries {
-                    if let Ok(mut dir) = tokio::fs::read_dir(entry).await {
-                        if let Ok(Some(_)) = dir.next_entry().await {
-                        } else {
-                            all = false;
-                            break;
-                        }
-                    } else {
-                        all = false;
-                        break;
-                    }
-                }
-                all
-            } else {
-                true
-            };
-
-            let registry_exist = if app_data.config.registry_key {
-                let key = match app_data.scope {
-                    Scope::CurrentUser => CURRENT_USER.open(format!(
-                        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
-                        app_data.id
-                    )),
-                    Scope::AllUsers => LOCAL_MACHINE.open(format!(
-                        r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AppPorter {}",
-                        app_data.id
-                    )),
-                };
-
-                key.and_then(|key| key.get_string("Comments"))
-                    .is_ok_and(|v| v == "Installed with AppPorter")
-            } else {
-                true
-            };
-
-            let path_entries_exist = if let Some(entries) = &app_data.config.path_entries {
-                let (key, path_key) = match app_data.scope {
-                    Scope::CurrentUser => (
-                        CURRENT_USER
-                            .create("Environment")
-                            .map_err(|e| anyhow::anyhow!("Failed to get registry key: {e}"))?,
-                        "Path",
-                    ),
-                    Scope::AllUsers => (
-                        LOCAL_MACHINE
-                            .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
-                            .map_err(|e| anyhow::anyhow!("Failed to get registry key: {e}"))?,
-                        "path",
-                    ),
-                };
-
-                let current_path = key
-                    .get_string(path_key)
-                    .map_err(|e| anyhow::anyhow!("Failed to get registry key: {e}"))?;
-
-                entries.iter().all(|p| {
-                    current_path
-                        .split(';')
-                        .any(|entry| entry.trim() == p.to_string_lossy().trim())
-                })
-            } else {
-                true
-            };
-
-            app_data.validation_status = AppValidationStatus {
-                files_exist,
-                registry_exist,
+            app.validation_status = AppValidationStatus {
+                file_entries_exist,
+                registry_entries_exist,
                 path_entries_exist,
+                shortcut_entries_exist,
             };
 
-            tokio::fs::write(
-                lib_app
-                    .library_path
-                    .join(&app_data.id)
-                    .join("manifest.json"),
-                serde_json::to_string_pretty(&app_data)
-                    .context("Failed to serialize manifest to JSON")?,
-            )
-            .await
-            .with_context(|| {
-                format!(
-                    "Failed to write manifest file {}",
-                    lib_app
-                        .library_path
-                        .join(&app_data.id)
-                        .join("manifest.json")
-                        .display()
+            if !app.library_path.is_empty() {
+                let manifest_path = app.library_path[0].join(&app.id).join("manifest.json");
+                tokio::fs::write(
+                    &manifest_path,
+                    serde_json::to_string_pretty(app)
+                        .context("Failed to serialize manifest to JSON")?,
                 )
-            })?;
-
-            lib_app.app = app_data;
+                .await
+                .with_context(|| {
+                    format!("Failed to write manifest file {}", manifest_path.display())
+                })?;
+            }
         }
         Ok(())
     }
+}
+
+async fn validate_file_entries(entries: &[(PathBuf, String)]) -> bool {
+    for (path, _checksum) in entries {
+        if !tokio::fs::try_exists(path).await.unwrap_or(false) {
+            return false;
+        }
+
+        #[allow(unreachable_code)]
+        {
+            let _computed_checksum: String = todo!();
+        }
+    }
+    true
+}
+
+fn validate_registry_entries(entries: &[String]) -> bool {
+    for entry in entries {
+        if let Ok(key) = CURRENT_USER.open(entry) {
+            if key.get_value("").is_err() {
+                return false;
+            }
+        } else {
+            return false;
+        }
+    }
+    true
+}
+
+fn validate_path_entries(entries: &[PathBuf]) -> bool {
+    if entries.is_empty() {
+        return true;
+    }
+
+    #[allow(unreachable_code)]
+    {
+        let _shim_path: PathBuf = todo!();
+        true
+    }
+}
+
+async fn validate_shortcut_entries(entries: &[PathBuf]) -> bool {
+    for entry in entries {
+        if !tokio::fs::try_exists(entry).await.unwrap_or(false) {
+            return false;
+        }
+    }
+    true
 }
