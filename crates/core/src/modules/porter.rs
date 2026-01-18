@@ -196,13 +196,9 @@ pub struct PorterDatabase {
 }
 
 impl PorterDatabase {
-    pub async fn init(db_path: &str) -> Result<Self> {
-        if let Some(parent) = Path::new(db_path).parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-
+    pub async fn init() -> Result<Self> {
         let opt = sqlx::sqlite::SqliteConnectOptions::new()
-            .filename(db_path)
+            .filename("porter_index.db")
             .create_if_missing(true);
 
         let pool = SqlitePool::connect_with(opt).await?;

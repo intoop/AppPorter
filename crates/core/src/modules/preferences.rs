@@ -11,8 +11,7 @@ pub struct Preferences {
 #[async_trait::async_trait]
 impl ConfigFile for Preferences {
     fn get_file_path() -> Result<PathBuf> {
-        let config_dir = dirs::config_dir().context("Config directory not available")?;
-        Ok(config_dir.join("AppPorter").join("preferences.json"))
+        Ok(std::env::current_dir()?.join("preferences.json"))
     }
 }
 

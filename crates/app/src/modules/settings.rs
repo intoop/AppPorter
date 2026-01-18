@@ -18,8 +18,7 @@ pub struct Settings {
 #[async_trait::async_trait]
 impl ConfigFile for Settings {
     fn get_file_path() -> Result<PathBuf> {
-        let config_dir = dirs::config_dir().context("Config directory not available")?;
-        Ok(config_dir.join("AppPorter").join("settings.json"))
+        Ok(std::env::current_dir()?.join("settings.json"))
     }
 }
 
