@@ -1,9 +1,16 @@
 pub mod runtime;
 pub mod sdk;
 
+use async_trait::async_trait;
 use serde_json::Value;
 
-use crate::prelude::*;
+use crate::{
+    porter::{
+        InstallOperation, OptionalOperation, PorterProvider, RequiredOperation,
+        js::runtime::execute_porter,
+    },
+    prelude::*,
+};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -128,4 +135,53 @@ pub enum SelectInput {
 pub enum SelectType {
     Single,
     Multiple,
+}
+
+#[async_trait]
+impl PorterProvider for JsPorter {
+    async fn install(&self) -> Result<InstallOperation> {
+        Ok(InstallOperation {
+            tasks: execute_porter(&self.metadata.name, "install").await?,
+        })
+    }
+    async fn uninstall(&self) -> Result<RequiredOperation> {
+        Ok(RequiredOperation {
+            deriving: true,
+            tasks: execute_porter(&self.metadata.name, "uninstall").await?,
+        })
+    }
+    async fn update(
+        &self,
+        _old_source: &(dyn PorterProvider + Send + Sync),
+    ) -> Result<OptionalOperation> {
+        Ok(OptionalOperation {
+            enabled: true,
+            deriving: true,
+            tasks: execute_porter(&self.metadata.name, "update").await?,
+        })
+    }
+    async fn modify(
+        &self,
+        _old_source: &(dyn PorterProvider + Send + Sync),
+    ) -> Result<OptionalOperation> {
+        Ok(OptionalOperation {
+            enabled: true,
+            deriving: true,
+            tasks: execute_porter(&self.metadata.name, "modify").await?,
+        })
+    }
+    async fn reintegrate(&self) -> Result<OptionalOperation> {
+        Ok(OptionalOperation {
+            enabled: true,
+            deriving: true,
+            tasks: execute_porter(&self.metadata.name, "reintegrate").await?,
+        })
+    }
+    async fn repair(&self) -> Result<OptionalOperation> {
+        Ok(OptionalOperation {
+            enabled: true,
+            deriving: true,
+            tasks: execute_porter(&self.metadata.name, "repair").await?,
+        })
+    }
 }

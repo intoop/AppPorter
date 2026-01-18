@@ -1,3 +1,4 @@
+pub mod buildin;
 pub mod database;
 pub mod js;
 
@@ -42,40 +43,46 @@ pub struct OptionalOperation {
 
 #[async_trait]
 pub trait PorterProvider {
-    fn install(&self) -> InstallOperation;
-    fn uninstall(&self) -> RequiredOperation {
-        RequiredOperation {
+    async fn install(&self) -> Result<InstallOperation>;
+    async fn uninstall(&self) -> Result<RequiredOperation> {
+        Ok(RequiredOperation {
             deriving: true,
             tasks: Vec::new(),
-        }
+        })
     }
-    fn update(&self, _old_source: &(dyn PorterProvider + Send + Sync)) -> OptionalOperation {
-        OptionalOperation {
+    async fn update(
+        &self,
+        _old_source: &(dyn PorterProvider + Send + Sync),
+    ) -> Result<OptionalOperation> {
+        Ok(OptionalOperation {
             enabled: true,
             deriving: true,
             tasks: Vec::new(),
-        }
+        })
     }
-    fn modify(&self, _old_source: &(dyn PorterProvider + Send + Sync)) -> OptionalOperation {
-        OptionalOperation {
+    async fn modify(
+        &self,
+        _old_source: &(dyn PorterProvider + Send + Sync),
+    ) -> Result<OptionalOperation> {
+        Ok(OptionalOperation {
             enabled: true,
             deriving: true,
             tasks: Vec::new(),
-        }
+        })
     }
-    fn reintegrate(&self) -> OptionalOperation {
-        OptionalOperation {
+    async fn reintegrate(&self) -> Result<OptionalOperation> {
+        Ok(OptionalOperation {
             enabled: true,
             deriving: true,
             tasks: Vec::new(),
-        }
+        })
     }
-    fn repair(&self) -> OptionalOperation {
-        OptionalOperation {
+    async fn repair(&self) -> Result<OptionalOperation> {
+        Ok(OptionalOperation {
             enabled: true,
             deriving: true,
             tasks: Vec::new(),
-        }
+        })
     }
 
     async fn execute(
@@ -85,13 +92,19 @@ pub trait PorterProvider {
         tx: OptionalSender<u32>,
     ) -> Result<()> {
         let tasks: Vec<TaskOrInverse> = match operation_type {
-            OperationType::Install => self.install().tasks.into_iter().map(Into::into).collect(),
+            OperationType::Install => self
+                .install()
+                .await?
+                .tasks
+                .into_iter()
+                .map(Into::into)
+                .collect(),
             OperationType::Uninstall => {
-                let operation = self.uninstall();
+                let operation = self.uninstall().await?;
                 let mut tasks: Vec<TaskOrInverse> =
                     operation.tasks.into_iter().map(Into::into).collect();
                 if operation.deriving {
-                    let mut install_tasks = self.install().tasks;
+                    let mut install_tasks = self.install().await?.tasks;
                     install_tasks.reverse();
                     tasks.extend(
                         install_tasks
@@ -103,19 +116,19 @@ pub trait PorterProvider {
             }
             OperationType::Update => {
                 let old_source = old_source.context("Update requires old source")?;
-                let operation = self.update(old_source);
+                let operation = self.update(old_source).await?;
                 if operation.enabled {
                     let mut tasks: Vec<TaskOrInverse> =
                         operation.tasks.into_iter().map(Into::into).collect();
                     if operation.deriving {
-                        let mut old_install_tasks = old_source.install().tasks;
+                        let mut old_install_tasks = old_source.install().await?.tasks;
                         old_install_tasks.reverse();
                         tasks.extend(
                             old_install_tasks
                                 .into_iter()
                                 .map(|task| TaskOrInverse::Inverse(InverseTask::new(task))),
                         );
-                        tasks.extend(self.install().tasks.into_iter().map(Into::into));
+                        tasks.extend(self.install().await?.tasks.into_iter().map(Into::into));
                     }
                     tasks
                 } else {
@@ -124,19 +137,19 @@ pub trait PorterProvider {
             }
             OperationType::Modify => {
                 let old_source = old_source.context("Modify requires old source")?;
-                let operation = self.modify(old_source);
+                let operation = self.modify(old_source).await?;
                 if operation.enabled {
                     let mut tasks: Vec<TaskOrInverse> =
                         operation.tasks.into_iter().map(Into::into).collect();
                     if operation.deriving {
-                        let mut old_install_tasks = old_source.install().tasks;
+                        let mut old_install_tasks = old_source.install().await?.tasks;
                         old_install_tasks.reverse();
                         tasks.extend(
                             old_install_tasks
                                 .into_iter()
                                 .map(|task| TaskOrInverse::Inverse(InverseTask::new(task))),
                         );
-                        tasks.extend(self.install().tasks.into_iter().map(Into::into));
+                        tasks.extend(self.install().await?.tasks.into_iter().map(Into::into));
                     }
                     tasks
                 } else {
@@ -144,19 +157,19 @@ pub trait PorterProvider {
                 }
             }
             OperationType::Reintegrate => {
-                let operation = self.reintegrate();
+                let operation = self.reintegrate().await?;
                 if operation.enabled {
                     let mut tasks: Vec<TaskOrInverse> =
                         operation.tasks.into_iter().map(Into::into).collect();
                     if operation.deriving {
-                        let mut install_tasks = self.install().tasks;
+                        let mut install_tasks = self.install().await?.tasks;
                         install_tasks.reverse();
                         tasks.extend(
                             install_tasks
                                 .into_iter()
                                 .map(|task| TaskOrInverse::Inverse(InverseTask::new(task))),
                         );
-                        tasks.extend(self.install().tasks.into_iter().map(Into::into));
+                        tasks.extend(self.install().await?.tasks.into_iter().map(Into::into));
                     }
                     tasks
                 } else {
@@ -164,19 +177,19 @@ pub trait PorterProvider {
                 }
             }
             OperationType::Repair => {
-                let operation = self.repair();
+                let operation = self.repair().await?;
                 if operation.enabled {
                     let mut tasks: Vec<TaskOrInverse> =
                         operation.tasks.into_iter().map(Into::into).collect();
                     if operation.deriving {
-                        let mut install_tasks = self.install().tasks;
+                        let mut install_tasks = self.install().await?.tasks;
                         install_tasks.reverse();
                         tasks.extend(
                             install_tasks
                                 .into_iter()
                                 .map(|task| TaskOrInverse::Inverse(InverseTask::new(task))),
                         );
-                        tasks.extend(self.install().tasks.into_iter().map(Into::into));
+                        tasks.extend(self.install().await?.tasks.into_iter().map(Into::into));
                     }
                     tasks
                 } else {
