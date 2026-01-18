@@ -14,7 +14,6 @@ impl GlobalSender {
     }
 
     pub(super) fn get(&self) -> OptionalSender<u32> {
-        #[allow(clippy::expect_used)]
         self.0
             .get_or_init(|| RwLock::new(None.into()))
             .read()

@@ -48,7 +48,6 @@ async fn validate_file_entries(entries: &[(PathBuf, String)]) -> bool {
             return false;
         }
 
-        #[allow(unreachable_code)]
         {
             let _computed_checksum: String = todo!();
         }
@@ -74,7 +73,6 @@ fn validate_path_entries(entries: &[PathBuf]) -> bool {
         return true;
     }
 
-    #[allow(unreachable_code)]
     {
         let _shim_path: PathBuf = todo!();
         true

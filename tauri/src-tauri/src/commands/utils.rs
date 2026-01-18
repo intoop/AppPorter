@@ -50,7 +50,6 @@ pub(crate) fn toggle_node_expansion(
     archive_preview::toggle_node_expansion(tree, target_key).map_cmd_err()
 }
 
-#[allow(clippy::needless_pass_by_value)]
 #[command(async)]
 #[specta]
 pub(crate) fn flatten_tree(

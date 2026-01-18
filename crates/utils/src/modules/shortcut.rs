@@ -74,7 +74,6 @@ pub struct ShortcutDeleteHandle {
     shortcut_path: PathBuf,
 }
 
-#[allow(clippy::needless_pass_by_value)]
 pub fn delete_prepare(
     shortcut_dir_path: PathBuf,
     app_name: &str,

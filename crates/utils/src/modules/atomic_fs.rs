@@ -178,7 +178,6 @@ pub fn copy_dir_prepare(src: &Path, dst: &Path) -> Result<CopyDirHandle> {
     })
 }
 
-#[allow(clippy::needless_pass_by_value)]
 pub fn copy_dir_commit(handle: CopyDirHandle) -> Result<()> {
     if handle.dest.exists() {
         delete_dir(&handle.dest)?;

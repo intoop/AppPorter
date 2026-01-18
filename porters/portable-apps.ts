@@ -55,7 +55,7 @@ export const entries = {
 export async function config(entry_input: EntryInput) {
     let file_path: string;
     if (entry_input.type === "archive") {
-        file_path = extract(
+        file_path = await extract(
             entry_input.archive_path,
             entry_input.selected_path!,
             entry_input.password,
@@ -135,8 +135,8 @@ export async function install<T extends EntryInput>(
 
     const library_path = await getLibrary(null);
 
-    const temp_path = joinPaths(library_path, "temp_path");
-    const contents_path = joinPaths(library_path, "contents");
+    const temp_path = await joinPaths(library_path, "temp_path");
+    const contents_path = await joinPaths(library_path, "contents");
 
     if (entry_input.type === "executable") {
         const path = entry_input.path;
@@ -145,7 +145,7 @@ export async function install<T extends EntryInput>(
             tasks.push({
                 "dir.copy": {
                     from: path,
-                    to: joinPaths(temp_path, file_name),
+                    to: await joinPaths(temp_path, file_name),
                 },
             });
         }
@@ -173,70 +173,68 @@ export async function install<T extends EntryInput>(
         },
     });
 
-    const exe_path = `${metadata.name}.exe`;
-    if (exe_path) {
-        const target_path = joinPaths(contents_path, exe_path);
+    const exe_path = `${config_input.name}.exe`;
+    const target_path = await joinPaths(contents_path, exe_path);
 
-        if (config_input.desktop_shortcut) {
-            tasks.push({
-                "shortcut.create": {
-                    shortcut_dir_path: "desktop",
-                    shortcut_name: config_input.name,
-                    shortcut_icon_path: null,
-                    target_path: target_path,
-                },
-            });
-        }
+    if (config_input.desktop_shortcut) {
+        tasks.push({
+            "shortcut.create": {
+                shortcut_dir_path: "desktop",
+                shortcut_name: config_input.name,
+                shortcut_icon_path: null,
+                target_path: target_path,
+            },
+        });
+    }
 
-        if (config_input.start_menu_shortcut) {
-            tasks.push({
-                "shortcut.create": {
-                    shortcut_dir_path: {
-                        start_menu: {
-                            scope: config_input.scope,
-                            id: app_id,
-                        },
+    if (config_input.start_menu_shortcut) {
+        tasks.push({
+            "shortcut.create": {
+                shortcut_dir_path: {
+                    start_menu: {
+                        scope: config_input.scope,
+                        id: app_id,
                     },
-                    shortcut_name: config_input.name,
-                    shortcut_icon_path: null,
-                    target_path: target_path,
                 },
-            });
+                shortcut_name: config_input.name,
+                shortcut_icon_path: null,
+                target_path: target_path,
+            },
+        });
+    }
+
+    if (config_input.register_uninstall) {
+        const values: [string, string][] = [
+            ["Comments", "Installed with AppPorter"],
+            ["DisplayIcon", target_path],
+            ["DisplayName", config_input.name],
+            ["InstallLocation", contents_path],
+            ["NoModify", "0"],
+            ["NoRemove", "0"],
+            ["NoRepair", "0"],
+        ];
+
+        const version = config_input.version;
+        if (version) {
+            values.push(["DisplayVersion", version]);
         }
 
-        if (config_input.register_uninstall) {
-            const values: [string, string][] = [
-                ["Comments", "Installed with AppPorter"],
-                ["DisplayIcon", target_path],
-                ["DisplayName", config_input.name],
-                ["InstallLocation", contents_path],
-                ["NoModify", "0"],
-                ["NoRemove", "0"],
-                ["NoRepair", "0"],
-            ];
+        const publisher = config_input.publisher;
+        if (publisher) {
+            values.push(["Publisher", publisher]);
+        }
 
-            const version = config_input.version;
-            if (version) {
-                values.push(["DisplayVersion", version]);
-            }
-
-            const publisher = config_input.publisher;
-            if (publisher) {
-                values.push(["Publisher", publisher]);
-            }
-
-            tasks.push({
-                "registry.create": {
-                    key_path: {
-                        uninstall: {
-                            scope: config_input.scope,
-                            name: `AppPorter ${app_id}`,
-                        },
+        tasks.push({
+            "registry.create": {
+                key_path: {
+                    uninstall: {
+                        scope: config_input.scope,
+                        name: `AppPorter ${app_id}`,
                     },
-                    value: values,
                 },
-            });
-        }
+                value: values,
+            },
+        });
     }
 
     return tasks;

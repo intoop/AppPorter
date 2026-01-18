@@ -3,7 +3,6 @@ pub mod sdk;
 
 use serde_json::Value;
 
-use super::Task;
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]

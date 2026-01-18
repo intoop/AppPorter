@@ -91,7 +91,6 @@ impl Transaction {
         Ok(())
     }
 
-    #[allow(clippy::unused_self)]
     pub(crate) fn abort(self) {}
 }
 
