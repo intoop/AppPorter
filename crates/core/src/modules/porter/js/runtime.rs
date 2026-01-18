@@ -1,44 +1,32 @@
 use rquickjs::{Context, Runtime};
 
-use super::{Metadata, Task};
-use crate::{porter::js::Entries, prelude::*};
+use super::{Entries, Metadata};
+use crate::{prelude::*, transaction::Task};
 
 const JS_PRELUDE: &str = r"
-globalThis.Archive = {
-    extract: (archive_path, destination_path, password = null) => ({ archive: { extract: { archive_path, destination_path, password } } })
-};
-globalThis.Dir = {
-    copy: (from, to) => ({ dir: { copy: { from, to } } }),
-    move: (from, to) => ({ dir: { move: { from, to } } }),
-    delete: (path) => ({ dir: { delete: { path } } })
-};
-globalThis.PathShim = {
-    add: (path) => ({ path_shim: { add: { path } } }),
-    delete: (path) => ({ path_shim: { delete: { path } } })
-};
-globalThis.Registry = {
-    create: (path, value_name, value_data) => ({ registry: { create: { path, value_name, value_data } } }),
-    remove: (path, value_name) => ({ registry: { remove: { path, value_name } } })
-};
-globalThis.Shortcut = {
-    create: (shortcut_dir_path, shortcut_name, shortcut_icon_path, target_path) => ({
-        shortcut: { create: { shortcut_dir_path, shortcut_name, shortcut_icon_path, target_path } }
-    }),
-    delete: (shortcut_dir_path, shortcut_name) => ({
-        shortcut: { delete: { shortcut_dir_path, shortcut_name } }
-    })
-};
-globalThis.RegistryKeyPath = {
-    uninstall: (scope, id) => ({ uninstall: { scope, id } }),
-    custom: (path) => ({ custom: path })
-};
-globalThis.ShortcutPath = {
-    desktop: 'desktop',
-    library: 'library',
-    start_up: 'start_up',
-    start_menu: (scope, id) => ({ start_menu: { scope, id } }),
-    custom: (path) => ({ custom: path })
-};
+(function() {
+    const _getFileMetadata = globalThis.getFileMetadata;
+    const _extract = globalThis.extract;
+    const _getLibrary = globalThis.getLibrary;
+    const _joinPaths = globalThis.joinPaths;
+
+    globalThis.getFileMetadata = async function(path) {
+        const json = _getFileMetadata(path);
+        return JSON.parse(json);
+    };
+
+    globalThis.extract = async function(archive_path, selected_path, password) {
+        return _extract(archive_path, selected_path, password);
+    };
+
+    globalThis.getLibrary = async function(library_path) {
+        return _getLibrary(library_path);
+    };
+
+    globalThis.joinPaths = async function(path1, path2) {
+        return _joinPaths(path1, path2);
+    };
+})();
 ";
 
 pub fn execute_porter(script: &str, func_name: &str) -> Result<Vec<Task>> {
@@ -56,6 +44,53 @@ pub fn execute_porter(script: &str, func_name: &str) -> Result<Vec<Task>> {
         )?;
         globals.set("console", console)?;
 
+        globals.set(
+            "getFileMetadata",
+            rquickjs::Function::new(js_ctx.clone(), |path: String| -> String {
+                let metadata = tokio::runtime::Runtime::new()
+                    .unwrap()
+                    .block_on(crate::transaction::helper::get_file_metadata(&path));
+                serde_json::to_string(&metadata).unwrap()
+            })?,
+        )?;
+
+        globals.set(
+            "extract",
+            rquickjs::Function::new(
+                js_ctx.clone(),
+                |archive_path: String, selected_path: String, password: Option<String>| -> String {
+                    let result = tokio::runtime::Runtime::new().unwrap().block_on(
+                        crate::transaction::helper::extract(
+                            &archive_path,
+                            &selected_path,
+                            password.as_deref(),
+                        ),
+                    );
+                    result.to_string_lossy().to_string()
+                },
+            )?,
+        )?;
+
+        globals.set(
+            "getLibrary",
+            rquickjs::Function::new(js_ctx.clone(), |library_path: Option<String>| -> String {
+                let result = tokio::runtime::Runtime::new().unwrap().block_on(
+                    crate::transaction::helper::get_library(library_path.as_deref()),
+                );
+                result.to_string_lossy().to_string()
+            })?,
+        )?;
+
+        globals.set(
+            "joinPaths",
+            rquickjs::Function::new(js_ctx.clone(), |path1: String, path2: String| -> String {
+                let result = tokio::runtime::Runtime::new()
+                    .unwrap()
+                    .block_on(crate::transaction::helper::join_paths(&path1, &path2));
+                result.to_string_lossy().to_string()
+            })?,
+        )?;
+
         js_ctx.eval::<(), _>(JS_PRELUDE)?;
         js_ctx.eval::<(), _>(script)?;
 
@@ -64,6 +99,15 @@ pub fn execute_porter(script: &str, func_name: &str) -> Result<Vec<Task>> {
             .map_err(|_| anyhow!("Function {func_name} not found"))?;
 
         let result: rquickjs::Value = func.call(())?;
+
+        let result = if result.is_promise() {
+            let promise: rquickjs::Promise = result.into_promise().unwrap();
+            while js_ctx.execute_pending_job() {}
+
+            promise.finish::<rquickjs::Value>()?
+        } else {
+            result
+        };
 
         let result_json: String = js_ctx
             .json_stringify(result)?
@@ -107,4 +151,21 @@ pub fn extract_entries(script: &str) -> Result<Entries> {
         let entries: Entries = serde_json::from_str(&entries_json)?;
         Ok(entries)
     })
+}
+
+#[test]
+fn test_extract_metadata() {
+    let script = r#"
+globalThis.metadata = {
+    name: "Portable Apps",
+    icon: null,
+    version: "1.0.0",
+    author: "intoop",
+    description: "Managing portable apps"
+};"#;
+
+    let metadata =
+        extract_metadata(script).unwrap_or_else(|e| panic!("Failed to extract metadata: {:?}", e));
+    assert_eq!(metadata.name, "Portable Apps");
+    assert_eq!(metadata.version, "1.0.0");
 }
