@@ -6,41 +6,17 @@
 /** user-defined commands **/
 
 export const commands = {
-    async checkUpdates(): Promise<null> {
-        return await TAURI_INVOKE("check_updates");
+    async getLibraries(): Promise<Libraries> {
+        return await TAURI_INVOKE("get_libraries");
     },
-    async hasLink(url: string): Promise<boolean> {
-        return await TAURI_INVOKE("has_link", { url });
+    async getAllApps(): Promise<App[]> {
+        return await TAURI_INVOKE("get_all_apps");
     },
-    async loadLibrary(): Promise<Library> {
-        return await TAURI_INVOKE("load_library");
+    async porterInstall(porterName: string): Promise<null> {
+        return await TAURI_INVOKE("porter_install", { porterName });
     },
-    async openAppRegistry(app: LibraryApp): Promise<null> {
-        return await TAURI_INVOKE("open_app_registry", { app });
-    },
-    async openApp(app: LibraryApp): Promise<null> {
-        return await TAURI_INVOKE("open_app", { app });
-    },
-    async openContentsFolder(app: LibraryApp): Promise<null> {
-        return await TAURI_INVOKE("open_contents_folder", { app });
-    },
-    async install(config: InstallConfig): Promise<LibraryApp> {
-        return await TAURI_INVOKE("install", { config });
-    },
-    async modifyId(newLibApp: LibraryApp, id: string): Promise<null> {
-        return await TAURI_INVOKE("modify_id", { newLibApp, id });
-    },
-    async newInstallConfig(): Promise<InstallConfig> {
-        return await TAURI_INVOKE("new_install_config");
-    },
-    async reinstallId(id: string, source: InstallSource): Promise<null> {
-        return await TAURI_INVOKE("reinstall_id", { id, source });
-    },
-    async repairId(id: string): Promise<null> {
-        return await TAURI_INVOKE("repair_id", { id });
-    },
-    async uninstallId(id: string): Promise<null> {
-        return await TAURI_INVOKE("uninstall_id", { id });
+    async getAllPorterMetadata(): Promise<Metadata[]> {
+        return await TAURI_INVOKE("get_all_porter_metadata");
     },
     async readPreferences(): Promise<Preferences> {
         return await TAURI_INVOKE("read_preferences");
@@ -90,7 +66,7 @@ export const commands = {
     async getDiskList(): Promise<Disk[]> {
         return await TAURI_INVOKE("get_disk_list");
     },
-    async getMetadata(input: ExePath): Promise<ExeDetails> {
+    async getMetadata(input: string): Promise<ExeDetails> {
         return await TAURI_INVOKE("get_metadata", { input });
     },
     async iconToBase64(path: string): Promise<string> {
@@ -132,27 +108,31 @@ export const commands = {
 
 /** user-defined types **/
 
-export type AppConfig = {
-    custom_icon: boolean;
-    desktop_shortcut: boolean;
-    start_menu_shortcut: boolean;
-    registry_key: boolean;
-    path_entries: string[] | null;
-};
-export type AppInfo = {
+export type App = {
+    id: string;
+    timestamp_add: string;
+    timestamp_update: string;
     name: string;
     icon: string | null;
     publisher: string | null;
     version: string | null;
+    library_path: string[];
+    file_entries: [string, string][];
+    executable_entries: [string, ExecutableType][];
+    registry_entries: string[];
+    path_entries: string[];
+    shortcut_entries: string[];
+    validation_status: AppValidationStatus;
 };
 export type AppValidationStatus = {
-    files_exist: boolean;
-    registry_exist: boolean;
+    file_entries_exist: boolean;
+    registry_entries_exist: boolean;
     path_entries_exist: boolean;
+    shortcut_entries_exist: boolean;
 };
 export type DefaultInstallPreferences = {
     library_path: string;
-    install_scope: InstallScope;
+    scope: Scope;
     all_users: InstallOptions;
     current_user: InstallOptions;
 };
@@ -177,11 +157,7 @@ export type ExeDetails = {
     copyright: string;
     icon_data_url: string;
 };
-export type ExePath = {
-    archive_path: string;
-    executable_path: string;
-    password: string | null;
-};
+export type ExecutableType = "gui" | "cli";
 export type FileTreeNode = {
     key: string;
     name: string;
@@ -192,34 +168,12 @@ export type FileTreeNode = {
     level: bigint;
     has_children: boolean;
 };
-export type InstallConfig = ({
-    id: string;
-    timestamp_add: string;
-    timestamp_update: string;
-    url: string;
-    archive_password: string | null;
-    install_scope: InstallScope;
-    exe_path: string | null;
-    info: AppInfo;
-    config: AppConfig;
-    validation_status: AppValidationStatus;
-    update_status: UpdateStatus;
-    operation_status: OperationStatus | null;
-} & {
-    library_path: string;
-    install_path: string;
-    temp_path: string;
-    backup_path: string;
-    contents_path: string;
-    full_exe_path: string | null;
-}) & { source: InstallSource };
 export type InstallOptions = {
     desktop_shortcut: boolean;
     registry_key: boolean;
     start_menu_shortcut: boolean;
     path_entries: boolean;
 };
-export type InstallScope = "current_user" | "all_users";
 export type InstallSource =
     | { Executable: string }
     | { Archive: SourceConfig }
@@ -234,36 +188,16 @@ export type LanguageType =
     | "ja"
     | "ko"
     | "ru";
-export type Library = LibraryApp[];
-export type LibraryApp = {
-    id: string;
-    timestamp_add: string;
-    timestamp_update: string;
-    url: string;
-    archive_password: string | null;
-    install_scope: InstallScope;
-    exe_path: string | null;
-    info: AppInfo;
-    config: AppConfig;
-    validation_status: AppValidationStatus;
-    update_status: UpdateStatus;
-    operation_status: OperationStatus | null;
-} & {
-    library_path: string;
-    install_path: string;
-    temp_path: string;
-    backup_path: string;
-    contents_path: string;
-    full_exe_path: string | null;
+export type Libraries = string[];
+export type Metadata = {
+    name: string;
+    icon: string | null;
+    version: string;
+    author: string;
+    description: string;
 };
-export type OperationStatus =
-    | "installing"
-    | "uninstalling"
-    | "updating"
-    | "repairing"
-    | "modifying"
-    | "reinstalling";
 export type Preferences = { install_preferences: DefaultInstallPreferences };
+export type Scope = "current_user" | "all_users";
 export type Settings = {
     first_run: boolean;
     language: LanguageType;
@@ -280,13 +214,6 @@ export type SourceConfig = {
     path: string;
 };
 export type ThemeType = "system" | "light" | "dark";
-export type UpdateStatus = {
-    update_available: boolean;
-    last_final_url: string;
-    last_etag: string;
-    last_modify: string;
-    last_check: string;
-};
 export type UrlStatus =
     | { Valid: string }
     | "NotDownloadable"

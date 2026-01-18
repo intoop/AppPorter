@@ -81,8 +81,16 @@ impl AppDatabase {
     }
 
     pub async fn init() -> Result<Self> {
+        let exe_path =
+            std::env::current_exe().context("Failed to locate current executable path")?;
+        let exe_dir = exe_path
+            .parent()
+            .map(Path::to_path_buf)
+            .context("Failed to get executable directory")?;
+        let db_path = exe_dir.join("app_index.db");
+
         let opt = sqlx::sqlite::SqliteConnectOptions::new()
-            .filename("app_index.db")
+            .filename(db_path)
             .create_if_missing(true);
 
         let pool = SqlitePool::connect_with(opt).await?;

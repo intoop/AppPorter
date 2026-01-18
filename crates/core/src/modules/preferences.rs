@@ -11,7 +11,12 @@ pub struct Preferences {
 #[async_trait::async_trait]
 impl ConfigFile for Preferences {
     fn get_file_path() -> Result<PathBuf> {
-        Ok(std::env::current_dir()?.join("preferences.json"))
+        Ok(std::env::current_exe()?
+            .parent()
+            .ok_or(anyhow!(
+                "Failed to get parent directory of current executable"
+            ))?
+            .join("preferences.json"))
     }
 }
 

@@ -40,6 +40,20 @@
             visible: true,
             include_all: false,
         },
+        {
+            title: "Apps",
+            url: "/apps",
+            icon: LibraryBig,
+            visible: true,
+            include_all: false,
+        },
+        {
+            title: "Porters",
+            url: "/porters",
+            icon: LibraryBig,
+            visible: true,
+            include_all: false,
+        },
     ]);
 
     const secondaryItems = $derived([

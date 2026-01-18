@@ -202,7 +202,11 @@ pub async fn extract_entries(porter_name: &str) -> Result<Entries> {
 }
 
 async fn get_script(porter_name: &str) -> Result<String> {
-    let porter_path = std::env::current_dir()?
+    let porter_path = std::env::current_exe()?
+        .parent()
+        .ok_or(anyhow!(
+            "Failed to get parent directory of current executable"
+        ))?
         .join("porters")
         .join(format!("{porter_name}.ts"));
     let script = tokio::fs::read_to_string(&porter_path).await?;

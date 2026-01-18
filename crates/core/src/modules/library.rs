@@ -37,6 +37,11 @@ impl std::ops::DerefMut for Libraries {
 #[async_trait::async_trait]
 impl ConfigFile for Libraries {
     fn get_file_path() -> Result<PathBuf> {
-        Ok(std::env::current_dir()?.join("libraries.json"))
+        Ok(std::env::current_exe()?
+            .parent()
+            .ok_or(anyhow!(
+                "Failed to get parent directory of current executable"
+            ))?
+            .join("libraries.json"))
     }
 }
