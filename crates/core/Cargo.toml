@@ -15,7 +15,6 @@
     async-trait = { workspace = true }
     chrono = { workspace = true }
     dirs = { workspace = true }
-    oxc = { workspace = true }
     reqwest = { workspace = true }
     rquickjs = { workspace = true }
     serde = { workspace = true }

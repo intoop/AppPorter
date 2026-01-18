@@ -1,6 +1,6 @@
 pub(crate) use std::path::{Path, PathBuf};
 
-pub(crate) use anyhow::{Context, Result};
+pub(crate) use anyhow::{Context, Result, anyhow};
 pub(crate) use serde::{Deserialize, Serialize};
 pub(crate) use specta::Type;
 

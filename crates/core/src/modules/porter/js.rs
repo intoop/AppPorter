@@ -1,4 +1,3 @@
-pub mod compile;
 pub mod runtime;
 pub mod sdk;
 
@@ -8,7 +7,7 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub struct Porter {
+pub struct JsPorter {
     pub metadata: Metadata,
     pub entries: Entries,
     pub config: Config,

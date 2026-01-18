@@ -10,7 +10,7 @@ fn export() {
 
     types
         .register::<crate::transaction::Task>()
-        .register::<crate::porter::js::Porter>()
+        .register::<crate::porter::js::JsPorter>()
         .register::<crate::porter::js::EntryInput>();
 
     specta_typescript::Typescript::default()
