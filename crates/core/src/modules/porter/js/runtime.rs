@@ -1,109 +1,125 @@
-use rquickjs::{Context, Runtime};
+use rquickjs::{
+    Context, Module, Runtime,
+    loader::{BuiltinLoader, BuiltinResolver},
+};
 
-use super::{Entries, Metadata};
+use super::{Entries, Metadata, compile::to_js};
 use crate::{prelude::*, transaction::Task};
 
-const JS_PRELUDE: &str = r"
-(function() {
-    const _getFileMetadata = globalThis.getFileMetadata;
-    const _extract = globalThis.extract;
-    const _getLibrary = globalThis.getLibrary;
-    const _joinPaths = globalThis.joinPaths;
+fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
+    let globals = js_ctx.globals();
 
-    globalThis.getFileMetadata = async function(path) {
-        const json = _getFileMetadata(path);
-        return JSON.parse(json);
-    };
+    let console = rquickjs::Object::new(js_ctx.clone())?;
+    console.set(
+        "log",
+        rquickjs::Function::new(js_ctx.clone(), |msg: String| {
+            println!("[JS]: {msg}");
+        })?,
+    )?;
+    globals.set("console", console)?;
 
-    globalThis.extract = async function(archive_path, selected_path, password) {
-        return _extract(archive_path, selected_path, password);
-    };
+    globals.set(
+        "getFileMetadata",
+        rquickjs::Function::new(js_ctx.clone(), |path: String| -> String {
+            let metadata = tokio::runtime::Runtime::new()
+                .unwrap()
+                .block_on(crate::transaction::helper::get_file_metadata(&path));
+            serde_json::to_string(&metadata).unwrap()
+        })?,
+    )?;
 
-    globalThis.getLibrary = async function(library_path) {
-        return _getLibrary(library_path);
-    };
-
-    globalThis.joinPaths = async function(path1, path2) {
-        return _joinPaths(path1, path2);
-    };
-})();
-";
-
-pub fn execute_porter(script: &str, func_name: &str) -> Result<Vec<Task>> {
-    let runtime = Runtime::new()?;
-    let ctx = Context::full(&runtime)?;
-    ctx.with(|js_ctx| -> Result<Vec<Task>> {
-        let globals = js_ctx.globals();
-
-        let console = rquickjs::Object::new(js_ctx.clone())?;
-        console.set(
-            "log",
-            rquickjs::Function::new(js_ctx.clone(), |msg: String| {
-                println!("[JS]: {msg}");
-            })?,
-        )?;
-        globals.set("console", console)?;
-
-        globals.set(
-            "getFileMetadata",
-            rquickjs::Function::new(js_ctx.clone(), |path: String| -> String {
-                let metadata = tokio::runtime::Runtime::new()
-                    .unwrap()
-                    .block_on(crate::transaction::helper::get_file_metadata(&path));
-                serde_json::to_string(&metadata).unwrap()
-            })?,
-        )?;
-
-        globals.set(
-            "extract",
-            rquickjs::Function::new(
-                js_ctx.clone(),
-                |archive_path: String, selected_path: String, password: Option<String>| -> String {
-                    let result = tokio::runtime::Runtime::new().unwrap().block_on(
-                        crate::transaction::helper::extract(
-                            &archive_path,
-                            &selected_path,
-                            password.as_deref(),
-                        ),
-                    );
-                    result.to_string_lossy().to_string()
-                },
-            )?,
-        )?;
-
-        globals.set(
-            "getLibrary",
-            rquickjs::Function::new(js_ctx.clone(), |library_path: Option<String>| -> String {
+    globals.set(
+        "extract",
+        rquickjs::Function::new(
+            js_ctx.clone(),
+            |archive_path: String, selected_path: String, password: Option<String>| -> String {
                 let result = tokio::runtime::Runtime::new().unwrap().block_on(
-                    crate::transaction::helper::get_library(library_path.as_deref()),
+                    crate::transaction::helper::extract(
+                        &archive_path,
+                        &selected_path,
+                        password.as_deref(),
+                    ),
                 );
                 result.to_string_lossy().to_string()
-            })?,
-        )?;
+            },
+        )?,
+    )?;
 
-        globals.set(
-            "joinPaths",
-            rquickjs::Function::new(js_ctx.clone(), |path1: String, path2: String| -> String {
-                let result = tokio::runtime::Runtime::new()
-                    .unwrap()
-                    .block_on(crate::transaction::helper::join_paths(&path1, &path2));
-                result.to_string_lossy().to_string()
-            })?,
-        )?;
+    globals.set(
+        "getLibrary",
+        rquickjs::Function::new(js_ctx.clone(), |library_path: Option<String>| -> String {
+            let result = tokio::runtime::Runtime::new().unwrap().block_on(
+                crate::transaction::helper::get_library(library_path.as_deref()),
+            );
+            result.to_string_lossy().to_string()
+        })?,
+    )?;
 
-        js_ctx.eval::<(), _>(JS_PRELUDE)?;
-        js_ctx.eval::<(), _>(script)?;
+    globals.set(
+        "joinPaths",
+        rquickjs::Function::new(js_ctx.clone(), |path1: String, path2: String| -> String {
+            let result = tokio::runtime::Runtime::new()
+                .unwrap()
+                .block_on(crate::transaction::helper::join_paths(&path1, &path2));
+            result.to_string_lossy().to_string()
+        })?,
+    )?;
 
-        let func: rquickjs::Function = globals
-            .get(func_name)
-            .map_err(|_| anyhow!("Function {func_name} not found"))?;
+    js_ctx.eval::<(), _>(
+        r"
+        const _getFileMetadata = globalThis.getFileMetadata;
+        const _extract = globalThis.extract;
+        const _getLibrary = globalThis.getLibrary;
+        const _joinPaths = globalThis.joinPaths;
+
+        globalThis.getFileMetadata = async function(path) {
+            const json = _getFileMetadata(path);
+            return JSON.parse(json);
+        };
+
+        globalThis.extract = async function(archive_path, selected_path, password) {
+            return _extract(archive_path, selected_path, password);
+        };
+
+        globalThis.getLibrary = async function(library_path) {
+            return _getLibrary(library_path);
+        };
+
+        globalThis.joinPaths = async function(path1, path2) {
+            return _joinPaths(path1, path2);
+        };
+        ",
+    )?;
+
+    Ok(())
+}
+
+pub fn execute_porter(script: &str, func_name: &str) -> Result<Vec<Task>> {
+    let resolver = BuiltinResolver::default();
+    let loader = BuiltinLoader::default();
+    let runtime = Runtime::new()?;
+    runtime.set_loader(resolver, loader);
+
+    let ctx = Context::full(&runtime)?;
+    ctx.with(|js_ctx| -> Result<Vec<Task>> {
+        setup_helper_functions(&js_ctx)?;
+
+        let js_code = to_js(script)?;
+
+        let module = Module::declare(js_ctx.clone(), "porter", js_code)?;
+        let (module, promise) = module.eval()?;
+
+        while js_ctx.execute_pending_job() {}
+        promise.finish::<()>()?;
+
+        let module_ns = module.namespace()?;
+        let func: rquickjs::Function = module_ns.get(func_name)?;
 
         let result: rquickjs::Value = func.call(())?;
 
         let result = if result.is_promise() {
             let promise: rquickjs::Promise = result.into_promise().unwrap();
             while js_ctx.execute_pending_job() {}
-
             promise.finish::<rquickjs::Value>()?
         } else {
             result
@@ -120,12 +136,25 @@ pub fn execute_porter(script: &str, func_name: &str) -> Result<Vec<Task>> {
 }
 
 pub fn extract_metadata(script: &str) -> Result<Metadata> {
+    let resolver = BuiltinResolver::default();
+    let loader = BuiltinLoader::default();
     let runtime = Runtime::new()?;
+    runtime.set_loader(resolver, loader);
+
     let ctx = Context::full(&runtime)?;
     ctx.with(|js_ctx| -> Result<Metadata> {
-        js_ctx.eval::<(), _>(script)?;
+        let js_code = to_js(script)?;
+        println!("{js_code}");
 
-        let metadata_val: rquickjs::Value = js_ctx.globals().get("metadata")?;
+        let module = Module::declare(js_ctx.clone(), "porter", js_code)?;
+        let (module, promise) = module.eval()?;
+
+        while js_ctx.execute_pending_job() {}
+        promise.finish::<()>()?;
+
+        let module_ns = module.namespace()?;
+        let metadata_val: rquickjs::Value = module_ns.get("metadata")?;
+
         let metadata_json: String = js_ctx
             .json_stringify(metadata_val)?
             .ok_or_else(|| anyhow!("metadata not found"))?
@@ -137,12 +166,24 @@ pub fn extract_metadata(script: &str) -> Result<Metadata> {
 }
 
 pub fn extract_entries(script: &str) -> Result<Entries> {
+    let resolver = BuiltinResolver::default();
+    let loader = BuiltinLoader::default();
     let runtime = Runtime::new()?;
+    runtime.set_loader(resolver, loader);
+
     let ctx = Context::full(&runtime)?;
     ctx.with(|js_ctx| -> Result<Entries> {
-        js_ctx.eval::<(), _>(script)?;
+        let js_code = to_js(script)?;
 
-        let entries_val: rquickjs::Value = js_ctx.globals().get("entries")?;
+        let module = Module::declare(js_ctx.clone(), "porter", js_code)?;
+        let (module, promise) = module.eval()?;
+
+        while js_ctx.execute_pending_job() {}
+        promise.finish::<()>()?;
+
+        let module_ns = module.namespace()?;
+        let entries_val: rquickjs::Value = module_ns.get("entries")?;
+
         let entries_json: String = js_ctx
             .json_stringify(entries_val)?
             .ok_or_else(|| anyhow!("entries not found"))?
@@ -156,13 +197,13 @@ pub fn extract_entries(script: &str) -> Result<Entries> {
 #[test]
 fn test_extract_metadata() {
     let script = r#"
-globalThis.metadata = {
+    export const metadata = {
     name: "Portable Apps",
     icon: null,
     version: "1.0.0",
     author: "intoop",
-    description: "Managing portable apps"
-};"#;
+    description: "Managing portable apps",
+} as const;"#;
 
     let metadata =
         extract_metadata(script).unwrap_or_else(|e| panic!("Failed to extract metadata: {:?}", e));
