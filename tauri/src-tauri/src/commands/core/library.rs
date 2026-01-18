@@ -1,39 +1,21 @@
-use appporter_core::library::{Library, LibraryApp, update};
+use appporter_core::library::{App, AppDatabase, Libraries};
+use appporter_utils::config_file::ConfigFile as _;
 
 use crate::prelude::*;
 
 #[command(async)]
 #[specta]
-pub(crate) async fn check_updates() -> Result<()> {
-    update::check().await.map_cmd_err()
+pub(crate) async fn get_libraries() -> Result<Libraries> {
+    Libraries::read().await.map_cmd_err()
 }
 
 #[command(async)]
 #[specta]
-pub(crate) async fn open_app(app: LibraryApp) -> Result<()> {
-    app.open_app().await.map_cmd_err()
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn open_contents_folder(app: LibraryApp) -> Result<()> {
-    app.open_contents_folder().await.map_cmd_err()
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn open_app_registry(app: LibraryApp) -> Result<()> {
-    app.open_registry().await.map_cmd_err()
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn load_library() -> Result<Library> {
-    Library::load().await.map_cmd_err()
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn has_link(url: &str) -> Result<bool> {
-    Ok(Library::load().await.map_cmd_err()?.has_link(url))
+pub(crate) async fn get_all_apps() -> Result<Vec<App>> {
+    AppDatabase::global()
+        .await
+        .map_cmd_err()?
+        .get_all_apps()
+        .await
+        .map_cmd_err()
 }

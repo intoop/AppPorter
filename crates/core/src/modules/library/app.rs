@@ -1,5 +1,6 @@
 use appporter_utils::config_file::ConfigFile as _;
 use sqlx::{query, sqlite::SqlitePool};
+use tokio::sync::OnceCell;
 use uuid::Uuid;
 
 use super::Libraries;
@@ -75,6 +76,10 @@ pub struct AppDatabase {
 }
 
 impl AppDatabase {
+    pub async fn global() -> Result<&'static AppDatabase> {
+        APP_DATABASE.get_or_try_init(Self::init).await
+    }
+
     pub async fn init() -> Result<Self> {
         let opt = sqlx::sqlite::SqliteConnectOptions::new()
             .filename("app_index.db")
@@ -301,3 +306,5 @@ impl AppDatabase {
         Ok(apps)
     }
 }
+
+static APP_DATABASE: OnceCell<AppDatabase> = OnceCell::const_new();

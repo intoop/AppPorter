@@ -27,12 +27,10 @@ async fn run() -> Result<()> {
     let builder = tauri_specta::Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
         .commands(tauri_specta::collect_commands![
-            core::library::check_updates,
-            core::library::has_link,
-            core::library::load_library,
-            core::library::open_app_registry,
-            core::library::open_app,
-            core::library::open_contents_folder,
+            core::library::get_libraries,
+            core::library::get_all_apps,
+            core::porter::porter_install,
+            core::porter::get_all_porter_metadata,
             core::preferences::read_preferences,
             core::preferences::save_preferences,
             services::integration::cli,

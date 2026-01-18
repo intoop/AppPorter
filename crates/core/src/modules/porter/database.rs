@@ -1,7 +1,8 @@
 use sqlx::{query, sqlite::SqlitePool};
+use tokio::sync::OnceCell;
 
 use crate::{
-    porter::js::{Metadata, runtime},
+    porter::js::{Config, JsPorter, Metadata, runtime},
     prelude::*,
 };
 
@@ -11,6 +12,10 @@ pub struct PorterDatabase {
 }
 
 impl PorterDatabase {
+    pub async fn global() -> Result<&'static PorterDatabase> {
+        PORTER_DATABASE.get_or_try_init(Self::init).await
+    }
+
     pub async fn init() -> Result<Self> {
         let opt = sqlx::sqlite::SqliteConnectOptions::new()
             .filename("porter_index.db")
@@ -170,6 +175,27 @@ impl PorterDatabase {
         )
     }
 
+    pub async fn get_porter(&self, name: &str) -> Result<Option<JsPorter>> {
+        let Some(metadata) = self.get_metadata(name).await? else {
+            return Ok(None);
+        };
+
+        let entries = runtime::extract_entries(name).await?;
+
+        let config = Config {
+            all: Vec::new(),
+            archive: Vec::new(),
+            dir: Vec::new(),
+            executable: Vec::new(),
+        };
+
+        Ok(Some(JsPorter {
+            metadata,
+            entries,
+            config,
+        }))
+    }
+
     pub async fn get_all_metadata(&self) -> Result<Vec<Metadata>> {
         use sqlx::Row as _;
 
@@ -201,3 +227,5 @@ impl PorterDatabase {
             .collect())
     }
 }
+
+static PORTER_DATABASE: OnceCell<PorterDatabase> = OnceCell::const_new();
