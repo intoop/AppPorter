@@ -11,11 +11,11 @@ use crate::prelude::*;
 pub struct Libraries(pub Vec<PathBuf>);
 
 impl Libraries {
-    pub async fn add(&mut self, library_path: PathBuf) {
+    pub fn add(&mut self, library_path: PathBuf) {
         self.push(library_path);
     }
 
-    pub async fn remove(&mut self, library_path: &PathBuf) {
+    pub fn remove(&mut self, library_path: &PathBuf) {
         self.retain(|path| path != library_path);
     }
 }

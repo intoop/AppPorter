@@ -1,10 +1,15 @@
 use windows_registry::CURRENT_USER;
 
-use crate::{library::AppValidationStatus, prelude::*};
+use crate::{
+    library::{AppDatabase, AppValidationStatus},
+    prelude::*,
+};
 
-impl Library {
-    pub async fn validate_installs(&mut self) -> Result<()> {
-        for app in &mut **self {
+impl AppDatabase {
+    pub async fn validate_installs(&self) -> Result<()> {
+        let mut apps = self.get_all_apps().await?;
+
+        for app in &mut apps {
             let file_entries_exist = validate_file_entries(&app.file_entries).await;
             let registry_entries_exist = validate_registry_entries(&app.registry_entries);
             let path_entries_exist = validate_path_entries(&app.path_entries);
@@ -30,6 +35,9 @@ impl Library {
                 })?;
             }
         }
+
+        self.index_apps().await?;
+
         Ok(())
     }
 }
