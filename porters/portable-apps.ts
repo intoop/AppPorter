@@ -5,6 +5,7 @@ import {
     extract,
     Task,
     getLibrary,
+    joinPaths,
 } from "porter-sdk/types";
 
 export const metadata = {
@@ -128,15 +129,14 @@ export async function config(entry_input: EntryInput) {
 export async function install<T extends EntryInput>(
     entry_input: T,
     config_input: ConfigInput<typeof config, T>,
+    app_id: string,
 ): Promise<Task[]> {
     const tasks: Task[] = [];
 
     const library_path = await getLibrary(null);
 
-    const temp_path = `${library_path}\\temp_path`;
-    const contents_path = `${library_path}\\contents`;
-
-    const id = "";
+    const temp_path = joinPaths(library_path, "temp_path");
+    const contents_path = joinPaths(library_path, "contents");
 
     if (entry_input.type === "executable") {
         const path = entry_input.path;
@@ -145,7 +145,7 @@ export async function install<T extends EntryInput>(
             tasks.push({
                 "dir.copy": {
                     from: path,
-                    to: `${temp_path}\\${file_name}`,
+                    to: joinPaths(temp_path, file_name),
                 },
             });
         }
@@ -175,7 +175,7 @@ export async function install<T extends EntryInput>(
 
     const exe_path = `${metadata.name}.exe`;
     if (exe_path) {
-        const target_path = `${contents_path}\\${exe_path}`;
+        const target_path = joinPaths(contents_path, exe_path);
 
         if (config_input.desktop_shortcut) {
             tasks.push({
@@ -194,7 +194,7 @@ export async function install<T extends EntryInput>(
                     shortcut_dir_path: {
                         start_menu: {
                             scope: config_input.scope,
-                            id,
+                            id: app_id,
                         },
                     },
                     shortcut_name: config_input.name,
@@ -230,7 +230,7 @@ export async function install<T extends EntryInput>(
                     key_path: {
                         uninstall: {
                             scope: config_input.scope,
-                            name: `AppPorter ${id}`,
+                            name: `AppPorter ${app_id}`,
                         },
                     },
                     value: values,

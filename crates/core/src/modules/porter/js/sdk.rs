@@ -35,6 +35,7 @@ fn export() {
         crate::transaction::helper::get_file_metadata,
         crate::transaction::helper::extract,
         crate::transaction::helper::get_library,
+        crate::transaction::helper::join_paths,
     ](&mut types);
 
     export_functions_to_dts(&functions, "../../porters/types/types.d.ts").unwrap();

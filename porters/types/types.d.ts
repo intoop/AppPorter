@@ -163,3 +163,5 @@ export async function getFileMetadata(path: string): ExeDetails
 export async function extract(archive_path: string, selected_path: string, password: string | null): string
 
 export async function getLibrary(library_path: string | null): string
+
+export async function joinPaths(path1: string, path2: string): string
