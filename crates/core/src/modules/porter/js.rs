@@ -27,9 +27,9 @@ pub struct Metadata {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct Entries {
-    archive: ArchiveEntry,
-    dir: DirEntry,
-    executable: ExecutableEntry,
+    pub archive: ArchiveEntry,
+    pub dir: DirEntry,
+    pub executable: ExecutableEntry,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]

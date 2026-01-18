@@ -6,9 +6,11 @@ import {
     Task,
     getLibrary,
     joinPaths,
+    Metadata,
+    Entries,
 } from "porter-sdk/types";
 
-export const metadata = {
+export const metadata: Metadata = {
     name: "Portable Apps",
     icon: null,
     version: "1.0.0",
@@ -16,11 +18,11 @@ export const metadata = {
     description: "Managing portable apps",
 } as const;
 
-export const entries = {
+export const entries: Entries = {
     archive: {
         enable_select: true,
-        folderOnly: false,
-        filterExtensions: [
+        folder_only: false,
+        filter_extensions: [
             "exe",
             "msi",
             "bat",
@@ -31,12 +33,12 @@ export const entries = {
             "com",
             "scr",
         ],
-        selectExtensions: ["*"],
+        select_extensions: ["*"],
     },
     dir: {
         enable_select: true,
-        folderOnly: false,
-        filterExtensions: [
+        folder_only: false,
+        filter_extensions: [
             "exe",
             "msi",
             "bat",
@@ -47,7 +49,7 @@ export const entries = {
             "com",
             "scr",
         ],
-        selectExtensions: ["*"],
+        select_extensions: ["*"],
     },
     executable: {},
 } as const;
