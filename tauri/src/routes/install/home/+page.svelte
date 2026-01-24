@@ -3,35 +3,169 @@
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
     import { Input } from "$lib/components/ui/input";
+    import * as Select from "$lib/components/ui/select";
     import {
+        AppWindow,
         ChevronRight,
-        FolderOpen,
-        File,
         Clipboard,
+        File,
+        Folder,
+        FolderOpen,
+        Package,
         X,
-        Download,
     } from "@lucide/svelte";
     import { open } from "@tauri-apps/plugin-dialog";
     import { onMount } from "svelte";
-    import { installConfig, installConfigService } from "../_store";
-    import { commands } from "$lib/bindings";
     import { readText } from "@tauri-apps/plugin-clipboard-manager";
-    import { listen } from "@tauri-apps/api/event";
-    import * as Progress from "$lib/components/ui/progress";
+    import { commands } from "$lib/bindings";
+    import type { Entries, EntryInput } from "$lib/bindings";
 
-    onMount(() => {
-        installConfigService.reset();
-    });
+    type PorterMetadata = {
+        identifier: string;
+        name: string;
+        icon: string | null;
+        version: string;
+        author: string;
+        description: string;
+    };
 
+    type EntryType = "archive" | "dir" | "executable";
+
+    type JsonValue =
+        | null
+        | boolean
+        | number
+        | string
+        | JsonValue[]
+        | Partial<{ [key in string]: JsonValue }>;
+
+    type PorterInstallState = {
+        porterIdentifier: string;
+        entryType: EntryType;
+        entryInput: EntryInput;
+        metadata: PorterMetadata;
+        entries: Entries;
+        configValues?: Record<string, JsonValue>;
+    };
+
+    const STORAGE_KEY = "appporter.install.porter";
+
+    let loading = $state(false);
+    let loadError = $state<string | null>(null);
+    let porters = $state<PorterMetadata[]>([]);
+    let selectedPorterIdentifier = $state("");
+    let entries = $state<Entries | null>(null);
+
+    let entryType = $state<EntryType>("archive");
     let input = $state("");
     let inputError = $state(false);
-    let isDownloading = $state(false);
-    let isLoading = $state(false);
-    let downloadProgress = $state<{
-        downloaded: number;
-        total: number;
-        percentage: number;
-    } | null>(null);
+    let porterError = $state(false);
+    let entriesLoading = $state(false);
+
+    const selectedPorter = $derived(
+        porters.find((p) => p.identifier === selectedPorterIdentifier) ?? null,
+    );
+
+    const currentEntry = $derived(
+        !entries
+            ? null
+            : entryType === "archive"
+              ? entries.archive
+              : entryType === "dir"
+                ? entries.dir
+                : null,
+    );
+
+    const canBrowseFiles = $derived(
+        entryType === "dir"
+            ? currentEntry
+                ? !currentEntry.folder_only
+                : false
+            : true,
+    );
+
+    const canBrowseFolders = $derived(entryType === "dir");
+
+    const canContinue = $derived(
+        Boolean(selectedPorterIdentifier) && Boolean(input) && !entriesLoading,
+    );
+
+    onMount(() => {
+        loadPorters();
+        restoreState();
+    });
+
+    async function loadPorters() {
+        loading = true;
+        loadError = null;
+        try {
+            porters = await commands.getAllPorterMetadata();
+        } catch (error) {
+            console.error(error);
+            loadError = "Failed to load porters";
+            porters = [];
+        } finally {
+            loading = false;
+        }
+    }
+
+    async function loadEntries(porterIdentifier: string) {
+        entriesLoading = true;
+        try {
+            console.log(porterIdentifier);
+            entries = await commands.getPorterEntries(porterIdentifier);
+        } catch (error) {
+            console.error(error);
+            entries = null;
+        } finally {
+            entriesLoading = false;
+        }
+    }
+
+    $effect(() => {
+        if (selectedPorterIdentifier) {
+            void loadEntries(selectedPorterIdentifier);
+        } else {
+            entries = null;
+        }
+    });
+
+    function restoreState() {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+            return;
+        }
+        try {
+            const state = JSON.parse(raw) as PorterInstallState;
+            selectedPorterIdentifier = state.porterIdentifier;
+            entryType = state.entryType;
+            if (state.entryInput.type === "archive") {
+                input = state.entryInput.archive_path;
+            } else if (state.entryInput.type === "dir") {
+                input = state.entryInput.path;
+            } else {
+                input = state.entryInput.path;
+            }
+        } catch {
+            selectedPorterIdentifier = "";
+            entryType = "archive";
+            input = "";
+        }
+    }
+
+    function persistState(entryInput: EntryInput) {
+        if (!selectedPorter || !entries) {
+            return;
+        }
+        const state: PorterInstallState = {
+            porterIdentifier: selectedPorter.identifier,
+            entryType,
+            entryInput,
+            metadata: selectedPorter,
+            entries,
+        };
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
 
     async function handlePaste() {
         const text = await readText();
@@ -46,7 +180,15 @@
         inputError = false;
     }
 
+    function buildFilters(extensions: string[], name: string) {
+        const normalized = extensions.length > 0 ? extensions : ["*"];
+        return [{ name, extensions: normalized }];
+    }
+
     async function selectFolder() {
+        if (!canBrowseFolders) {
+            return;
+        }
         const selected = await open({
             multiple: false,
             directory: true,
@@ -58,47 +200,18 @@
     }
 
     async function selectFile() {
+        if (!canBrowseFiles) {
+            return;
+        }
+        const entry = currentEntry;
+        const filters = entry
+            ? buildFilters(entry.filter_extensions, "Supported Files")
+            : [{ name: "All Files", extensions: ["*"] }];
+
         const selected = await open({
             multiple: false,
             directory: false,
-            filters: [
-                {
-                    name: "All Supported Files",
-                    extensions: [
-                        "exe",
-                        "msi",
-                        "zip",
-                        "7z",
-                        "rar",
-                        "tar",
-                        "gz",
-                        "bz2",
-                        "xz",
-                        "cab",
-                    ],
-                },
-                {
-                    name: "Executable Files",
-                    extensions: ["exe", "msi"],
-                },
-                {
-                    name: "Archive Files",
-                    extensions: [
-                        "zip",
-                        "7z",
-                        "rar",
-                        "tar",
-                        "gz",
-                        "bz2",
-                        "xz",
-                        "cab",
-                    ],
-                },
-                {
-                    name: "All Files",
-                    extensions: ["*"],
-                },
-            ],
+            filters,
         });
         if (selected) {
             input = selected;
@@ -107,89 +220,49 @@
     }
 
     async function handleContinue() {
-        isDownloading = false;
-        downloadProgress = null;
         inputError = false;
+        porterError = false;
 
-        const unlisten = await listen<{
-            downloaded: number;
-            total: number;
-            percentage: number;
-        }>("download-progress", (event) => {
-            isDownloading = true;
-            downloadProgress = event.payload;
-        });
+        if (!selectedPorterIdentifier) {
+            porterError = true;
+            return;
+        }
 
-        try {
-            const inputType = await commands.inferSource(input);
-            unlisten();
-            isDownloading = false;
-            downloadProgress = null;
-
-            if (inputType) {
-                const [source, url] = inputType;
-                if (url) {
-                    $installConfig.url = url;
-                }
-                $installConfig.source = source;
-
-                if ("Archive" in source || "Folder" in source) {
-                    isLoading = true;
-                    try {
-                        const path =
-                            "Archive" in source
-                                ? source.Archive.path
-                                : source.Folder.path;
-                        const fileTree = await commands.buildFileTree(
-                            path,
-                            $installConfig.archive_password,
-                        );
-
-                        const exeFiles = fileTree.filter(
-                            (node) =>
-                                node.node_type === "file" &&
-                                node.path.toLowerCase().endsWith(".exe"),
-                        );
-
-                        if (exeFiles.length === 1) {
-                            if ("Archive" in source) {
-                                source.Archive.exe_path = exeFiles[0].path;
-                            } else {
-                                source.Folder.exe_path = exeFiles[0].path;
-                            }
-                            $installConfig.source = source;
-
-                            const details = await commands.getMetadata({
-                                archive_path: path,
-                                executable_path: exeFiles[0].path,
-                                password: $installConfig.archive_password,
-                            });
-
-                            $installConfig.info.name = details.product_name;
-                            $installConfig.info.version = details.version;
-                            $installConfig.info.publisher = details.copyright;
-                            $installConfig.info.icon = details.icon_data_url;
-
-                            goto("/install/config");
-                        } else {
-                            goto("/install/preview");
-                        }
-                    } finally {
-                        isLoading = false;
-                    }
-                } else {
-                    goto("/install/config");
-                }
-            } else {
-                inputError = true;
-            }
-        } catch (error) {
-            unlisten();
-            isDownloading = false;
-            downloadProgress = null;
-            isLoading = false;
-            console.error(error);
+        if (!input) {
             inputError = true;
+            return;
+        }
+
+        if (!entries || !selectedPorter) {
+            return;
+        }
+
+        let entryInput: EntryInput;
+        if (entryType === "archive") {
+            entryInput = {
+                type: "archive",
+                archive_path: input,
+                password: null,
+                selected_path: null,
+            };
+        } else if (entryType === "dir") {
+            entryInput = {
+                type: "dir",
+                path: input,
+            };
+        } else {
+            entryInput = {
+                type: "executable",
+                path: input,
+            };
+        }
+
+        persistState(entryInput);
+
+        if (entryType === "archive" && entries.archive.enable_select) {
+            goto("/install/preview");
+        } else {
+            goto("/install/config");
         }
     }
 </script>
@@ -204,27 +277,115 @@
                     >Install Application</Card.Title
                 >
                 <p class="text-muted-foreground text-sm">
-                    Enter a folder path, file path, or download URL to get
-                    started
+                    Choose a porter and provide an input source to begin
                 </p>
             </Card.Header>
             <Card.Content>
                 <div class="flex flex-col gap-6">
+                    <div class="flex flex-col gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="flex w-40 items-center gap-2">
+                                <Package class="size-4" />
+                                <span class="text-sm font-medium">Porter</span>
+                            </div>
+                            <div class="flex-1">
+                                <Select.Root
+                                    bind:value={selectedPorterIdentifier}
+                                    type="single"
+                                >
+                                    <Select.Trigger class="w-full">
+                                        {selectedPorter?.name ||
+                                            "Select a porter"}
+                                    </Select.Trigger>
+                                    <Select.Content>
+                                        {#if loading}
+                                            <Select.Item
+                                                value=""
+                                                label="Loading..."
+                                            />
+                                        {:else if loadError}
+                                            <Select.Item
+                                                value=""
+                                                label={loadError}
+                                            />
+                                        {:else}
+                                            {#each porters as porter (porter.identifier)}
+                                                <Select.Item
+                                                    value={porter.identifier}
+                                                    label={porter.name}
+                                                >
+                                                    {porter.name}
+                                                </Select.Item>
+                                            {/each}
+                                        {/if}
+                                    </Select.Content>
+                                </Select.Root>
+                                {#if porterError}
+                                    <p class="text-destructive mt-2 text-xs">
+                                        Please select a porter
+                                    </p>
+                                {/if}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-4">
+                            <div class="flex w-40 items-center gap-2">
+                                <Folder class="size-4" />
+                                <span class="text-sm font-medium">Entry</span>
+                            </div>
+                            <div class="flex flex-1 gap-2">
+                                <Button
+                                    variant={entryType === "archive"
+                                        ? "default"
+                                        : "outline"}
+                                    class="flex-1 gap-2"
+                                    onclick={() => (entryType = "archive")}
+                                    disabled={!entries || entriesLoading}
+                                >
+                                    <FolderOpen class="size-4" />
+                                    Archive
+                                </Button>
+                                <Button
+                                    variant={entryType === "dir"
+                                        ? "default"
+                                        : "outline"}
+                                    class="flex-1 gap-2"
+                                    onclick={() => (entryType = "dir")}
+                                    disabled={!entries || entriesLoading}
+                                >
+                                    <Folder class="size-4" />
+                                    Folder
+                                </Button>
+                                <Button
+                                    variant={entryType === "executable"
+                                        ? "default"
+                                        : "outline"}
+                                    class="flex-1 gap-2"
+                                    onclick={() => (entryType = "executable")}
+                                    disabled={!entries || entriesLoading}
+                                >
+                                    <AppWindow class="size-4" />
+                                    Executable
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="flex flex-col gap-3">
                         <div class="flex gap-2">
                             <Input
                                 bind:value={input}
-                                placeholder="Enter folder path, file path, or URL (GitHub, SourceForge, etc.)..."
+                                placeholder="Enter a file or folder path"
                                 class="h-12 flex-1 text-base"
                                 data-invalid={inputError}
-                                disabled={isDownloading || isLoading}
+                                disabled={entriesLoading}
                             />
                             <Button
                                 onclick={handlePaste}
                                 variant="outline"
                                 class="h-12 px-3"
                                 title="Paste"
-                                disabled={isDownloading || isLoading}
+                                disabled={entriesLoading}
                             >
                                 <Clipboard class="size-4" />
                             </Button>
@@ -233,7 +394,7 @@
                                 variant="outline"
                                 class="h-12 px-3"
                                 title="Clear"
-                                disabled={isDownloading || isLoading}
+                                disabled={entriesLoading}
                             >
                                 <X class="size-4" />
                             </Button>
@@ -243,7 +404,7 @@
                                 onclick={selectFile}
                                 variant="outline"
                                 class="h-11 flex-1 gap-2"
-                                disabled={isDownloading || isLoading}
+                                disabled={!canBrowseFiles || entriesLoading}
                             >
                                 <File class="size-4" />
                                 Browse Files
@@ -252,81 +413,23 @@
                                 onclick={selectFolder}
                                 variant="outline"
                                 class="h-11 flex-1 gap-2"
-                                disabled={isDownloading || isLoading}
+                                disabled={!canBrowseFolders || entriesLoading}
                             >
                                 <FolderOpen class="size-4" />
                                 Browse Folders
                             </Button>
                         </div>
                     </div>
-                    {#if isDownloading && downloadProgress}
-                        <div
-                            class="bg-muted/50 flex flex-col gap-2 rounded-lg border p-4"
-                        >
-                            <div
-                                class="flex items-center gap-2 text-sm font-medium"
-                            >
-                                <Download class="size-4 animate-pulse" />
-                                <span>Downloading...</span>
-                                <span class="ml-auto tabular-nums"
-                                    >{downloadProgress.percentage.toFixed(
-                                        1,
-                                    )}%</span
-                                >
-                            </div>
-                            <Progress.Root
-                                value={downloadProgress.percentage}
-                                max={100}
-                                class="h-2"
-                            />
-                            <div
-                                class="text-muted-foreground text-xs tabular-nums"
-                            >
-                                {(
-                                    downloadProgress.downloaded /
-                                    1024 /
-                                    1024
-                                ).toFixed(2)} MB / {(
-                                    downloadProgress.total /
-                                    1024 /
-                                    1024
-                                ).toFixed(2)} MB
-                            </div>
-                        </div>
-                    {:else if isLoading}
-                        <div
-                            class="bg-muted/50 flex flex-col gap-2 rounded-lg border p-4"
-                        >
-                            <div
-                                class="flex items-center gap-2 text-sm font-medium"
-                            >
-                                <div
-                                    class="border-primary size-4 animate-spin rounded-full border-2 border-t-transparent"
-                                ></div>
-                                <span>Loading archive...</span>
-                            </div>
-                            <p class="text-muted-foreground text-xs">
-                                Analyzing archive contents to check for
-                                executables
-                            </p>
-                        </div>
-                    {/if}
+
                     <div class="flex justify-end pt-2">
                         <Button
                             onclick={handleContinue}
-                            disabled={!input || isDownloading || isLoading}
+                            disabled={!canContinue}
                             class="h-11 gap-2 px-8 text-base"
                             size="lg"
                         >
-                            {#if isLoading}
-                                <span
-                                    class="size-5 animate-spin rounded-full border-2 border-white border-t-transparent"
-                                ></span>
-                            {/if}
                             Continue
-                            {#if !isLoading}
-                                <ChevronRight class="size-5" />
-                            {/if}
+                            <ChevronRight class="size-5" />
                         </Button>
                     </div>
                 </div>

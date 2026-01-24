@@ -33,7 +33,15 @@ async fn run() -> Result<()> {
     porter::database::PorterDatabase::global()
         .await
         .map_cmd_err()?
-        .index_porters("porters")
+        .index_porters(
+            std::env::current_exe()
+                .unwrap()
+                .parent()
+                .unwrap()
+                .join("porters")
+                .to_str()
+                .unwrap(),
+        )
         .await
         .map_cmd_err()?;
 
@@ -44,6 +52,8 @@ async fn run() -> Result<()> {
             core::library::get_all_apps,
             core::porter::porter_install,
             core::porter::get_all_porter_metadata,
+            core::porter::get_porter_entries,
+            core::porter::get_porter_config,
             core::preferences::read_preferences,
             core::preferences::save_preferences,
             services::integration::cli,

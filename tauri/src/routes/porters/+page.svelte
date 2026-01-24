@@ -14,6 +14,7 @@
     import { commands } from "$lib/bindings";
 
     type PorterMetadata = {
+        identifier: string;
         name: string;
         icon: string | null;
         version: string;
@@ -27,7 +28,7 @@
 
     type PorterCommands = {
         getAllPorterMetadata(): Promise<PorterMetadata[]>;
-        porterInstall(porterName: string): Promise<null>;
+        porterInstall(porterIdentifier: string): Promise<null>;
     };
 
     const porterCommands = commands as unknown as PorterCommands;
@@ -104,17 +105,17 @@
         installing = next;
     }
 
-    async function installPorter(name: string) {
-        if (installing.has(name)) {
+    async function installPorter(identifier: string) {
+        if (installing.has(identifier)) {
             return;
         }
-        setInstalling(name, true);
+        setInstalling(identifier, true);
         try {
-            await porterCommands.porterInstall(name);
+            await porterCommands.porterInstall(identifier);
         } catch (error) {
             console.error(error);
         } finally {
-            setInstalling(name, false);
+            setInstalling(identifier, false);
         }
     }
 </script>
@@ -200,7 +201,7 @@
             </div>
         {:else}
             <div class="grid gap-4">
-                {#each allItems() as item (item.name)}
+                {#each allItems() as item (item.identifier)}
                     <Card.Root class="w-full p-3">
                         <Card.Content class="p-0">
                             <div class="flex items-center p-2">
@@ -247,10 +248,13 @@
                                 <div class="ml-4 flex items-center gap-2">
                                     <Button
                                         size="sm"
-                                        onclick={() => installPorter(item.name)}
-                                        disabled={installing.has(item.name)}
+                                        onclick={() =>
+                                            installPorter(item.identifier)}
+                                        disabled={installing.has(
+                                            item.identifier,
+                                        )}
                                     >
-                                        {#if installing.has(item.name)}
+                                        {#if installing.has(item.identifier)}
                                             <RefreshCw
                                                 class="mr-2 size-3 animate-spin"
                                             />

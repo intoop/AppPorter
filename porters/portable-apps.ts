@@ -11,6 +11,7 @@ import {
 } from "porter-sdk/types";
 
 export const metadata: Metadata = {
+    identifier: "portable-apps",
     name: "Portable Apps",
     icon: null,
     version: "1.0.0",

@@ -1,469 +1,493 @@
 <script lang="ts">
     import { goto } from "$app/navigation";
-    import DirectorySelect from "$lib/components/archive/DirectorySelect.svelte";
-    import DisksSelect from "$lib/components/LibrarySelect.svelte";
-    import InstallProgress from "$lib/components/progress/InstallProgress.svelte";
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
     import { Input } from "$lib/components/ui/input";
     import { Label } from "$lib/components/ui/label";
     import { Switch } from "$lib/components/ui/switch";
-    import { preferences } from "$lib/stores/preferences";
-    import {
-        ArrowLeft,
-        FolderOpen,
-        Image,
-        Plus,
-        RotateCcw,
-        Settings,
-        User,
-        Users,
-        X,
-    } from "@lucide/svelte";
-    import Install from "@lucide/svelte/icons/package-plus";
+    import * as Select from "$lib/components/ui/select";
+    import { ArrowLeft, FolderOpen, Settings } from "@lucide/svelte";
     import { open } from "@tauri-apps/plugin-dialog";
     import { onMount } from "svelte";
-    import { installConfig, installRoute } from "../_store";
-    import { commands, type InstallScope } from "$lib/bindings";
+    import { commands } from "$lib/bindings";
 
-    let isLoading = $state(true);
+    type PorterMetadata = {
+        identifier: string;
+        name: string;
+        icon: string | null;
+        version: string;
+        author: string;
+        description: string;
+    };
 
-    let showDirectorySelect = $state(false);
-    let showDisksSelect = $state(false);
-    let showInstallProgress = $state(false);
+    type ArchiveEntry = {
+        enable_select: boolean;
+        folder_only: boolean;
+        filter_extensions: string[];
+        select_extensions: string[];
+    };
 
-    let pathError = $state(false);
-    let nameError = $state(false);
+    type DirEntry = {
+        enable_select: boolean;
+        folder_only: boolean;
+        filter_extensions: string[];
+        select_extensions: string[];
+    };
 
-    let currentPathIndex = $state(0);
-    let originalIcon = $installConfig.info.icon;
+    type Entries = {
+        archive: ArchiveEntry;
+        dir: DirEntry;
+        executable: Record<string, never>;
+    };
 
-    let hasExe = $derived(() => {
-        const source = $installConfig.source;
-        if ("Archive" in source) {
-            return source.Archive.exe_path !== null;
-        } else if ("Folder" in source) {
-            return source.Folder.exe_path !== null;
-        } else if ("Executable" in source) {
-            return true;
+    type EntryInput =
+        | {
+              type: "archive";
+              archive_path: string;
+              password: string | null;
+              selected_path: string | null;
+          }
+        | { type: "dir"; path: string }
+        | { type: "executable"; path: string };
+
+    type EntryType = "archive" | "dir" | "executable";
+
+    type JsonValue =
+        | null
+        | boolean
+        | number
+        | string
+        | JsonValue[]
+        | Partial<{ [key in string]: JsonValue }>;
+
+    type InputType =
+        | "string"
+        | "number"
+        | "bool"
+        | "path"
+        | { select: SelectInput };
+
+    type SelectInput = "scope" | { custom: [SelectType, string[]] };
+
+    type SelectType = "single" | "multiple";
+
+    type InputConfig = {
+        name: string;
+        label: string;
+        type: InputType;
+        default: JsonValue | null;
+    };
+
+    type Section = {
+        name: string;
+        config: InputConfig[];
+    };
+
+    type Config = {
+        all: Section[];
+        archive: Section[];
+        dir: Section[];
+        executable: Section[];
+    };
+
+    type PorterInstallState = {
+        porterIdentifier: string;
+        entryType: EntryType;
+        entryInput: EntryInput;
+        metadata: PorterMetadata;
+        entries: Entries;
+        configValues?: Record<string, JsonValue>;
+    };
+
+    type SelectOption = { value: string; label: string };
+
+    const STORAGE_KEY = "appporter.install.porter";
+
+    let porterState: PorterInstallState | null = $state(null);
+    let config: Config | null = $state(null);
+    let configValues: Record<string, JsonValue> = $state({});
+    let loading = $state(true);
+    let loadError = $state<string | null>(null);
+    let ready = $state(false);
+
+    const sections = $derived(() => {
+        if (!config || !porterState) {
+            return [] as Section[];
         }
-        return false;
-    });
-
-    let archivePath = $derived(() => {
-        const source = $installConfig.source;
-        if ("Archive" in source) {
-            return source.Archive.path;
-        } else if ("Folder" in source) {
-            return source.Folder.path;
-        } else if ("Executable" in source) {
-            return source.Executable;
-        }
-        return "";
-    });
-
-    let exePath = $derived(() => {
-        const source = $installConfig.source;
-        if ("Archive" in source) {
-            return source.Archive.exe_path;
-        } else if ("Folder" in source) {
-            return source.Folder.exe_path;
-        } else if ("Executable" in source) {
-            return source.Executable;
-        }
-        return null;
+        const entrySections =
+            porterState.entryType === "archive"
+                ? config.archive
+                : porterState.entryType === "dir"
+                  ? config.dir
+                  : config.executable;
+        return [...config.all, ...entrySections];
     });
 
     onMount(async () => {
-        isLoading = true;
-        $installRoute = "/install/config";
-        updateConfig();
-
-        if (hasExe() && $installConfig.info.name === "") {
-            const ep = exePath();
-            if (ep) {
-                const details = await commands.getMetadata({
-                    archive_path: archivePath(),
-                    executable_path: ep,
-                    password: $installConfig.archive_password,
-                });
-
-                $installConfig.info.name = details.product_name;
-                $installConfig.info.version = details.version;
-                $installConfig.info.publisher = details.copyright;
-                $installConfig.info.icon = details.icon_data_url;
-
-                if (!$installConfig.config.custom_icon) {
-                    originalIcon = $installConfig.info.icon;
-                }
-            }
+        const stored = readState();
+        if (!stored) {
+            goto("/install/home");
+            return;
         }
-        isLoading = false;
+        porterState = stored;
+        await loadConfig(stored);
     });
 
-    const installModeOptions = [
-        { label: "Current User", value: "current_user", icon: User },
-        { label: "All Users", value: "all_users", icon: Users },
-    ];
-
-    function updateConfig() {
-        $installConfig.install_scope =
-            $preferences.install_preferences.install_scope;
-        $installConfig.library_path =
-            $preferences.install_preferences.library_path;
-
-        let src;
-        switch ($installConfig.install_scope) {
-            case "current_user":
-                src = $preferences.install_preferences.current_user;
-                break;
-            case "all_users":
-                src = $preferences.install_preferences.all_users;
-                break;
+    $effect(() => {
+        if (!ready || !porterState) {
+            return;
         }
+        persistState({ ...porterState, configValues });
+    });
 
-        if (hasExe()) {
-            $installConfig.config.desktop_shortcut = src.desktop_shortcut;
-            $installConfig.config.registry_key = src.registry_key;
-            $installConfig.config.start_menu_shortcut = src.start_menu_shortcut;
-            $installConfig.config.path_entries = src.path_entries ? [] : null;
-        } else {
-            $installConfig.config.path_entries = src.path_entries ? [] : null;
+    function readState(): PorterInstallState | null {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+            return null;
+        }
+        try {
+            return JSON.parse(raw) as PorterInstallState;
+        } catch {
+            return null;
         }
     }
 
-    async function selectIcon() {
+    function persistState(nextState: PorterInstallState) {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+    }
+
+    async function loadConfig(state: PorterInstallState) {
+        loading = true;
+        loadError = null;
+        try {
+            const result = await commands.getPorterConfig(
+                state.porterIdentifier,
+                state.entryInput,
+            );
+            config = result;
+
+            const availableSections = getSections(result, state.entryType);
+            const defaults = buildDefaultValues(availableSections);
+            configValues = state.configValues
+                ? { ...defaults, ...state.configValues }
+                : defaults;
+            ready = true;
+        } catch (error) {
+            console.error(error);
+            loadError = "Failed to load configuration";
+            config = null;
+            configValues = {};
+            ready = false;
+        } finally {
+            loading = false;
+        }
+    }
+
+    function getSections(result: Config, entryType: EntryType): Section[] {
+        const entrySections =
+            entryType === "archive"
+                ? result.archive
+                : entryType === "dir"
+                  ? result.dir
+                  : result.executable;
+        return [...result.all, ...entrySections];
+    }
+
+    function isSelectInput(type: InputType): type is { select: SelectInput } {
+        return typeof type === "object" && type !== null && "select" in type;
+    }
+
+    function getSelectType(selectInput: SelectInput): SelectType {
+        if (selectInput === "scope") {
+            return "single";
+        }
+        return selectInput.custom[0];
+    }
+
+    function getSelectOptions(selectInput: SelectInput): SelectOption[] {
+        if (selectInput === "scope") {
+            return [
+                { value: "current_user", label: "Current User" },
+                { value: "all_users", label: "All Users" },
+            ];
+        }
+        return selectInput.custom[1].map((option) => ({
+            value: option,
+            label: option,
+        }));
+    }
+
+    function getSelectDisplay(
+        value: JsonValue,
+        options: SelectOption[],
+        selectType: SelectType,
+    ): string {
+        if (selectType === "multiple") {
+            if (!Array.isArray(value)) {
+                return "Select options";
+            }
+            if (value.length === 0) {
+                return "Select options";
+            }
+            const labels = value
+                .map(
+                    (item) =>
+                        options.find((option) => option.value === item)?.label,
+                )
+                .filter((label): label is string => Boolean(label));
+            return labels.length > 0 ? labels.join(", ") : "Select options";
+        }
+        if (typeof value === "string") {
+            return (
+                options.find((option) => option.value === value)?.label ??
+                "Select option"
+            );
+        }
+        return "Select option";
+    }
+
+    function getDefaultValue(input: InputConfig): JsonValue {
+        if (input.default !== null && input.default !== undefined) {
+            return input.default;
+        }
+        if (isSelectInput(input.type)) {
+            const selectInput = input.type.select;
+            const selectType = getSelectType(selectInput);
+            const options = getSelectOptions(selectInput);
+            if (selectType === "multiple") {
+                return [];
+            }
+            return options[0]?.value ?? "";
+        }
+        switch (input.type) {
+            case "string":
+                return "";
+            case "number":
+                return 0;
+            case "bool":
+                return false;
+            case "path":
+                return "";
+        }
+    }
+
+    function buildDefaultValues(availableSections: Section[]) {
+        const values: Record<string, JsonValue> = {};
+        for (const section of availableSections) {
+            for (const input of section.config) {
+                values[input.name] = getDefaultValue(input);
+            }
+        }
+        return values;
+    }
+
+    function updateValue(name: string, value: JsonValue) {
+        configValues = { ...configValues, [name]: value };
+    }
+
+    async function selectPath(name: string) {
         const selected = await open({
-            filters: [
-                { name: "Icon Files", extensions: ["ico", "png", "exe"] },
-            ],
+            multiple: false,
+            directory: false,
         });
         if (selected) {
-            $installConfig.info.icon = await commands.iconToBase64(selected);
-            $installConfig.config.custom_icon = true;
+            updateValue(name, selected);
         }
     }
 
-    function restoreOriginalIcon() {
-        $installConfig.info.icon = originalIcon;
-        $installConfig.config.custom_icon = false;
-    }
-
-    function handleDirectorySelect(path: string) {
-        if ($installConfig.config.path_entries) {
-            $installConfig.config.path_entries[currentPathIndex] = path;
+    function handleBack() {
+        if (!porterState) {
+            goto("/install/home");
+            return;
+        }
+        if (
+            porterState.entryType === "archive" &&
+            porterState.entries.archive.enable_select
+        ) {
+            goto("/install/preview");
+        } else {
+            goto("/install/home");
         }
     }
 
-    async function handleInstallClick() {
-        nameError = !$installConfig.info.name;
-        pathError = !$installConfig.library_path;
-
-        if (!nameError && !pathError) {
-            showInstallProgress = true;
+    function handleInstallClick() {
+        if (!porterState) {
+            return;
         }
+        persistState({ ...porterState, configValues });
     }
 </script>
 
 <div class="flex h-full flex-col">
-    <div class="flex flex-1 flex-col gap-8 overflow-y-auto p-4">
-        <div class="flex flex-col gap-4">
-            <Card.Root class="relative">
-                <Card.Header>
-                    <Card.Title
-                        class="flex items-center gap-2 text-lg font-semibold"
-                    >
-                        <Settings class="mr-2 size-4" />
-                        App Details
-                    </Card.Title>
-                    <Card.Description class="text-sm">
-                        Selected file: <span class="font-medium"
-                            >{archivePath()}</span
-                        >
-                        {#if hasExe() && exePath() && !("Executable" in $installConfig.source)}
-                            <br />Executable path:
-                            <span class="font-medium">{exePath()}</span>
-                        {/if}
-                    </Card.Description>
-                </Card.Header>
-                <Card.Content>
-                    {#if isLoading}
+    <div class="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+        {#if loading}
+            <Card.Root>
+                <Card.Content class="flex items-center justify-center p-8">
+                    <div class="flex items-center gap-2">
                         <div
-                            class="bg-background/80 absolute inset-0 z-10 flex items-center justify-center rounded-lg backdrop-blur-sm"
+                            class="border-primary size-4 animate-spin rounded-full border-2 border-t-transparent"
+                        ></div>
+                        <span class="text-sm">Loading configuration...</span>
+                    </div>
+                </Card.Content>
+            </Card.Root>
+        {:else if loadError}
+            <Card.Root>
+                <Card.Content class="p-6">
+                    <p class="text-destructive text-sm">{loadError}</p>
+                </Card.Content>
+            </Card.Root>
+        {:else}
+            {#each sections() as section (section.name)}
+                <Card.Root>
+                    <Card.Header>
+                        <Card.Title
+                            class="flex items-center gap-2 text-lg font-semibold"
                         >
-                            <div class="flex flex-col items-center gap-4">
-                                <div
-                                    class="border-muted border-t-primary size-8 animate-spin rounded-full border-4"
-                                ></div>
-                                <p class="text-muted-foreground text-sm">
-                                    Loading app details...
-                                </p>
-                            </div>
-                        </div>
-                    {/if}
-                    <div class="flex flex-col gap-4">
-                        {#if hasExe()}
-                            <div class="flex items-center gap-4">
-                                <Label class="w-20">Icon</Label>
-                                <div class="flex items-center gap-2">
-                                    <div
-                                        class="flex size-12 items-center justify-center overflow-hidden rounded-lg border"
-                                    >
-                                        {#if $installConfig.info.icon}
-                                            <img
-                                                src={$installConfig.info.icon}
-                                                alt="App Icon"
-                                                class="size-12 object-contain"
+                            <Settings class="mr-2 size-4" />
+                            {section.name}
+                        </Card.Title>
+                    </Card.Header>
+                    <Card.Content>
+                        <div class="flex flex-col gap-4">
+                            {#each section.config as input (input.name)}
+                                <div class="flex items-center gap-4">
+                                    <Label class="w-40">{input.label}</Label>
+                                    {#if input.type === "string"}
+                                        <Input
+                                            class="flex-1"
+                                            bind:value={
+                                                configValues[
+                                                    input.name
+                                                ] as string
+                                            }
+                                        />
+                                    {:else if input.type === "number"}
+                                        <Input
+                                            type="number"
+                                            class="flex-1"
+                                            value={String(
+                                                configValues[input.name] ?? "",
+                                            )}
+                                            oninput={(event) => {
+                                                const nextValue = Number(
+                                                    (
+                                                        event.currentTarget as HTMLInputElement
+                                                    ).value,
+                                                );
+                                                updateValue(
+                                                    input.name,
+                                                    Number.isNaN(nextValue)
+                                                        ? 0
+                                                        : nextValue,
+                                                );
+                                            }}
+                                        />
+                                    {:else if input.type === "bool"}
+                                        <Switch
+                                            bind:checked={
+                                                configValues[
+                                                    input.name
+                                                ] as boolean
+                                            }
+                                        />
+                                    {:else if input.type === "path"}
+                                        <div class="flex flex-1 gap-2">
+                                            <Input
+                                                class="flex-1"
+                                                bind:value={
+                                                    configValues[
+                                                        input.name
+                                                    ] as string
+                                                }
                                             />
+                                            <Button
+                                                variant="outline"
+                                                size="icon"
+                                                onclick={() =>
+                                                    selectPath(input.name)}
+                                            >
+                                                <FolderOpen class="size-4" />
+                                            </Button>
+                                        </div>
+                                    {:else if isSelectInput(input.type)}
+                                        {@const selectInput = input.type.select}
+                                        {@const selectType =
+                                            getSelectType(selectInput)}
+                                        {@const options =
+                                            getSelectOptions(selectInput)}
+                                        {#if selectType === "multiple"}
+                                            <Select.Root
+                                                bind:value={
+                                                    configValues[
+                                                        input.name
+                                                    ] as string[]
+                                                }
+                                                type="multiple"
+                                            >
+                                                <Select.Trigger class="w-full">
+                                                    {getSelectDisplay(
+                                                        configValues[
+                                                            input.name
+                                                        ],
+                                                        options,
+                                                        selectType,
+                                                    )}
+                                                </Select.Trigger>
+                                                <Select.Content>
+                                                    {#each options as option (option.value)}
+                                                        <Select.Item
+                                                            value={option.value}
+                                                            label={option.label}
+                                                        >
+                                                            {option.label}
+                                                        </Select.Item>
+                                                    {/each}
+                                                </Select.Content>
+                                            </Select.Root>
                                         {:else}
-                                            <Image
-                                                class="text-muted-foreground size-6"
-                                            />
+                                            <Select.Root
+                                                bind:value={
+                                                    configValues[
+                                                        input.name
+                                                    ] as string
+                                                }
+                                                type="single"
+                                            >
+                                                <Select.Trigger class="w-full">
+                                                    {getSelectDisplay(
+                                                        configValues[
+                                                            input.name
+                                                        ],
+                                                        options,
+                                                        selectType,
+                                                    )}
+                                                </Select.Trigger>
+                                                <Select.Content>
+                                                    {#each options as option (option.value)}
+                                                        <Select.Item
+                                                            value={option.value}
+                                                            label={option.label}
+                                                        >
+                                                            {option.label}
+                                                        </Select.Item>
+                                                    {/each}
+                                                </Select.Content>
+                                            </Select.Root>
                                         {/if}
-                                    </div>
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onclick={selectIcon}
-                                    >
-                                        <FolderOpen class="mr-2 size-4" />
-                                        Browse
-                                    </Button>
-                                    {#if $installConfig.config.custom_icon}
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onclick={restoreOriginalIcon}
-                                        >
-                                            <RotateCcw class="mr-2 size-4" />
-                                            Restore
-                                        </Button>
                                     {/if}
                                 </div>
-                            </div>
-                        {/if}
-                        <div class="flex items-center gap-4">
-                            <Label for="name" class="w-20">Name</Label>
-                            <Input
-                                id="name"
-                                bind:value={$installConfig.info.name}
-                                placeholder="App Name"
-                                class={`flex-1 ${nameError ? "border-destructive" : ""}`}
-                            />
+                            {/each}
                         </div>
-                        {#if hasExe()}
-                            <div class="flex items-center gap-4">
-                                <Label for="publisher" class="w-20"
-                                    >Publisher</Label
-                                >
-                                <Input
-                                    id="publisher"
-                                    bind:value={$installConfig.info.publisher}
-                                    placeholder="Publisher (optional)"
-                                    class="flex-1"
-                                />
-                            </div>
-                            <div class="flex items-center gap-4">
-                                <Label for="version" class="w-20">Version</Label
-                                >
-                                <Input
-                                    id="version"
-                                    bind:value={$installConfig.info.version}
-                                    placeholder="Version (optional)"
-                                    class="flex-1"
-                                />
-                            </div>
-                        {/if}
-                    </div>
-                </Card.Content>
-            </Card.Root>
-            <Card.Root>
-                <Card.Header>
-                    <Card.Title
-                        class="flex items-center gap-2 text-lg font-semibold"
-                    >
-                        <Settings class="mr-2 size-4" />
-                        Install Options
-                    </Card.Title>
-                </Card.Header>
-                <Card.Content>
-                    <div class="flex flex-col gap-4">
-                        <div class="flex flex-col gap-2">
-                            <Label>Install Scope</Label>
-                            <div class="flex gap-2">
-                                {#each installModeOptions as option (option.value)}
-                                    <Button
-                                        variant={$installConfig.install_scope ===
-                                        (option.value as InstallScope)
-                                            ? "default"
-                                            : "outline"}
-                                        size="sm"
-                                        onclick={() => {
-                                            $installConfig.install_scope =
-                                                option.value as InstallScope;
-                                            updateConfig();
-                                        }}
-                                        class="flex items-center gap-2"
-                                    >
-                                        <option.icon class="size-4" />
-                                        {option.label}
-                                    </Button>
-                                {/each}
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-4">
-                            <Label for="library-path" class="w-24"
-                                >Library Path</Label
-                            >
-                            <div class="flex flex-1 gap-2">
-                                <Input
-                                    id="library-path"
-                                    bind:value={$installConfig.library_path}
-                                    placeholder="Library Path"
-                                    class={`flex-1 ${pathError ? "border-destructive" : ""}`}
-                                />
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    onclick={() => (showDisksSelect = true)}
-                                >
-                                    <FolderOpen class="size-4" />
-                                </Button>
-                            </div>
-                        </div>
-                        <div class="flex flex-col gap-3">
-                            {#if hasExe()}
-                                <div class="flex items-center justify-between">
-                                    <Label>Desktop Shortcut</Label>
-                                    <Switch
-                                        bind:checked={
-                                            $installConfig.config
-                                                .desktop_shortcut
-                                        }
-                                    />
-                                </div>
-                                <div class="flex items-center justify-between">
-                                    <Label>Start Menu Shortcut</Label>
-                                    <Switch
-                                        bind:checked={
-                                            $installConfig.config
-                                                .start_menu_shortcut
-                                        }
-                                    />
-                                </div>
-                                <div class="flex items-center justify-between">
-                                    <Label>Registry Key</Label>
-                                    <Switch
-                                        bind:checked={
-                                            $installConfig.config.registry_key
-                                        }
-                                    />
-                                </div>
-                            {/if}
-                            <div class="flex flex-col gap-2">
-                                <div class="flex items-center justify-between">
-                                    <Label>Add to PATH</Label>
-                                    <Switch
-                                        checked={$installConfig.config
-                                            .path_entries !== null}
-                                        onCheckedChange={(checked) => {
-                                            if (checked) {
-                                                $installConfig.config.path_entries =
-                                                    [""];
-                                            } else {
-                                                $installConfig.config.path_entries =
-                                                    null;
-                                            }
-                                        }}
-                                    />
-                                </div>
-                                {#if $installConfig.config.path_entries !== null}
-                                    <div class="ml-6 flex flex-col gap-2">
-                                        {#each $installConfig.config.path_entries, index (index)}
-                                            <div class="flex gap-2">
-                                                <Input
-                                                    bind:value={
-                                                        $installConfig.config
-                                                            .path_entries[index]
-                                                    }
-                                                    placeholder="PATH directory (optional)"
-                                                    class="flex-1"
-                                                />
-                                                <Button
-                                                    variant="outline"
-                                                    size="icon"
-                                                    onclick={() => {
-                                                        currentPathIndex =
-                                                            index;
-                                                        showDirectorySelect = true;
-                                                    }}
-                                                >
-                                                    <FolderOpen
-                                                        class="size-4"
-                                                    />
-                                                </Button>
-                                                {#if $installConfig.config.path_entries && $installConfig.config.path_entries.length > 1}
-                                                    <Button
-                                                        variant="outline"
-                                                        size="icon"
-                                                        onclick={() => {
-                                                            if (
-                                                                $installConfig
-                                                                    .config
-                                                                    .path_entries
-                                                            ) {
-                                                                $installConfig.config.path_entries =
-                                                                    $installConfig.config.path_entries.filter(
-                                                                        (
-                                                                            _,
-                                                                            i,
-                                                                        ) =>
-                                                                            i !==
-                                                                            index,
-                                                                    );
-                                                            }
-                                                        }}
-                                                    >
-                                                        <X class="size-4" />
-                                                    </Button>
-                                                {/if}
-                                            </div>
-                                        {/each}
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onclick={() => {
-                                                if (
-                                                    $installConfig.config
-                                                        .path_entries
-                                                ) {
-                                                    $installConfig.config.path_entries =
-                                                        [
-                                                            ...$installConfig
-                                                                .config
-                                                                .path_entries,
-                                                            "",
-                                                        ];
-                                                }
-                                            }}
-                                            class="self-start"
-                                        >
-                                            <Plus class="mr-2 size-4" />
-                                            Add PATH Entry
-                                        </Button>
-                                    </div>
-                                {/if}
-                            </div>
-                        </div>
-                    </div>
-                </Card.Content>
-            </Card.Root>
-        </div>
+                    </Card.Content>
+                </Card.Root>
+            {/each}
+        {/if}
     </div>
 
     <div class="flex items-center justify-between border-t p-4">
         <Button
-            onclick={() => goto("/install/preview")}
+            onclick={handleBack}
             variant="outline"
             class="flex items-center gap-2"
         >
@@ -472,27 +496,10 @@
         </Button>
         <Button
             onclick={handleInstallClick}
-            disabled={isLoading}
+            disabled={!ready || loading}
             class="flex items-center gap-2"
         >
-            <Install class="size-4" />
             Install
         </Button>
     </div>
 </div>
-
-<DisksSelect
-    bind:open={showDisksSelect}
-    bind:selectedLibrary={$installConfig.library_path}
-/>
-
-<DirectorySelect
-    archivePath={archivePath()}
-    bind:open={showDirectorySelect}
-    onSelect={handleDirectorySelect}
-/>
-
-<InstallProgress
-    installConfig={$installConfig}
-    bind:open={showInstallProgress}
-/>

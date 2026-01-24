@@ -2,169 +2,173 @@
     import { goto } from "$app/navigation";
     import ArchiveSelect from "$lib/components/archive/ArchiveSelect.svelte";
     import { Button } from "$lib/components/ui/button";
-    import * as Drawer from "$lib/components/ui/drawer/index.js";
-    import { AppWindow, FileSliders, FileTerminal } from "@lucide/svelte";
+    import { File } from "@lucide/svelte";
     import { onMount } from "svelte";
-    import { installConfig, installRoute, isInstalling } from "../_store";
-    import { commands } from "$lib/bindings";
 
-    onMount(async () => {
-        $installRoute = "/install/preview";
-        if (
-            "Archive" in $installConfig.source &&
-            $installConfig.source.Archive.exe_path
-        ) {
-            selectedPath = $installConfig.source.Archive.exe_path;
-        } else if (
-            "Folder" in $installConfig.source &&
-            $installConfig.source.Folder.exe_path
-        ) {
-            selectedPath = $installConfig.source.Folder.exe_path;
+    type PorterMetadata = {
+        identifier: string;
+        name: string;
+        icon: string | null;
+        version: string;
+        author: string;
+        description: string;
+    };
+
+    type ArchiveEntry = {
+        enable_select: boolean;
+        folder_only: boolean;
+        filter_extensions: string[];
+        select_extensions: string[];
+    };
+
+    type DirEntry = {
+        enable_select: boolean;
+        folder_only: boolean;
+        filter_extensions: string[];
+        select_extensions: string[];
+    };
+
+    type Entries = {
+        archive: ArchiveEntry;
+        dir: DirEntry;
+        executable: Record<string, never>;
+    };
+
+    type EntryInput =
+        | {
+              type: "archive";
+              archive_path: string;
+              password: string | null;
+              selected_path: string | null;
+          }
+        | { type: "dir"; path: string }
+        | { type: "executable"; path: string };
+
+    type EntryType = "archive" | "dir" | "executable";
+
+    type JsonValue =
+        | null
+        | boolean
+        | number
+        | string
+        | JsonValue[]
+        | Partial<{ [key in string]: JsonValue }>;
+
+    type PorterInstallState = {
+        porterIdentifier: string;
+        entryType: EntryType;
+        entryInput: EntryInput;
+        metadata: PorterMetadata;
+        entries: Entries;
+        configValues?: Record<string, JsonValue>;
+    };
+
+    type FilterOption = {
+        name: string;
+        icon?: typeof File;
+        folderOnly: boolean;
+        filterExtensions: string[];
+    };
+
+    const STORAGE_KEY = "appporter.install.porter";
+
+    let selectedPath: string = $state("");
+    let porterState: PorterInstallState | null = $state(null);
+    let filters: FilterOption[] = $state([]);
+    let selectExtensions: string[] = $state([]);
+
+    onMount(() => {
+        const stored = readState();
+        if (!stored) {
+            goto("/install/home");
+            return;
+        }
+        if (stored.entryType !== "archive") {
+            goto("/install/config");
+            return;
+        }
+
+        porterState = stored;
+        const entry = stored.entries.archive;
+        if (entry.filter_extensions.length > 0) {
+            filters = entry.filter_extensions.map((ext) => ({
+                name: `.${ext}`,
+                icon: File,
+                folderOnly: entry.folder_only,
+                filterExtensions: [ext],
+            }));
+        }
+        selectExtensions = entry.folder_only ? ["#"] : entry.select_extensions;
+        if (stored.entryInput.type === "archive") {
+            selectedPath = stored.entryInput.selected_path ?? "";
         }
     });
 
-    let selectedPath = $state("");
-    let isDrawerOpen = $state(false);
-
-    function handleNoExecutable() {
-        if ("Archive" in $installConfig.source) {
-            $installConfig.source.Archive.exe_path = null;
-        } else if ("Folder" in $installConfig.source) {
-            $installConfig.source.Folder.exe_path = null;
+    function readState(): PorterInstallState | null {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+            return null;
         }
-        goto("/install/config");
+        try {
+            return JSON.parse(raw) as PorterInstallState;
+        } catch {
+            return null;
+        }
     }
 
-    async function handleSelectAsInstaller() {
-        try {
-            isDrawerOpen = true;
-            isInstalling.set(true);
-            const source = $installConfig.source;
-            let path: string;
-            if ("Executable" in source) {
-                path = source.Executable;
-            } else if ("Archive" in source) {
-                path = source.Archive.path;
-            } else {
-                path = source.Folder.path;
-            }
-            await commands.openProgramFromArchive(
-                path,
-                selectedPath,
-                $installConfig.archive_password,
-            );
-            goto("/install/home");
-        } finally {
-            isInstalling.set(false);
-            isDrawerOpen = false;
-        }
+    function persistState(nextState: PorterInstallState) {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+    }
+
+    function handleBack() {
+        goto("/install/home");
     }
 
     function handleSelect() {
-        if ("Archive" in $installConfig.source) {
-            $installConfig.source.Archive.exe_path = selectedPath;
-        } else if ("Folder" in $installConfig.source) {
-            $installConfig.source.Folder.exe_path = selectedPath;
+        if (!porterState || porterState.entryInput.type !== "archive") {
+            return;
         }
+        const nextState: PorterInstallState = {
+            ...porterState,
+            entryInput: {
+                ...porterState.entryInput,
+                selected_path: selectedPath || null,
+            },
+        };
+        persistState(nextState);
         goto("/install/config");
     }
 </script>
 
 <div class="flex h-full flex-col">
     <div class="min-h-0 flex-1">
-        <ArchiveSelect
-            path={"Executable" in $installConfig.source
-                ? $installConfig.source.Executable
-                : "Archive" in $installConfig.source
-                  ? $installConfig.source.Archive.path
-                  : $installConfig.source.Folder.path}
-            filterOptions={[
-                {
-                    name: ".exe",
-                    icon: AppWindow,
-                    folderOnly: false,
-                    filterExtensions: ["exe"],
-                },
-                {
-                    name: "Executable",
-                    icon: FileTerminal,
-                    folderOnly: false,
-                    filterExtensions: ["exe", "bat", "cmd", "ps1", "sh", "jar"],
-                },
-            ]}
-            selectExtensions={["*"]}
-            bind:selectedPath
-        />
+        {#if porterState && porterState.entryInput.type === "archive"}
+            <ArchiveSelect
+                path={porterState.entryInput.archive_path}
+                filterOptions={filters}
+                {selectExtensions}
+                bind:selectedPath
+            />
+        {/if}
     </div>
 
     <div class="px-4 pb-4">
         <div class="flex justify-between gap-2">
-            <Button
-                variant="outline"
-                onclick={() => goto("/install/home")}
-                class="h-8 text-sm">Back</Button
+            <Button variant="outline" onclick={handleBack} class="h-8 text-sm"
+                >Back</Button
             >
 
             <div class="flex gap-2">
                 <Button
-                    variant="secondary"
-                    onclick={handleNoExecutable}
-                    class="h-8 text-sm">Skip</Button
-                >
-
-                <Button
-                    variant="outline"
-                    disabled={selectedPath === ""}
-                    onclick={handleSelectAsInstaller}
-                    class="h-8 text-sm"
-                >
-                    <FileSliders />
-                    Installer
-                </Button>
-
-                <Button
                     variant="default"
-                    disabled={selectedPath === ""}
+                    disabled={!selectedPath}
                     onclick={handleSelect}
                     class="h-8 text-sm"
                 >
-                    <FileTerminal />
-                    <span>Main Exe</span>
+                    <File class="mr-2 size-4" />
+                    Continue
                 </Button>
             </div>
         </div>
     </div>
 </div>
-
-<Drawer.Root bind:open={isDrawerOpen}>
-    <Drawer.Content class="h-60">
-        <div class="flex flex-col gap-4 p-6">
-            <div class="flex items-center gap-3">
-                <div
-                    class="border-primary size-6 animate-spin rounded-full border-2 border-t-transparent"
-                ></div>
-                <h2 class="text-xl font-semibold">Running Installer</h2>
-            </div>
-
-            <div class="space-y-2">
-                <p class="text-muted-foreground text-sm">
-                    Executing installer:
-                </p>
-                <p class="bg-muted rounded p-2 font-mono text-sm break-all">
-                    {selectedPath}
-                </p>
-            </div>
-
-            <div class="space-y-2">
-                <p class="text-muted-foreground text-sm">
-                    Please follow the installer instructions in the popup
-                    window.
-                </p>
-                <p class="text-muted-foreground text-xs">
-                    This window will close automatically when the installation
-                    is complete.
-                </p>
-            </div>
-        </div>
-    </Drawer.Content>
-</Drawer.Root>

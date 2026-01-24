@@ -23,6 +23,7 @@ pub struct JsPorter {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct Metadata {
+    pub identifier: String,
     pub name: String,
     pub icon: Option<String>,
     pub version: String,
@@ -141,13 +142,13 @@ pub enum SelectType {
 impl PorterProvider for JsPorter {
     async fn install(&self) -> Result<InstallOperation> {
         Ok(InstallOperation {
-            tasks: execute_porter(&self.metadata.name, "install").await?,
+            tasks: execute_porter(&self.metadata.identifier, "install").await?,
         })
     }
     async fn uninstall(&self) -> Result<RequiredOperation> {
         Ok(RequiredOperation {
             deriving: true,
-            tasks: execute_porter(&self.metadata.name, "uninstall").await?,
+            tasks: execute_porter(&self.metadata.identifier, "uninstall").await?,
         })
     }
     async fn update(
@@ -157,7 +158,7 @@ impl PorterProvider for JsPorter {
         Ok(OptionalOperation {
             enabled: true,
             deriving: true,
-            tasks: execute_porter(&self.metadata.name, "update").await?,
+            tasks: execute_porter(&self.metadata.identifier, "update").await?,
         })
     }
     async fn modify(
@@ -167,21 +168,21 @@ impl PorterProvider for JsPorter {
         Ok(OptionalOperation {
             enabled: true,
             deriving: true,
-            tasks: execute_porter(&self.metadata.name, "modify").await?,
+            tasks: execute_porter(&self.metadata.identifier, "modify").await?,
         })
     }
     async fn reintegrate(&self) -> Result<OptionalOperation> {
         Ok(OptionalOperation {
             enabled: true,
             deriving: true,
-            tasks: execute_porter(&self.metadata.name, "reintegrate").await?,
+            tasks: execute_porter(&self.metadata.identifier, "reintegrate").await?,
         })
     }
     async fn repair(&self) -> Result<OptionalOperation> {
         Ok(OptionalOperation {
             enabled: true,
             deriving: true,
-            tasks: execute_porter(&self.metadata.name, "repair").await?,
+            tasks: execute_porter(&self.metadata.identifier, "repair").await?,
         })
     }
 }

@@ -12,11 +12,23 @@ export const commands = {
     async getAllApps(): Promise<App[]> {
         return await TAURI_INVOKE("get_all_apps");
     },
-    async porterInstall(porterName: string): Promise<null> {
-        return await TAURI_INVOKE("porter_install", { porterName });
+    async porterInstall(porterIdentifier: string): Promise<null> {
+        return await TAURI_INVOKE("porter_install", { porterIdentifier });
     },
     async getAllPorterMetadata(): Promise<Metadata[]> {
         return await TAURI_INVOKE("get_all_porter_metadata");
+    },
+    async getPorterEntries(porterIdentifier: string): Promise<Entries> {
+        return await TAURI_INVOKE("get_porter_entries", { porterIdentifier });
+    },
+    async getPorterConfig(
+        porterIdentifier: string,
+        entryInput: EntryInput,
+    ): Promise<Config> {
+        return await TAURI_INVOKE("get_porter_config", {
+            porterIdentifier,
+            entryInput,
+        });
     },
     async readPreferences(): Promise<Preferences> {
         return await TAURI_INVOKE("read_preferences");
@@ -130,12 +142,36 @@ export type AppValidationStatus = {
     path_entries_exist: boolean;
     shortcut_entries_exist: boolean;
 };
+export type ArchiveEntry = {
+    enable_select: boolean;
+    folder_only: boolean;
+    filter_extensions: string[];
+    select_extensions: string[];
+};
+export type ArchiveEntryInput = {
+    archive_path: string;
+    password: string | null;
+    selected_path: string | null;
+};
+export type Config = {
+    all: Section[];
+    archive: Section[];
+    dir: Section[];
+    executable: Section[];
+};
 export type DefaultInstallPreferences = {
     library_path: string;
     scope: Scope;
     all_users: InstallOptions;
     current_user: InstallOptions;
 };
+export type DirEntry = {
+    enable_select: boolean;
+    folder_only: boolean;
+    filter_extensions: string[];
+    select_extensions: string[];
+};
+export type DirEntryInput = { path: string };
 export type Disk = {
     mount_point: string;
     disk_type: string;
@@ -144,6 +180,15 @@ export type Disk = {
     available_space: bigint;
     total_space: bigint;
 };
+export type Entries = {
+    archive: ArchiveEntry;
+    dir: DirEntry;
+    executable: ExecutableEntry;
+};
+export type EntryInput =
+    | ({ type: "archive" } & ArchiveEntryInput)
+    | ({ type: "dir" } & DirEntryInput)
+    | ({ type: "executable" } & ExecutableEntryInput);
 export type Env = {
     debug: boolean;
     elevated: boolean;
@@ -157,6 +202,8 @@ export type ExeDetails = {
     copyright: string;
     icon_data_url: string;
 };
+export type ExecutableEntry = Record<string, never>;
+export type ExecutableEntryInput = { path: string };
 export type ExecutableType = "gui" | "cli";
 export type FileTreeNode = {
     key: string;
@@ -168,6 +215,18 @@ export type FileTreeNode = {
     level: bigint;
     has_children: boolean;
 };
+export type Input = {
+    name: string;
+    label: string;
+    type: InputType;
+    default: JsonValue | null;
+};
+export type InputType =
+    | "string"
+    | "number"
+    | "bool"
+    | "path"
+    | { select: SelectInput };
 export type InstallOptions = {
     desktop_shortcut: boolean;
     registry_key: boolean;
@@ -178,6 +237,13 @@ export type InstallSource =
     | { Executable: string }
     | { Archive: SourceConfig }
     | { Folder: SourceConfig };
+export type JsonValue =
+    | null
+    | boolean
+    | number
+    | string
+    | JsonValue[]
+    | Partial<{ [key in string]: JsonValue }>;
 export type LanguageType =
     | "en"
     | "zh-hans"
@@ -190,6 +256,7 @@ export type LanguageType =
     | "ru";
 export type Libraries = string[];
 export type Metadata = {
+    identifier: string;
     name: string;
     icon: string | null;
     version: string;
@@ -198,6 +265,9 @@ export type Metadata = {
 };
 export type Preferences = { install_preferences: DefaultInstallPreferences };
 export type Scope = "current_user" | "all_users";
+export type Section = { name: string; config: Input[] };
+export type SelectInput = "scope" | { custom: [SelectType, string[]] };
+export type SelectType = "single" | "multiple";
 export type Settings = {
     first_run: boolean;
     language: LanguageType;

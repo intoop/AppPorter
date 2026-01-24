@@ -85,6 +85,7 @@ export type JsonValue =
     | Partial<{ [key in string]: JsonValue }>;
 
 export type Metadata = {
+    identifier: string;
     name: string;
     icon: string | null;
     version: string;
@@ -158,10 +159,14 @@ export type ShortcutPath =
 
 export type Task = Archive | Dir | PathShim | Registry | Shortcut;
 
-export async function getFileMetadata(path: string): ExeDetails
+export async function getFileMetadata(path: string): ExeDetails;
 
-export async function extract(archive_path: string, selected_path: string, password: string | null): string
+export async function extract(
+    archive_path: string,
+    selected_path: string,
+    password: string | null,
+): string;
 
-export async function getLibrary(library_path: string | null): string
+export async function getLibrary(library_path: string | null): string;
 
-export async function joinPaths(path1: string, path2: string): string
+export async function joinPaths(path1: string, path2: string): string;
