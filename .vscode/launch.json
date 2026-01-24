@@ -8,7 +8,7 @@
             "cargo": {
                 "args": [
                     "build",
-                    "--manifest-path=./src-tauri/Cargo.toml",
+                    "--manifest-path=./tauri/src-tauri/Cargo.toml",
                     "--no-default-features"
                 ]
             },
