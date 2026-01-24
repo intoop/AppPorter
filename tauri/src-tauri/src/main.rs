@@ -4,6 +4,7 @@ mod commands;
 pub(crate) mod prelude;
 
 use appporter_app::{integration::theme, settings};
+use appporter_core::{library, porter};
 use appporter_utils::config_file::ConfigFile as _;
 use commands::error::CommandError;
 use prelude::*;
@@ -23,6 +24,18 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
 
 async fn run() -> Result<()> {
     settings::Settings::initialize().await.map_cmd_err()?;
+    library::AppDatabase::global()
+        .await
+        .map_cmd_err()?
+        .index_apps()
+        .await
+        .map_cmd_err()?;
+    porter::database::PorterDatabase::global()
+        .await
+        .map_cmd_err()?
+        .index_porters("porters")
+        .await
+        .map_cmd_err()?;
 
     let builder = tauri_specta::Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)

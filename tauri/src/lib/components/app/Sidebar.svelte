@@ -3,13 +3,11 @@
     import * as Sidebar from "$lib/components/ui/sidebar/index.js";
     import {
         CircleFadingArrowUp,
-        Edit,
         Info,
         LibraryBig,
         MonitorDown,
         Settings,
     } from "@lucide/svelte";
-    import { activeState } from "../../../routes/library/modify/_store";
 
     const mainItems = $derived([
         {
@@ -18,20 +16,6 @@
             icon: MonitorDown,
             visible: true,
             include_all: true,
-        },
-        {
-            title: "Library",
-            url: "/library",
-            icon: LibraryBig,
-            visible: true,
-            include_all: false,
-        },
-        {
-            title: "Modify",
-            url: "/library/modify",
-            icon: Edit,
-            visible: $activeState,
-            include_all: false,
         },
         {
             title: "Updates",

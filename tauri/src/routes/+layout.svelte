@@ -7,7 +7,6 @@
     import * as Dialog from "$lib/components/ui/dialog/index.js";
     import { Button } from "$lib/components/ui/button";
     import { env } from "$lib/stores/env";
-    import { library } from "$lib/stores/library";
     import { settings } from "$lib/stores/settings";
     import { showError } from "$lib/utils/error";
     import { applyTheme } from "$lib/utils/theme.js";
@@ -79,7 +78,6 @@
 
         env.load();
         settings.load();
-        library.load();
 
         applySystemTheme();
 
