@@ -197,10 +197,10 @@ export type Env = {
     username: string;
 };
 export type ExeDetails = {
-    product_name: string;
+    name: string;
     version: string;
-    copyright: string;
-    icon_data_url: string;
+    publisher: string;
+    icon: string;
 };
 export type ExecutableEntry = Record<string, never>;
 export type ExecutableEntryInput = { path: string };

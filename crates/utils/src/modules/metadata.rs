@@ -7,10 +7,10 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct ExeDetails {
-    pub product_name: String,
+    pub name: String,
     pub version: String,
-    pub copyright: String,
-    pub icon_data_url: String,
+    pub publisher: String,
+    pub icon: String,
 }
 
 pub async fn get(file_path: &str) -> Result<ExeDetails> {
@@ -22,7 +22,7 @@ pub async fn get(file_path: &str) -> Result<ExeDetails> {
 
     let raw_icon =
         get_icon(file_path, 64).map_err(|e| anyhow::anyhow!("Failed to extract icon: {e:?}"))?;
-    let icon_data_url = format!("data:image/png;base64,{}", STANDARD.encode(&raw_icon));
+    let icon = format!("data:image/png;base64,{}", STANDARD.encode(&raw_icon));
 
     let safe_path_for_ps = file_path.replace('\'', "''");
     let ps_command = format!(
@@ -32,12 +32,12 @@ pub async fn get(file_path: &str) -> Result<ExeDetails> {
             $file_path = '{safe_path_for_ps}';
             $version_info = (Get-Item $file_path).VersionInfo;
             Write-Output (ConvertTo-Json -Compress @{{
-                product_name = $version_info.ProductName;
+                name = $version_info.ProductName;
                 file_description = $version_info.FileDescription;
                 original_filename = $version_info.OriginalFilename;
                 product_version = $version_info.ProductVersion;
                 file_version = $version_info.FileVersion;
-                copyright = $version_info.LegalCopyright;
+                publisher = $version_info.LegalCopyright;
                 filename = [System.IO.Path]::GetFileNameWithoutExtension($file_path);
             }})
         }} catch {{
@@ -47,7 +47,7 @@ pub async fn get(file_path: &str) -> Result<ExeDetails> {
         }}"
     );
 
-    let output2 = Command::new("powershell")
+    let output = Command::new("powershell")
         .args([
             "-NoProfile",
             "-NonInteractive",
@@ -61,18 +61,18 @@ pub async fn get(file_path: &str) -> Result<ExeDetails> {
         .await
         .context("PowerShell execution failed")?;
 
-    if !output2.status.success() {
+    if !output.status.success() {
         anyhow::bail!(
             "PowerShell returned error: {}",
-            String::from_utf8_lossy(&output2.stderr)
+            String::from_utf8_lossy(&output.stderr)
         );
     }
 
-    let output_str = String::from_utf8_lossy(&output2.stdout);
+    let output_str = String::from_utf8_lossy(&output.stdout);
     let details: Value =
         serde_json::from_str(&output_str).context("Failed to parse version metadata")?;
 
-    let product_name = get_valid_str(&details["product_name"])
+    let name = get_valid_str(&details["name"])
         .or_else(|| get_valid_str(&details["file_description"]))
         .or_else(|| {
             get_valid_str(&details["original_filename"]).map(|s| s.trim_end_matches(".exe"))
@@ -84,13 +84,13 @@ pub async fn get(file_path: &str) -> Result<ExeDetails> {
         .or_else(|| get_valid_str(&details["file_version"]))
         .unwrap_or_default();
 
-    let copyright = get_valid_str(&details["copyright"]).unwrap_or_default();
+    let publisher = get_valid_str(&details["publisher"]).unwrap_or_default();
 
     Ok(ExeDetails {
-        product_name: product_name.to_owned(),
+        name: name.to_owned(),
         version: version.to_owned(),
-        copyright: copyright.to_owned(),
-        icon_data_url,
+        publisher: publisher.to_owned(),
+        icon,
     })
 }
 
