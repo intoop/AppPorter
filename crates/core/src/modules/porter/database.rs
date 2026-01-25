@@ -2,7 +2,7 @@ use sqlx::{query, sqlite::SqlitePool};
 use tokio::sync::OnceCell;
 
 use crate::{
-    porter::js::{Config, JsPorter, Metadata, runtime},
+    porter::js::{JsPorter, Metadata, runtime},
     prelude::*,
 };
 
@@ -202,17 +202,10 @@ impl PorterDatabase {
 
         let entries = runtime::extract_entries(identifier).await?;
 
-        let config = Config {
-            all: Vec::new(),
-            archive: Vec::new(),
-            dir: Vec::new(),
-            executable: Vec::new(),
-        };
-
         Ok(Some(JsPorter {
             metadata,
             entries,
-            config,
+            config: None,
         }))
     }
 

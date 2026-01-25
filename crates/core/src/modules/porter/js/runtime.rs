@@ -24,21 +24,30 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
     globals.set(
         "getFileMetadata",
         rquickjs::Function::new(js_ctx.clone(), |path: String| -> String {
-            let runtime = match tokio::runtime::Runtime::new() {
-                Ok(runtime) => runtime,
-                Err(error) => {
-                    eprintln!("[JS]: failed to create runtime: {error}");
-                    return "{}".to_string();
+            tokio::task::block_in_place(|| {
+                let handle = match tokio::runtime::Handle::try_current() {
+                    Ok(handle) => handle,
+                    Err(error) => {
+                        eprintln!("[JS]: failed to get current runtime handle: {error}");
+                        return "{}".to_string();
+                    }
+                };
+                let metadata =
+                    handle.block_on(crate::transaction::helper::get_file_metadata(&path));
+                match metadata {
+                    Ok(metadata) => match serde_json::to_string(&metadata) {
+                        Ok(json) => json,
+                        Err(error) => {
+                            eprintln!("[JS]: failed to serialize metadata: {error}");
+                            "{}".to_string()
+                        }
+                    },
+                    Err(error) => {
+                        eprintln!("[JS]: failed to get file metadata: {error}");
+                        "{}".to_string()
+                    }
                 }
-            };
-            let metadata = runtime.block_on(crate::transaction::helper::get_file_metadata(&path));
-            match serde_json::to_string(&metadata) {
-                Ok(json) => json,
-                Err(error) => {
-                    eprintln!("[JS]: failed to serialize metadata: {error}");
-                    "{}".to_string()
-                }
-            }
+            })
         })?,
     )?;
 
@@ -47,19 +56,27 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
         rquickjs::Function::new(
             js_ctx.clone(),
             |archive_path: String, selected_path: String, password: Option<String>| -> String {
-                let runtime = match tokio::runtime::Runtime::new() {
-                    Ok(runtime) => runtime,
-                    Err(error) => {
-                        eprintln!("[JS]: failed to create runtime: {error}");
-                        return String::new();
+                tokio::task::block_in_place(|| {
+                    let handle = match tokio::runtime::Handle::try_current() {
+                        Ok(handle) => handle,
+                        Err(error) => {
+                            eprintln!("[JS]: failed to get current runtime handle: {error}");
+                            return String::new();
+                        }
+                    };
+                    let result = handle.block_on(crate::transaction::helper::extract(
+                        &archive_path,
+                        &selected_path,
+                        password.as_deref(),
+                    ));
+                    match result {
+                        Ok(path) => path.to_string_lossy().to_string(),
+                        Err(error) => {
+                            eprintln!("[JS]: failed to extract archive: {error}");
+                            String::new()
+                        }
                     }
-                };
-                let result = runtime.block_on(crate::transaction::helper::extract(
-                    &archive_path,
-                    &selected_path,
-                    password.as_deref(),
-                ));
-                result.to_string_lossy().to_string()
+                })
             },
         )?,
     )?;
@@ -67,31 +84,32 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
     globals.set(
         "getLibrary",
         rquickjs::Function::new(js_ctx.clone(), |library_path: Option<String>| -> String {
-            let runtime = match tokio::runtime::Runtime::new() {
-                Ok(runtime) => runtime,
-                Err(error) => {
-                    eprintln!("[JS]: failed to create runtime: {error}");
-                    return String::new();
+            tokio::task::block_in_place(|| {
+                let handle = match tokio::runtime::Handle::try_current() {
+                    Ok(handle) => handle,
+                    Err(error) => {
+                        eprintln!("[JS]: failed to get current runtime handle: {error}");
+                        return String::new();
+                    }
+                };
+                let result = handle.block_on(crate::transaction::helper::get_library(
+                    library_path.as_deref(),
+                ));
+                match result {
+                    Ok(path) => path.to_string_lossy().to_string(),
+                    Err(error) => {
+                        eprintln!("[JS]: failed to get library path: {error}");
+                        String::new()
+                    }
                 }
-            };
-            let result = runtime.block_on(crate::transaction::helper::get_library(
-                library_path.as_deref(),
-            ));
-            result.to_string_lossy().to_string()
+            })
         })?,
     )?;
 
     globals.set(
         "joinPaths",
         rquickjs::Function::new(js_ctx.clone(), |path1: String, path2: String| -> String {
-            let runtime = match tokio::runtime::Runtime::new() {
-                Ok(runtime) => runtime,
-                Err(error) => {
-                    eprintln!("[JS]: failed to create runtime: {error}");
-                    return String::new();
-                }
-            };
-            let result = runtime.block_on(crate::transaction::helper::join_paths(&path1, &path2));
+            let result = crate::transaction::helper::join_paths(&path1, &path2);
             result.to_string_lossy().to_string()
         })?,
     )?;

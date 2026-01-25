@@ -305,10 +305,20 @@ pub async fn extract_single_file(
         anyhow::bail!("Not a supported archive: {}", archive_path.display());
     }
 
-    let temp_dir = tempfile::tempdir().context("Failed to create temporary directory")?;
+    let temp_dir = env::temp_dir().join(format!(
+        "appporter_extract_{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis()
+    ));
+
+    tokio::fs::create_dir_all(&temp_dir)
+        .await
+        .context("Failed to create extraction directory")?;
 
     let sanitized_path = sanitize_path(file_path_in_archive);
-    let temp_file_path = temp_dir.path().join(&sanitized_path);
+    let temp_file_path = temp_dir.join(&sanitized_path);
 
     if let Some(parent) = temp_file_path.parent() {
         tokio::fs::create_dir_all(parent)
@@ -316,9 +326,9 @@ pub async fn extract_single_file(
             .with_context(|| format!("Failed to create directory {}", parent.display()))?;
     }
 
-    let temp_dir_canonical = tokio::fs::canonicalize(temp_dir.path())
+    let temp_dir_canonical = tokio::fs::canonicalize(&temp_dir)
         .await
-        .with_context(|| format!("Failed to canonicalize path {}", temp_dir.path().display()))?;
+        .with_context(|| format!("Failed to canonicalize path {}", temp_dir.display()))?;
     let parent_canonical = if let Some(parent) = temp_file_path.parent() {
         tokio::fs::canonicalize(parent)
             .await
@@ -337,7 +347,6 @@ pub async fn extract_single_file(
     let dir = format!(
         "-o{}",
         temp_dir
-            .path()
             .to_str()
             .context("Failed to convert temp directory path to string")?
     );
@@ -376,7 +385,7 @@ pub async fn extract_single_file(
         .file_name()
         .context("Failed to locate file name")?;
 
-    let extracted_file = temp_dir.path().join(file_name);
+    let extracted_file = temp_dir.join(file_name);
 
     if !extracted_file.exists() {
         anyhow::bail!("File not found in archive: {}", extracted_file.display());

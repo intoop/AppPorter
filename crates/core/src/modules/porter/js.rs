@@ -17,7 +17,7 @@ use crate::{
 pub struct JsPorter {
     pub metadata: Metadata,
     pub entries: Entries,
-    pub config: Config,
+    pub config: Option<Config>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
