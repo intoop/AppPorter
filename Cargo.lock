@@ -109,7 +109,6 @@ dependencies = [
  "anyhow",
  "appporter-utils",
  "async-trait",
- "dirs 6.0.0",
  "once_cell",
  "serde",
  "specta",

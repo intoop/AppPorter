@@ -73,11 +73,6 @@ impl TaskExecute for Shortcut {
                     .resolve()
                     .await
                     .context("Failed to resolve shortcut path")?;
-                println!("Creating shortcut:");
-                println!("  dir: {}", resolved_dir.display());
-                println!("  name: {}", shortcut_name);
-                println!("  icon: {:?}", shortcut_icon_path);
-                println!("  target: {}", target_path.display());
 
                 let handle = shortcut::create_prepare(
                     &resolved_dir,

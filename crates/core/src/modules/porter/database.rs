@@ -61,16 +61,10 @@ impl PorterDatabase {
     pub async fn index_porters(&self, porters_dir: &str) -> Result<()> {
         let porters_path = Path::new(porters_dir);
         if !porters_path.exists() {
-            println!(
-                "Porters directory does not exist: {}",
-                porters_path.display()
-            );
             return Ok(());
         }
 
         let entries = std::fs::read_dir(porters_path)?;
-
-        println!("Indexing porters in {entries:?}");
 
         for entry in entries {
             let entry = entry?;
@@ -87,36 +81,21 @@ impl PorterDatabase {
     async fn index_porter(&self, file_path: &Path) -> Result<()> {
         use sqlx::Row as _;
 
-        println!("index_porter start: {}", file_path.display());
-
         let file_path_str = file_path.to_str().context("Invalid file path")?;
 
-        println!("index_porter file_path_str: {file_path_str}");
-
         let metadata_result = std::fs::metadata(file_path)?;
-        println!("index_porter fs::metadata ok");
         let last_modified: i64 = metadata_result
             .modified()?
             .duration_since(std::time::UNIX_EPOCH)?
             .as_secs()
             .try_into()?;
 
-        println!("index_porter last_modified: {last_modified}");
-
         let file_name = file_path
             .file_stem()
             .and_then(|s| s.to_str())
             .context("Invalid file name")?;
 
-        println!("index_porter file_name: {file_name}");
-
-        println!("index_porter extract_metadata start");
         let metadata = runtime::extract_metadata(file_name).await?;
-
-        println!(
-            "index_porter extract_metadata ok: identifier={}, name={}, version={}, author={}",
-            metadata.identifier, metadata.name, metadata.version, metadata.author
-        );
 
         let existing: Option<(String, i64)> =
             query("SELECT identifier, last_modified FROM porter_metadata WHERE identifier = ?")
@@ -128,11 +107,9 @@ impl PorterDatabase {
         if let Some((_, stored_modified)) = existing
             && stored_modified >= last_modified
         {
-            println!("index_porter skip, stored_modified: {stored_modified}");
             return Ok(());
         }
 
-        println!("index_porter upsert metadata");
         query(
             "
             INSERT INTO porter_metadata (identifier, name, icon, version, author, description, file_path, last_modified)
@@ -157,8 +134,6 @@ impl PorterDatabase {
         .bind(last_modified)
         .execute(&self.pool)
         .await?;
-
-        println!("index_porter done: {}", metadata.identifier);
 
         Ok(())
     }

@@ -134,11 +134,6 @@ export async function install<T extends EntryInput>(
     config_input: ConfigInput<typeof config, T>,
     app_id: string,
 ): Promise<Task[]> {
-    console.log("Install called with:");
-    console.log("  entry_input:", JSON.stringify(entry_input));
-    console.log("  config_input:", JSON.stringify(config_input));
-    console.log("  app_id:", app_id);
-
     if (!config_input || typeof config_input !== "object") {
         throw new Error("config_input is required and must be an object");
     }
@@ -149,12 +144,9 @@ export async function install<T extends EntryInput>(
     const tasks: Task[] = [];
 
     const library_path = await getLibrary(null);
-    console.log("  library_path:", library_path);
 
     const temp_path = joinPaths(library_path, "temp_path");
     const contents_path = joinPaths(library_path, "contents");
-    console.log("  temp_path:", temp_path);
-    console.log("  contents_path:", contents_path);
 
     if (entry_input.type === "executable") {
         const path = entry_input.path;

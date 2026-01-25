@@ -169,13 +169,9 @@
         await install();
     }
 
-    async function handleOpenExecutable() {
-        console.log("Open executable not yet implemented", installResult);
-    }
+    async function handleOpenExecutable() {}
 
-    async function handleOpenInstallFolder() {
-        console.log("Open install folder not yet implemented", installResult);
-    }
+    async function handleOpenInstallFolder() {}
 
     async function handleCopy(text: string, type: "executable" | "install") {
         await navigator.clipboard.writeText(text);

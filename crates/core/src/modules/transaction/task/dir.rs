@@ -163,35 +163,25 @@ impl TaskExecute for Dir {
                 }))
             }
             Dir::CopyFile { from, to } => {
-                println!("Preparing to copy file from {} to {}", from.display(), to.display());
                 let from_c = from.clone();
                 let to_c = to.clone();
-                let handle = tokio::task::spawn_blocking(move || {
-                    println!("Inside spawn_blocking, calling copy_prepare");
-                    let result = atomic_fs::copy_prepare(&from_c, &to_c);
-                    if let Err(e) = &result {
-                        println!("copy_prepare failed: {:?}", e);
-                    } else {
-                        println!("copy_prepare succeeded");
-                    }
-                    result
-                })
-                .await
-                .with_context(|| {
-                    format!(
-                        "Failed to copy file from {} to {}",
-                        from.display(),
-                        to.display()
-                    )
-                })?
-                .with_context(|| {
-                    format!(
-                        "Failed to copy file from {} to {}",
-                        from.display(),
-                        to.display()
-                    )
-                })?;
-                println!("FileCopyCommit handle created successfully");
+                let handle =
+                    tokio::task::spawn_blocking(move || atomic_fs::copy_prepare(&from_c, &to_c))
+                        .await
+                        .with_context(|| {
+                            format!(
+                                "Failed to copy file from {} to {}",
+                                from.display(),
+                                to.display()
+                            )
+                        })?
+                        .with_context(|| {
+                            format!(
+                                "Failed to copy file from {} to {}",
+                                from.display(),
+                                to.display()
+                            )
+                        })?;
                 Ok(Box::new(FileCopyCommit {
                     handle,
                     from: from.clone(),

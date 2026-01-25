@@ -16,9 +16,7 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
     let console = rquickjs::Object::new(js_ctx.clone())?;
     console.set(
         "log",
-        rquickjs::Function::new(js_ctx.clone(), |msg: String| {
-            println!("[JS]: {msg}");
-        })?,
+        rquickjs::Function::new(js_ctx.clone(), |_msg: String| {})?,
     )?;
     globals.set("console", console)?;
 
@@ -28,8 +26,7 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
             tokio::task::block_in_place(|| {
                 let handle = match tokio::runtime::Handle::try_current() {
                     Ok(handle) => handle,
-                    Err(error) => {
-                        eprintln!("[JS]: failed to get current runtime handle: {error}");
+                    Err(_error) => {
                         return "{}".to_string();
                     }
                 };
@@ -38,15 +35,9 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
                 match metadata {
                     Ok(metadata) => match serde_json::to_string(&metadata) {
                         Ok(json) => json,
-                        Err(error) => {
-                            eprintln!("[JS]: failed to serialize metadata: {error}");
-                            "{}".to_string()
-                        }
+                        Err(_error) => "{}".to_string(),
                     },
-                    Err(error) => {
-                        eprintln!("[JS]: failed to get file metadata: {error}");
-                        "{}".to_string()
-                    }
+                    Err(_error) => "{}".to_string(),
                 }
             })
         })?,
@@ -60,8 +51,7 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
                 tokio::task::block_in_place(|| {
                     let handle = match tokio::runtime::Handle::try_current() {
                         Ok(handle) => handle,
-                        Err(error) => {
-                            eprintln!("[JS]: failed to get current runtime handle: {error}");
+                        Err(_error) => {
                             return String::new();
                         }
                     };
@@ -72,10 +62,7 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
                     ));
                     match result {
                         Ok(path) => path.to_string_lossy().to_string(),
-                        Err(error) => {
-                            eprintln!("[JS]: failed to extract archive: {error}");
-                            String::new()
-                        }
+                        Err(_error) => String::new(),
                     }
                 })
             },
@@ -88,8 +75,7 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
             tokio::task::block_in_place(|| {
                 let handle = match tokio::runtime::Handle::try_current() {
                     Ok(handle) => handle,
-                    Err(error) => {
-                        eprintln!("[JS]: failed to get current runtime handle: {error}");
+                    Err(_error) => {
                         return String::new();
                     }
                 };
@@ -98,10 +84,7 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
                 ));
                 match result {
                     Ok(path) => path.to_string_lossy().to_string(),
-                    Err(error) => {
-                        eprintln!("[JS]: failed to get library path: {error}");
-                        String::new()
-                    }
+                    Err(_error) => String::new(),
                 }
             })
         })?,
@@ -249,7 +232,6 @@ pub async fn extract_metadata(porter_name: &str) -> Result<Metadata> {
         declare_porter_sdk_modules(&js_ctx)?;
         let js_code = to_js(&script)?;
         let js_code = rewrite_porter_imports(&js_code);
-        println!("{js_code}");
 
         let module = Module::declare(js_ctx.clone(), "porter", js_code)?;
         let (module, promise) = module.eval()?;
@@ -392,12 +374,8 @@ pub async fn execute_install(
         let config_literal = serde_json::to_string(&config_json)?;
         let config_value: rquickjs::Value = js_ctx.eval(format!("JSON.parse({config_literal})"))?;
 
-        println!("Calling install function with:");
-        println!("  entry_input: {}", entry_json);
-        println!("  config_values: {}", config_json);
-        println!("  app_id: {}", app_id);
-
-        let result: rquickjs::Value = func.call((entry_value, config_value, app_id.clone()))
+        let result: rquickjs::Value = func
+            .call((entry_value, config_value, app_id.clone()))
             .map_err(|e| anyhow!("Error calling install function: {}", e))?;
 
         let result = if result.is_promise() {
@@ -405,7 +383,8 @@ pub async fn execute_install(
                 .into_promise()
                 .ok_or_else(|| anyhow!("Porter returned a non-promise value"))?;
             while js_ctx.execute_pending_job() {}
-            promise.finish::<rquickjs::Value>()
+            promise
+                .finish::<rquickjs::Value>()
                 .map_err(|e| anyhow!("Error waiting for install promise: {}", e))?
         } else {
             result
@@ -416,7 +395,6 @@ pub async fn execute_install(
             .ok_or_else(|| anyhow!("Porter returned undefined"))?
             .to_string()?;
 
-        println!("Tasks JSON from porter: {}", result_json);
         let tasks: Vec<Task> = serde_json::from_str(&result_json)?;
         Ok(tasks)
     })
