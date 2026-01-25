@@ -9,6 +9,8 @@ use crate::prelude::*;
 pub enum Dir {
     #[serde(rename = "dir.copy")]
     Copy { from: PathBuf, to: PathBuf },
+    #[serde(rename = "dir.copy_file")]
+    CopyFile { from: PathBuf, to: PathBuf },
     #[serde(rename = "dir.move")]
     Move { from: PathBuf, to: PathBuf },
     #[serde(rename = "dir.delete")]
@@ -39,6 +41,38 @@ impl TaskCommit for DirCopyCommit {
             .with_context(|| {
                 format!(
                     "Failed to copy directory from {} to {}",
+                    from.display(),
+                    to.display()
+                )
+            })?;
+        Ok(())
+    }
+}
+
+#[derive(Debug)]
+struct FileCopyCommit {
+    handle: atomic_fs::CopyHandle,
+    from: PathBuf,
+    to: PathBuf,
+}
+
+#[async_trait]
+impl TaskCommit for FileCopyCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        let from = self.from.clone();
+        let to = self.to.clone();
+        tokio::task::spawn_blocking(move || atomic_fs::copy_commit(self.handle))
+            .await
+            .with_context(|| {
+                format!(
+                    "Failed to copy file from {} to {}",
+                    from.display(),
+                    to.display()
+                )
+            })?
+            .with_context(|| {
+                format!(
+                    "Failed to copy file from {} to {}",
                     from.display(),
                     to.display()
                 )
@@ -123,6 +157,42 @@ impl TaskExecute for Dir {
                     )
                 })?;
                 Ok(Box::new(DirCopyCommit {
+                    handle,
+                    from: from.clone(),
+                    to: to.clone(),
+                }))
+            }
+            Dir::CopyFile { from, to } => {
+                println!("Preparing to copy file from {} to {}", from.display(), to.display());
+                let from_c = from.clone();
+                let to_c = to.clone();
+                let handle = tokio::task::spawn_blocking(move || {
+                    println!("Inside spawn_blocking, calling copy_prepare");
+                    let result = atomic_fs::copy_prepare(&from_c, &to_c);
+                    if let Err(e) = &result {
+                        println!("copy_prepare failed: {:?}", e);
+                    } else {
+                        println!("copy_prepare succeeded");
+                    }
+                    result
+                })
+                .await
+                .with_context(|| {
+                    format!(
+                        "Failed to copy file from {} to {}",
+                        from.display(),
+                        to.display()
+                    )
+                })?
+                .with_context(|| {
+                    format!(
+                        "Failed to copy file from {} to {}",
+                        from.display(),
+                        to.display()
+                    )
+                })?;
+                println!("FileCopyCommit handle created successfully");
+                Ok(Box::new(FileCopyCommit {
                     handle,
                     from: from.clone(),
                     to: to.clone(),
@@ -272,7 +342,7 @@ impl TaskInverseCommit for DirInverseCommit {
 impl TaskInverseExecute for Dir {
     async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
-            Dir::Copy { to, .. } => {
+            Dir::Copy { to, .. } | Dir::CopyFile { to, .. } => {
                 let backup = atomic_fs::delete_dir_prepare(to)
                     .with_context(|| format!("Failed to delete directory {}", to.display()))?;
                 Ok(Box::new(DirInverseCommit::Copy {

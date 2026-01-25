@@ -69,18 +69,29 @@ impl TaskExecute for Shortcut {
                 shortcut_icon_path,
                 target_path,
             } => {
+                let resolved_dir = shortcut_dir_path
+                    .resolve()
+                    .await
+                    .context("Failed to resolve shortcut path")?;
+                println!("Creating shortcut:");
+                println!("  dir: {}", resolved_dir.display());
+                println!("  name: {}", shortcut_name);
+                println!("  icon: {:?}", shortcut_icon_path);
+                println!("  target: {}", target_path.display());
+
                 let handle = shortcut::create_prepare(
-                    &shortcut_dir_path
-                        .resolve()
-                        .await
-                        .context("Failed to resolve shortcut path")?,
+                    &resolved_dir,
                     shortcut_name,
                     shortcut_icon_path.as_deref(),
-                    target_path
-                        .to_str()
-                        .context("Invalid target path for shortcut")?,
+                    target_path,
                 )
-                .context("Failed to prepare shortcut creation")?;
+                .with_context(|| {
+                    format!(
+                        "Failed to prepare shortcut creation for {} in {}",
+                        shortcut_name,
+                        resolved_dir.display()
+                    )
+                })?;
                 Ok(Box::new(ShortcutCreateCommit { handle }))
             }
             Shortcut::Delete {

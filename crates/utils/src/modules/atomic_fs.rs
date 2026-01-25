@@ -52,13 +52,20 @@ pub struct CopyHandle {
 
 pub fn copy_prepare(from: &Path, to: &Path) -> Result<CopyHandle> {
     let parent_path = to.parent().context("Invalid path")?;
-    let temp_file = tempfile::NamedTempFile::new_in(parent_path).context("File system error")?;
+    std::fs::create_dir_all(parent_path)
+        .with_context(|| format!("Failed to create directory {}", parent_path.display()))?;
+    let mut temp_file = tempfile::NamedTempFile::new_in(parent_path)
+        .with_context(|| format!("Failed to create temp file in {}", parent_path.display()))?;
+
+    std::io::copy(&mut std::fs::File::open(from)?, temp_file.as_file_mut())
+        .with_context(|| format!("Failed to copy from {} to temp", from.display()))?;
+
+    temp_file
+        .as_file()
+        .sync_all()
+        .with_context(|| format!("Failed to sync temp file"))?;
+
     let temp_path = temp_file.into_temp_path();
-
-    std::fs::copy(from, &temp_path).context("File system error")?;
-
-    let file = std::fs::File::open(&temp_path).context("File system error")?;
-    file.sync_all().context("File system error")?;
 
     Ok(CopyHandle {
         temp_path,

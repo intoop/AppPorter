@@ -134,24 +134,38 @@ export async function install<T extends EntryInput>(
     config_input: ConfigInput<typeof config, T>,
     app_id: string,
 ): Promise<Task[]> {
+    console.log("Install called with:");
+    console.log("  entry_input:", JSON.stringify(entry_input));
+    console.log("  config_input:", JSON.stringify(config_input));
+    console.log("  app_id:", app_id);
+
+    if (!config_input || typeof config_input !== "object") {
+        throw new Error("config_input is required and must be an object");
+    }
+    if (!config_input.name || typeof config_input.name !== "string") {
+        throw new Error("config_input.name is required and must be a string");
+    }
+
     const tasks: Task[] = [];
 
     const library_path = await getLibrary(null);
+    console.log("  library_path:", library_path);
 
-    const temp_path = await joinPaths(library_path, "temp_path");
-    const contents_path = await joinPaths(library_path, "contents");
+    const temp_path = joinPaths(library_path, "temp_path");
+    const contents_path = joinPaths(library_path, "contents");
+    console.log("  temp_path:", temp_path);
+    console.log("  contents_path:", contents_path);
 
     if (entry_input.type === "executable") {
         const path = entry_input.path;
-        const file_name = path.split(/[/\\]/).pop();
-        if (file_name) {
-            tasks.push({
-                "dir.copy": {
-                    from: path,
-                    to: await joinPaths(temp_path, file_name),
-                },
-            });
-        }
+        const renamed_file = `${config_input.name}.exe`;
+        const target_file = joinPaths(temp_path, renamed_file);
+        tasks.push({
+            "dir.copy_file": {
+                from: path,
+                to: target_file,
+            },
+        });
     } else if (entry_input.type === "archive") {
         tasks.push({
             "archive.extract": {
@@ -177,7 +191,7 @@ export async function install<T extends EntryInput>(
     });
 
     const exe_path = `${config_input.name}.exe`;
-    const target_path = await joinPaths(contents_path, exe_path);
+    const target_path = joinPaths(contents_path, exe_path);
 
     if (config_input.desktop_shortcut) {
         tasks.push({

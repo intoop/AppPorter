@@ -16,17 +16,40 @@
     import { listen, type UnlistenFn } from "@tauri-apps/api/event";
     import {
         commands,
-        type InstallConfig,
-        type LibraryApp,
+        type App,
+        type EntryInput,
+        type JsonValue,
+        type Metadata,
     } from "$lib/bindings";
     import { isInstalling } from "../../../routes/install/_store";
 
+    interface ExtendedCommands {
+        porterInstallWithConfig: (
+            porterIdentifier: string,
+            entryInput: EntryInput,
+            configValues: Record<string, JsonValue>,
+        ) => Promise<App>;
+    }
+
     interface Props {
-        installConfig: InstallConfig;
+        porterIdentifier?: string;
+        entryInput?: EntryInput;
+        configValues?: Record<string, JsonValue>;
+        metadata?: Metadata;
         open: boolean;
     }
 
-    let { installConfig, open = $bindable(false) }: Props = $props();
+    let {
+        porterIdentifier,
+        entryInput,
+        configValues,
+        metadata,
+        open = $bindable(false),
+    }: Props = $props();
+
+    const isPorterInstall = $derived(
+        Boolean(porterIdentifier && entryInput && configValues !== undefined),
+    );
 
     interface InstallProgress {
         mode: "determinate" | "indeterminate";
@@ -64,9 +87,9 @@
                     progress = {
                         mode: "determinate",
                         value: 100,
-                        status: "",
-                        isFinished: true,
-                        canClose: true,
+                        status: "Finalizing...",
+                        isFinished: false,
+                        canClose: false,
                     };
                 } else if (payload > 0 && payload <= 100) {
                     progress = {
@@ -79,7 +102,23 @@
                 }
             });
 
-            installResult = await commands.install(installConfig);
+            if (isPorterInstall && porterIdentifier && entryInput) {
+                const extCommands = commands as typeof commands &
+                    ExtendedCommands;
+                installResult = await extCommands.porterInstallWithConfig(
+                    porterIdentifier,
+                    entryInput,
+                    configValues || {},
+                );
+            }
+
+            progress = {
+                mode: "determinate",
+                value: 100,
+                status: "",
+                isFinished: true,
+                canClose: true,
+            };
         } catch (error) {
             progress = {
                 mode: "determinate",
@@ -105,18 +144,17 @@
         canClose: false,
     });
 
-    let installResult = $state<LibraryApp | null>(null);
+    let installResult = $state<App | null>(null);
     let executablePathCopied = $state(false);
     let installPathCopied = $state(false);
 
     let hasExe = $derived(() => {
-        const source = installConfig.source;
-        if ("Archive" in source) {
-            return source.Archive.exe_path !== null;
-        } else if ("Folder" in source) {
-            return source.Folder.exe_path !== null;
-        } else if ("Executable" in source) {
-            return true;
+        if (isPorterInstall) {
+            return (
+                entryInput?.type === "archive" ||
+                entryInput?.type === "dir" ||
+                entryInput?.type === "executable"
+            );
         }
         return false;
     });
@@ -132,11 +170,11 @@
     }
 
     async function handleOpenExecutable() {
-        await commands.openApp(installResult!);
+        console.log("Open executable not yet implemented", installResult);
     }
 
     async function handleOpenInstallFolder() {
-        await commands.openContentsFolder(installResult!);
+        console.log("Open install folder not yet implemented", installResult);
     }
 
     async function handleCopy(text: string, type: "executable" | "install") {
@@ -202,9 +240,9 @@
                                     <div
                                         class="bg-muted flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
                                     >
-                                        {#if installConfig.info.icon}
+                                        {#if metadata?.icon}
                                             <img
-                                                src={installConfig.info.icon}
+                                                src={metadata.icon}
                                                 class="size-10 object-contain"
                                                 alt="App Icon"
                                             />
@@ -216,18 +254,18 @@
                                     </div>
                                     <div class="min-w-0 flex-1">
                                         <h3 class="text-lg font-semibold">
-                                            {installConfig.info.name}
+                                            {metadata?.name || "Application"}
                                         </h3>
                                         <p
                                             class="text-muted-foreground mt-1 text-sm"
                                         >
-                                            {installConfig.info.version}
+                                            {metadata?.version || ""}
                                         </p>
-                                        {#if installConfig.info.publisher}
+                                        {#if metadata?.author}
                                             <p
                                                 class="text-muted-foreground mt-0.5 text-sm"
                                             >
-                                                {installConfig.info.publisher}
+                                                {metadata.author}
                                             </p>
                                         {/if}
                                     </div>
@@ -261,8 +299,7 @@
                                                     size="sm"
                                                     onclick={() =>
                                                         handleCopy(
-                                                            installResult!
-                                                                .install_path,
+                                                            installResult!.id,
                                                             "install",
                                                         )}
                                                 >
@@ -293,12 +330,12 @@
                                         <p
                                             class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
                                         >
-                                            {installResult.install_path}
+                                            {installResult.id}
                                         </p>
                                     </div>
                                 {/if}
 
-                                {#if installResult?.install_path && progress.isFinished}
+                                {#if installResult?.id && progress.isFinished}
                                     <div class="space-y-2">
                                         <div
                                             class="flex items-center justify-between"
@@ -320,8 +357,7 @@
                                                     size="sm"
                                                     onclick={() =>
                                                         handleCopy(
-                                                            installResult!
-                                                                .install_path,
+                                                            installResult!.id,
                                                             "executable",
                                                         )}
                                                 >
@@ -354,7 +390,7 @@
                                         <p
                                             class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
                                         >
-                                            {installResult.full_exe_path}
+                                            {installResult.id}
                                         </p>
                                     </div>
                                 {/if}

@@ -15,6 +15,17 @@ export const commands = {
     async porterInstall(porterIdentifier: string): Promise<null> {
         return await TAURI_INVOKE("porter_install", { porterIdentifier });
     },
+    async porterInstallWithConfig(
+        porterIdentifier: string,
+        entryInput: EntryInput,
+        configValues: Partial<{ [key in string]: JsonValue }>,
+    ): Promise<App> {
+        return await TAURI_INVOKE("porter_install_with_config", {
+            porterIdentifier,
+            entryInput,
+            configValues,
+        });
+    },
     async getAllPorterMetadata(): Promise<Metadata[]> {
         return await TAURI_INVOKE("get_all_porter_metadata");
     },

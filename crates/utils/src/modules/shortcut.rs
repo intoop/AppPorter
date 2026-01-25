@@ -19,20 +19,33 @@ pub fn create_prepare(
     shortcut_dir_path: &Path,
     shortcut_name: &str,
     shortcut_icon_path: Option<&str>,
-    target_path: &str,
+    target_path: &Path,
 ) -> Result<ShortcutHandle> {
-    let mut shell_link = ShellLink::new(target_path).with_context(|| {
-        format!(
-            "Failed to create shortcut {}",
-            shortcut_dir_path
-                .join(format!("{shortcut_name}.lnk"))
-                .display()
-        )
-    })?;
+    let mut shell_link = ShellLink::default();
+
+    shell_link.set_working_dir(Some(
+        target_path.parent().unwrap().to_str().unwrap().to_owned(),
+    ));
+    shell_link.set_relative_path(Some(format!(
+        "./{}",
+        target_path
+            .file_name()
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_owned()
+    )));
 
     if let Some(shortcut_icon_path) = shortcut_icon_path {
         shell_link.set_icon_location(Some(shortcut_icon_path.to_owned()));
     }
+
+    std::fs::create_dir_all(shortcut_dir_path).with_context(|| {
+        format!(
+            "Failed to create shortcut directory {}",
+            shortcut_dir_path.display()
+        )
+    })?;
 
     let shortcut_path = shortcut_dir_path.join(format!("{shortcut_name}.lnk"));
     Ok(ShortcutHandle {
@@ -44,7 +57,7 @@ pub fn create_prepare(
 pub fn create_commit(handle: &ShortcutHandle) -> Result<()> {
     handle
         .shell_link
-        .create_lnk(&handle.shortcut_path)
+        .create_lnk(&handle.shortcut_path.display().to_string())
         .with_context(|| {
             format!(
                 "Failed to create shortcut {}",
@@ -58,7 +71,7 @@ pub fn create(
     shortcut_dir_path: &Path,
     shortcut_name: &str,
     shortcut_icon_path: Option<&str>,
-    target_path: &str,
+    target_path: &Path,
 ) -> Result<()> {
     let handle = create_prepare(
         shortcut_dir_path,

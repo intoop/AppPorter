@@ -21,6 +21,7 @@
         Input as InputConfig,
     } from "$lib/bindings";
     import { installState, type PorterInstallState } from "$lib/stores/install";
+    import InstallProgress from "$lib/components/progress/InstallProgress.svelte";
 
     type SelectOption = { value: string; label: string };
 
@@ -30,6 +31,7 @@
     let loading = $state(true);
     let loadError = $state<string | null>(null);
     let ready = $state(false);
+    let showInstallProgress = $state(false);
 
     const sections = $derived(() => {
         if (!config || !porterState) {
@@ -226,6 +228,7 @@
             return;
         }
         installState.set({ ...porterState, configValues });
+        showInstallProgress = true;
     }
 </script>
 
@@ -414,3 +417,11 @@
         </Button>
     </div>
 </div>
+
+<InstallProgress
+    bind:open={showInstallProgress}
+    porterIdentifier={porterState?.porterIdentifier}
+    entryInput={porterState?.entryInput}
+    {configValues}
+    metadata={porterState?.metadata}
+/>

@@ -1,10 +1,11 @@
-use std::fmt::Write as _;
+use std::{collections::HashMap, fmt::Write as _};
 
 use appporter_utils::compile::to_js;
 use rquickjs::{
     Context, Module, Runtime,
     loader::{BuiltinLoader, BuiltinResolver},
 };
+use serde_json::Value as JsonValue;
 
 use super::{Config, Entries, EntryInput, Metadata};
 use crate::{prelude::*, transaction::Task};
@@ -134,7 +135,7 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
             return _getLibrary(library_path);
         };
 
-        globalThis.joinPaths = async function(path1, path2) {
+        globalThis.joinPaths = function(path1, path2) {
             return _joinPaths(path1, path2);
         };
         ",
@@ -350,6 +351,74 @@ pub async fn execute_config(porter_name: &str, entry_input: EntryInput) -> Resul
 
         let config: Config = serde_json::from_str(&result_json)?;
         Ok(config)
+    })
+}
+
+pub async fn execute_install(
+    porter_name: &str,
+    entry_input: EntryInput,
+    config_values: HashMap<String, JsonValue>,
+    app_id: String,
+) -> Result<Vec<Task>> {
+    let script = get_script(porter_name).await?;
+
+    let resolver = BuiltinResolver::default();
+    let loader = BuiltinLoader::default();
+    let runtime = Runtime::new()?;
+    runtime.set_loader(resolver, loader);
+
+    let ctx = Context::full(&runtime)?;
+    ctx.with(|js_ctx| -> Result<Vec<Task>> {
+        setup_helper_functions(&js_ctx)?;
+        declare_porter_sdk_modules(&js_ctx)?;
+
+        let js_code = to_js(&script)?;
+        let js_code = rewrite_porter_imports(&js_code);
+
+        let module = Module::declare(js_ctx.clone(), "porter", js_code)?;
+        let (module, promise) = module.eval()?;
+
+        while js_ctx.execute_pending_job() {}
+        promise.finish::<()>()?;
+
+        let module_ns = module.namespace()?;
+        let func: rquickjs::Function = module_ns.get("install")?;
+
+        let entry_json = serde_json::to_string(&entry_input)?;
+        let entry_literal = serde_json::to_string(&entry_json)?;
+        let entry_value: rquickjs::Value = js_ctx.eval(format!("JSON.parse({entry_literal})"))?;
+
+        let config_json = serde_json::to_string(&config_values)?;
+        let config_literal = serde_json::to_string(&config_json)?;
+        let config_value: rquickjs::Value = js_ctx.eval(format!("JSON.parse({config_literal})"))?;
+
+        println!("Calling install function with:");
+        println!("  entry_input: {}", entry_json);
+        println!("  config_values: {}", config_json);
+        println!("  app_id: {}", app_id);
+
+        let result: rquickjs::Value = func.call((entry_value, config_value, app_id.clone()))
+            .map_err(|e| anyhow!("Error calling install function: {}", e))?;
+
+        let result = if result.is_promise() {
+            let promise: rquickjs::Promise = result
+                .into_promise()
+                .ok_or_else(|| anyhow!("Porter returned a non-promise value"))?;
+            while js_ctx.execute_pending_job() {}
+            promise.finish::<rquickjs::Value>()
+                .map_err(|e| anyhow!("Error waiting for install promise: {}", e))?
+        } else {
+            result
+        };
+
+        let result_json: String = js_ctx
+            .json_stringify(result)?
+            .ok_or_else(|| anyhow!("Porter returned undefined"))?
+            .to_string()?;
+
+        println!("Tasks JSON from porter: {}", result_json);
+        let tasks: Vec<Task> = serde_json::from_str(&result_json)?;
+        Ok(tasks)
     })
 }
 

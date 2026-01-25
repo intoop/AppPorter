@@ -35,6 +35,7 @@ export type Config = {
 
 export type Dir =
     | { "dir.copy": { from: string; to: string } }
+    | { "dir.copy_file": { from: string; to: string } }
     | { "dir.move": { from: string; to: string } }
     | { "dir.delete": { path: string } };
 
@@ -169,4 +170,4 @@ export async function extract(
 
 export async function getLibrary(library_path: string | null): string;
 
-export async function joinPaths(path1: string, path2: string): string;
+export function joinPaths(path1: string, path2: string): string;
