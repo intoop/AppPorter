@@ -14,22 +14,8 @@
     import { onMount } from "svelte";
     import { readText } from "@tauri-apps/plugin-clipboard-manager";
     import { commands } from "$lib/bindings";
-    import type {
-        Entries,
-        EntryInput,
-        JsonValue,
-        Metadata,
-    } from "$lib/bindings";
-
-    type PorterInstallState = {
-        porterIdentifier: string;
-        entryInput: EntryInput;
-        metadata: Metadata;
-        entries: Entries;
-        configValues?: Record<string, JsonValue>;
-    };
-
-    const STORAGE_KEY = "appporter.install.porter";
+    import type { Entries, EntryInput, Metadata } from "$lib/bindings";
+    import { installState } from "$lib/stores/install";
 
     let porters = $state<Metadata[]>([]);
     let input = $state("");
@@ -39,7 +25,6 @@
 
     onMount(() => {
         loadPorters();
-        restoreState();
     });
 
     async function loadPorters() {
@@ -49,40 +34,6 @@
             console.error(error);
             porters = [];
         }
-    }
-
-    function restoreState() {
-        const raw = sessionStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-            return;
-        }
-        try {
-            const state = JSON.parse(raw) as PorterInstallState;
-            if (state.entryInput.type === "archive") {
-                input = state.entryInput.archive_path;
-            } else if (state.entryInput.type === "dir") {
-                input = state.entryInput.path;
-            } else {
-                input = state.entryInput.path;
-            }
-        } catch {
-            input = "";
-        }
-    }
-
-    function persistState(
-        porterIdentifier: string,
-        entryInput: EntryInput,
-        metadata: Metadata,
-        entries: Entries,
-    ) {
-        const state: PorterInstallState = {
-            porterIdentifier,
-            entryInput,
-            metadata,
-            entries,
-        };
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
     async function handlePaste() {
@@ -208,12 +159,12 @@
             };
         }
 
-        persistState(
-            matchedPorter.identifier,
+        installState.set({
+            porterIdentifier: matchedPorter.identifier,
             entryInput,
-            matchedPorter,
-            matchedEntries,
-        );
+            metadata: matchedPorter,
+            entries: matchedEntries,
+        });
 
         if (
             detectedEntryType === "archive" &&

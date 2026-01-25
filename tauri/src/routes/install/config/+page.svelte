@@ -11,7 +11,6 @@
     import { onMount } from "svelte";
     import { commands } from "$lib/bindings";
     import type {
-        Entries,
         EntryInput,
         JsonValue,
         SelectInput,
@@ -19,21 +18,11 @@
         Section,
         Config,
         InputType,
-        Metadata,
         Input as InputConfig,
     } from "$lib/bindings";
-
-    type PorterInstallState = {
-        porterIdentifier: string;
-        entryInput: EntryInput;
-        metadata: Metadata;
-        entries: Entries;
-        configValues?: Record<string, JsonValue>;
-    };
+    import { installState, type PorterInstallState } from "$lib/stores/install";
 
     type SelectOption = { value: string; label: string };
-
-    const STORAGE_KEY = "appporter.install.porter";
 
     let porterState: PorterInstallState | null = $state(null);
     let config: Config | null = $state(null);
@@ -56,7 +45,7 @@
     });
 
     onMount(async () => {
-        const stored = readState();
+        const stored = $installState;
         if (!stored) {
             goto("/install/home");
             return;
@@ -69,24 +58,8 @@
         if (!ready || !porterState) {
             return;
         }
-        persistState({ ...porterState, configValues });
+        installState.set({ ...porterState, configValues });
     });
-
-    function readState(): PorterInstallState | null {
-        const raw = sessionStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-            return null;
-        }
-        try {
-            return JSON.parse(raw) as PorterInstallState;
-        } catch {
-            return null;
-        }
-    }
-
-    function persistState(nextState: PorterInstallState) {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
-    }
 
     async function loadConfig(state: PorterInstallState) {
         loading = true;
@@ -252,7 +225,7 @@
         if (!porterState) {
             return;
         }
-        persistState({ ...porterState, configValues });
+        installState.set({ ...porterState, configValues });
     }
 </script>
 

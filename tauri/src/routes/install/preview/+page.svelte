@@ -4,20 +4,7 @@
     import { Button } from "$lib/components/ui/button";
     import { File } from "@lucide/svelte";
     import { onMount } from "svelte";
-    import type {
-        Entries,
-        EntryInput,
-        JsonValue,
-        Metadata,
-    } from "$lib/bindings";
-
-    type PorterInstallState = {
-        porterIdentifier: string;
-        entryInput: EntryInput;
-        metadata: Metadata;
-        entries: Entries;
-        configValues?: Record<string, JsonValue>;
-    };
+    import { installState, type PorterInstallState } from "$lib/stores/install";
 
     type FilterOption = {
         name: string;
@@ -26,15 +13,13 @@
         filterExtensions: string[];
     };
 
-    const STORAGE_KEY = "appporter.install.porter";
-
     let selectedPath: string = $state("");
     let porterState: PorterInstallState | null = $state(null);
     let filters: FilterOption[] = $state([]);
     let selectExtensions: string[] = $state([]);
 
     onMount(() => {
-        const stored = readState();
+        const stored = $installState;
         if (!stored) {
             goto("/install/home");
             return;
@@ -60,22 +45,6 @@
         }
     });
 
-    function readState(): PorterInstallState | null {
-        const raw = sessionStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-            return null;
-        }
-        try {
-            return JSON.parse(raw) as PorterInstallState;
-        } catch {
-            return null;
-        }
-    }
-
-    function persistState(nextState: PorterInstallState) {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
-    }
-
     function handleBack() {
         goto("/install/home");
     }
@@ -84,14 +53,13 @@
         if (!porterState || porterState.entryInput.type !== "archive") {
             return;
         }
-        const nextState: PorterInstallState = {
+        installState.set({
             ...porterState,
             entryInput: {
                 ...porterState.entryInput,
                 selected_path: selectedPath || null,
             },
-        };
-        persistState(nextState);
+        });
         goto("/install/config");
     }
 </script>
