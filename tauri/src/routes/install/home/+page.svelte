@@ -3,92 +3,39 @@
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
     import { Input } from "$lib/components/ui/input";
-    import * as Select from "$lib/components/ui/select";
     import {
-        AppWindow,
         ChevronRight,
         Clipboard,
         File,
-        Folder,
         FolderOpen,
-        Package,
         X,
     } from "@lucide/svelte";
     import { open } from "@tauri-apps/plugin-dialog";
     import { onMount } from "svelte";
     import { readText } from "@tauri-apps/plugin-clipboard-manager";
     import { commands } from "$lib/bindings";
-    import type { Entries, EntryInput } from "$lib/bindings";
-
-    type PorterMetadata = {
-        identifier: string;
-        name: string;
-        icon: string | null;
-        version: string;
-        author: string;
-        description: string;
-    };
-
-    type EntryType = "archive" | "dir" | "executable";
-
-    type JsonValue =
-        | null
-        | boolean
-        | number
-        | string
-        | JsonValue[]
-        | Partial<{ [key in string]: JsonValue }>;
+    import type {
+        Entries,
+        EntryInput,
+        JsonValue,
+        Metadata,
+    } from "$lib/bindings";
 
     type PorterInstallState = {
         porterIdentifier: string;
-        entryType: EntryType;
         entryInput: EntryInput;
-        metadata: PorterMetadata;
+        metadata: Metadata;
         entries: Entries;
         configValues?: Record<string, JsonValue>;
     };
 
     const STORAGE_KEY = "appporter.install.porter";
 
-    let loading = $state(false);
-    let loadError = $state<string | null>(null);
-    let porters = $state<PorterMetadata[]>([]);
-    let selectedPorterIdentifier = $state("");
-    let entries = $state<Entries | null>(null);
-
-    let entryType = $state<EntryType>("archive");
+    let porters = $state<Metadata[]>([]);
     let input = $state("");
     let inputError = $state(false);
-    let porterError = $state(false);
-    let entriesLoading = $state(false);
 
-    const selectedPorter = $derived(
-        porters.find((p) => p.identifier === selectedPorterIdentifier) ?? null,
-    );
-
-    const currentEntry = $derived(
-        !entries
-            ? null
-            : entryType === "archive"
-              ? entries.archive
-              : entryType === "dir"
-                ? entries.dir
-                : null,
-    );
-
-    const canBrowseFiles = $derived(
-        entryType === "dir"
-            ? currentEntry
-                ? !currentEntry.folder_only
-                : false
-            : true,
-    );
-
-    const canBrowseFolders = $derived(entryType === "dir");
-
-    const canContinue = $derived(
-        Boolean(selectedPorterIdentifier) && Boolean(input) && !entriesLoading,
-    );
+    const canContinue = $derived(Boolean(input));
 
     onMount(() => {
         loadPorters();
@@ -96,39 +43,13 @@
     });
 
     async function loadPorters() {
-        loading = true;
-        loadError = null;
         try {
             porters = await commands.getAllPorterMetadata();
         } catch (error) {
             console.error(error);
-            loadError = "Failed to load porters";
             porters = [];
-        } finally {
-            loading = false;
         }
     }
-
-    async function loadEntries(porterIdentifier: string) {
-        entriesLoading = true;
-        try {
-            console.log(porterIdentifier);
-            entries = await commands.getPorterEntries(porterIdentifier);
-        } catch (error) {
-            console.error(error);
-            entries = null;
-        } finally {
-            entriesLoading = false;
-        }
-    }
-
-    $effect(() => {
-        if (selectedPorterIdentifier) {
-            void loadEntries(selectedPorterIdentifier);
-        } else {
-            entries = null;
-        }
-    });
 
     function restoreState() {
         const raw = sessionStorage.getItem(STORAGE_KEY);
@@ -137,8 +58,6 @@
         }
         try {
             const state = JSON.parse(raw) as PorterInstallState;
-            selectedPorterIdentifier = state.porterIdentifier;
-            entryType = state.entryType;
             if (state.entryInput.type === "archive") {
                 input = state.entryInput.archive_path;
             } else if (state.entryInput.type === "dir") {
@@ -147,21 +66,20 @@
                 input = state.entryInput.path;
             }
         } catch {
-            selectedPorterIdentifier = "";
-            entryType = "archive";
             input = "";
         }
     }
 
-    function persistState(entryInput: EntryInput) {
-        if (!selectedPorter || !entries) {
-            return;
-        }
+    function persistState(
+        porterIdentifier: string,
+        entryInput: EntryInput,
+        metadata: Metadata,
+        entries: Entries,
+    ) {
         const state: PorterInstallState = {
-            porterIdentifier: selectedPorter.identifier,
-            entryType,
+            porterIdentifier,
             entryInput,
-            metadata: selectedPorter,
+            metadata,
             entries,
         };
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -180,15 +98,7 @@
         inputError = false;
     }
 
-    function buildFilters(extensions: string[], name: string) {
-        const normalized = extensions.length > 0 ? extensions : ["*"];
-        return [{ name, extensions: normalized }];
-    }
-
     async function selectFolder() {
-        if (!canBrowseFolders) {
-            return;
-        }
         const selected = await open({
             multiple: false,
             directory: true,
@@ -200,18 +110,10 @@
     }
 
     async function selectFile() {
-        if (!canBrowseFiles) {
-            return;
-        }
-        const entry = currentEntry;
-        const filters = entry
-            ? buildFilters(entry.filter_extensions, "Supported Files")
-            : [{ name: "All Files", extensions: ["*"] }];
-
         const selected = await open({
             multiple: false,
             directory: false,
-            filters,
+            filters: [{ name: "All Files", extensions: ["*"] }],
         });
         if (selected) {
             input = selected;
@@ -221,31 +123,80 @@
 
     async function handleContinue() {
         inputError = false;
-        porterError = false;
-
-        if (!selectedPorterIdentifier) {
-            porterError = true;
-            return;
-        }
 
         if (!input) {
             inputError = true;
             return;
         }
 
-        if (!entries || !selectedPorter) {
+        let detectedEntryType: EntryInput["type"] | null = null;
+        let matchedPorter: Metadata | null = null;
+        let matchedEntries: Entries | null = null;
+
+        for (const porter of porters) {
+            try {
+                const entries = await commands.getPorterEntries(
+                    porter.identifier,
+                );
+
+                const isDirectory =
+                    input.includes("\\") && !input.includes(".");
+                const extension = input.split(".").pop()?.toLowerCase() || "";
+                const archiveExtensions = [
+                    "zip",
+                    "7z",
+                    "rar",
+                    "tar",
+                    "gz",
+                    "bz2",
+                    "xz",
+                ];
+                const isArchive = archiveExtensions.includes(extension);
+
+                if (isArchive && entries.archive) {
+                    const filterExtensions = entries.archive.filter_extensions;
+                    if (
+                        filterExtensions.length === 0 ||
+                        filterExtensions.includes(extension)
+                    ) {
+                        detectedEntryType = "archive";
+                        matchedPorter = porter;
+                        matchedEntries = entries;
+                        break;
+                    }
+                } else if (isDirectory && entries.dir) {
+                    detectedEntryType = "dir";
+                    matchedPorter = porter;
+                    matchedEntries = entries;
+                    break;
+                } else if (!isArchive && !isDirectory && extension) {
+                    detectedEntryType = "executable";
+                    matchedPorter = porter;
+                    matchedEntries = entries;
+                    break;
+                }
+            } catch (error) {
+                console.error(
+                    `Failed to get entries for porter ${porter.identifier}:`,
+                    error,
+                );
+            }
+        }
+
+        if (!detectedEntryType || !matchedPorter || !matchedEntries) {
+            inputError = true;
             return;
         }
 
         let entryInput: EntryInput;
-        if (entryType === "archive") {
+        if (detectedEntryType === "archive") {
             entryInput = {
                 type: "archive",
                 archive_path: input,
                 password: null,
                 selected_path: null,
             };
-        } else if (entryType === "dir") {
+        } else if (detectedEntryType === "dir") {
             entryInput = {
                 type: "dir",
                 path: input,
@@ -257,9 +208,17 @@
             };
         }
 
-        persistState(entryInput);
+        persistState(
+            matchedPorter.identifier,
+            entryInput,
+            matchedPorter,
+            matchedEntries,
+        );
 
-        if (entryType === "archive" && entries.archive.enable_select) {
+        if (
+            detectedEntryType === "archive" &&
+            matchedEntries.archive.enable_select
+        ) {
             goto("/install/preview");
         } else {
             goto("/install/config");
@@ -277,100 +236,11 @@
                     >Install Application</Card.Title
                 >
                 <p class="text-muted-foreground text-sm">
-                    Choose a porter and provide an input source to begin
+                    Provide an input source to automatically detect and install
                 </p>
             </Card.Header>
             <Card.Content>
                 <div class="flex flex-col gap-6">
-                    <div class="flex flex-col gap-4">
-                        <div class="flex items-center gap-4">
-                            <div class="flex w-40 items-center gap-2">
-                                <Package class="size-4" />
-                                <span class="text-sm font-medium">Porter</span>
-                            </div>
-                            <div class="flex-1">
-                                <Select.Root
-                                    bind:value={selectedPorterIdentifier}
-                                    type="single"
-                                >
-                                    <Select.Trigger class="w-full">
-                                        {selectedPorter?.name ||
-                                            "Select a porter"}
-                                    </Select.Trigger>
-                                    <Select.Content>
-                                        {#if loading}
-                                            <Select.Item
-                                                value=""
-                                                label="Loading..."
-                                            />
-                                        {:else if loadError}
-                                            <Select.Item
-                                                value=""
-                                                label={loadError}
-                                            />
-                                        {:else}
-                                            {#each porters as porter (porter.identifier)}
-                                                <Select.Item
-                                                    value={porter.identifier}
-                                                    label={porter.name}
-                                                >
-                                                    {porter.name}
-                                                </Select.Item>
-                                            {/each}
-                                        {/if}
-                                    </Select.Content>
-                                </Select.Root>
-                                {#if porterError}
-                                    <p class="text-destructive mt-2 text-xs">
-                                        Please select a porter
-                                    </p>
-                                {/if}
-                            </div>
-                        </div>
-
-                        <div class="flex items-center gap-4">
-                            <div class="flex w-40 items-center gap-2">
-                                <Folder class="size-4" />
-                                <span class="text-sm font-medium">Entry</span>
-                            </div>
-                            <div class="flex flex-1 gap-2">
-                                <Button
-                                    variant={entryType === "archive"
-                                        ? "default"
-                                        : "outline"}
-                                    class="flex-1 gap-2"
-                                    onclick={() => (entryType = "archive")}
-                                    disabled={!entries || entriesLoading}
-                                >
-                                    <FolderOpen class="size-4" />
-                                    Archive
-                                </Button>
-                                <Button
-                                    variant={entryType === "dir"
-                                        ? "default"
-                                        : "outline"}
-                                    class="flex-1 gap-2"
-                                    onclick={() => (entryType = "dir")}
-                                    disabled={!entries || entriesLoading}
-                                >
-                                    <Folder class="size-4" />
-                                    Folder
-                                </Button>
-                                <Button
-                                    variant={entryType === "executable"
-                                        ? "default"
-                                        : "outline"}
-                                    class="flex-1 gap-2"
-                                    onclick={() => (entryType = "executable")}
-                                    disabled={!entries || entriesLoading}
-                                >
-                                    <AppWindow class="size-4" />
-                                    Executable
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="flex flex-col gap-3">
                         <div class="flex gap-2">
                             <Input
@@ -378,14 +248,12 @@
                                 placeholder="Enter a file or folder path"
                                 class="h-12 flex-1 text-base"
                                 data-invalid={inputError}
-                                disabled={entriesLoading}
                             />
                             <Button
                                 onclick={handlePaste}
                                 variant="outline"
                                 class="h-12 px-3"
                                 title="Paste"
-                                disabled={entriesLoading}
                             >
                                 <Clipboard class="size-4" />
                             </Button>
@@ -394,7 +262,6 @@
                                 variant="outline"
                                 class="h-12 px-3"
                                 title="Clear"
-                                disabled={entriesLoading}
                             >
                                 <X class="size-4" />
                             </Button>
@@ -404,7 +271,6 @@
                                 onclick={selectFile}
                                 variant="outline"
                                 class="h-11 flex-1 gap-2"
-                                disabled={!canBrowseFiles || entriesLoading}
                             >
                                 <File class="size-4" />
                                 Browse Files
@@ -413,7 +279,6 @@
                                 onclick={selectFolder}
                                 variant="outline"
                                 class="h-11 flex-1 gap-2"
-                                disabled={!canBrowseFolders || entriesLoading}
                             >
                                 <FolderOpen class="size-4" />
                                 Browse Folders

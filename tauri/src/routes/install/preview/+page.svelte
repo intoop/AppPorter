@@ -4,61 +4,17 @@
     import { Button } from "$lib/components/ui/button";
     import { File } from "@lucide/svelte";
     import { onMount } from "svelte";
-
-    type PorterMetadata = {
-        identifier: string;
-        name: string;
-        icon: string | null;
-        version: string;
-        author: string;
-        description: string;
-    };
-
-    type ArchiveEntry = {
-        enable_select: boolean;
-        folder_only: boolean;
-        filter_extensions: string[];
-        select_extensions: string[];
-    };
-
-    type DirEntry = {
-        enable_select: boolean;
-        folder_only: boolean;
-        filter_extensions: string[];
-        select_extensions: string[];
-    };
-
-    type Entries = {
-        archive: ArchiveEntry;
-        dir: DirEntry;
-        executable: Record<string, never>;
-    };
-
-    type EntryInput =
-        | {
-              type: "archive";
-              archive_path: string;
-              password: string | null;
-              selected_path: string | null;
-          }
-        | { type: "dir"; path: string }
-        | { type: "executable"; path: string };
-
-    type EntryType = "archive" | "dir" | "executable";
-
-    type JsonValue =
-        | null
-        | boolean
-        | number
-        | string
-        | JsonValue[]
-        | Partial<{ [key in string]: JsonValue }>;
+    import type {
+        Entries,
+        EntryInput,
+        JsonValue,
+        Metadata,
+    } from "$lib/bindings";
 
     type PorterInstallState = {
         porterIdentifier: string;
-        entryType: EntryType;
         entryInput: EntryInput;
-        metadata: PorterMetadata;
+        metadata: Metadata;
         entries: Entries;
         configValues?: Record<string, JsonValue>;
     };
@@ -83,7 +39,7 @@
             goto("/install/home");
             return;
         }
-        if (stored.entryType !== "archive") {
+        if (stored.entryInput.type !== "archive") {
             goto("/install/config");
             return;
         }

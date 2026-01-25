@@ -10,91 +10,23 @@
     import { open } from "@tauri-apps/plugin-dialog";
     import { onMount } from "svelte";
     import { commands } from "$lib/bindings";
-
-    type PorterMetadata = {
-        identifier: string;
-        name: string;
-        icon: string | null;
-        version: string;
-        author: string;
-        description: string;
-    };
-
-    type ArchiveEntry = {
-        enable_select: boolean;
-        folder_only: boolean;
-        filter_extensions: string[];
-        select_extensions: string[];
-    };
-
-    type DirEntry = {
-        enable_select: boolean;
-        folder_only: boolean;
-        filter_extensions: string[];
-        select_extensions: string[];
-    };
-
-    type Entries = {
-        archive: ArchiveEntry;
-        dir: DirEntry;
-        executable: Record<string, never>;
-    };
-
-    type EntryInput =
-        | {
-              type: "archive";
-              archive_path: string;
-              password: string | null;
-              selected_path: string | null;
-          }
-        | { type: "dir"; path: string }
-        | { type: "executable"; path: string };
-
-    type EntryType = "archive" | "dir" | "executable";
-
-    type JsonValue =
-        | null
-        | boolean
-        | number
-        | string
-        | JsonValue[]
-        | Partial<{ [key in string]: JsonValue }>;
-
-    type InputType =
-        | "string"
-        | "number"
-        | "bool"
-        | "path"
-        | { select: SelectInput };
-
-    type SelectInput = "scope" | { custom: [SelectType, string[]] };
-
-    type SelectType = "single" | "multiple";
-
-    type InputConfig = {
-        name: string;
-        label: string;
-        type: InputType;
-        default: JsonValue | null;
-    };
-
-    type Section = {
-        name: string;
-        config: InputConfig[];
-    };
-
-    type Config = {
-        all: Section[];
-        archive: Section[];
-        dir: Section[];
-        executable: Section[];
-    };
+    import type {
+        Entries,
+        EntryInput,
+        JsonValue,
+        SelectInput,
+        SelectType,
+        Section,
+        Config,
+        InputType,
+        Metadata,
+        Input as InputConfig,
+    } from "$lib/bindings";
 
     type PorterInstallState = {
         porterIdentifier: string;
-        entryType: EntryType;
         entryInput: EntryInput;
-        metadata: PorterMetadata;
+        metadata: Metadata;
         entries: Entries;
         configValues?: Record<string, JsonValue>;
     };
@@ -115,9 +47,9 @@
             return [] as Section[];
         }
         const entrySections =
-            porterState.entryType === "archive"
+            porterState.entryInput.type === "archive"
                 ? config.archive
-                : porterState.entryType === "dir"
+                : porterState.entryInput.type === "dir"
                   ? config.dir
                   : config.executable;
         return [...config.all, ...entrySections];
@@ -166,7 +98,10 @@
             );
             config = result;
 
-            const availableSections = getSections(result, state.entryType);
+            const availableSections = getSections(
+                result,
+                state.entryInput.type,
+            );
             const defaults = buildDefaultValues(availableSections);
             configValues = state.configValues
                 ? { ...defaults, ...state.configValues }
@@ -183,7 +118,10 @@
         }
     }
 
-    function getSections(result: Config, entryType: EntryType): Section[] {
+    function getSections(
+        result: Config,
+        entryType: EntryInput["type"],
+    ): Section[] {
         const entrySections =
             entryType === "archive"
                 ? result.archive
@@ -301,7 +239,7 @@
             return;
         }
         if (
-            porterState.entryType === "archive" &&
+            porterState.entryInput.type === "archive" &&
             porterState.entries.archive.enable_select
         ) {
             goto("/install/preview");
