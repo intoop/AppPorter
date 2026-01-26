@@ -53,7 +53,7 @@ impl RegistryKeyPath {
         }
     }
 
-    fn resolve(&self) -> Result<Key> {
+    fn create(&self) -> Result<Key> {
         let path = self.path();
         let scope = self.scope();
 
@@ -86,7 +86,7 @@ impl TaskCommit for RegistryCommit {
         match self.task {
             Registry::Create { key_path, value } => {
                 let key = key_path
-                    .resolve()
+                    .create()
                     .context("Failed to create registry entry")?;
 
                 for (k, v) in value {
@@ -160,7 +160,7 @@ impl TaskInverseCommit for RegistryInverseCommit {
             } => {
                 if key_existed_before {
                     let key = key_path
-                        .resolve()
+                        .create()
                         .context("Failed to resolve registry key for restoration")?;
                     for (k, v) in old_values {
                         if let Some(val) = v {
