@@ -22,6 +22,24 @@ struct CopyCommit {
 }
 
 #[async_trait]
+impl TaskPrepare for File {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
+        match self {
+            File::Copy { from, to } => {
+                let from_c = from.clone();
+                let to_c = to.clone();
+                let handle = tokio::task::spawn_blocking(move || copy(&from_c, &to_c)).await??;
+                Ok(Box::new(CopyCommit {
+                    handle,
+                    from: from.clone(),
+                    to: to.clone(),
+                }))
+            }
+        }
+    }
+}
+
+#[async_trait]
 impl TaskCommit for CopyCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
@@ -40,30 +58,28 @@ impl TaskCommit for CopyCommit {
     }
 }
 
-#[async_trait]
-impl TaskPrepare for File {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
-        match self {
-            File::Copy { from, to } => {
-                let from_c = from.clone();
-                let to_c = to.clone();
-                let handle = tokio::task::spawn_blocking(move || copy(&from_c, &to_c)).await??;
-                Ok(Box::new(CopyCommit {
-                    handle,
-                    from: from.clone(),
-                    to: to.clone(),
-                }))
-            }
-        }
-    }
-}
-
 #[derive(Debug)]
 enum InverseCommit {
     Copy {
         to: PathBuf,
         backup: Option<DeleteHandle>,
     },
+}
+
+#[async_trait]
+impl TaskInversePrepare for File {
+    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
+        match self {
+            File::Copy { to, .. } => {
+                let backup = delete(to)
+                    .with_context(|| format!("Failed to delete file {}", to.display()))?;
+                Ok(Box::new(InverseCommit::Copy {
+                    to: to.clone(),
+                    backup,
+                }))
+            }
+        }
+    }
 }
 
 #[async_trait]
@@ -99,21 +115,5 @@ impl TaskInverseCommit for InverseCommit {
             }
         }
         Ok(())
-    }
-}
-
-#[async_trait]
-impl TaskInversePrepare for File {
-    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
-        match self {
-            File::Copy { to, .. } => {
-                let backup = delete(to)
-                    .with_context(|| format!("Failed to delete file {}", to.display()))?;
-                Ok(Box::new(InverseCommit::Copy {
-                    to: to.clone(),
-                    backup,
-                }))
-            }
-        }
     }
 }

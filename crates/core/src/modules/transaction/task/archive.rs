@@ -21,17 +21,6 @@ struct ExtractCommit {
 }
 
 #[async_trait]
-impl TaskCommit for ExtractCommit {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        self.handle
-            .commit()
-            .await
-            .context("Failed to extract archive")?;
-        Ok(())
-    }
-}
-
-#[async_trait]
 impl TaskPrepare for Archive {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
@@ -54,10 +43,35 @@ impl TaskPrepare for Archive {
     }
 }
 
+#[async_trait]
+impl TaskCommit for ExtractCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        self.handle
+            .commit()
+            .await
+            .context("Failed to extract archive")?;
+        Ok(())
+    }
+}
+
 #[derive(Debug)]
 struct InverseCommit {
     destination_path: PathBuf,
     existed_before: bool,
+}
+
+#[async_trait]
+impl TaskInversePrepare for Archive {
+    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
+        match self {
+            Archive::Extract {
+                destination_path, ..
+            } => Ok(Box::new(InverseCommit {
+                existed_before: destination_path.exists(),
+                destination_path: destination_path.clone(),
+            })),
+        }
+    }
 }
 
 #[async_trait]
@@ -76,19 +90,5 @@ impl TaskInverseCommit for InverseCommit {
             .await??;
         }
         Ok(())
-    }
-}
-
-#[async_trait]
-impl TaskInversePrepare for Archive {
-    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
-        match self {
-            Archive::Extract {
-                destination_path, ..
-            } => Ok(Box::new(InverseCommit {
-                existed_before: destination_path.exists(),
-                destination_path: destination_path.clone(),
-            })),
-        }
     }
 }

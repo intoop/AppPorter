@@ -34,32 +34,37 @@ pub enum ShortcutPath {
     Custom(PathBuf),
 }
 
+impl ShortcutPath {
+    fn resolve(&self) -> Option<PathBuf> {
+        match self {
+            ShortcutPath::Desktop => dirs::desktop_dir(),
+            ShortcutPath::StartMenu { scope, id } => Some({
+                let system_drive_letter = get_system_drive_letter();
+                let username = get_username().ok()?;
+                match scope {
+                    Scope::CurrentUser => PathBuf::from(format!(
+                        r"{system_drive_letter}:\Users\{username}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{id}",
+                    )),
+                    Scope::AllUsers => PathBuf::from(format!(
+                        r"{system_drive_letter}:\ProgramData\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{id}",
+                    )),
+                }
+            }),
+            ShortcutPath::Library => todo!(),
+            ShortcutPath::StartUp => todo!(),
+            ShortcutPath::Custom(path) => Some(path.clone()),
+        }
+    }
+}
+
 #[derive(Debug)]
 struct CreateCommit {
     handle: shortcut::ShortcutHandle,
 }
 
-#[async_trait]
-impl TaskCommit for CreateCommit {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        self.handle.commit().context("Failed to create shortcut")?;
-        Ok(())
-    }
-}
-
 #[derive(Debug)]
 struct DeleteCommit {
     handle: Option<shortcut::ShortcutDeleteHandle>,
-}
-
-#[async_trait]
-impl TaskCommit for DeleteCommit {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        if let Some(h) = self.handle {
-            h.commit().await.context("Failed to delete shortcut")?;
-        }
-        Ok(())
-    }
 }
 
 #[async_trait]
@@ -108,27 +113,28 @@ impl TaskPrepare for Shortcut {
     }
 }
 
+#[async_trait]
+impl TaskCommit for CreateCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        self.handle.commit().context("Failed to create shortcut")?;
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl TaskCommit for DeleteCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        if let Some(h) = self.handle {
+            h.commit().await.context("Failed to delete shortcut")?;
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug)]
 enum InverseCommit {
     Delete { path: PathBuf },
     None,
-}
-
-#[async_trait]
-impl TaskInverseCommit for InverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> Result<()> {
-        match *self {
-            InverseCommit::Delete { path } => {
-                if path.exists() {
-                    tokio::fs::remove_file(&path).await.with_context(|| {
-                        format!("Failed to delete shortcut at {}", path.display())
-                    })?;
-                }
-            }
-            InverseCommit::None => {}
-        }
-        Ok(())
-    }
 }
 
 #[async_trait]
@@ -156,25 +162,19 @@ impl TaskInversePrepare for Shortcut {
     }
 }
 
-impl ShortcutPath {
-    fn resolve(&self) -> Option<PathBuf> {
-        match self {
-            ShortcutPath::Desktop => dirs::desktop_dir(),
-            ShortcutPath::StartMenu { scope, id } => Some({
-                let system_drive_letter = get_system_drive_letter();
-                let username = get_username().ok()?;
-                match scope {
-                    Scope::CurrentUser => PathBuf::from(format!(
-                        r"{system_drive_letter}:\Users\{username}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{id}",
-                    )),
-                    Scope::AllUsers => PathBuf::from(format!(
-                        r"{system_drive_letter}:\ProgramData\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{id}",
-                    )),
+#[async_trait]
+impl TaskInverseCommit for InverseCommit {
+    async fn commit_inverse(self: Box<Self>) -> Result<()> {
+        match *self {
+            InverseCommit::Delete { path } => {
+                if path.exists() {
+                    tokio::fs::remove_file(&path).await.with_context(|| {
+                        format!("Failed to delete shortcut at {}", path.display())
+                    })?;
                 }
-            }),
-            ShortcutPath::Library => todo!(),
-            ShortcutPath::StartUp => todo!(),
-            ShortcutPath::Custom(path) => Some(path.clone()),
+            }
+            InverseCommit::None => {}
         }
+        Ok(())
     }
 }

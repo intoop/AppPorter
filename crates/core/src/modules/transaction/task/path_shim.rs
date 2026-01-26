@@ -31,35 +31,9 @@ struct AddCommit {
     add_handle: AddHandle,
 }
 
-#[async_trait]
-impl TaskCommit for AddCommit {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        if let Some(init_handle) = self.init_handle {
-            init_handle.commit().context("Failed to add to path shim")?;
-        }
-
-        self.add_handle
-            .commit()
-            .await
-            .context("Failed to add to path shim")?;
-        Ok(())
-    }
-}
-
 #[derive(Debug)]
 struct DeleteCommit {
     handle: DeleteHandle,
-}
-
-#[async_trait]
-impl TaskCommit for DeleteCommit {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        self.handle
-            .commit()
-            .await
-            .context("Failed to add to path shim")?;
-        Ok(())
-    }
 }
 
 #[async_trait]
@@ -100,6 +74,32 @@ impl TaskPrepare for PathShim {
     }
 }
 
+#[async_trait]
+impl TaskCommit for AddCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        if let Some(init_handle) = self.init_handle {
+            init_handle.commit().context("Failed to add to path shim")?;
+        }
+
+        self.add_handle
+            .commit()
+            .await
+            .context("Failed to add to path shim")?;
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl TaskCommit for DeleteCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        self.handle
+            .commit()
+            .await
+            .context("Failed to add to path shim")?;
+        Ok(())
+    }
+}
+
 #[derive(Debug)]
 enum InverseCommit {
     Delete {
@@ -115,43 +115,6 @@ enum InverseCommit {
         is_gui: bool,
     },
     None,
-}
-
-#[async_trait]
-impl TaskInverseCommit for InverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> Result<()> {
-        match *self {
-            InverseCommit::Delete {
-                scope,
-                main_library_path,
-                name,
-            } => {
-                let handle = path_shim::delete(scope, &main_library_path, &name)
-                    .context("Failed to add to path shim")?;
-                handle
-                    .commit()
-                    .await
-                    .context("Failed to add to path shim")?;
-            }
-            InverseCommit::Restore {
-                scope,
-                main_library_path,
-                name,
-                target_path,
-                is_gui,
-            } => {
-                let handle = path_shim::add(scope, &main_library_path, &name, &target_path, is_gui)
-                    .await
-                    .context("Failed to add to path shim")?;
-                handle
-                    .commit()
-                    .await
-                    .context("Failed to add to path shim")?;
-            }
-            InverseCommit::None => {}
-        }
-        Ok(())
-    }
 }
 
 #[async_trait]
@@ -202,5 +165,42 @@ impl TaskInversePrepare for PathShim {
                 }
             }
         }
+    }
+}
+
+#[async_trait]
+impl TaskInverseCommit for InverseCommit {
+    async fn commit_inverse(self: Box<Self>) -> Result<()> {
+        match *self {
+            InverseCommit::Delete {
+                scope,
+                main_library_path,
+                name,
+            } => {
+                let handle = path_shim::delete(scope, &main_library_path, &name)
+                    .context("Failed to add to path shim")?;
+                handle
+                    .commit()
+                    .await
+                    .context("Failed to add to path shim")?;
+            }
+            InverseCommit::Restore {
+                scope,
+                main_library_path,
+                name,
+                target_path,
+                is_gui,
+            } => {
+                let handle = path_shim::add(scope, &main_library_path, &name, &target_path, is_gui)
+                    .await
+                    .context("Failed to add to path shim")?;
+                handle
+                    .commit()
+                    .await
+                    .context("Failed to add to path shim")?;
+            }
+            InverseCommit::None => {}
+        }
+        Ok(())
     }
 }

@@ -22,25 +22,6 @@ struct CopyCommit {
     to: PathBuf,
 }
 
-#[async_trait]
-impl TaskCommit for CopyCommit {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        let from = self.from.clone();
-        let to = self.to.clone();
-        tokio::task::spawn_blocking(move || {
-            self.handle.commit().with_context(|| {
-                format!(
-                    "Failed to copy directory from {} to {}",
-                    from.display(),
-                    to.display()
-                )
-            })
-        })
-        .await??;
-        Ok(())
-    }
-}
-
 #[derive(Debug)]
 struct MoveCommit {
     handle: MoveHandle,
@@ -48,41 +29,10 @@ struct MoveCommit {
     to: PathBuf,
 }
 
-#[async_trait]
-impl TaskCommit for MoveCommit {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        let from = self.from.clone();
-        let to = self.to.clone();
-        tokio::task::spawn_blocking(move || {
-            self.handle.commit().with_context(|| {
-                format!(
-                    "Failed to move directory from {} to {}",
-                    from.display(),
-                    to.display()
-                )
-            })
-        })
-        .await??;
-        Ok(())
-    }
-}
-
 #[derive(Debug)]
 struct DeleteCommit {
     handle: Option<DeleteHandle>,
     path: PathBuf,
-}
-
-#[async_trait]
-impl TaskCommit for DeleteCommit {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        if let Some(h) = self.handle {
-            tokio::task::spawn_blocking(move || h.commit())
-                .await
-                .with_context(|| format!("Failed to delete directory {}", self.path.display()))??;
-        }
-        Ok(())
-    }
 }
 
 #[async_trait]
@@ -121,6 +71,56 @@ impl TaskPrepare for Dir {
     }
 }
 
+#[async_trait]
+impl TaskCommit for CopyCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        let from = self.from.clone();
+        let to = self.to.clone();
+        tokio::task::spawn_blocking(move || {
+            self.handle.commit().with_context(|| {
+                format!(
+                    "Failed to copy directory from {} to {}",
+                    from.display(),
+                    to.display()
+                )
+            })
+        })
+        .await??;
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl TaskCommit for MoveCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        let from = self.from.clone();
+        let to = self.to.clone();
+        tokio::task::spawn_blocking(move || {
+            self.handle.commit().with_context(|| {
+                format!(
+                    "Failed to move directory from {} to {}",
+                    from.display(),
+                    to.display()
+                )
+            })
+        })
+        .await??;
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl TaskCommit for DeleteCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        if let Some(h) = self.handle {
+            tokio::task::spawn_blocking(move || h.commit())
+                .await
+                .with_context(|| format!("Failed to delete directory {}", self.path.display()))??;
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug)]
 enum InverseCommit {
     Copy {
@@ -135,6 +135,36 @@ enum InverseCommit {
     Delete {
         backup: Option<DeleteHandle>,
     },
+}
+
+#[async_trait]
+impl TaskInversePrepare for Dir {
+    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
+        match self {
+            Dir::Copy { to, .. } => {
+                let backup = delete(to)
+                    .with_context(|| format!("Failed to delete directory {}", to.display()))?;
+                Ok(Box::new(InverseCommit::Copy {
+                    to: to.clone(),
+                    backup,
+                }))
+            }
+            Dir::Move { from, to } => {
+                let backup = delete(to)
+                    .with_context(|| format!("Failed to delete directory {}", to.display()))?;
+                Ok(Box::new(InverseCommit::Move {
+                    from: from.clone(),
+                    to: to.clone(),
+                    backup,
+                }))
+            }
+            Dir::Delete { path } => {
+                let backup = delete(path)
+                    .with_context(|| format!("Failed to delete directory {}", path.display()))?;
+                Ok(Box::new(InverseCommit::Delete { backup }))
+            }
+        }
+    }
 }
 
 #[async_trait]
@@ -210,35 +240,5 @@ impl TaskInverseCommit for InverseCommit {
             }
         }
         Ok(())
-    }
-}
-
-#[async_trait]
-impl TaskInversePrepare for Dir {
-    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
-        match self {
-            Dir::Copy { to, .. } => {
-                let backup = delete(to)
-                    .with_context(|| format!("Failed to delete directory {}", to.display()))?;
-                Ok(Box::new(InverseCommit::Copy {
-                    to: to.clone(),
-                    backup,
-                }))
-            }
-            Dir::Move { from, to } => {
-                let backup = delete(to)
-                    .with_context(|| format!("Failed to delete directory {}", to.display()))?;
-                Ok(Box::new(InverseCommit::Move {
-                    from: from.clone(),
-                    to: to.clone(),
-                    backup,
-                }))
-            }
-            Dir::Delete { path } => {
-                let backup = delete(path)
-                    .with_context(|| format!("Failed to delete directory {}", path.display()))?;
-                Ok(Box::new(InverseCommit::Delete { backup }))
-            }
-        }
     }
 }
