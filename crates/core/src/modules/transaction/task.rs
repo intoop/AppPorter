@@ -5,13 +5,13 @@ pub mod path_shim;
 pub mod registry;
 pub mod shortcut;
 
-pub use archive::Archive;
+use archive::Archive;
 use async_trait::async_trait;
-pub use dir::Dir;
-pub use file::File;
-pub use path_shim::PathShim;
-pub use registry::{Registry, RegistryKeyPath};
-pub use shortcut::{Shortcut, ShortcutPath};
+use dir::Dir;
+use file::File;
+use path_shim::PathShim;
+use registry::Registry;
+use shortcut::Shortcut;
 
 use super::progress;
 use crate::prelude::*;

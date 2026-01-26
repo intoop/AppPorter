@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use appporter_core::{
-    library::App,
+    library::app::App,
     porter::{
         PorterProvider as _,
         database::PorterDatabase,

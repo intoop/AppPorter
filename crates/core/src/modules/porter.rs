@@ -5,7 +5,7 @@ use async_trait::async_trait;
 
 use crate::{
     prelude::*,
-    transaction::{self, InverseTask, Task, TaskOrInverse},
+    transaction::{self, TaskOrInverse, inverse_task::InverseTask, task::Task},
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]

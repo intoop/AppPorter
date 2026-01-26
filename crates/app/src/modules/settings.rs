@@ -1,4 +1,4 @@
-use appporter_utils::{config_file::ConfigFile, system_info::get_user_sid};
+use utils::{config_file::ConfigFile, system_info::get_user_sid};
 
 use crate::{modules::integration, prelude::*};
 

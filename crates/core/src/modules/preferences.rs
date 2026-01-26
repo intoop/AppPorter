@@ -1,4 +1,4 @@
-use appporter_utils::{config_file::ConfigFile, system_info::get_system_drive_letter};
+use utils::{config_file::ConfigFile, system_info::get_system_drive_letter};
 
 use crate::prelude::*;
 

@@ -1,13 +1,15 @@
 pub mod helper;
-mod inverse_task;
-mod progress;
+pub mod inverse_task;
+pub mod progress;
 pub mod task;
 
-pub use helper::*;
-pub use inverse_task::InverseTask;
-pub use task::*;
+use inverse_task::InverseTask;
+use task::Task;
 
-use crate::prelude::*;
+use crate::{
+    prelude::*,
+    transaction::task::{TaskExecute as _, TaskInverseExecute as _},
+};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]

@@ -1,8 +1,7 @@
-mod app;
+pub mod app;
 pub mod validation;
 
-pub use app::*;
-use appporter_utils::config_file::ConfigFile;
+use utils::config_file::ConfigFile;
 
 use crate::prelude::*;
 

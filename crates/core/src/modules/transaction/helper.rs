@@ -1,9 +1,9 @@
-use appporter_utils::config_file::ConfigFile as _;
+use utils::config_file::ConfigFile as _;
 
 use crate::prelude::*;
 
-pub async fn get_file_metadata(path: &str) -> Result<appporter_utils::metadata::ExeDetails> {
-    appporter_utils::metadata::get(path).await
+pub async fn get_file_metadata(path: &str) -> Result<utils::metadata::ExeDetails> {
+    utils::metadata::get(path).await
 }
 
 pub async fn extract_file(
@@ -13,7 +13,7 @@ pub async fn extract_file(
 ) -> Result<PathBuf> {
     let target_path = Path::new("");
 
-    appporter_utils::archive::extract_file(
+    utils::archive::extract_file(
         Path::new(archive_path),
         selected_path,
         target_path,
