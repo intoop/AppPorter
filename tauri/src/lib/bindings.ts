@@ -95,11 +95,6 @@ export const commands = {
     async iconToBase64(path: string): Promise<string> {
         return await TAURI_INVOKE("icon_to_base64", { path });
     },
-    async inferSource(
-        input: string,
-    ): Promise<[InstallSource, string | null] | null> {
-        return await TAURI_INVOKE("infer_source", { input });
-    },
     async isFile(input: string): Promise<string | null> {
         return await TAURI_INVOKE("is_file", { input });
     },
@@ -113,9 +108,6 @@ export const commands = {
             executablePath,
             password,
         });
-    },
-    async readEnv(): Promise<Env> {
-        return await TAURI_INVOKE("read_env");
     },
     async toggleNodeExpansion(
         tree: FileTreeNode[],
@@ -200,13 +192,6 @@ export type EntryInput =
     | ({ type: "archive" } & ArchiveEntryInput)
     | ({ type: "dir" } & DirEntryInput)
     | ({ type: "executable" } & ExecutableEntryInput);
-export type Env = {
-    debug: boolean;
-    elevated: boolean;
-    system_drive_letter: string;
-    user_sid: string;
-    username: string;
-};
 export type ExeDetails = {
     name: string;
     version: string;
@@ -244,10 +229,6 @@ export type InstallOptions = {
     start_menu_shortcut: boolean;
     path_entries: boolean;
 };
-export type InstallSource =
-    | { Executable: string }
-    | { Archive: SourceConfig }
-    | { Folder: SourceConfig };
 export type JsonValue =
     | null
     | boolean
@@ -288,11 +269,6 @@ export type Settings = {
     auto_startup: boolean;
     color: string;
     run_as_admin: boolean;
-};
-export type SourceConfig = {
-    exe_path: string | null;
-    path_entries: string[];
-    path: string;
 };
 export type ThemeType = "system" | "light" | "dark";
 export type UrlStatus =

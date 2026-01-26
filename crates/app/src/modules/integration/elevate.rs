@@ -1,11 +1,9 @@
-use appporter_utils::system_info::Env;
+use appporter_utils::system_info::get_user_sid;
 use tokio::process::Command;
 
 use crate::prelude::*;
 
 pub async fn elevate(revert: bool) -> Result<()> {
-    let env = Env::read().await.context("Failed to read environment")?;
-
     let operation = if revert {
         "Remove-ItemProperty -Path $regPath -Name $programPath -ErrorAction SilentlyContinue"
     } else {
@@ -22,7 +20,7 @@ pub async fn elevate(revert: bool) -> Result<()> {
         std::env::current_exe()
             .context("Failed to get current exe path")?
             .to_string_lossy(),
-        env.user_sid,
+        get_user_sid().await?,
         operation
     );
 

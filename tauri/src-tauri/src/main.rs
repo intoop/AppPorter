@@ -77,10 +77,8 @@ async fn run() -> Result<()> {
             utils::get_disk_list,
             utils::get_metadata,
             utils::icon_to_base64,
-            utils::infer_source,
             utils::is_file,
             utils::open_program_from_archive,
-            utils::read_env,
             utils::toggle_node_expansion,
         ]);
 

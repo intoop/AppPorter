@@ -1,4 +1,4 @@
-use appporter_utils::{config_file::ConfigFile, system_info::Env};
+use appporter_utils::{config_file::ConfigFile, system_info::get_user_sid};
 
 use crate::{modules::integration, prelude::*};
 
@@ -45,9 +45,8 @@ impl Default for Settings {
 impl Settings {
     pub async fn initialize() -> Result<()> {
         let mut settings = Settings::read().await.context("Failed to read settings")?;
-        let env = Env::read().await.context("Failed to read environment")?;
 
-        settings.run_as_admin = integration::elevate::check_run_as_admin(&env.user_sid)
+        settings.run_as_admin = integration::elevate::check_run_as_admin(&get_user_sid().await?)
             .context("Failed to check run as admin")?;
         settings.context_menu =
             integration::context_menu::check_and_fix().context("Failed to check context menu")?;

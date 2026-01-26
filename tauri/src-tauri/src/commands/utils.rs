@@ -1,14 +1,6 @@
-use appporter_utils::{
-    archive_preview, disk, download, icon, metadata, open, system_info, validation,
-};
+use appporter_utils::{archive_preview, download, icon, metadata, open, system_info, validation};
 
 use crate::prelude::*;
-
-#[command(async)]
-#[specta]
-pub(crate) async fn read_env() -> Result<system_info::Env> {
-    system_info::Env::read().await.map_cmd_err()
-}
 
 #[command(async)]
 #[specta]
@@ -28,8 +20,8 @@ pub(crate) async fn download_from_url(url: &str, app_handle: AppHandle) -> Resul
 
 #[command(async)]
 #[specta]
-pub(crate) async fn get_disk_list() -> Result<Vec<disk::Disk>> {
-    disk::get_list().map_cmd_err()
+pub(crate) async fn get_disk_list() -> Result<Vec<system_info::Disk>> {
+    system_info::get_disk_list().map_cmd_err()
 }
 
 #[command(async)]
@@ -70,25 +62,6 @@ pub(crate) fn is_file(input: &str) -> Option<PathBuf> {
 #[specta]
 pub(crate) async fn check_url(url_str: &str) -> Result<validation::UrlStatus> {
     validation::check_url(url_str).await.map_cmd_err()
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn infer_source(
-    input: &str,
-    app_handle: AppHandle,
-) -> Result<Option<(validation::InstallSource, Option<String>)>> {
-    let (tx, mut rx) = tokio::sync::mpsc::channel(100);
-
-    tokio::spawn(async move {
-        while let Some(progress) = rx.recv().await {
-            let _ = app_handle.emit("download-progress", progress);
-        }
-    });
-
-    validation::infer_source(input, &OptionalSender(Some(tx)))
-        .await
-        .map_cmd_err()
 }
 
 #[command(async)]
