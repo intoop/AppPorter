@@ -4,7 +4,7 @@ use utils::{
     system_info::{get_system_drive_letter, get_username},
 };
 
-use super::{TaskCommit, TaskInverseCommit, TaskInversePrepare, TaskPrepare};
+use super::{Forward, Inverse, TaskCommit, TaskPrepare};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -68,8 +68,8 @@ struct DeleteCommit {
 }
 
 #[async_trait]
-impl TaskPrepare for Shortcut {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
+impl TaskPrepare<Forward> for Shortcut {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
         match self {
             Shortcut::Create {
                 shortcut_dir_path,
@@ -114,7 +114,7 @@ impl TaskPrepare for Shortcut {
 }
 
 #[async_trait]
-impl TaskCommit for CreateCommit {
+impl TaskCommit<Forward> for CreateCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle.commit().context("Failed to create shortcut")?;
         Ok(())
@@ -122,7 +122,7 @@ impl TaskCommit for CreateCommit {
 }
 
 #[async_trait]
-impl TaskCommit for DeleteCommit {
+impl TaskCommit<Forward> for DeleteCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(h) = self.handle {
             h.commit().await.context("Failed to delete shortcut")?;
@@ -138,8 +138,8 @@ enum InverseCommit {
 }
 
 #[async_trait]
-impl TaskInversePrepare for Shortcut {
-    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
+impl TaskPrepare<Inverse> for Shortcut {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
         match self {
             Shortcut::Create {
                 shortcut_dir_path,
@@ -163,8 +163,8 @@ impl TaskInversePrepare for Shortcut {
 }
 
 #[async_trait]
-impl TaskInverseCommit for InverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> Result<()> {
+impl TaskCommit<Inverse> for InverseCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
             InverseCommit::Delete { path } => {
                 if path.exists() {

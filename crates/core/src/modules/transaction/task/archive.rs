@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use utils::archive;
 
-use super::{TaskCommit, TaskInverseCommit, TaskInversePrepare, TaskPrepare, progress};
+use super::{Forward, Inverse, TaskCommit, TaskPrepare, progress};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -21,8 +21,8 @@ struct ExtractCommit {
 }
 
 #[async_trait]
-impl TaskPrepare for Archive {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
+impl TaskPrepare<Forward> for Archive {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
         match self {
             Archive::Extract {
                 archive_path,
@@ -44,7 +44,7 @@ impl TaskPrepare for Archive {
 }
 
 #[async_trait]
-impl TaskCommit for ExtractCommit {
+impl TaskCommit<Forward> for ExtractCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle
             .commit()
@@ -61,8 +61,8 @@ struct InverseCommit {
 }
 
 #[async_trait]
-impl TaskInversePrepare for Archive {
-    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
+impl TaskPrepare<Inverse> for Archive {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
         match self {
             Archive::Extract {
                 destination_path, ..
@@ -75,8 +75,8 @@ impl TaskInversePrepare for Archive {
 }
 
 #[async_trait]
-impl TaskInverseCommit for InverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> Result<()> {
+impl TaskCommit<Inverse> for InverseCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
         if !self.existed_before && self.destination_path.exists() {
             let path = self.destination_path.clone();
             tokio::task::spawn_blocking(move || {

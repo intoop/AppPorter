@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
-use super::{TaskCommit, TaskInverseCommit, TaskInversePrepare, TaskPrepare};
+use super::{Forward, Inverse, TaskCommit, TaskPrepare};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -74,14 +74,14 @@ struct RegistryCommit {
 }
 
 #[async_trait]
-impl TaskPrepare for Registry {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
+impl TaskPrepare<Forward> for Registry {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
         Ok(Box::new(RegistryCommit { task: self.clone() }))
     }
 }
 
 #[async_trait]
-impl TaskCommit for RegistryCommit {
+impl TaskCommit<Forward> for RegistryCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         match self.task {
             Registry::Create { key_path, value } => {
@@ -123,8 +123,8 @@ enum RegistryInverseCommit {
 }
 
 #[async_trait]
-impl TaskInversePrepare for Registry {
-    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
+impl TaskPrepare<Inverse> for Registry {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
         match self {
             Registry::Create { key_path, value } => {
                 let key_opt = key_path.open();
@@ -150,8 +150,8 @@ impl TaskInversePrepare for Registry {
 }
 
 #[async_trait]
-impl TaskInverseCommit for RegistryInverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> Result<()> {
+impl TaskCommit<Inverse> for RegistryInverseCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
             RegistryInverseCommit::Restore {
                 key_path,

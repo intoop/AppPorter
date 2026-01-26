@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use utils::path_shim;
 
-use super::{TaskCommit, TaskInverseCommit, TaskInversePrepare, TaskPrepare};
+use super::{Forward, Inverse, TaskCommit, TaskPrepare};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -37,8 +37,8 @@ struct DeleteCommit {
 }
 
 #[async_trait]
-impl TaskPrepare for PathShim {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
+impl TaskPrepare<Forward> for PathShim {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
         match self {
             PathShim::Add {
                 scope,
@@ -75,7 +75,7 @@ impl TaskPrepare for PathShim {
 }
 
 #[async_trait]
-impl TaskCommit for AddCommit {
+impl TaskCommit<Forward> for AddCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(init_handle) = self.init_handle {
             init_handle.commit().context("Failed to add to path shim")?;
@@ -90,7 +90,7 @@ impl TaskCommit for AddCommit {
 }
 
 #[async_trait]
-impl TaskCommit for DeleteCommit {
+impl TaskCommit<Forward> for DeleteCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle
             .commit()
@@ -118,8 +118,8 @@ enum InverseCommit {
 }
 
 #[async_trait]
-impl TaskInversePrepare for PathShim {
-    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
+impl TaskPrepare<Inverse> for PathShim {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
         match self {
             PathShim::Add {
                 scope,
@@ -169,8 +169,8 @@ impl TaskInversePrepare for PathShim {
 }
 
 #[async_trait]
-impl TaskInverseCommit for InverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> Result<()> {
+impl TaskCommit<Inverse> for InverseCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
             InverseCommit::Delete {
                 scope,

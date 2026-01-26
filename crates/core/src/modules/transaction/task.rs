@@ -64,14 +64,27 @@ impl From<Shortcut> for Task {
     }
 }
 
+pub trait TaskMode {}
+#[derive(Debug, Clone, Copy)]
+pub struct Forward;
+impl TaskMode for Forward {}
+#[derive(Debug, Clone, Copy)]
+pub struct Inverse;
+impl TaskMode for Inverse {}
+
 #[async_trait]
-pub(crate) trait TaskPrepare {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit>>;
+pub(crate) trait TaskPrepare<M: TaskMode> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<M>>>;
 }
 
 #[async_trait]
-impl TaskPrepare for Task {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
+pub trait TaskCommit<M: TaskMode>: Send + std::fmt::Debug {
+    async fn commit(self: Box<Self>) -> Result<()>;
+}
+
+#[async_trait]
+impl TaskPrepare<Forward> for Task {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
         match self {
             Task::Archive(task) => task.prepare().await,
             Task::Dir(task) => task.prepare().await,
@@ -84,30 +97,15 @@ impl TaskPrepare for Task {
 }
 
 #[async_trait]
-pub trait TaskCommit: Send + std::fmt::Debug {
-    async fn commit(self: Box<Self>) -> Result<()>;
-}
-
-#[async_trait]
-pub(crate) trait TaskInversePrepare {
-    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>>;
-}
-
-#[async_trait]
-impl TaskInversePrepare for Task {
-    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
+impl TaskPrepare<Inverse> for Task {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
         match self {
-            Task::Archive(task) => task.prepare_inverse().await,
-            Task::Dir(task) => task.prepare_inverse().await,
-            Task::File(task) => task.prepare_inverse().await,
-            Task::PathShim(task) => task.prepare_inverse().await,
-            Task::Registry(task) => task.prepare_inverse().await,
-            Task::Shortcut(task) => task.prepare_inverse().await,
+            Task::Archive(task) => task.prepare().await,
+            Task::Dir(task) => task.prepare().await,
+            Task::File(task) => task.prepare().await,
+            Task::PathShim(task) => task.prepare().await,
+            Task::Registry(task) => task.prepare().await,
+            Task::Shortcut(task) => task.prepare().await,
         }
     }
-}
-
-#[async_trait]
-pub(crate) trait TaskInverseCommit: Send + std::fmt::Debug {
-    async fn commit_inverse(self: Box<Self>) -> Result<()>;
 }

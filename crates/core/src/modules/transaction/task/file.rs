@@ -4,7 +4,7 @@ use utils::{
     folder::{DeleteHandle, delete},
 };
 
-use super::{TaskCommit, TaskInverseCommit, TaskInversePrepare, TaskPrepare};
+use super::{Forward, Inverse, TaskCommit, TaskPrepare};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -22,8 +22,8 @@ struct CopyCommit {
 }
 
 #[async_trait]
-impl TaskPrepare for File {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
+impl TaskPrepare<Forward> for File {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
         match self {
             File::Copy { from, to } => {
                 let from_c = from.clone();
@@ -40,7 +40,7 @@ impl TaskPrepare for File {
 }
 
 #[async_trait]
-impl TaskCommit for CopyCommit {
+impl TaskCommit<Forward> for CopyCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
@@ -67,8 +67,8 @@ enum InverseCommit {
 }
 
 #[async_trait]
-impl TaskInversePrepare for File {
-    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
+impl TaskPrepare<Inverse> for File {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
         match self {
             File::Copy { to, .. } => {
                 let backup = delete(to)
@@ -83,8 +83,8 @@ impl TaskInversePrepare for File {
 }
 
 #[async_trait]
-impl TaskInverseCommit for InverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> Result<()> {
+impl TaskCommit<Inverse> for InverseCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
             InverseCommit::Copy { to, backup } => {
                 if to.exists() {

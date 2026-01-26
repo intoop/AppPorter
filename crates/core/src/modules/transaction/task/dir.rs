@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use utils::folder::{CopyHandle, DeleteHandle, MoveHandle, copy, delete, r#move};
 
-use super::{TaskCommit, TaskInverseCommit, TaskInversePrepare, TaskPrepare};
+use super::{Forward, Inverse, TaskCommit, TaskPrepare};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -36,8 +36,8 @@ struct DeleteCommit {
 }
 
 #[async_trait]
-impl TaskPrepare for Dir {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
+impl TaskPrepare<Forward> for Dir {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
         match self {
             Dir::Copy { from, to } => {
                 let from_c = from.clone();
@@ -72,7 +72,7 @@ impl TaskPrepare for Dir {
 }
 
 #[async_trait]
-impl TaskCommit for CopyCommit {
+impl TaskCommit<Forward> for CopyCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
@@ -91,7 +91,7 @@ impl TaskCommit for CopyCommit {
 }
 
 #[async_trait]
-impl TaskCommit for MoveCommit {
+impl TaskCommit<Forward> for MoveCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
@@ -110,7 +110,7 @@ impl TaskCommit for MoveCommit {
 }
 
 #[async_trait]
-impl TaskCommit for DeleteCommit {
+impl TaskCommit<Forward> for DeleteCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(h) = self.handle {
             tokio::task::spawn_blocking(move || h.commit())
@@ -138,8 +138,8 @@ enum InverseCommit {
 }
 
 #[async_trait]
-impl TaskInversePrepare for Dir {
-    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
+impl TaskPrepare<Inverse> for Dir {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
         match self {
             Dir::Copy { to, .. } => {
                 let backup = delete(to)
@@ -168,8 +168,8 @@ impl TaskInversePrepare for Dir {
 }
 
 #[async_trait]
-impl TaskInverseCommit for InverseCommit {
-    async fn commit_inverse(self: Box<Self>) -> Result<()> {
+impl TaskCommit<Inverse> for InverseCommit {
+    async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
             InverseCommit::Copy { to, backup } => {
                 if to.exists() {

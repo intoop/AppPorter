@@ -4,12 +4,9 @@ pub mod progress;
 pub mod task;
 
 use inverse_task::InverseTask;
-use task::Task;
+use task::{Forward, Inverse, Task, TaskCommit, TaskPrepare as _};
 
-use crate::{
-    prelude::*,
-    transaction::task::{TaskInversePrepare as _, TaskPrepare as _},
-};
+use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -57,19 +54,19 @@ impl Transaction {
 
     pub async fn execute(&mut self) -> Result<()> {
         let task_count = self.tasks.len();
-        let mut forward_handles = Vec::with_capacity(task_count);
-        let mut inverse_handles = Vec::with_capacity(task_count);
+        let mut forward_handles: Vec<Box<dyn TaskCommit<Forward>>> = Vec::with_capacity(task_count);
+        let mut inverse_handles: Vec<Box<dyn TaskCommit<Inverse>>> = Vec::with_capacity(task_count);
 
         for index in 0..task_count {
             let (forward, inverse) = match &self.tasks[index] {
                 TaskOrInverse::Task(task) => {
-                    let forward = task.prepare().await?;
-                    let inverse = task.prepare_inverse().await?;
+                    let forward: Box<dyn TaskCommit<Forward>> = task.prepare().await?;
+                    let inverse: Box<dyn TaskCommit<Inverse>> = task.prepare().await?;
                     (forward, inverse)
                 }
                 TaskOrInverse::Inverse(inverse_task) => {
-                    let forward = inverse_task.prepare().await?;
-                    let inverse = inverse_task.prepare_inverse().await?;
+                    let forward: Box<dyn TaskCommit<Forward>> = inverse_task.prepare().await?;
+                    let inverse: Box<dyn TaskCommit<Inverse>> = inverse_task.prepare().await?;
                     (forward, inverse)
                 }
             };
@@ -80,7 +77,7 @@ impl Transaction {
         for (index, handle) in forward_handles.into_iter().enumerate() {
             if let Err(e) = handle.commit().await {
                 for i in (0..=index).rev() {
-                    let _ = inverse_handles.remove(i).commit_inverse().await;
+                    let _ = inverse_handles.remove(i).commit().await;
                 }
                 return Err(e);
             }
