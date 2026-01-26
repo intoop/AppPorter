@@ -29,7 +29,7 @@ impl TaskCommit for DirCopyCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
-        tokio::task::spawn_blocking(move || atomic_fs::copy_dir_commit(self.handle))
+        tokio::task::spawn_blocking(move || atomic_fs::copy_dir_commit(&self.handle))
             .await
             .with_context(|| {
                 format!(

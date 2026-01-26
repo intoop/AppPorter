@@ -63,7 +63,7 @@ pub fn copy_prepare(from: &Path, to: &Path) -> Result<CopyHandle> {
     temp_file
         .as_file()
         .sync_all()
-        .with_context(|| format!("Failed to sync temp file"))?;
+        .context("Failed to sync temp file")?;
 
     let temp_path = temp_file.into_temp_path();
 
@@ -185,7 +185,7 @@ pub fn copy_dir_prepare(src: &Path, dst: &Path) -> Result<CopyDirHandle> {
     })
 }
 
-pub fn copy_dir_commit(handle: CopyDirHandle) -> Result<()> {
+pub fn copy_dir_commit(handle: &CopyDirHandle) -> Result<()> {
     if handle.dest.exists() {
         delete_dir(&handle.dest)?;
     }
@@ -195,7 +195,7 @@ pub fn copy_dir_commit(handle: CopyDirHandle) -> Result<()> {
 
 pub fn copy_dir(src: &Path, dst: &Path) -> Result<()> {
     let handle = copy_dir_prepare(src, dst)?;
-    copy_dir_commit(handle)
+    copy_dir_commit(&handle)
 }
 
 pub async fn async_copy_dir(src: &Path, dst: &Path) -> Result<()> {

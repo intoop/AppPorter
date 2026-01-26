@@ -336,10 +336,10 @@ pub async fn execute_config(porter_name: &str, entry_input: EntryInput) -> Resul
     })
 }
 
-pub async fn execute_install(
+pub async fn execute_install<S: ::std::hash::BuildHasher>(
     porter_name: &str,
     entry_input: EntryInput,
-    config_values: HashMap<String, JsonValue>,
+    config_values: HashMap<String, JsonValue, S>,
     app_id: String,
 ) -> Result<Vec<Task>> {
     let script = get_script(porter_name).await?;
@@ -376,7 +376,7 @@ pub async fn execute_install(
 
         let result: rquickjs::Value = func
             .call((entry_value, config_value, app_id.clone()))
-            .map_err(|e| anyhow!("Error calling install function: {}", e))?;
+            .map_err(|e| anyhow!("Error calling install function: {e}"))?;
 
         let result = if result.is_promise() {
             let promise: rquickjs::Promise = result
@@ -385,7 +385,7 @@ pub async fn execute_install(
             while js_ctx.execute_pending_job() {}
             promise
                 .finish::<rquickjs::Value>()
-                .map_err(|e| anyhow!("Error waiting for install promise: {}", e))?
+                .map_err(|e| anyhow!("Error waiting for install promise: {e}"))?
         } else {
             result
         };

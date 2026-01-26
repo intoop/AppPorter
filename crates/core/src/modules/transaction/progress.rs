@@ -17,8 +17,7 @@ impl GlobalSender {
         self.0
             .get_or_init(|| RwLock::new(None.into()))
             .read()
-            .expect("Failed to read progress sender lock")
-            .clone()
+            .map_or_else(|_| None.into(), |guard| guard.clone())
     }
 }
 

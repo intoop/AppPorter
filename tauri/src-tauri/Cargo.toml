@@ -18,7 +18,6 @@
     appporter-utils = { workspace = true }
 
     anyhow = { workspace = true }
-    serde = { workspace = true }
     serde_json = { workspace = true }
     specta = { workspace = true }
     specta-typescript = { workspace = true }

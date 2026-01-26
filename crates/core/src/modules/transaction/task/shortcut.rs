@@ -94,7 +94,7 @@ impl TaskExecute for Shortcut {
                 shortcut_name,
             } => {
                 let handle = shortcut::delete_prepare(
-                    shortcut_path
+                    &shortcut_path
                         .resolve()
                         .await
                         .context("Failed to resolve shortcut path")?,

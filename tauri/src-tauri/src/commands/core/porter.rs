@@ -48,10 +48,10 @@ pub(crate) async fn porter_install_with_config(
     let app_id = {
         let timestamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map_err(|e| anyhow::anyhow!("Time error: {}", e))
+            .map_err(|e| anyhow::anyhow!("Time error: {e}"))
             .map_cmd_err()?
             .as_millis();
-        format!("app-{}", timestamp)
+        format!("app-{timestamp}")
     };
 
     let tasks = runtime::execute_install(

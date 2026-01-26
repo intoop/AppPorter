@@ -30,18 +30,23 @@ async fn run() -> Result<()> {
         .index_apps()
         .await
         .map_cmd_err()?;
+    let exe_path = std::env::current_exe()
+        .map_err(|e| CommandError::Other(format!("Failed to get executable path: {e}")))
+        .map_cmd_err()?;
+    let exe_parent = exe_path
+        .parent()
+        .ok_or_else(|| CommandError::Other("Executable has no parent directory".to_owned()))
+        .map_cmd_err()?;
+    let porters_path = exe_parent.join("porters");
+    let porters_path_str = porters_path
+        .to_str()
+        .ok_or_else(|| CommandError::Other("Porters path contains invalid UTF-8".to_owned()))
+        .map_cmd_err()?;
+
     porter::database::PorterDatabase::global()
         .await
         .map_cmd_err()?
-        .index_porters(
-            std::env::current_exe()
-                .unwrap()
-                .parent()
-                .unwrap()
-                .join("porters")
-                .to_str()
-                .unwrap(),
-        )
+        .index_porters(porters_path_str)
         .await
         .map_cmd_err()?;
 

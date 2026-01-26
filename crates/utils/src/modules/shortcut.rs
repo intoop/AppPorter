@@ -23,18 +23,20 @@ pub fn create_prepare(
 ) -> Result<ShortcutHandle> {
     let mut shell_link = ShellLink::default();
 
-    shell_link.set_working_dir(Some(
-        target_path.parent().unwrap().to_str().unwrap().to_owned(),
-    ));
-    shell_link.set_relative_path(Some(format!(
-        "./{}",
-        target_path
-            .file_name()
-            .unwrap()
-            .to_str()
-            .unwrap()
-            .to_owned()
-    )));
+    let parent = target_path
+        .parent()
+        .ok_or_else(|| anyhow!("Target path has no parent directory"))?;
+    let parent_str = parent
+        .to_str()
+        .ok_or_else(|| anyhow!("Parent path contains invalid UTF-8"))?;
+    shell_link.set_working_dir(Some(parent_str.to_owned()));
+    let file_name = target_path
+        .file_name()
+        .ok_or_else(|| anyhow!("Target path has no file name"))?;
+    let file_name_str = file_name
+        .to_str()
+        .ok_or_else(|| anyhow!("File name contains invalid UTF-8"))?;
+    shell_link.set_relative_path(Some(format!("./{file_name_str}")));
 
     if let Some(shortcut_icon_path) = shortcut_icon_path {
         shell_link.set_icon_location(Some(shortcut_icon_path.to_owned()));
@@ -57,7 +59,7 @@ pub fn create_prepare(
 pub fn create_commit(handle: &ShortcutHandle) -> Result<()> {
     handle
         .shell_link
-        .create_lnk(&handle.shortcut_path.display().to_string())
+        .create_lnk(handle.shortcut_path.display().to_string())
         .with_context(|| {
             format!(
                 "Failed to create shortcut {}",
@@ -88,7 +90,7 @@ pub struct ShortcutDeleteHandle {
 }
 
 pub fn delete_prepare(
-    shortcut_dir_path: PathBuf,
+    shortcut_dir_path: &Path,
     app_name: &str,
 ) -> Result<Option<ShortcutDeleteHandle>> {
     let shortcut_path = shortcut_dir_path.join(format!("{app_name}.lnk"));
@@ -108,7 +110,7 @@ pub async fn delete_commit(handle: Option<ShortcutDeleteHandle>) -> Result<()> {
     Ok(())
 }
 
-pub async fn delete(shortcut_dir_path: PathBuf, app_name: &str) -> Result<()> {
+pub async fn delete(shortcut_dir_path: &Path, app_name: &str) -> Result<()> {
     let handle = delete_prepare(shortcut_dir_path, app_name)?;
     delete_commit(handle).await
 }
