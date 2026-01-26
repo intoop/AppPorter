@@ -16,14 +16,15 @@ pub enum Archive {
 }
 
 #[derive(Debug)]
-struct ArchiveCommit {
+struct ExtractCommit {
     handle: archive::ExtractHandle,
 }
 
 #[async_trait]
-impl TaskCommit for ArchiveCommit {
+impl TaskCommit for ExtractCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
-        archive::extract_commit(self.handle)
+        self.handle
+            .commit()
             .await
             .context("Failed to extract archive")?;
         Ok(())
@@ -39,7 +40,7 @@ impl TaskExecute for Archive {
                 destination_path,
                 password,
             } => {
-                let handle = archive::extract_prepare(
+                let handle = archive::extract_all(
                     archive_path,
                     destination_path,
                     &progress::SENDER.get(),
@@ -47,45 +48,32 @@ impl TaskExecute for Archive {
                 )
                 .await
                 .with_context(|| format!("Failed to extract archive {}", archive_path.display()))?;
-                Ok(Box::new(ArchiveCommit { handle }))
+                Ok(Box::new(ExtractCommit { handle }))
             }
         }
     }
 }
 
 #[derive(Debug)]
-struct ArchiveInverseCommit {
+struct InverseCommit {
     destination_path: PathBuf,
     existed_before: bool,
 }
 
 #[async_trait]
-impl TaskInverseCommit for ArchiveInverseCommit {
+impl TaskInverseCommit for InverseCommit {
     async fn commit_inverse(self: Box<Self>) -> Result<()> {
         if !self.existed_before && self.destination_path.exists() {
-            tokio::task::spawn_blocking({
-                let path = self.destination_path.clone();
-                move || {
-                    if path.is_dir() {
-                        std::fs::remove_dir_all(&path)
-                    } else {
-                        std::fs::remove_file(&path)
-                    }
-                }
+            let path = self.destination_path.clone();
+            tokio::task::spawn_blocking(move || {
+                (if path.is_dir() {
+                    std::fs::remove_dir_all(&path)
+                } else {
+                    std::fs::remove_file(&path)
+                })
+                .with_context(|| format!("Failed to delete directory {}", path.display()))
             })
-            .await
-            .with_context(|| {
-                format!(
-                    "Failed to delete directory {}",
-                    self.destination_path.display()
-                )
-            })?
-            .with_context(|| {
-                format!(
-                    "Failed to delete directory {}",
-                    self.destination_path.display()
-                )
-            })?;
+            .await??;
         }
         Ok(())
     }
@@ -97,7 +85,7 @@ impl TaskInverseExecute for Archive {
         match self {
             Archive::Extract {
                 destination_path, ..
-            } => Ok(Box::new(ArchiveInverseCommit {
+            } => Ok(Box::new(InverseCommit {
                 existed_before: destination_path.exists(),
                 destination_path: destination_path.clone(),
             })),

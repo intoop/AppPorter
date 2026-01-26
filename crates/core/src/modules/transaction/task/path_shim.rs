@@ -23,20 +23,23 @@ pub enum PathShim {
     },
 }
 
-pub(crate) use path_shim::{PathShimAddHandle, PathShimDeleteHandle, PathShimInitHandle};
+pub(crate) use path_shim::{AddHandle, DeleteHandle, InitHandle};
 
 #[derive(Debug)]
-struct PathShimAddCommit {
-    init_handle: Option<PathShimInitHandle>,
-    add_handle: PathShimAddHandle,
+struct AddCommit {
+    init_handle: Option<InitHandle>,
+    add_handle: AddHandle,
 }
 
 #[async_trait]
-impl TaskCommit for PathShimAddCommit {
+impl TaskCommit for AddCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
-        path_shim::init_commit(self.init_handle).context("Failed to add to path shim")?;
+        if let Some(init_handle) = self.init_handle {
+            init_handle.commit().context("Failed to add to path shim")?;
+        }
 
-        path_shim::add_commit(self.add_handle)
+        self.add_handle
+            .commit()
             .await
             .context("Failed to add to path shim")?;
         Ok(())
@@ -44,14 +47,15 @@ impl TaskCommit for PathShimAddCommit {
 }
 
 #[derive(Debug)]
-struct PathShimDeleteCommit {
-    handle: PathShimDeleteHandle,
+struct DeleteCommit {
+    handle: DeleteHandle,
 }
 
 #[async_trait]
-impl TaskCommit for PathShimDeleteCommit {
+impl TaskCommit for DeleteCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
-        path_shim::delete_commit(self.handle)
+        self.handle
+            .commit()
             .await
             .context("Failed to add to path shim")?;
         Ok(())
@@ -69,15 +73,15 @@ impl TaskExecute for PathShim {
                 target_path,
                 is_gui,
             } => {
-                let init_handle = path_shim::init_prepare(*scope, main_library_path)
+                let init_handle = path_shim::init(*scope, main_library_path)
                     .context("Failed to add to path shim")?;
 
                 let add_handle =
-                    path_shim::add_prepare(*scope, main_library_path, name, target_path, *is_gui)
+                    path_shim::add(*scope, main_library_path, name, target_path, *is_gui)
                         .await
                         .context("Failed to add to path shim")?;
 
-                Ok(Box::new(PathShimAddCommit {
+                Ok(Box::new(AddCommit {
                     init_handle,
                     add_handle,
                 }))
@@ -88,16 +92,16 @@ impl TaskExecute for PathShim {
                 main_library_path,
                 name,
             } => {
-                let handle = path_shim::delete_prepare(*scope, main_library_path, name)
+                let handle = path_shim::delete(*scope, main_library_path, name)
                     .context("Failed to add to path shim")?;
-                Ok(Box::new(PathShimDeleteCommit { handle }))
+                Ok(Box::new(DeleteCommit { handle }))
             }
         }
     }
 }
 
 #[derive(Debug)]
-enum PathShimInverseCommit {
+enum InverseCommit {
     Delete {
         scope: Scope,
         main_library_path: PathBuf,
@@ -114,36 +118,37 @@ enum PathShimInverseCommit {
 }
 
 #[async_trait]
-impl TaskInverseCommit for PathShimInverseCommit {
+impl TaskInverseCommit for InverseCommit {
     async fn commit_inverse(self: Box<Self>) -> Result<()> {
         match *self {
-            PathShimInverseCommit::Delete {
+            InverseCommit::Delete {
                 scope,
                 main_library_path,
                 name,
             } => {
-                let handle = path_shim::delete_prepare(scope, &main_library_path, &name)
+                let handle = path_shim::delete(scope, &main_library_path, &name)
                     .context("Failed to add to path shim")?;
-                path_shim::delete_commit(handle)
+                handle
+                    .commit()
                     .await
                     .context("Failed to add to path shim")?;
             }
-            PathShimInverseCommit::Restore {
+            InverseCommit::Restore {
                 scope,
                 main_library_path,
                 name,
                 target_path,
                 is_gui,
             } => {
-                let handle =
-                    path_shim::add_prepare(scope, &main_library_path, &name, &target_path, is_gui)
-                        .await
-                        .context("Failed to add to path shim")?;
-                path_shim::add_commit(handle)
+                let handle = path_shim::add(scope, &main_library_path, &name, &target_path, is_gui)
+                    .await
+                    .context("Failed to add to path shim")?;
+                handle
+                    .commit()
                     .await
                     .context("Failed to add to path shim")?;
             }
-            PathShimInverseCommit::None => {}
+            InverseCommit::None => {}
         }
         Ok(())
     }
@@ -159,13 +164,13 @@ impl TaskInverseExecute for PathShim {
                 name,
                 ..
             } => {
-                let handle = path_shim::delete_prepare(*scope, main_library_path, name)
+                let handle = path_shim::delete(*scope, main_library_path, name)
                     .context("Failed to add to path shim")?;
 
                 if handle.bin_path.exists() {
-                    Ok(Box::new(PathShimInverseCommit::None))
+                    Ok(Box::new(InverseCommit::None))
                 } else {
-                    Ok(Box::new(PathShimInverseCommit::Delete {
+                    Ok(Box::new(InverseCommit::Delete {
                         scope: *scope,
                         main_library_path: main_library_path.clone(),
                         name: name.clone(),
@@ -177,7 +182,7 @@ impl TaskInverseExecute for PathShim {
                 main_library_path,
                 name,
             } => {
-                let handle = path_shim::delete_prepare(*scope, main_library_path, name)
+                let handle = path_shim::delete(*scope, main_library_path, name)
                     .context("Failed to add to path shim")?;
 
                 if handle.shim_config_path.exists() {
@@ -185,7 +190,7 @@ impl TaskInverseExecute for PathShim {
                         .await
                         .context("Invalid path")?;
 
-                    Ok(Box::new(PathShimInverseCommit::Restore {
+                    Ok(Box::new(InverseCommit::Restore {
                         scope: *scope,
                         main_library_path: main_library_path.clone(),
                         name: name.clone(),
@@ -193,7 +198,7 @@ impl TaskInverseExecute for PathShim {
                         is_gui: false,
                     }))
                 } else {
-                    Ok(Box::new(PathShimInverseCommit::None))
+                    Ok(Box::new(InverseCommit::None))
                 }
             }
         }

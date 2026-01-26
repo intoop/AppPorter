@@ -100,12 +100,12 @@ pub fn sanitize_path(path: &str) -> String {
 #[derive(Debug)]
 pub struct ExtractHandle {
     temp_dir: tempfile::TempDir,
-    install_path: PathBuf,
+    output_path: PathBuf,
 }
 
 pub async fn extract_all(
     archive_path: &Path,
-    install_path: &Path,
+    output_path: &Path,
     tx: &OptionalSender<u32>,
     password: Option<&str>,
 ) -> Result<ExtractHandle> {
@@ -133,13 +133,13 @@ pub async fn extract_all(
     }
 
     let paths = parse_7z_output(&String::from_utf8_lossy(&output.stdout));
-    let canonical_install_path = tokio::fs::canonicalize(install_path)
+    let canonical_output_path = tokio::fs::canonicalize(output_path)
         .await
-        .with_context(|| format!("Failed to canonicalize path {}", install_path.display()))?;
+        .with_context(|| format!("Failed to canonicalize path {}", output_path.display()))?;
 
     for path in &paths {
-        let target_path = Path::new(install_path).join(sanitize_path(path));
-        let parent_path = target_path.parent().unwrap_or(Path::new(install_path));
+        let target_path = Path::new(output_path).join(sanitize_path(path));
+        let parent_path = target_path.parent().unwrap_or(Path::new(output_path));
         let canonical_path = tokio::fs::canonicalize(parent_path)
             .await
             .with_context(|| {
@@ -149,14 +149,14 @@ pub async fn extract_all(
                 )
             })?;
 
-        if !canonical_path.starts_with(&canonical_install_path) {
+        if !canonical_path.starts_with(&canonical_output_path) {
             anyhow::bail!("Path traversal detected in archive entry {path}");
         }
     }
 
-    let parent_path = install_path
+    let parent_path = output_path
         .parent()
-        .context("Failed to get executable directory")?;
+        .context("Failed to get parent directory")?;
     let temp_dir = tempfile::TempDir::new_in(parent_path).with_context(|| {
         format!(
             "Failed to write embedded 7-Zip file {}",
@@ -236,28 +236,25 @@ pub async fn extract_all(
 
     Ok(ExtractHandle {
         temp_dir,
-        install_path: install_path.to_path_buf(),
+        output_path: output_path.to_path_buf(),
     })
 }
 
 impl ExtractHandle {
     pub async fn commit(self) -> Result<()> {
-        if self.install_path.exists() {
-            tokio::fs::remove_dir_all(&self.install_path)
+        if self.output_path.exists() {
+            tokio::fs::remove_dir_all(&self.output_path)
                 .await
                 .with_context(|| {
-                    format!(
-                        "Failed to read metadata for {}",
-                        self.install_path.display()
-                    )
+                    format!("Failed to remove directory {}", self.output_path.display())
                 })?;
         }
-        tokio::fs::rename(self.temp_dir.path(), &self.install_path)
+        tokio::fs::rename(self.temp_dir.path(), &self.output_path)
             .await
             .with_context(|| {
                 format!(
-                    "Failed to read metadata for {}",
-                    self.install_path.display()
+                    "Failed to rename directory to {}",
+                    self.output_path.display()
                 )
             })?;
         Ok(())
@@ -267,12 +264,14 @@ impl ExtractHandle {
 #[derive(Debug)]
 pub struct ExtractFileHandle {
     temp_file: PathBuf,
+    target_path: PathBuf,
     _temp_dir: tempfile::TempDir,
 }
 
 pub async fn extract_file(
     archive_path: &Path,
     file_path_in_archive: &str,
+    target_path: &Path,
     password: Option<&str>,
 ) -> Result<ExtractFileHandle> {
     if !archive_path.exists() {
@@ -370,30 +369,26 @@ pub async fn extract_file(
 
     Ok(ExtractFileHandle {
         temp_file: extracted_file,
+        target_path: target_path.to_path_buf(),
         _temp_dir: temp_dir,
     })
 }
 
 impl ExtractFileHandle {
-    #[must_use]
-    pub fn get_temp_path(&self) -> &Path {
-        &self.temp_file
-    }
-
-    pub async fn commit(self, target_path: &Path) -> Result<()> {
-        if let Some(parent) = target_path.parent() {
+    pub async fn commit(self) -> Result<()> {
+        if let Some(parent) = self.target_path.parent() {
             tokio::fs::create_dir_all(parent)
                 .await
                 .with_context(|| format!("Failed to create directory {}", parent.display()))?;
         }
 
-        tokio::fs::copy(&self.temp_file, target_path)
+        tokio::fs::copy(&self.temp_file, &self.target_path)
             .await
             .with_context(|| {
                 format!(
                     "Failed to copy file from {} to {}",
                     self.temp_file.display(),
-                    target_path.display()
+                    self.target_path.display()
                 )
             })?;
 

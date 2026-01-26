@@ -1,4 +1,4 @@
-use appporter_utils::{config_file::ConfigFile, system_info::Env};
+use appporter_utils::{config_file::ConfigFile, system_info::get_system_drive_letter};
 
 use crate::prelude::*;
 
@@ -26,7 +26,7 @@ impl Default for Preferences {
             install_preferences: DefaultInstallPreferences {
                 library_path: PathBuf::from(format!(
                     r"{}:\{}",
-                    Env::default().system_drive_letter.to_string_lossy(),
+                    get_system_drive_letter(),
                     "AppPorter-Library"
                 )),
                 scope: Scope::CurrentUser,

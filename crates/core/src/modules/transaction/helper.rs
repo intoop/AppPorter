@@ -6,13 +6,24 @@ pub async fn get_file_metadata(path: &str) -> Result<appporter_utils::metadata::
     appporter_utils::metadata::get(path).await
 }
 
-pub async fn extract(
+pub async fn extract_file(
     archive_path: &str,
     selected_path: &str,
     password: Option<&str>,
 ) -> Result<PathBuf> {
-    appporter_utils::archive::extract_single_file(Path::new(archive_path), selected_path, password)
-        .await
+    let target_path = Path::new("");
+
+    appporter_utils::archive::extract_file(
+        Path::new(archive_path),
+        selected_path,
+        target_path,
+        password,
+    )
+    .await?
+    .commit()
+    .await?;
+
+    Ok(target_path.to_owned())
 }
 
 pub async fn get_library(library_path: Option<&str>) -> Result<PathBuf> {

@@ -62,7 +62,7 @@ pub fn copy(from: &Path, to: &Path) -> Result<CopyHandle> {
 }
 
 impl CopyHandle {
-    pub fn copy_commit(self) -> Result<()> {
+    pub fn commit(self) -> Result<()> {
         self.temp_path
             .persist(&self.dest)
             .with_context(|| format!("Failed to persist temp path for {}", self.dest.display()))?;

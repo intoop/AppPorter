@@ -44,7 +44,7 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
     )?;
 
     globals.set(
-        "extract",
+        "extract_file",
         rquickjs::Function::new(
             js_ctx.clone(),
             |archive_path: String, selected_path: String, password: Option<String>| -> String {
@@ -55,7 +55,7 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
                             return String::new();
                         }
                     };
-                    let result = handle.block_on(crate::transaction::helper::extract(
+                    let result = handle.block_on(crate::transaction::helper::extract_file(
                         &archive_path,
                         &selected_path,
                         password.as_deref(),
