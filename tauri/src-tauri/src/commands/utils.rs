@@ -1,11 +1,13 @@
-use appporter_utils::{archive_preview, disk, download, env, icon, metadata, open, validation};
+use appporter_utils::{
+    archive_preview, disk, download, icon, metadata, open, system_info, validation,
+};
 
 use crate::prelude::*;
 
 #[command(async)]
 #[specta]
-pub(crate) async fn read_env() -> Result<env::Env> {
-    env::Env::read().await.map_cmd_err()
+pub(crate) async fn read_env() -> Result<system_info::Env> {
+    system_info::Env::read().await.map_cmd_err()
 }
 
 #[command(async)]
