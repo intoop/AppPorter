@@ -15,7 +15,7 @@ impl std::fmt::Debug for ShortcutHandle {
     }
 }
 
-pub fn create_prepare(
+pub fn create(
     shortcut_dir_path: &Path,
     shortcut_name: &str,
     shortcut_icon_path: Option<&str>,
@@ -56,31 +56,15 @@ pub fn create_prepare(
     })
 }
 
-pub fn create_commit(handle: &ShortcutHandle) -> Result<()> {
-    handle
-        .shell_link
-        .create_lnk(handle.shortcut_path.display().to_string())
-        .with_context(|| {
-            format!(
-                "Failed to create shortcut {}",
-                handle.shortcut_path.display()
-            )
-        })?;
-    Ok(())
-}
-
-pub fn create(
-    shortcut_dir_path: &Path,
-    shortcut_name: &str,
-    shortcut_icon_path: Option<&str>,
-    target_path: &Path,
-) -> Result<()> {
-    create_commit(&create_prepare(
-        shortcut_dir_path,
-        shortcut_name,
-        shortcut_icon_path,
-        target_path,
-    )?)
+impl ShortcutHandle {
+    pub fn commit(self) -> Result<()> {
+        self.shell_link
+            .create_lnk(self.shortcut_path.display().to_string())
+            .with_context(|| {
+                format!("Failed to create shortcut {}", self.shortcut_path.display())
+            })?;
+        Ok(())
+    }
 }
 
 #[derive(Debug)]
@@ -88,10 +72,7 @@ pub struct ShortcutDeleteHandle {
     shortcut_path: PathBuf,
 }
 
-pub fn delete_prepare(
-    shortcut_dir_path: &Path,
-    app_name: &str,
-) -> Result<Option<ShortcutDeleteHandle>> {
+pub fn delete(shortcut_dir_path: &Path, app_name: &str) -> Result<Option<ShortcutDeleteHandle>> {
     let shortcut_path = shortcut_dir_path.join(format!("{app_name}.lnk"));
     if shortcut_path.exists() {
         Ok(Some(ShortcutDeleteHandle { shortcut_path }))
@@ -100,16 +81,13 @@ pub fn delete_prepare(
     }
 }
 
-pub async fn delete_commit(handle: Option<ShortcutDeleteHandle>) -> Result<()> {
-    if let Some(h) = handle {
-        tokio::fs::remove_file(&h.shortcut_path)
+impl ShortcutDeleteHandle {
+    pub async fn commit(self) -> Result<()> {
+        tokio::fs::remove_file(&self.shortcut_path)
             .await
-            .with_context(|| format!("Failed to delete shortcut {}", h.shortcut_path.display()))?;
+            .with_context(|| {
+                format!("Failed to delete shortcut {}", self.shortcut_path.display())
+            })?;
+        Ok(())
     }
-    Ok(())
-}
-
-pub async fn delete(shortcut_dir_path: &Path, app_name: &str) -> Result<()> {
-    let handle = delete_prepare(shortcut_dir_path, app_name)?;
-    delete_commit(handle).await
 }

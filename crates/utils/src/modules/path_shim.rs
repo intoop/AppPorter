@@ -3,19 +3,14 @@ use crate::{env_var, prelude::*};
 const SHIM_CLI_BIN: &[u8] = include_bytes!("../../resources/appporter-shim-cli.exe");
 const SHIM_GUI_BIN: &[u8] = include_bytes!("../../resources/appporter-shim-gui.exe");
 
-pub fn init(scope: Scope, main_library_path: &Path) -> Result<()> {
-    let handle = init_prepare(scope, main_library_path)?;
-    init_commit(handle)
-}
-
 #[derive(Debug)]
-pub struct PathShimInitHandle {
+pub struct InitHandle {
     scope: Scope,
     path_name: &'static str,
     new_path: String,
 }
 
-pub fn init_prepare(scope: Scope, main_library_path: &Path) -> Result<Option<PathShimInitHandle>> {
+pub fn init(scope: Scope, main_library_path: &Path) -> Result<Option<InitHandle>> {
     let path_shim_path = resolve_shim_path(scope, main_library_path);
     let path_shim_path = path_shim_path.to_string_lossy();
 
@@ -38,18 +33,26 @@ pub fn init_prepare(scope: Scope, main_library_path: &Path) -> Result<Option<Pat
     current_path_vec.push(path_shim_path.as_ref());
     let new_path = current_path_vec.join(";");
 
-    Ok(Some(PathShimInitHandle {
+    Ok(Some(InitHandle {
         scope,
         path_name,
         new_path,
     }))
 }
 
-pub fn init_commit(handle: Option<PathShimInitHandle>) -> Result<()> {
-    if let Some(h) = handle {
-        env_var::set(&h.scope, h.path_name, &h.new_path)?;
+impl InitHandle {
+    pub fn commit(self) -> Result<()> {
+        env_var::set(&self.scope, self.path_name, &self.new_path)?;
+        Ok(())
     }
-    Ok(())
+}
+
+#[derive(Debug)]
+pub struct AddHandle {
+    bin_path: PathBuf,
+    shim_bytes: &'static [u8],
+    shim_config_path: PathBuf,
+    target_path_str: String,
 }
 
 pub async fn add(
@@ -58,26 +61,7 @@ pub async fn add(
     name: &str,
     target_path: &Path,
     is_gui: bool,
-) -> Result<()> {
-    let handle = add_prepare(scope, main_library_path, name, target_path, is_gui).await?;
-    add_commit(handle).await
-}
-
-#[derive(Debug)]
-pub struct PathShimAddHandle {
-    bin_path: PathBuf,
-    shim_bytes: &'static [u8],
-    shim_config_path: PathBuf,
-    target_path_str: String,
-}
-
-pub async fn add_prepare(
-    scope: Scope,
-    main_library_path: &Path,
-    name: &str,
-    target_path: &Path,
-    is_gui: bool,
-) -> Result<PathShimAddHandle> {
+) -> Result<AddHandle> {
     let shim_bytes = if is_gui { SHIM_GUI_BIN } else { SHIM_CLI_BIN };
 
     let path_shim_path = resolve_shim_path(scope, main_library_path);
@@ -95,7 +79,7 @@ pub async fn add_prepare(
     let bin_path = Path::new(&path_shim_path).join(format!("{name}.exe"));
     let shim_config_path = path_shim_config_path.join(format!("{name}.shim"));
 
-    Ok(PathShimAddHandle {
+    Ok(AddHandle {
         bin_path,
         shim_bytes,
         shim_config_path,
@@ -103,65 +87,57 @@ pub async fn add_prepare(
     })
 }
 
-pub async fn add_commit(handle: PathShimAddHandle) -> Result<()> {
-    tokio::fs::write(&handle.bin_path, handle.shim_bytes)
-        .await
-        .with_context(|| format!("Failed to write file {}", handle.bin_path.display()))?;
+impl AddHandle {
+    pub async fn commit(self) -> Result<()> {
+        tokio::fs::write(&self.bin_path, self.shim_bytes)
+            .await
+            .with_context(|| format!("Failed to write file {}", self.bin_path.display()))?;
 
-    tokio::fs::write(&handle.shim_config_path, handle.target_path_str.as_bytes())
-        .await
-        .with_context(|| format!("Failed to write file {}", handle.shim_config_path.display()))?;
+        tokio::fs::write(&self.shim_config_path, self.target_path_str.as_bytes())
+            .await
+            .with_context(|| format!("Failed to write file {}", self.shim_config_path.display()))?;
 
-    Ok(())
-}
-
-pub async fn delete(scope: Scope, main_library_path: &Path, name: &str) -> Result<()> {
-    let handle = delete_prepare(scope, main_library_path, name)?;
-    delete_commit(handle).await
+        Ok(())
+    }
 }
 
 #[derive(Debug)]
-pub struct PathShimDeleteHandle {
+pub struct DeleteHandle {
     pub bin_path: PathBuf,
     pub shim_config_path: PathBuf,
 }
 
-pub fn delete_prepare(
-    scope: Scope,
-    main_library_path: &Path,
-    name: &str,
-) -> Result<PathShimDeleteHandle> {
+pub fn delete(scope: Scope, main_library_path: &Path, name: &str) -> Result<DeleteHandle> {
     let path_shim_path = resolve_shim_path(scope, main_library_path);
     let path_shim_config_path = path_shim_path.join("config");
 
     let bin_path = path_shim_path.join(format!("{name}.exe"));
     let shim_config_path = path_shim_config_path.join(format!("{name}.shim"));
 
-    Ok(PathShimDeleteHandle {
+    Ok(DeleteHandle {
         bin_path,
         shim_config_path,
     })
 }
 
-pub async fn delete_commit(handle: PathShimDeleteHandle) -> Result<()> {
-    if handle.bin_path.exists() {
-        tokio::fs::remove_file(&handle.bin_path)
-            .await
-            .with_context(|| format!("Failed to remove file {}", handle.bin_path.display()))?;
-    }
+impl DeleteHandle {
+    pub async fn commit(self) -> Result<()> {
+        if self.bin_path.exists() {
+            tokio::fs::remove_file(&self.bin_path)
+                .await
+                .with_context(|| format!("Failed to remove file {}", self.bin_path.display()))?;
+        }
 
-    if handle.shim_config_path.exists() {
-        tokio::fs::remove_file(&handle.shim_config_path)
-            .await
-            .with_context(|| {
-                format!(
-                    "Failed to remove file {}",
-                    handle.shim_config_path.display()
-                )
-            })?;
-    }
+        if self.shim_config_path.exists() {
+            tokio::fs::remove_file(&self.shim_config_path)
+                .await
+                .with_context(|| {
+                    format!("Failed to remove file {}", self.shim_config_path.display())
+                })?;
+        }
 
-    Ok(())
+        Ok(())
+    }
 }
 
 fn resolve_shim_path(scope: Scope, main_library_path: &Path) -> PathBuf {

@@ -2,7 +2,7 @@ use serde::de::DeserializeOwned;
 
 use crate::prelude::*;
 
-#[async_trait::async_trait]
+#[async_trait]
 pub trait ConfigFile: DeserializeOwned + Serialize + Default + Clone + Send + 'static {
     fn get_file_path() -> Result<PathBuf>;
 
@@ -37,9 +37,8 @@ pub trait ConfigFile: DeserializeOwned + Serialize + Default + Clone + Send + 's
         let content = tokio::fs::read_to_string(&config_path)
             .await
             .with_context(|| format!("Failed to read config text {}", config_path.display()))?;
-        Ok(serde_json::from_str(&content).with_context(|| {
-            format!("Failed to deserialize config {}", config_path.display())
-        })?)
+        Ok(serde_json::from_str(&content)
+            .with_context(|| format!("Failed to deserialize config {}", config_path.display()))?)
     }
 
     async fn save(&self) -> Result<()> {
