@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use utils::archive;
 
-use super::{TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute, progress};
+use super::{TaskCommit, TaskInverseCommit, TaskInversePrepare, TaskPrepare, progress};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -32,7 +32,7 @@ impl TaskCommit for ExtractCommit {
 }
 
 #[async_trait]
-impl TaskExecute for Archive {
+impl TaskPrepare for Archive {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
             Archive::Extract {
@@ -80,7 +80,7 @@ impl TaskInverseCommit for InverseCommit {
 }
 
 #[async_trait]
-impl TaskInverseExecute for Archive {
+impl TaskInversePrepare for Archive {
     async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
             Archive::Extract {

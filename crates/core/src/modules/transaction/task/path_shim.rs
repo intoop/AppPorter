@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use utils::path_shim;
 
-use super::{TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute};
+use super::{TaskCommit, TaskInverseCommit, TaskInversePrepare, TaskPrepare};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -63,7 +63,7 @@ impl TaskCommit for DeleteCommit {
 }
 
 #[async_trait]
-impl TaskExecute for PathShim {
+impl TaskPrepare for PathShim {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
             PathShim::Add {
@@ -155,7 +155,7 @@ impl TaskInverseCommit for InverseCommit {
 }
 
 #[async_trait]
-impl TaskInverseExecute for PathShim {
+impl TaskInversePrepare for PathShim {
     async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
             PathShim::Add {

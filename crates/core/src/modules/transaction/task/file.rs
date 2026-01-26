@@ -4,7 +4,7 @@ use utils::{
     folder::{DeleteHandle, delete},
 };
 
-use super::{TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute};
+use super::{TaskCommit, TaskInverseCommit, TaskInversePrepare, TaskPrepare};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -41,7 +41,7 @@ impl TaskCommit for CopyCommit {
 }
 
 #[async_trait]
-impl TaskExecute for File {
+impl TaskPrepare for File {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
             File::Copy { from, to } => {
@@ -103,7 +103,7 @@ impl TaskInverseCommit for InverseCommit {
 }
 
 #[async_trait]
-impl TaskInverseExecute for File {
+impl TaskInversePrepare for File {
     async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
             File::Copy { to, .. } => {

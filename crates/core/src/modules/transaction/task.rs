@@ -16,11 +16,6 @@ use shortcut::Shortcut;
 use super::progress;
 use crate::prelude::*;
 
-#[async_trait]
-pub trait TaskCommit: Send + std::fmt::Debug {
-    async fn commit(self: Box<Self>) -> Result<()>;
-}
-
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 #[serde(untagged)]
@@ -70,12 +65,12 @@ impl From<Shortcut> for Task {
 }
 
 #[async_trait]
-pub(crate) trait TaskExecute {
+pub(crate) trait TaskPrepare {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit>>;
 }
 
 #[async_trait]
-impl TaskExecute for Task {
+impl TaskPrepare for Task {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
             Task::Archive(task) => task.prepare().await,
@@ -89,17 +84,17 @@ impl TaskExecute for Task {
 }
 
 #[async_trait]
-pub(crate) trait TaskInverseCommit: Send + std::fmt::Debug {
-    async fn commit_inverse(self: Box<Self>) -> Result<()>;
+pub trait TaskCommit: Send + std::fmt::Debug {
+    async fn commit(self: Box<Self>) -> Result<()>;
 }
 
 #[async_trait]
-pub(crate) trait TaskInverseExecute {
+pub(crate) trait TaskInversePrepare {
     async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>>;
 }
 
 #[async_trait]
-impl TaskInverseExecute for Task {
+impl TaskInversePrepare for Task {
     async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
             Task::Archive(task) => task.prepare_inverse().await,
@@ -110,4 +105,9 @@ impl TaskInverseExecute for Task {
             Task::Shortcut(task) => task.prepare_inverse().await,
         }
     }
+}
+
+#[async_trait]
+pub(crate) trait TaskInverseCommit: Send + std::fmt::Debug {
+    async fn commit_inverse(self: Box<Self>) -> Result<()>;
 }

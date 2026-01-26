@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 
-use super::task::{Task, TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute};
+use super::task::{Task, TaskCommit, TaskInverseCommit, TaskInversePrepare, TaskPrepare};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -23,18 +23,10 @@ impl From<Task> for InverseTask {
 }
 
 #[async_trait]
-impl TaskExecute for InverseTask {
+impl TaskPrepare for InverseTask {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         let inverse_commit = self.task.prepare_inverse().await?;
         Ok(Box::new(InverseTaskCommit(inverse_commit)))
-    }
-}
-
-#[async_trait]
-impl TaskInverseExecute for InverseTask {
-    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
-        let forward_commit = self.task.prepare().await?;
-        Ok(Box::new(InverseTaskInverseCommit(forward_commit)))
     }
 }
 
@@ -45,6 +37,14 @@ struct InverseTaskCommit(Box<dyn TaskInverseCommit>);
 impl TaskCommit for InverseTaskCommit {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.0.commit_inverse().await
+    }
+}
+
+#[async_trait]
+impl TaskInversePrepare for InverseTask {
+    async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
+        let forward_commit = self.task.prepare().await?;
+        Ok(Box::new(InverseTaskInverseCommit(forward_commit)))
     }
 }
 

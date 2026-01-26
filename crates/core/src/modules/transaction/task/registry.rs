@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
-use super::{TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute};
+use super::{TaskCommit, TaskInverseCommit, TaskInversePrepare, TaskPrepare};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -61,7 +61,7 @@ impl TaskCommit for RegistryCommit {
 }
 
 #[async_trait]
-impl TaskExecute for Registry {
+impl TaskPrepare for Registry {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         Ok(Box::new(RegistryCommit { task: self.clone() }))
     }
@@ -118,7 +118,7 @@ impl TaskInverseCommit for RegistryInverseCommit {
 }
 
 #[async_trait]
-impl TaskInverseExecute for Registry {
+impl TaskInversePrepare for Registry {
     async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
             Registry::Create { key_path, value } => {

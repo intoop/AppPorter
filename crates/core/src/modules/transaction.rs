@@ -8,7 +8,7 @@ use task::Task;
 
 use crate::{
     prelude::*,
-    transaction::task::{TaskExecute as _, TaskInverseExecute as _},
+    transaction::task::{TaskInversePrepare as _, TaskPrepare as _},
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]

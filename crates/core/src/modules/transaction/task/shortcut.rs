@@ -4,7 +4,7 @@ use utils::{
     system_info::{get_system_drive_letter, get_username},
 };
 
-use super::{TaskCommit, TaskExecute, TaskInverseCommit, TaskInverseExecute};
+use super::{TaskCommit, TaskInverseCommit, TaskInversePrepare, TaskPrepare};
 use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -63,7 +63,7 @@ impl TaskCommit for DeleteCommit {
 }
 
 #[async_trait]
-impl TaskExecute for Shortcut {
+impl TaskPrepare for Shortcut {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit>> {
         match self {
             Shortcut::Create {
@@ -132,7 +132,7 @@ impl TaskInverseCommit for InverseCommit {
 }
 
 #[async_trait]
-impl TaskInverseExecute for Shortcut {
+impl TaskInversePrepare for Shortcut {
     async fn prepare_inverse(&self) -> Result<Box<dyn TaskInverseCommit>> {
         match self {
             Shortcut::Create {
