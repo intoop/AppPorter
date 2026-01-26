@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { commands, type InstallScope } from "$lib/bindings";
+    import { commands, type Scope } from "$lib/bindings";
     import DisksSelect from "$lib/components/LibrarySelect.svelte";
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
@@ -48,7 +48,7 @@
 
     const installModeOptions: {
         label: string;
-        value: InstallScope;
+        value: Scope;
         icon: Component;
     }[] = [
         { label: "Current User", value: "current_user", icon: User },
@@ -203,12 +203,12 @@
                             {#each installModeOptions as option (option.value)}
                                 <Button
                                     variant={$preferences.install_preferences
-                                        .install_scope === option.value
+                                        .scope === option.value
                                         ? "default"
                                         : "outline"}
                                     size="sm"
                                     onclick={() =>
-                                        ($preferences.install_preferences.install_scope =
+                                        ($preferences.install_preferences.scope =
                                             option.value)}
                                     class="flex items-center gap-2"
                                 >

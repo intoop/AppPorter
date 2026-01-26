@@ -4,7 +4,7 @@ import { get, writable } from "svelte/store";
 const initialState: Preferences = {
     install_preferences: {
         library_path: "",
-        install_scope: "current_user",
+        scope: "current_user",
         all_users: {
             desktop_shortcut: false,
             registry_key: false,

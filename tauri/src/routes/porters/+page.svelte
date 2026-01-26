@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
+    import { SvelteSet } from "svelte/reactivity";
     import { Button } from "$lib/components/ui/button";
     import { Input } from "$lib/components/ui/input";
     import * as Select from "$lib/components/ui/select";
@@ -93,16 +94,14 @@
         });
     });
 
-    let installing = $state(new Set<string>());
+    let installing = new SvelteSet<string>();
 
     function setInstalling(name: string, value: boolean) {
-        const next = new Set(installing);
         if (value) {
-            next.add(name);
+            installing.add(name);
         } else {
-            next.delete(name);
+            installing.delete(name);
         }
-        installing = next;
     }
 
     async function installPorter(identifier: string) {

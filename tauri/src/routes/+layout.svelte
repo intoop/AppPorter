@@ -6,7 +6,6 @@
     import { Toaster } from "$lib/components/ui/sonner/index.js";
     import * as Dialog from "$lib/components/ui/dialog/index.js";
     import { Button } from "$lib/components/ui/button";
-    import { env } from "$lib/stores/env";
     import { settings } from "$lib/stores/settings";
     import { showError } from "$lib/utils/error";
     import { applyTheme } from "$lib/utils/theme.js";
@@ -76,7 +75,6 @@
             }
         };
 
-        env.load();
         settings.load();
 
         applySystemTheme();
