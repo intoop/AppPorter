@@ -75,13 +75,12 @@ pub fn create(
     shortcut_icon_path: Option<&str>,
     target_path: &Path,
 ) -> Result<()> {
-    let handle = create_prepare(
+    create_commit(&create_prepare(
         shortcut_dir_path,
         shortcut_name,
         shortcut_icon_path,
         target_path,
-    )?;
-    create_commit(&handle)
+    )?)
 }
 
 #[derive(Debug)]

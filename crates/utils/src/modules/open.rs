@@ -2,7 +2,7 @@ use std::process::Stdio;
 
 use tokio::process::Command;
 
-use crate::{archive::extract, prelude::*};
+use crate::{archive::extract_all, prelude::*};
 
 pub async fn program(path: &Path) -> Result<()> {
     let output = Command::new(path)
@@ -89,9 +89,11 @@ pub async fn program_from_archive(
         .await
         .with_context(|| format!("Failed to open folder: {}", temp_dir.display()))?;
 
-    extract(archive_path, &temp_dir, tx, password)
+    extract_all(archive_path, &temp_dir, tx, password)
         .await
-        .context("Installer failed")?;
+        .context("Installer failed")?
+        .commit()
+        .await?;
 
     let exe_full_path = temp_dir.join(executable_path.replace('/', "\\"));
 

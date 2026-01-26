@@ -48,6 +48,47 @@ pub async fn get_7z_path() -> Result<PathBuf> {
 }
 
 #[must_use]
+pub fn parse_7z_output(output: &str) -> Vec<String> {
+    let mut result = Vec::new();
+    let mut is_output_section = false;
+
+    for line in output.lines() {
+        if line.contains("------------------------") {
+            is_output_section = !is_output_section;
+            continue;
+        }
+
+        if is_output_section && line.len() >= 53 {
+            let filename = line[53..].trim();
+            if !filename.is_empty() {
+                let mut final_filename = filename.to_owned();
+                if line.len() >= 25 {
+                    let attr = &line[20..25];
+
+                    if attr.starts_with('D') && !final_filename.ends_with('\\') {
+                        final_filename.push('\\');
+                    }
+                }
+                result.push(final_filename);
+            }
+        }
+    }
+    result
+}
+
+fn parse_7z_progress(output: &str) -> Option<u32> {
+    if let Some(percent_str) = output.split('%').next() {
+        if let Some(last_space) = percent_str.rfind(' ') {
+            percent_str[last_space + 1..].trim().parse::<u32>().ok()
+        } else {
+            percent_str.trim().parse::<u32>().ok()
+        }
+    } else {
+        None
+    }
+}
+
+#[must_use]
 pub fn sanitize_path(path: &str) -> String {
     path.replace('/', "\\")
         .split('\\')
@@ -62,7 +103,7 @@ pub struct ExtractHandle {
     install_path: PathBuf,
 }
 
-pub async fn extract_prepare(
+pub async fn extract_all(
     archive_path: &Path,
     install_path: &Path,
     tx: &OptionalSender<u32>,
@@ -199,84 +240,41 @@ pub async fn extract_prepare(
     })
 }
 
-pub async fn extract_commit(handle: ExtractHandle) -> Result<()> {
-    if handle.install_path.exists() {
-        tokio::fs::remove_dir_all(&handle.install_path)
+impl ExtractHandle {
+    pub async fn commit(self) -> Result<()> {
+        if self.install_path.exists() {
+            tokio::fs::remove_dir_all(&self.install_path)
+                .await
+                .with_context(|| {
+                    format!(
+                        "Failed to read metadata for {}",
+                        self.install_path.display()
+                    )
+                })?;
+        }
+        tokio::fs::rename(self.temp_dir.path(), &self.install_path)
             .await
             .with_context(|| {
                 format!(
                     "Failed to read metadata for {}",
-                    handle.install_path.display()
+                    self.install_path.display()
                 )
             })?;
-    }
-    tokio::fs::rename(handle.temp_dir.path(), &handle.install_path)
-        .await
-        .with_context(|| {
-            format!(
-                "Failed to read metadata for {}",
-                handle.install_path.display()
-            )
-        })?;
-    Ok(())
-}
-
-pub async fn extract(
-    archive_path: &Path,
-    install_path: &Path,
-    tx: &OptionalSender<u32>,
-    password: Option<&str>,
-) -> Result<()> {
-    let handle = extract_prepare(archive_path, install_path, tx, password).await?;
-    extract_commit(handle).await
-}
-
-#[must_use]
-pub fn parse_7z_output(output: &str) -> Vec<String> {
-    let mut result = Vec::new();
-    let mut is_output_section = false;
-
-    for line in output.lines() {
-        if line.contains("------------------------") {
-            is_output_section = !is_output_section;
-            continue;
-        }
-
-        if is_output_section && line.len() >= 53 {
-            let filename = line[53..].trim();
-            if !filename.is_empty() {
-                let mut final_filename = filename.to_owned();
-                if line.len() >= 25 {
-                    let attr = &line[20..25];
-
-                    if attr.starts_with('D') && !final_filename.ends_with('\\') {
-                        final_filename.push('\\');
-                    }
-                }
-                result.push(final_filename);
-            }
-        }
-    }
-    result
-}
-
-fn parse_7z_progress(output: &str) -> Option<u32> {
-    if let Some(percent_str) = output.split('%').next() {
-        if let Some(last_space) = percent_str.rfind(' ') {
-            percent_str[last_space + 1..].trim().parse::<u32>().ok()
-        } else {
-            percent_str.trim().parse::<u32>().ok()
-        }
-    } else {
-        None
+        Ok(())
     }
 }
 
-pub async fn extract_single_file(
+#[derive(Debug)]
+pub struct ExtractFileHandle {
+    temp_file: PathBuf,
+    _temp_dir: tempfile::TempDir,
+}
+
+pub async fn extract_file(
     archive_path: &Path,
     file_path_in_archive: &str,
     password: Option<&str>,
-) -> Result<PathBuf> {
+) -> Result<ExtractFileHandle> {
     if !archive_path.exists() {
         anyhow::bail!("Archive not found: {}", archive_path.display());
     }
@@ -305,48 +303,19 @@ pub async fn extract_single_file(
         anyhow::bail!("Not a supported archive: {}", archive_path.display());
     }
 
-    let temp_dir = env::temp_dir().join(format!(
-        "appporter_extract_{}",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis()
-    ));
-
-    tokio::fs::create_dir_all(&temp_dir)
-        .await
-        .context("Failed to create extraction directory")?;
+    let temp_dir = tempfile::TempDir::new_in(env::temp_dir())
+        .context("Failed to create temporary extraction directory")?;
 
     let sanitized_path = sanitize_path(file_path_in_archive);
-    let temp_file_path = temp_dir.join(&sanitized_path);
 
-    if let Some(parent) = temp_file_path.parent() {
-        tokio::fs::create_dir_all(parent)
-            .await
-            .with_context(|| format!("Failed to create directory {}", parent.display()))?;
-    }
-
-    let temp_dir_canonical = tokio::fs::canonicalize(&temp_dir)
+    let temp_dir_canonical = tokio::fs::canonicalize(temp_dir.path())
         .await
-        .with_context(|| format!("Failed to canonicalize path {}", temp_dir.display()))?;
-    let parent_canonical = if let Some(parent) = temp_file_path.parent() {
-        tokio::fs::canonicalize(parent)
-            .await
-            .with_context(|| format!("Failed to canonicalize path {}", parent.display()))
-            .ok()
-    } else {
-        Some(temp_dir_canonical.clone())
-    };
-
-    if let Some(parent_path) = parent_canonical
-        && !parent_path.starts_with(&temp_dir_canonical)
-    {
-        anyhow::bail!("Path traversal detected for {}", temp_file_path.display());
-    }
+        .with_context(|| format!("Failed to canonicalize path {}", temp_dir.path().display()))?;
 
     let dir = format!(
         "-o{}",
         temp_dir
+            .path()
             .to_str()
             .context("Failed to convert temp directory path to string")?
     );
@@ -385,11 +354,49 @@ pub async fn extract_single_file(
         .file_name()
         .context("Failed to locate file name")?;
 
-    let extracted_file = temp_dir.join(file_name);
+    let extracted_file = temp_dir.path().join(file_name);
 
     if !extracted_file.exists() {
         anyhow::bail!("File not found in archive: {}", extracted_file.display());
     }
 
-    Ok(extracted_file)
+    let canonical_file = tokio::fs::canonicalize(&extracted_file)
+        .await
+        .with_context(|| format!("Failed to canonicalize path {}", extracted_file.display()))?;
+
+    if !canonical_file.starts_with(&temp_dir_canonical) {
+        anyhow::bail!("Path traversal detected for {}", canonical_file.display());
+    }
+
+    Ok(ExtractFileHandle {
+        temp_file: extracted_file,
+        _temp_dir: temp_dir,
+    })
+}
+
+impl ExtractFileHandle {
+    #[must_use]
+    pub fn get_temp_path(&self) -> &Path {
+        &self.temp_file
+    }
+
+    pub async fn commit(self, target_path: &Path) -> Result<()> {
+        if let Some(parent) = target_path.parent() {
+            tokio::fs::create_dir_all(parent)
+                .await
+                .with_context(|| format!("Failed to create directory {}", parent.display()))?;
+        }
+
+        tokio::fs::copy(&self.temp_file, target_path)
+            .await
+            .with_context(|| {
+                format!(
+                    "Failed to copy file from {} to {}",
+                    self.temp_file.display(),
+                    target_path.display()
+                )
+            })?;
+
+        Ok(())
+    }
 }

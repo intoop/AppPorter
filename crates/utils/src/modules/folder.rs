@@ -2,31 +2,139 @@ use futures_util::future::BoxFuture;
 
 use crate::prelude::*;
 
-pub async fn clean(path: &Path) -> Result<()> {
-    if path.exists() {
-        let path_clone = path.to_path_buf();
+#[derive(Debug)]
+pub enum MoveHandle {
+    Rename {
+        src: PathBuf,
+        dst: PathBuf,
+    },
+    CopyRename {
+        temp_dir: tempfile::TempDir,
+        src: PathBuf,
+        dst: PathBuf,
+    },
+}
 
-        tokio::task::spawn_blocking(move || {
-            for attempt in 0..10 {
-                match std::fs::remove_dir_all(&path_clone) {
-                    Ok(()) => return Ok::<(), anyhow::Error>(()),
-                    Err(_) if attempt < 9 => {
-                        std::thread::sleep(std::time::Duration::from_millis(100 * (attempt + 1)));
-                    }
-                    Err(e) => {
-                        anyhow::bail!("Failed to remove directory {}: {}", path_clone.display(), e);
-                    }
-                }
-            }
-            Ok(())
+pub fn r#move(src: &Path, dst: &Path) -> Result<MoveHandle> {
+    let src_abs = std::fs::canonicalize(src).unwrap_or_else(|_| src.to_path_buf());
+    let dst_parent = dst
+        .parent()
+        .and_then(|p| std::fs::canonicalize(p).ok())
+        .unwrap_or_else(|| dst.to_path_buf());
+
+    if src_abs.ancestors().last() == dst_parent.ancestors().last() {
+        Ok(MoveHandle::Rename {
+            src: src.to_path_buf(),
+            dst: dst.to_path_buf(),
         })
-        .await
-        .context("Failed to join blocking task")??;
+    } else {
+        let dst_parent_path = dst.parent().context("Invalid path")?;
+        let temp_dir = tempfile::TempDir::new_in(dst_parent_path).context("File system error")?;
+        copy(src, temp_dir.path())?;
+        Ok(MoveHandle::CopyRename {
+            temp_dir,
+            src: src.to_path_buf(),
+            dst: dst.to_path_buf(),
+        })
+    }
+}
+impl MoveHandle {
+    pub fn commit(self) -> Result<()> {
+        match self {
+            MoveHandle::Rename { src, dst } => {
+                std::fs::rename(src, dst).context("File system error")?;
+            }
+            MoveHandle::CopyRename { temp_dir, src, dst } => {
+                std::fs::rename(temp_dir.path(), dst).context("File system error")?;
+                delete(&src)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug)]
+pub struct CopyHandle {
+    temp_dir: tempfile::TempDir,
+    dest: PathBuf,
+}
+
+pub fn copy(src: &Path, dst: &Path) -> Result<CopyHandle> {
+    let parent_path = dst.parent().context("Invalid path")?;
+    let temp_dir = tempfile::TempDir::new_in(parent_path).context("File system error")?;
+
+    fs_extra::dir::copy(
+        src,
+        temp_dir.path(),
+        &fs_extra::dir::CopyOptions::new().content_only(true),
+    )
+    .context("File system copy error")?;
+
+    Ok(CopyHandle {
+        temp_dir,
+        dest: dst.to_path_buf(),
+    })
+}
+
+impl CopyHandle {
+    pub fn commit(self) -> Result<()> {
+        if self.dest.exists() {
+            delete(&self.dest)?;
+        }
+        std::fs::rename(self.temp_dir.path(), &self.dest).context("File system error")?;
+        Ok(())
+    }
+}
+
+#[derive(Debug)]
+pub struct DeleteHandle {
+    pub temp_dir: tempfile::TempDir,
+    pub original_path: PathBuf,
+}
+
+pub fn delete(path: &Path) -> Result<Option<DeleteHandle>> {
+    if !path.exists() {
+        return Ok(None);
     }
 
-    tokio::fs::create_dir_all(path).await.with_context(|| {
-        format!("Failed to create directory {}", path.display())
-    })?;
+    let parent_path = path.parent().context("Invalid path")?;
+    let file_name = path.file_name().context("Invalid path")?;
+
+    let temp_dir = tempfile::Builder::new()
+        .prefix(".delete_")
+        .tempdir_in(parent_path)
+        .context("File system error")?;
+
+    let temp_path = temp_dir.path().join(file_name);
+    std::fs::rename(path, &temp_path).context("File system error")?;
+
+    Ok(Some(DeleteHandle {
+        temp_dir,
+        original_path: path.to_path_buf(),
+    }))
+}
+
+impl DeleteHandle {
+    pub fn rollback(self) -> Result<()> {
+        let file_name = self.original_path.file_name().context("Invalid path")?;
+        let temp_path = self.temp_dir.path().join(file_name);
+        std::fs::rename(temp_path, self.original_path).context("File system error")?;
+        Ok(())
+    }
+
+    pub fn commit(self) -> Result<()> {
+        std::fs::remove_dir_all(self.temp_dir.path()).context("File system error")?;
+        Ok(())
+    }
+}
+
+pub fn clean(path: &Path) -> Result<()> {
+    if path.exists() {
+        delete(path)?;
+    }
+
+    std::fs::create_dir_all(path)
+        .with_context(|| format!("Failed to create directory {}", path.display()))?;
 
     Ok(())
 }
@@ -36,13 +144,16 @@ pub async fn flatten(
     original_exe_path: Option<PathBuf>,
 ) -> Result<Option<PathBuf>> {
     for iteration in 0..3 {
-        let mut entries = tokio::fs::read_dir(contents_path).await.with_context(|| {
-            format!("Failed to read directory {}", contents_path.display())
-        })?;
+        let mut entries = tokio::fs::read_dir(contents_path)
+            .await
+            .with_context(|| format!("Failed to read directory {}", contents_path.display()))?;
         let mut items = Vec::new();
 
         while let Some(entry) = entries.next_entry().await.with_context(|| {
-            format!("Failed to read directory entry in {}", contents_path.display())
+            format!(
+                "Failed to read directory entry in {}",
+                contents_path.display()
+            )
         })? {
             items.push(entry.file_name().to_string_lossy().to_string());
         }
@@ -77,9 +188,9 @@ pub async fn flatten(
                     }
                 }
 
-                let mut temp_entries = tokio::fs::read_dir(&temp_dir).await.with_context(|| {
-                    format!("Failed to read directory {}", temp_dir.display())
-                })?;
+                let mut temp_entries = tokio::fs::read_dir(&temp_dir)
+                    .await
+                    .with_context(|| format!("Failed to read directory {}", temp_dir.display()))?;
                 while let Some(entry) = temp_entries.next_entry().await.with_context(|| {
                     format!("Failed to read directory entry in {}", temp_dir.display())
                 })? {
@@ -160,13 +271,15 @@ pub fn find_executable<'a>(
     exe_name: &'a str,
 ) -> BoxFuture<'a, Result<Option<PathBuf>>> {
     Box::pin(async move {
-        let mut entries = tokio::fs::read_dir(dir_path).await.with_context(|| {
-            format!("Failed to read directory {}", dir_path.display())
-        })?;
+        let mut entries = tokio::fs::read_dir(dir_path)
+            .await
+            .with_context(|| format!("Failed to read directory {}", dir_path.display()))?;
 
-        while let Some(entry) = entries.next_entry().await.with_context(|| {
-            format!("Failed to read directory entry in {}", dir_path.display())
-        })? {
+        while let Some(entry) = entries
+            .next_entry()
+            .await
+            .with_context(|| format!("Failed to read directory entry in {}", dir_path.display()))?
+        {
             let path = entry.path();
             let file_name = entry.file_name().to_string_lossy().to_string();
 

@@ -1,12 +1,12 @@
 pub mod archive;
 pub mod archive_preview;
-pub mod atomic_fs;
 pub mod compile;
 pub mod config_file;
 pub mod disk;
 pub mod download;
 pub mod env;
 pub mod env_var;
+pub mod file;
 pub mod folder;
 pub mod icon;
 pub mod metadata;
