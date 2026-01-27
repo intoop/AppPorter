@@ -226,26 +226,13 @@ fn value_to_json_string<'js>(
         .map_err(Into::into)
 }
 
-pub async fn execute_porter(porter_name: &str, func_name: &str) -> Result<Vec<Task>> {
-    let script = get_script(porter_name).await?;
-    let ctx = get_context()?;
-
-    ctx.with(|js_ctx| -> Result<Vec<Task>> {
-        let module_ns = prepare_porter_module(&js_ctx, &script, true)?;
-        let func: rquickjs::Function = module_ns.get(func_name)?;
-        let result: rquickjs::Value = func.call(())?;
-        let result = await_promise_result(&js_ctx, result, "Porter returned a non-promise value")?;
-        let result_json = value_to_json_string(&js_ctx, result, "Porter returned undefined")?;
-        serde_json::from_str(&result_json).map_err(Into::into)
-    })
-}
-
 pub async fn extract_metadata(porter_name: &str) -> Result<Metadata> {
     let script = get_script(porter_name).await?;
     let ctx = get_context()?;
 
     ctx.with(|js_ctx| -> Result<Metadata> {
         let module_ns = prepare_porter_module(&js_ctx, &script, false)?;
+
         let metadata_val: rquickjs::Value = module_ns.get("metadata")?;
         let metadata_json = value_to_json_string(&js_ctx, metadata_val, "metadata not found")?;
         serde_json::from_str(&metadata_json).map_err(Into::into)
@@ -258,6 +245,7 @@ pub async fn extract_entries(porter_name: &str) -> Result<Entries> {
 
     ctx.with(|js_ctx| -> Result<Entries> {
         let module_ns = prepare_porter_module(&js_ctx, &script, false)?;
+
         let entries_val: rquickjs::Value = module_ns.get("entries")?;
         let entries_json = value_to_json_string(&js_ctx, entries_val, "entries not found")?;
         serde_json::from_str(&entries_json).map_err(Into::into)
@@ -270,6 +258,7 @@ pub async fn execute_config(porter_name: &str, entry_input: EntryInput) -> Resul
 
     ctx.with(|js_ctx| -> Result<Config> {
         let module_ns = prepare_porter_module(&js_ctx, &script, true)?;
+
         let func: rquickjs::Function = module_ns.get("config")?;
 
         let entry_json = serde_json::to_string(&entry_input)?;
@@ -315,6 +304,21 @@ pub async fn execute_install<S: ::std::hash::BuildHasher>(
         let result = await_promise_result(&js_ctx, result, "Porter returned a non-promise value")
             .map_err(|e| anyhow!("Error waiting for install promise: {e}"))?;
 
+        let result_json = value_to_json_string(&js_ctx, result, "Porter returned undefined")?;
+        serde_json::from_str(&result_json).map_err(Into::into)
+    })
+}
+
+pub async fn execute(porter_name: &str, func_name: &str) -> Result<Vec<Task>> {
+    let script = get_script(porter_name).await?;
+    let ctx = get_context()?;
+
+    ctx.with(|js_ctx| -> Result<Vec<Task>> {
+        let module_ns = prepare_porter_module(&js_ctx, &script, true)?;
+
+        let func: rquickjs::Function = module_ns.get(func_name)?;
+        let result: rquickjs::Value = func.call(())?;
+        let result = await_promise_result(&js_ctx, result, "Porter returned a non-promise value")?;
         let result_json = value_to_json_string(&js_ctx, result, "Porter returned undefined")?;
         serde_json::from_str(&result_json).map_err(Into::into)
     })

@@ -23,14 +23,6 @@
     } from "$lib/bindings";
     import { isInstalling } from "../../../routes/install/_store";
 
-    interface ExtendedCommands {
-        porterInstallWithConfig: (
-            porterIdentifier: string,
-            entryInput: EntryInput,
-            configValues: Record<string, JsonValue>,
-        ) => Promise<App>;
-    }
-
     interface Props {
         porterIdentifier?: string;
         entryInput?: EntryInput;
@@ -103,9 +95,7 @@
             });
 
             if (isPorterInstall && porterIdentifier && entryInput) {
-                const extCommands = commands as typeof commands &
-                    ExtendedCommands;
-                installResult = await extCommands.porterInstallWithConfig(
+                installResult = await commands.porterInstall(
                     porterIdentifier,
                     entryInput,
                     configValues || {},

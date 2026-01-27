@@ -1,13 +1,15 @@
 pub mod runtime;
 pub mod sdk;
 
+use std::collections::HashMap;
+
 use async_trait::async_trait;
 use serde_json::Value;
 
 use crate::{
     porter::{
         InstallOperation, OptionalOperation, PorterProvider, RequiredOperation,
-        js::runtime::execute_porter,
+        js::runtime::{execute, execute_install},
     },
     prelude::*,
 };
@@ -140,15 +142,33 @@ pub enum SelectType {
 
 #[async_trait]
 impl PorterProvider for JsPorter {
-    async fn install(&self) -> Result<InstallOperation> {
+    async fn install(
+        &self,
+        entry_input: EntryInput,
+        config_values: HashMap<String, Value>,
+    ) -> Result<InstallOperation> {
+        let app_id = {
+            let timestamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(|e| anyhow::anyhow!("Time error: {e}"))?
+                .as_millis();
+            format!("app-{timestamp}")
+        };
+
         Ok(InstallOperation {
-            tasks: execute_porter(&self.metadata.identifier, "install").await?,
+            tasks: execute_install(
+                &self.metadata.identifier,
+                entry_input,
+                config_values,
+                app_id,
+            )
+            .await?,
         })
     }
     async fn uninstall(&self) -> Result<RequiredOperation> {
         Ok(RequiredOperation {
             deriving: true,
-            tasks: execute_porter(&self.metadata.identifier, "uninstall").await?,
+            tasks: execute(&self.metadata.identifier, "uninstall").await?,
         })
     }
     async fn update(
@@ -158,7 +178,7 @@ impl PorterProvider for JsPorter {
         Ok(OptionalOperation {
             enabled: true,
             deriving: true,
-            tasks: execute_porter(&self.metadata.identifier, "update").await?,
+            tasks: execute(&self.metadata.identifier, "update").await?,
         })
     }
     async fn modify(
@@ -168,21 +188,21 @@ impl PorterProvider for JsPorter {
         Ok(OptionalOperation {
             enabled: true,
             deriving: true,
-            tasks: execute_porter(&self.metadata.identifier, "modify").await?,
+            tasks: execute(&self.metadata.identifier, "modify").await?,
         })
     }
     async fn reintegrate(&self) -> Result<OptionalOperation> {
         Ok(OptionalOperation {
             enabled: true,
             deriving: true,
-            tasks: execute_porter(&self.metadata.identifier, "reintegrate").await?,
+            tasks: execute(&self.metadata.identifier, "reintegrate").await?,
         })
     }
     async fn repair(&self) -> Result<OptionalOperation> {
         Ok(OptionalOperation {
             enabled: true,
             deriving: true,
-            tasks: execute_porter(&self.metadata.identifier, "repair").await?,
+            tasks: execute(&self.metadata.identifier, "repair").await?,
         })
     }
 }

@@ -56,7 +56,6 @@ async fn run() -> Result<()> {
             core::library::get_libraries,
             core::library::get_all_apps,
             core::porter::porter_install,
-            core::porter::porter_install_with_config,
             core::porter::get_all_porter_metadata,
             core::porter::get_porter_entries,
             core::porter::get_porter_config,

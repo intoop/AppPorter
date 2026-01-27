@@ -12,15 +12,12 @@ export const commands = {
     async getAllApps(): Promise<App[]> {
         return await TAURI_INVOKE("get_all_apps");
     },
-    async porterInstall(porterIdentifier: string): Promise<null> {
-        return await TAURI_INVOKE("porter_install", { porterIdentifier });
-    },
-    async porterInstallWithConfig(
+    async porterInstall(
         porterIdentifier: string,
         entryInput: EntryInput,
         configValues: Partial<{ [key in string]: JsonValue }>,
-    ): Promise<App> {
-        return await TAURI_INVOKE("porter_install_with_config", {
+    ): Promise<null> {
+        return await TAURI_INVOKE("porter_install", {
             porterIdentifier,
             entryInput,
             configValues,
@@ -246,7 +243,8 @@ export type LanguageType =
     | "ja"
     | "ko"
     | "ru";
-export type Libraries = string[];
+export type Libraries = Library[];
+export type Library = { path: string; is_primary: boolean };
 export type Metadata = {
     identifier: string;
     name: string;
