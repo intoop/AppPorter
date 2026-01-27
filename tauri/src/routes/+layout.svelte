@@ -1,7 +1,7 @@
 <script lang="ts">
     import { page } from "$app/stores";
-    import AppHeader from "$lib/components/app/Header.svelte";
-    import AppSidebar from "$lib/components/app/Sidebar.svelte";
+    import AppHeader from "./Header.svelte";
+    import AppSidebar from "./Sidebar.svelte";
     import * as Sidebar from "$lib/components/ui/sidebar/index.js";
     import { Toaster } from "$lib/components/ui/sonner/index.js";
     import * as Dialog from "$lib/components/ui/dialog/index.js";
