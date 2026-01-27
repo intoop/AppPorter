@@ -58,7 +58,7 @@ export const entries: Entries = {
 export async function config(entry_input: EntryInput) {
     let file_path: string;
     if (entry_input.type === "archive") {
-        file_path = await extract(
+        file_path = extract(
             entry_input.archive_path,
             entry_input.selected_path!,
             entry_input.password,
@@ -134,30 +134,24 @@ export async function install<T extends EntryInput>(
     config_input: ConfigInput<typeof config, T>,
     app_id: string,
 ): Promise<Task[]> {
-    if (!config_input || typeof config_input !== "object") {
-        throw new Error("config_input is required and must be an object");
-    }
-    if (!config_input.name || typeof config_input.name !== "string") {
-        throw new Error("config_input.name is required and must be a string");
-    }
-
     const tasks: Task[] = [];
 
-    const library_path = await getLibrary(null);
+    const library_path = getLibrary(null);
 
     const temp_path = joinPaths(library_path, "temp_path");
     const contents_path = joinPaths(library_path, "contents");
 
     if (entry_input.type === "executable") {
         const path = entry_input.path;
-        const renamed_file = `${config_input.name}.exe`;
-        const target_file = joinPaths(temp_path, renamed_file);
-        tasks.push({
-            "dir.copy_file": {
-                from: path,
-                to: target_file,
-            },
-        });
+        const file_name = path.split(/[/\\]/).pop();
+        if (file_name) {
+            tasks.push({
+                "dir.copy": {
+                    from: path,
+                    to: joinPaths(temp_path, file_name),
+                },
+            });
+        }
     } else if (entry_input.type === "archive") {
         tasks.push({
             "archive.extract": {
