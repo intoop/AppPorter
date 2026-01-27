@@ -10,44 +10,94 @@ use utils::compile::to_js;
 use super::{Config, Entries, EntryInput, Metadata};
 use crate::{prelude::*, transaction::task::Task};
 
-fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
-    let globals = js_ctx.globals();
+async fn get_script(porter_name: &str) -> Result<String> {
+    let porter_path = std::env::current_exe()?
+        .parent()
+        .ok_or(anyhow!(
+            "Failed to get parent directory of current executable"
+        ))?
+        .join("porters")
+        .join(format!("{porter_name}.ts"));
+    let script = tokio::fs::read_to_string(&porter_path).await?;
 
-    let console = rquickjs::Object::new(js_ctx.clone())?;
-    console.set(
-        "log",
-        rquickjs::Function::new(js_ctx.clone(), |_msg: String| {})?,
-    )?;
-    globals.set("console", console)?;
+    Ok(script)
+}
 
-    globals.set(
-        "getFileMetadata",
-        rquickjs::Function::new(js_ctx.clone(), |path: String| -> String {
-            tokio::task::block_in_place(|| {
-                let handle = match tokio::runtime::Handle::try_current() {
-                    Ok(handle) => handle,
-                    Err(_error) => {
-                        return "{}".to_string();
-                    }
-                };
-                let metadata =
-                    handle.block_on(crate::transaction::helper::get_file_metadata(&path));
-                match metadata {
-                    Ok(metadata) => match serde_json::to_string(&metadata) {
-                        Ok(json) => json,
+fn get_context() -> Result<Context> {
+    let resolver = BuiltinResolver::default();
+    let loader = BuiltinLoader::default();
+    let runtime = Runtime::new()?;
+    runtime.set_loader(resolver, loader);
+    Ok(Context::full(&runtime)?)
+}
+
+fn prepare_porter_module<'js>(
+    js_ctx: &rquickjs::Ctx<'js>,
+    script: &str,
+    with_helpers: bool,
+) -> Result<rquickjs::Object<'js>> {
+    if with_helpers {
+        let globals = js_ctx.globals();
+
+        let console = rquickjs::Object::new(js_ctx.clone())?;
+        console.set(
+            "log",
+            rquickjs::Function::new(js_ctx.clone(), |_msg: String| {})?,
+        )?;
+        globals.set("console", console)?;
+
+        globals.set(
+            "getFileMetadata",
+            rquickjs::Function::new(js_ctx.clone(), |path: String| -> String {
+                tokio::task::block_in_place(|| {
+                    let handle = match tokio::runtime::Handle::try_current() {
+                        Ok(handle) => handle,
+                        Err(_error) => {
+                            return "{}".to_string();
+                        }
+                    };
+                    let metadata =
+                        handle.block_on(crate::transaction::helper::get_file_metadata(&path));
+                    match metadata {
+                        Ok(metadata) => match serde_json::to_string(&metadata) {
+                            Ok(json) => json,
+                            Err(_error) => "{}".to_string(),
+                        },
                         Err(_error) => "{}".to_string(),
-                    },
-                    Err(_error) => "{}".to_string(),
-                }
-            })
-        })?,
-    )?;
+                    }
+                })
+            })?,
+        )?;
 
-    globals.set(
-        "extract_file",
-        rquickjs::Function::new(
-            js_ctx.clone(),
-            |archive_path: String, selected_path: String, password: Option<String>| -> String {
+        globals.set(
+            "extract_file",
+            rquickjs::Function::new(
+                js_ctx.clone(),
+                |archive_path: String, selected_path: String, password: Option<String>| -> String {
+                    tokio::task::block_in_place(|| {
+                        let handle = match tokio::runtime::Handle::try_current() {
+                            Ok(handle) => handle,
+                            Err(_error) => {
+                                return String::new();
+                            }
+                        };
+                        let result = handle.block_on(crate::transaction::helper::extract_file(
+                            &archive_path,
+                            &selected_path,
+                            password.as_deref(),
+                        ));
+                        match result {
+                            Ok(path) => path.to_string_lossy().to_string(),
+                            Err(_error) => String::new(),
+                        }
+                    })
+                },
+            )?,
+        )?;
+
+        globals.set(
+            "getLibrary",
+            rquickjs::Function::new(js_ctx.clone(), |library_path: Option<String>| -> String {
                 tokio::task::block_in_place(|| {
                     let handle = match tokio::runtime::Handle::try_current() {
                         Ok(handle) => handle,
@@ -55,79 +105,70 @@ fn setup_helper_functions(js_ctx: &rquickjs::Ctx) -> Result<()> {
                             return String::new();
                         }
                     };
-                    let result = handle.block_on(crate::transaction::helper::extract_file(
-                        &archive_path,
-                        &selected_path,
-                        password.as_deref(),
+                    let result = handle.block_on(crate::transaction::helper::get_library(
+                        library_path.as_deref(),
                     ));
                     match result {
                         Ok(path) => path.to_string_lossy().to_string(),
                         Err(_error) => String::new(),
                     }
                 })
-            },
-        )?,
-    )?;
+            })?,
+        )?;
 
-    globals.set(
-        "getLibrary",
-        rquickjs::Function::new(js_ctx.clone(), |library_path: Option<String>| -> String {
-            tokio::task::block_in_place(|| {
-                let handle = match tokio::runtime::Handle::try_current() {
-                    Ok(handle) => handle,
-                    Err(_error) => {
-                        return String::new();
-                    }
-                };
-                let result = handle.block_on(crate::transaction::helper::get_library(
-                    library_path.as_deref(),
-                ));
-                match result {
-                    Ok(path) => path.to_string_lossy().to_string(),
-                    Err(_error) => String::new(),
-                }
-            })
-        })?,
-    )?;
+        globals.set(
+            "joinPaths",
+            rquickjs::Function::new(js_ctx.clone(), |path1: String, path2: String| -> String {
+                let result = crate::transaction::helper::join_paths(&path1, &path2);
+                result.to_string_lossy().to_string()
+            })?,
+        )?;
 
-    globals.set(
-        "joinPaths",
-        rquickjs::Function::new(js_ctx.clone(), |path1: String, path2: String| -> String {
-            let result = crate::transaction::helper::join_paths(&path1, &path2);
-            result.to_string_lossy().to_string()
-        })?,
-    )?;
+        js_ctx.eval::<(), _>(
+            r"
+            const _getFileMetadata = globalThis.getFileMetadata;
+            const _extract = globalThis.extract;
+            const _getLibrary = globalThis.getLibrary;
+            const _joinPaths = globalThis.joinPaths;
 
-    js_ctx.eval::<(), _>(
-        r"
-        const _getFileMetadata = globalThis.getFileMetadata;
-        const _extract = globalThis.extract;
-        const _getLibrary = globalThis.getLibrary;
-        const _joinPaths = globalThis.joinPaths;
+            globalThis.getFileMetadata = async function(path) {
+                const json = _getFileMetadata(path);
+                return JSON.parse(json);
+            };
 
-        globalThis.getFileMetadata = async function(path) {
-            const json = _getFileMetadata(path);
-            return JSON.parse(json);
-        };
+            globalThis.extract = async function(archive_path, selected_path, password) {
+                return _extract(archive_path, selected_path, password);
+            };
 
-        globalThis.extract = async function(archive_path, selected_path, password) {
-            return _extract(archive_path, selected_path, password);
-        };
+            globalThis.getLibrary = async function(library_path) {
+                return _getLibrary(library_path);
+            };
 
-        globalThis.getLibrary = async function(library_path) {
-            return _getLibrary(library_path);
-        };
+            globalThis.joinPaths = function(path1, path2) {
+                return _joinPaths(path1, path2);
+            };
+            ",
+        )?;
+    }
 
-        globalThis.joinPaths = function(path1, path2) {
-            return _joinPaths(path1, path2);
-        };
-        ",
-    )?;
+    let types_module = r"
+    export const getFileMetadata = (...args) => globalThis.getFileMetadata(...args);
+    export const extract = (...args) => globalThis.extract(...args);
+    export const getLibrary = (...args) => globalThis.getLibrary(...args);
+    export const joinPaths = (...args) => globalThis.joinPaths(...args);
+    ";
 
-    Ok(())
-}
+    let module = Module::declare(js_ctx.clone(), "porter-sdk/types", types_module)?;
+    let (_module, promise) = module.eval()?;
+    while js_ctx.execute_pending_job() {}
+    promise.finish::<()>()?;
 
-fn rewrite_porter_imports(js_code: &str) -> String {
+    let module = Module::declare(js_ctx.clone(), "porter-sdk/config-input", "export {}")?;
+    let (_module, promise) = module.eval()?;
+    while js_ctx.execute_pending_job() {}
+    promise.finish::<()>()?;
+
+    let js_code = to_js(script)?;
     let mut out = String::with_capacity(js_code.len());
 
     for line in js_code.lines() {
@@ -148,166 +189,87 @@ fn rewrite_porter_imports(js_code: &str) -> String {
         out.push('\n');
     }
 
-    out
+    let module = Module::declare(js_ctx.clone(), "porter", out)?;
+    let (module, promise) = module.eval()?;
+
+    while js_ctx.execute_pending_job() {}
+    promise.finish::<()>()?;
+
+    Ok(module.namespace()?)
 }
 
-fn declare_porter_sdk_modules(js_ctx: &rquickjs::Ctx) -> Result<()> {
-    let types_module = r"
-    export const getFileMetadata = (...args) => globalThis.getFileMetadata(...args);
-    export const extract = (...args) => globalThis.extract(...args);
-    export const getLibrary = (...args) => globalThis.getLibrary(...args);
-    export const joinPaths = (...args) => globalThis.joinPaths(...args);
-    ";
+fn await_promise_result<'js>(
+    js_ctx: &rquickjs::Ctx<'js>,
+    result: rquickjs::Value<'js>,
+    error_msg: &str,
+) -> Result<rquickjs::Value<'js>> {
+    if result.is_promise() {
+        let promise: rquickjs::Promise = result
+            .into_promise()
+            .ok_or_else(|| anyhow!("{error_msg}"))?;
+        while js_ctx.execute_pending_job() {}
+        Ok(promise.finish::<rquickjs::Value>()?)
+    } else {
+        Ok(result)
+    }
+}
 
-    let module = Module::declare(js_ctx.clone(), "porter-sdk/types", types_module)?;
-    let (_module, promise) = module.eval()?;
-    while js_ctx.execute_pending_job() {}
-    promise.finish::<()>()?;
-
-    let module = Module::declare(js_ctx.clone(), "porter-sdk/config-input", "export {}")?;
-    let (_module, promise) = module.eval()?;
-    while js_ctx.execute_pending_job() {}
-    promise.finish::<()>()?;
-
-    Ok(())
+fn value_to_json_string<'js>(
+    js_ctx: &rquickjs::Ctx<'js>,
+    value: rquickjs::Value<'js>,
+    error_msg: &str,
+) -> Result<String> {
+    js_ctx
+        .json_stringify(value)?
+        .ok_or_else(|| anyhow!("{error_msg}"))?
+        .to_string()
+        .map_err(Into::into)
 }
 
 pub async fn execute_porter(porter_name: &str, func_name: &str) -> Result<Vec<Task>> {
     let script = get_script(porter_name).await?;
+    let ctx = get_context()?;
 
-    let resolver = BuiltinResolver::default();
-    let loader = BuiltinLoader::default();
-    let runtime = Runtime::new()?;
-    runtime.set_loader(resolver, loader);
-
-    let ctx = Context::full(&runtime)?;
     ctx.with(|js_ctx| -> Result<Vec<Task>> {
-        setup_helper_functions(&js_ctx)?;
-        declare_porter_sdk_modules(&js_ctx)?;
-
-        let js_code = to_js(&script)?;
-        let js_code = rewrite_porter_imports(&js_code);
-
-        let module = Module::declare(js_ctx.clone(), "porter", js_code)?;
-        let (module, promise) = module.eval()?;
-
-        while js_ctx.execute_pending_job() {}
-        promise.finish::<()>()?;
-
-        let module_ns = module.namespace()?;
+        let module_ns = prepare_porter_module(&js_ctx, &script, true)?;
         let func: rquickjs::Function = module_ns.get(func_name)?;
-
         let result: rquickjs::Value = func.call(())?;
-
-        let result = if result.is_promise() {
-            let promise: rquickjs::Promise = result
-                .into_promise()
-                .ok_or_else(|| anyhow!("Porter returned a non-promise value"))?;
-            while js_ctx.execute_pending_job() {}
-            promise.finish::<rquickjs::Value>()?
-        } else {
-            result
-        };
-
-        let result_json: String = js_ctx
-            .json_stringify(result)?
-            .ok_or_else(|| anyhow!("Porter returned undefined"))?
-            .to_string()?;
-
-        let tasks: Vec<Task> = serde_json::from_str(&result_json)?;
-        Ok(tasks)
+        let result = await_promise_result(&js_ctx, result, "Porter returned a non-promise value")?;
+        let result_json = value_to_json_string(&js_ctx, result, "Porter returned undefined")?;
+        serde_json::from_str(&result_json).map_err(Into::into)
     })
 }
 
 pub async fn extract_metadata(porter_name: &str) -> Result<Metadata> {
     let script = get_script(porter_name).await?;
+    let ctx = get_context()?;
 
-    let resolver = BuiltinResolver::default();
-    let loader = BuiltinLoader::default();
-    let runtime = Runtime::new()?;
-    runtime.set_loader(resolver, loader);
-
-    let ctx = Context::full(&runtime)?;
     ctx.with(|js_ctx| -> Result<Metadata> {
-        declare_porter_sdk_modules(&js_ctx)?;
-        let js_code = to_js(&script)?;
-        let js_code = rewrite_porter_imports(&js_code);
-
-        let module = Module::declare(js_ctx.clone(), "porter", js_code)?;
-        let (module, promise) = module.eval()?;
-
-        while js_ctx.execute_pending_job() {}
-        promise.finish::<()>()?;
-
-        let module_ns = module.namespace()?;
+        let module_ns = prepare_porter_module(&js_ctx, &script, false)?;
         let metadata_val: rquickjs::Value = module_ns.get("metadata")?;
-
-        let metadata_json: String = js_ctx
-            .json_stringify(metadata_val)?
-            .ok_or_else(|| anyhow!("metadata not found"))?
-            .to_string()?;
-
-        let metadata: Metadata = serde_json::from_str(&metadata_json)?;
-        Ok(metadata)
+        let metadata_json = value_to_json_string(&js_ctx, metadata_val, "metadata not found")?;
+        serde_json::from_str(&metadata_json).map_err(Into::into)
     })
 }
 
 pub async fn extract_entries(porter_name: &str) -> Result<Entries> {
     let script = get_script(porter_name).await?;
+    let ctx = get_context()?;
 
-    let resolver = BuiltinResolver::default();
-    let loader = BuiltinLoader::default();
-    let runtime = Runtime::new()?;
-    runtime.set_loader(resolver, loader);
-
-    let ctx = Context::full(&runtime)?;
     ctx.with(|js_ctx| -> Result<Entries> {
-        declare_porter_sdk_modules(&js_ctx)?;
-        let js_code = to_js(&script)?;
-        let js_code = rewrite_porter_imports(&js_code);
-
-        let module = Module::declare(js_ctx.clone(), "porter", js_code)?;
-        let (module, promise) = module.eval()?;
-
-        while js_ctx.execute_pending_job() {}
-        promise.finish::<()>()?;
-
-        let module_ns = module.namespace()?;
+        let module_ns = prepare_porter_module(&js_ctx, &script, false)?;
         let entries_val: rquickjs::Value = module_ns.get("entries")?;
-
-        let entries_json: String = js_ctx
-            .json_stringify(entries_val)?
-            .ok_or_else(|| anyhow!("entries not found"))?
-            .to_string()?;
-
-        let entries: Entries = serde_json::from_str(&entries_json)?;
-        Ok(entries)
+        let entries_json = value_to_json_string(&js_ctx, entries_val, "entries not found")?;
+        serde_json::from_str(&entries_json).map_err(Into::into)
     })
 }
 
 pub async fn execute_config(porter_name: &str, entry_input: EntryInput) -> Result<Config> {
     let script = get_script(porter_name).await?;
+    let ctx = get_context()?;
 
-    let resolver = BuiltinResolver::default();
-    let loader = BuiltinLoader::default();
-    let runtime = Runtime::new()?;
-    runtime.set_loader(resolver, loader);
-
-    let ctx = Context::full(&runtime)?;
     ctx.with(|js_ctx| -> Result<Config> {
-        setup_helper_functions(&js_ctx)?;
-        declare_porter_sdk_modules(&js_ctx)?;
-
-        let js_code = to_js(&script)?;
-        let js_code = rewrite_porter_imports(&js_code);
-
-        let module = Module::declare(js_ctx.clone(), "porter", js_code)?;
-        let (module, promise) = module.eval()?;
-
-        while js_ctx.execute_pending_job() {}
-        promise.finish::<()>()?;
-
-        let module_ns = module.namespace()?;
+        let module_ns = prepare_porter_module(&js_ctx, &script, true)?;
         let func: rquickjs::Function = module_ns.get("config")?;
 
         let entry_json = serde_json::to_string(&entry_input)?;
@@ -315,24 +277,13 @@ pub async fn execute_config(porter_name: &str, entry_input: EntryInput) -> Resul
         let entry_value: rquickjs::Value = js_ctx.eval(format!("JSON.parse({entry_literal})"))?;
 
         let result: rquickjs::Value = func.call((entry_value,))?;
-
-        let result = if result.is_promise() {
-            let promise: rquickjs::Promise = result
-                .into_promise()
-                .ok_or_else(|| anyhow!("Config function did not return a promise value"))?;
-            while js_ctx.execute_pending_job() {}
-            promise.finish::<rquickjs::Value>()?
-        } else {
-            result
-        };
-
-        let result_json: String = js_ctx
-            .json_stringify(result)?
-            .ok_or_else(|| anyhow!("Config returned undefined"))?
-            .to_string()?;
-
-        let config: Config = serde_json::from_str(&result_json)?;
-        Ok(config)
+        let result = await_promise_result(
+            &js_ctx,
+            result,
+            "Config function did not return a promise value",
+        )?;
+        let result_json = value_to_json_string(&js_ctx, result, "Config returned undefined")?;
+        serde_json::from_str(&result_json).map_err(Into::into)
     })
 }
 
@@ -343,27 +294,10 @@ pub async fn execute_install<S: ::std::hash::BuildHasher>(
     app_id: String,
 ) -> Result<Vec<Task>> {
     let script = get_script(porter_name).await?;
+    let ctx = get_context()?;
 
-    let resolver = BuiltinResolver::default();
-    let loader = BuiltinLoader::default();
-    let runtime = Runtime::new()?;
-    runtime.set_loader(resolver, loader);
-
-    let ctx = Context::full(&runtime)?;
     ctx.with(|js_ctx| -> Result<Vec<Task>> {
-        setup_helper_functions(&js_ctx)?;
-        declare_porter_sdk_modules(&js_ctx)?;
-
-        let js_code = to_js(&script)?;
-        let js_code = rewrite_porter_imports(&js_code);
-
-        let module = Module::declare(js_ctx.clone(), "porter", js_code)?;
-        let (module, promise) = module.eval()?;
-
-        while js_ctx.execute_pending_job() {}
-        promise.finish::<()>()?;
-
-        let module_ns = module.namespace()?;
+        let module_ns = prepare_porter_module(&js_ctx, &script, true)?;
         let func: rquickjs::Function = module_ns.get("install")?;
 
         let entry_json = serde_json::to_string(&entry_input)?;
@@ -378,37 +312,10 @@ pub async fn execute_install<S: ::std::hash::BuildHasher>(
             .call((entry_value, config_value, app_id.clone()))
             .map_err(|e| anyhow!("Error calling install function: {e}"))?;
 
-        let result = if result.is_promise() {
-            let promise: rquickjs::Promise = result
-                .into_promise()
-                .ok_or_else(|| anyhow!("Porter returned a non-promise value"))?;
-            while js_ctx.execute_pending_job() {}
-            promise
-                .finish::<rquickjs::Value>()
-                .map_err(|e| anyhow!("Error waiting for install promise: {e}"))?
-        } else {
-            result
-        };
+        let result = await_promise_result(&js_ctx, result, "Porter returned a non-promise value")
+            .map_err(|e| anyhow!("Error waiting for install promise: {e}"))?;
 
-        let result_json: String = js_ctx
-            .json_stringify(result)?
-            .ok_or_else(|| anyhow!("Porter returned undefined"))?
-            .to_string()?;
-
-        let tasks: Vec<Task> = serde_json::from_str(&result_json)?;
-        Ok(tasks)
+        let result_json = value_to_json_string(&js_ctx, result, "Porter returned undefined")?;
+        serde_json::from_str(&result_json).map_err(Into::into)
     })
-}
-
-async fn get_script(porter_name: &str) -> Result<String> {
-    let porter_path = std::env::current_exe()?
-        .parent()
-        .ok_or(anyhow!(
-            "Failed to get parent directory of current executable"
-        ))?
-        .join("porters")
-        .join(format!("{porter_name}.ts"));
-    let script = tokio::fs::read_to_string(&porter_path).await?;
-
-    Ok(script)
 }
