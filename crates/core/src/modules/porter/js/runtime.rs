@@ -1,4 +1,4 @@
-use std::{collections::HashMap, fmt::Write as _};
+use std::fmt::Write as _;
 
 use anyhow::Context as _;
 use rquickjs::{
@@ -6,18 +6,16 @@ use rquickjs::{
     loader::{BuiltinLoader, BuiltinResolver},
 };
 use serde::de::DeserializeOwned;
-use serde_json::Value as JsonValue;
 use utils::compile::to_js;
 
-use super::{Config, Entries, EntryInput, Metadata};
-use crate::{prelude::*, transaction::task::Task};
+use crate::prelude::*;
 
-struct JsRuntime {
-    context: Context,
+pub(super) struct JsRuntime {
+    pub(super) context: Context,
 }
 
 impl JsRuntime {
-    fn new() -> Result<Self> {
+    pub(super) fn new() -> Result<Self> {
         let resolver = BuiltinResolver::default();
         let loader = BuiltinLoader::default();
         let runtime = Runtime::new().context("Failed to create QuickJS runtime")?;
@@ -26,7 +24,7 @@ impl JsRuntime {
         Ok(Self { context })
     }
 
-    fn with<F, R>(&self, f: F) -> R
+    pub(super) fn with<F, R>(&self, f: F) -> R
     where
         F: for<'js> FnOnce(rquickjs::Ctx<'js>) -> R,
     {
@@ -34,7 +32,7 @@ impl JsRuntime {
     }
 }
 
-async fn get_script(porter_name: &str) -> Result<String> {
+pub(super) async fn get_script(porter_name: &str) -> Result<String> {
     let porter_path = std::env::current_exe()
         .context("Failed to get current executable path")?
         .parent()
@@ -46,7 +44,7 @@ async fn get_script(porter_name: &str) -> Result<String> {
         .with_context(|| format!("Failed to read porter script: {}", porter_path.display()))
 }
 
-fn load_porter_module<'js>(
+pub(super) fn load_porter_module<'js>(
     js_ctx: &rquickjs::Ctx<'js>,
     script: &str,
     with_helpers: bool,
@@ -193,7 +191,7 @@ fn load_porter_module<'js>(
     Ok(module.namespace()?)
 }
 
-fn from_js_value<'js, T: DeserializeOwned>(
+pub(super) fn from_js_value<'js, T: DeserializeOwned>(
     js_ctx: &rquickjs::Ctx<'js>,
     value: Value<'js>,
 ) -> Result<T> {
@@ -204,7 +202,7 @@ fn from_js_value<'js, T: DeserializeOwned>(
     serde_json::from_str(&json_str).with_context(|| format!("Failed to parse: {json_str}"))
 }
 
-fn execute_porter_function<T, F>(
+pub(super) fn execute_porter_function<T, F>(
     porter_name: &str,
     script: &str,
     func_name: &str,
@@ -258,100 +256,5 @@ where
 
         let result_value: Value = result_obj.get("value")?;
         from_js_value(&js_ctx, result_value)
-    })
-}
-
-pub async fn extract_metadata(porter_name: &str) -> Result<Metadata> {
-    let script = get_script(porter_name).await?;
-    let runtime = JsRuntime::new()?;
-
-    runtime.with(|js_ctx| {
-        let module_ns = load_porter_module(&js_ctx, &script, false)?;
-        let metadata_val: Value = module_ns.get("metadata")?;
-        from_js_value(&js_ctx, metadata_val)
-    })
-}
-
-pub async fn extract_entries(porter_name: &str) -> Result<Entries> {
-    let script = get_script(porter_name).await?;
-    let runtime = JsRuntime::new()?;
-
-    runtime.with(|js_ctx| {
-        let module_ns = load_porter_module(&js_ctx, &script, false)?;
-        let entries_val: Value = module_ns.get("entries")?;
-        from_js_value(&js_ctx, entries_val)
-    })
-}
-
-pub async fn execute_config(porter_name: &str, entry_input: EntryInput) -> Result<Config> {
-    let script = get_script(porter_name).await?;
-    let entry_json = serde_json::to_string(&serde_json::to_string(&entry_input)?)?;
-
-    execute_porter_function(porter_name, &script, "config", true, |_| {
-        format!(
-            r"(async (fn) => {{
-                try {{
-                    return {{ success: true, value: await fn(JSON.parse({entry_json})) }};
-                }} catch (error) {{
-                    return {{
-                        success: false,
-                        name: error.name || 'Error',
-                        message: error.message || String(error),
-                        stack: error.stack || ''
-                    }};
-                }}
-            }})"
-        )
-    })
-}
-
-pub async fn execute_install<S: ::std::hash::BuildHasher>(
-    porter_name: &str,
-    entry_input: EntryInput,
-    config_values: HashMap<String, JsonValue, S>,
-    app_id: String,
-) -> Result<Vec<Task>> {
-    let script = get_script(porter_name).await?;
-    let entry_json = serde_json::to_string(&serde_json::to_string(&entry_input)?)?;
-    let config_json = serde_json::to_string(&serde_json::to_string(&config_values)?)?;
-
-    execute_porter_function(porter_name, &script, "install", true, |_| {
-        format!(
-            r"(async (fn) => {{
-                try {{
-                    return {{
-                        success: true,
-                        value: await fn(JSON.parse({entry_json}), JSON.parse({config_json}), '{app_id}')
-                    }};
-                }} catch (error) {{
-                    return {{
-                        success: false,
-                        name: error.name || 'Error',
-                        message: error.message || String(error),
-                        stack: error.stack || ''
-                    }};
-                }}
-            }})"
-        )
-    })
-}
-
-pub async fn execute(porter_name: &str, func_name: &str) -> Result<Vec<Task>> {
-    let script = get_script(porter_name).await?;
-
-    execute_porter_function(porter_name, &script, func_name, true, |_| {
-        r"(async (fn) => {
-            try {
-                return { success: true, value: await fn() };
-            } catch (error) {
-                return {
-                    success: false,
-                    name: error.name || 'Error',
-                    message: error.message || String(error),
-                    stack: error.stack || ''
-                };
-            }
-        })"
-        .to_string()
     })
 }

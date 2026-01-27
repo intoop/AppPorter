@@ -1,3 +1,4 @@
+pub mod execute;
 pub mod runtime;
 pub mod sdk;
 
@@ -9,7 +10,7 @@ use serde_json::Value;
 use crate::{
     porter::{
         InstallOperation, OptionalOperation, PorterProvider, RequiredOperation,
-        js::runtime::{execute, execute_install},
+        js::execute::{install, operation},
     },
     prelude::*,
 };
@@ -156,7 +157,7 @@ impl PorterProvider for JsPorter {
         };
 
         Ok(InstallOperation {
-            tasks: execute_install(
+            tasks: install(
                 &self.metadata.identifier,
                 entry_input,
                 config_values,
@@ -168,7 +169,7 @@ impl PorterProvider for JsPorter {
     async fn uninstall(&self) -> Result<RequiredOperation> {
         Ok(RequiredOperation {
             deriving: true,
-            tasks: execute(&self.metadata.identifier, "uninstall").await?,
+            tasks: operation(&self.metadata.identifier, "uninstall").await?,
         })
     }
     async fn update(
@@ -178,7 +179,7 @@ impl PorterProvider for JsPorter {
         Ok(OptionalOperation {
             enabled: true,
             deriving: true,
-            tasks: execute(&self.metadata.identifier, "update").await?,
+            tasks: operation(&self.metadata.identifier, "update").await?,
         })
     }
     async fn modify(
@@ -188,21 +189,21 @@ impl PorterProvider for JsPorter {
         Ok(OptionalOperation {
             enabled: true,
             deriving: true,
-            tasks: execute(&self.metadata.identifier, "modify").await?,
+            tasks: operation(&self.metadata.identifier, "modify").await?,
         })
     }
     async fn reintegrate(&self) -> Result<OptionalOperation> {
         Ok(OptionalOperation {
             enabled: true,
             deriving: true,
-            tasks: execute(&self.metadata.identifier, "reintegrate").await?,
+            tasks: operation(&self.metadata.identifier, "reintegrate").await?,
         })
     }
     async fn repair(&self) -> Result<OptionalOperation> {
         Ok(OptionalOperation {
             enabled: true,
             deriving: true,
-            tasks: execute(&self.metadata.identifier, "repair").await?,
+            tasks: operation(&self.metadata.identifier, "repair").await?,
         })
     }
 }
