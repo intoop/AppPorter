@@ -133,13 +133,12 @@ impl AppDatabase {
     pub async fn index_apps(&self) -> Result<()> {
         let libraries = Libraries::read().await?;
 
-        for library_path in libraries.iter() {
-            if !library_path.exists() {
+        for library in libraries.iter() {
+            if !library.path.exists() {
                 continue;
             }
 
-            let entries = std::fs::read_dir(library_path)?;
-
+            let entries = std::fs::read_dir(&library.path)?;
             for entry in entries {
                 let entry = entry?;
                 let path = entry.path();

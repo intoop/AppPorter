@@ -7,20 +7,31 @@ use crate::prelude::*;
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct Libraries(pub Vec<PathBuf>);
+pub struct Library {
+    pub path: PathBuf,
+    pub is_primary: bool,
+}
 
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[serde(default)]
+pub struct Libraries(pub Vec<Library>);
 impl Libraries {
     pub fn add(&mut self, library_path: PathBuf) {
-        self.push(library_path);
+        self.push({
+            Library {
+                path: library_path,
+                is_primary: false,
+            }
+        });
     }
 
     pub fn remove(&mut self, library_path: &PathBuf) {
-        self.retain(|path| path != library_path);
+        self.retain(|library| &library.path != library_path);
     }
 }
 
 impl std::ops::Deref for Libraries {
-    type Target = Vec<PathBuf>;
+    type Target = Vec<Library>;
 
     fn deref(&self) -> &Self::Target {
         &self.0
