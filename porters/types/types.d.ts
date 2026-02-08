@@ -160,14 +160,14 @@ export type ShortcutPath =
 
 export type Task = Archive | Dir | PathShim | Registry | Shortcut;
 
-export async function getFileMetadata(path: string): ExeDetails;
+export function getFileMetadata(path: string): Promise<ExeDetails>;
 
-export async function extract(
+export function extract(
     archive_path: string,
     selected_path: string,
     password: string | null,
-): string;
+): Promise<string>;
 
-export async function getLibrary(library_path: string | null): string;
+export function getLibrary(library_path: string | null): Promise<string>;
 
 export function joinPaths(path1: string, path2: string): string;

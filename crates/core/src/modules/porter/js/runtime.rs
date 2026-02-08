@@ -2,7 +2,7 @@ use std::fmt::Write as _;
 
 use anyhow::Context as _;
 use rquickjs::{
-    Context, Function, Module, Object, Runtime, Value,
+    AsyncContext, AsyncRuntime, Function, Module, Object, Promise, Value,
     loader::{BuiltinLoader, BuiltinResolver},
 };
 use serde::de::DeserializeOwned;
@@ -11,24 +11,27 @@ use utils::compile::to_js;
 use crate::prelude::*;
 
 pub(super) struct JsRuntime {
-    pub(super) context: Context,
+    pub(super) context: AsyncContext,
 }
 
 impl JsRuntime {
-    pub(super) fn new() -> Result<Self> {
+    pub(super) async fn new() -> Result<Self> {
         let resolver = BuiltinResolver::default();
         let loader = BuiltinLoader::default();
-        let runtime = Runtime::new().context("Failed to create QuickJS runtime")?;
-        runtime.set_loader(resolver, loader);
-        let context = Context::full(&runtime).context("Failed to create QuickJS context")?;
+        let runtime = AsyncRuntime::new().context("Failed to create QuickJS runtime")?;
+        runtime.set_loader(resolver, loader).await;
+        let context = AsyncContext::full(&runtime)
+            .await
+            .context("Failed to create QuickJS context")?;
         Ok(Self { context })
     }
 
-    pub(super) fn with<F, R>(&self, f: F) -> R
+    pub(super) async fn with<F, R>(&self, f: F) -> R
     where
-        F: for<'js> FnOnce(rquickjs::Ctx<'js>) -> R,
+        F: for<'js> FnOnce(rquickjs::Ctx<'js>) -> R + Send,
+        R: Send,
     {
-        self.context.with(f)
+        self.context.with(f).await
     }
 }
 
@@ -57,14 +60,11 @@ pub(super) fn load_porter_module<'js>(
         globals.set("console", console)?;
 
         globals.set(
-            "getFileMetadata",
-            Function::new(js_ctx.clone(), |path: String| -> String {
-                tokio::task::block_in_place(|| {
-                    let Ok(handle) = tokio::runtime::Handle::try_current() else {
-                        return "{}".to_string();
-                    };
-                    handle
-                        .block_on(crate::transaction::helper::get_file_metadata(&path))
+            "_getFileMetadata",
+            Function::new(js_ctx.clone(), |ctx: rquickjs::Ctx<'js>, path: String| {
+                Promise::wrap_future(&ctx, async move {
+                    crate::transaction::helper::get_file_metadata(&path)
+                        .await
                         .and_then(|m| serde_json::to_string(&m).map_err(Into::into))
                         .unwrap_or_else(|_| "{}".to_string())
                 })
@@ -72,42 +72,40 @@ pub(super) fn load_porter_module<'js>(
         )?;
 
         globals.set(
-            "extract_file",
+            "_extract",
             Function::new(
                 js_ctx.clone(),
-                |archive_path: String, selected_path: String, password: Option<String>| -> String {
-                    tokio::task::block_in_place(|| {
-                        let Ok(handle) = tokio::runtime::Handle::try_current() else {
-                            return String::new();
-                        };
-                        handle
-                            .block_on(crate::transaction::helper::extract_file(
-                                &archive_path,
-                                &selected_path,
-                                password.as_deref(),
-                            ))
-                            .map(|p| p.to_string_lossy().to_string())
-                            .unwrap_or_default()
+                |ctx: rquickjs::Ctx<'js>,
+                 archive_path: String,
+                 selected_path: String,
+                 password: Option<String>| {
+                    Promise::wrap_future(&ctx, async move {
+                        crate::transaction::helper::extract_file(
+                            &archive_path,
+                            &selected_path,
+                            password.as_deref(),
+                        )
+                        .await
+                        .map(|p| p.to_string_lossy().to_string())
+                        .unwrap_or_default()
                     })
                 },
             )?,
         )?;
 
         globals.set(
-            "getLibrary",
-            Function::new(js_ctx.clone(), |library_path: Option<String>| -> String {
-                tokio::task::block_in_place(|| {
-                    let Ok(handle) = tokio::runtime::Handle::try_current() else {
-                        return String::new();
-                    };
-                    handle
-                        .block_on(crate::transaction::helper::get_library(
-                            library_path.as_deref(),
-                        ))
-                        .map(|p| p.to_string_lossy().to_string())
-                        .unwrap_or_default()
-                })
-            })?,
+            "_getLibrary",
+            Function::new(
+                js_ctx.clone(),
+                |ctx: rquickjs::Ctx<'js>, library_path: Option<String>| {
+                    Promise::wrap_future(&ctx, async move {
+                        crate::transaction::helper::get_library(library_path.as_deref())
+                            .await
+                            .map(|p| p.to_string_lossy().to_string())
+                            .unwrap_or_default()
+                    })
+                },
+            )?,
         )?;
 
         globals.set(
@@ -121,22 +119,17 @@ pub(super) fn load_porter_module<'js>(
 
         js_ctx.eval::<(), _>(
             r"
-        const _getFileMetadata = globalThis.getFileMetadata;
-        const _extract = globalThis.extract;
-        const _getLibrary = globalThis.getLibrary;
-        const _joinPaths = globalThis.joinPaths;
-
-        globalThis.getFileMetadata = async function(path) {
-            return JSON.parse(_getFileMetadata(path));
+        globalThis.getFileMetadata = function(path) {
+            return globalThis._getFileMetadata(path).then(JSON.parse);
         };
-        globalThis.extract = async function(archive_path, selected_path, password) {
-            return _extract(archive_path, selected_path, password);
+        globalThis.extract = function(archive_path, selected_path, password) {
+            return globalThis._extract(archive_path, selected_path, password);
         };
-        globalThis.getLibrary = async function(library_path) {
-            return _getLibrary(library_path);
+        globalThis.getLibrary = function(library_path) {
+            return globalThis._getLibrary(library_path);
         };
         globalThis.joinPaths = function(path1, path2) {
-            return _joinPaths(path1, path2);
+            return globalThis._joinPaths(path1, path2);
         };
         ",
         )?;
@@ -202,7 +195,7 @@ pub(super) fn from_js_value<'js, T: DeserializeOwned>(
     serde_json::from_str(&json_str).with_context(|| format!("Failed to parse: {json_str}"))
 }
 
-pub(super) fn execute_porter_function<T, F>(
+pub(super) async fn execute_porter_function<T, F>(
     porter_name: &str,
     script: &str,
     func_name: &str,
@@ -210,10 +203,10 @@ pub(super) fn execute_porter_function<T, F>(
     wrapper_builder: F,
 ) -> Result<T>
 where
-    T: DeserializeOwned,
-    F: FnOnce(&str) -> String,
+    T: DeserializeOwned + Send,
+    F: FnOnce(&str) -> String + Send,
 {
-    let runtime = JsRuntime::new()?;
+    let runtime = JsRuntime::new().await?;
     runtime.with(|js_ctx| {
         let module_ns = load_porter_module(&js_ctx, script, with_helpers)
             .with_context(|| format!("Failed to load porter '{porter_name}'"))?;
@@ -256,5 +249,5 @@ where
 
         let result_value: Value = result_obj.get("value")?;
         from_js_value(&js_ctx, result_value)
-    })
+    }).await
 }

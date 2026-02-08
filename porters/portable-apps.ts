@@ -58,7 +58,7 @@ export const entries: Entries = {
 export async function config(entry_input: EntryInput) {
     let file_path: string;
     if (entry_input.type === "archive") {
-        file_path = extract(
+        file_path = await extract(
             entry_input.archive_path,
             entry_input.selected_path!,
             entry_input.password,
@@ -136,7 +136,7 @@ export async function install<T extends EntryInput>(
 ): Promise<Task[]> {
     const tasks: Task[] = [];
 
-    const library_path = getLibrary(null);
+    const library_path = await getLibrary(null);
 
     const temp_path = joinPaths(library_path, "temp_path");
     const contents_path = joinPaths(library_path, "contents");

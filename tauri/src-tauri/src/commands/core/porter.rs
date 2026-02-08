@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use appporter_core::porter::{
     PorterProvider as _,
     database::PorterDatabase,
-    js::{Config, Entries, EntryInput, Metadata, runtime},
+    js::{Config, Entries, EntryInput, Metadata, execute},
 };
 use serde_json::Value;
 
@@ -70,7 +70,7 @@ pub(crate) async fn get_porter_config(
         .ok_or_else(|| anyhow::anyhow!("Porter not found: {porter_identifier}"))
         .map_cmd_err()?;
 
-    runtime::execute_config(porter_identifier, entry_input)
+    execute::config(porter_identifier, entry_input)
         .await
         .map_cmd_err()
 }

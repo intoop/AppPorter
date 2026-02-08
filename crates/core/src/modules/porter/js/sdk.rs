@@ -64,8 +64,6 @@ pub fn export_functions_to_dts<P: AsRef<std::path::Path>>(
 
 fn function_to_ts(func: &Function) -> String {
     let name = to_camel_case(func.name());
-    let is_async = func.asyncness();
-    let async_keyword = if is_async { "async " } else { "" };
 
     let args: Vec<String> = func
         .args()
@@ -78,18 +76,31 @@ fn function_to_ts(func: &Function) -> String {
 
     let return_type = match func.result() {
         Some(result) => match result {
-            specta::datatype::FunctionResultVariant::Value(dt) => datatype_to_ts(dt),
+            specta::datatype::FunctionResultVariant::Value(dt) => {
+                let inner_type = datatype_to_ts(dt);
+                if func.asyncness() {
+                    format!("Promise<{inner_type}>")
+                } else {
+                    inner_type
+                }
+            }
             specta::datatype::FunctionResultVariant::Result(ok, err) => {
-                format!("Result<{}, {}>", datatype_to_ts(ok), datatype_to_ts(err))
+                let result_type =
+                    format!("Result<{}, {}>", datatype_to_ts(ok), datatype_to_ts(err));
+                if func.asyncness() {
+                    format!("Promise<{result_type}>")
+                } else {
+                    result_type
+                }
             }
         },
-        None => "void".to_string(),
-    };
-
-    let final_return_type = if is_async {
-        format!("Promise<{return_type}>")
-    } else {
-        return_type
+        None => {
+            if func.asyncness() {
+                "Promise<void>".to_string()
+            } else {
+                "void".to_string()
+            }
+        }
     };
 
     let docs = if func.docs().is_empty() {
@@ -99,17 +110,16 @@ fn function_to_ts(func: &Function) -> String {
     };
 
     format!(
-        "{}{}export {}function {}({}): {}",
+        "{}{}export function {}({}): {}",
         docs,
         if func.deprecated().is_some() {
             "/** @deprecated */\n"
         } else {
             ""
         },
-        async_keyword,
         name,
         args_str,
-        final_return_type
+        return_type
     )
 }
 
