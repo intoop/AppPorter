@@ -64,7 +64,8 @@ pub fn export_functions_to_dts<P: AsRef<std::path::Path>>(
 
 fn function_to_ts(func: &Function) -> String {
     let name = to_camel_case(func.name());
-    let async_keyword = if func.asyncness() { "async " } else { "" };
+    let is_async = func.asyncness();
+    let async_keyword = if is_async { "async " } else { "" };
 
     let args: Vec<String> = func
         .args()
@@ -85,6 +86,12 @@ fn function_to_ts(func: &Function) -> String {
         None => "void".to_string(),
     };
 
+    let final_return_type = if is_async {
+        format!("Promise<{return_type}>")
+    } else {
+        return_type
+    };
+
     let docs = if func.docs().is_empty() {
         String::new()
     } else {
@@ -102,7 +109,7 @@ fn function_to_ts(func: &Function) -> String {
         async_keyword,
         name,
         args_str,
-        return_type
+        final_return_type
     )
 }
 
