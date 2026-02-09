@@ -2,7 +2,7 @@ use std::fmt::Write as _;
 
 use anyhow::Context as _;
 use rquickjs::{
-    AsyncContext, AsyncRuntime, Function, Module, Object, Promise, Value,
+    AsyncContext, AsyncRuntime, Function, Module, Object, Value,
     loader::{BuiltinLoader, BuiltinResolver},
 };
 use serde::de::DeserializeOwned;
@@ -60,52 +60,52 @@ pub(super) fn load_porter_module<'js>(
         globals.set("console", console)?;
 
         globals.set(
-            "_getFileMetadata",
-            Function::new(js_ctx.clone(), |ctx: rquickjs::Ctx<'js>, path: String| {
-                Promise::wrap_future(&ctx, async move {
-                    crate::transaction::helper::get_file_metadata(&path)
-                        .await
-                        .and_then(|m| serde_json::to_string(&m).map_err(Into::into))
-                        .unwrap_or_else(|_| "{}".to_string())
+            "getFileMetadata",
+            Function::new(js_ctx.clone(), |path: String| -> String {
+                tokio::task::block_in_place(|| {
+                    tokio::runtime::Handle::current().block_on(async {
+                        crate::transaction::helper::get_file_metadata(&path)
+                            .await
+                            .and_then(|m| serde_json::to_string(&m).map_err(Into::into))
+                            .unwrap_or_else(|_| "{}".to_string())
+                    })
                 })
             })?,
         )?;
 
         globals.set(
-            "_extract",
+            "extract",
             Function::new(
                 js_ctx.clone(),
-                |ctx: rquickjs::Ctx<'js>,
-                 archive_path: String,
-                 selected_path: String,
-                 password: Option<String>| {
-                    Promise::wrap_future(&ctx, async move {
-                        crate::transaction::helper::extract_file(
-                            &archive_path,
-                            &selected_path,
-                            password.as_deref(),
-                        )
-                        .await
-                        .map(|p| p.to_string_lossy().to_string())
-                        .unwrap_or_default()
+                |archive_path: String, selected_path: String, password: Option<String>| -> String {
+                    tokio::task::block_in_place(|| {
+                        tokio::runtime::Handle::current().block_on(async {
+                            crate::transaction::helper::extract_file(
+                                &archive_path,
+                                &selected_path,
+                                password.as_deref(),
+                            )
+                            .await
+                            .map(|p| p.to_string_lossy().to_string())
+                            .unwrap_or_default()
+                        })
                     })
                 },
             )?,
         )?;
 
         globals.set(
-            "_getLibrary",
-            Function::new(
-                js_ctx.clone(),
-                |ctx: rquickjs::Ctx<'js>, library_path: Option<String>| {
-                    Promise::wrap_future(&ctx, async move {
+            "getLibrary",
+            Function::new(js_ctx.clone(), |library_path: Option<String>| -> String {
+                tokio::task::block_in_place(|| {
+                    tokio::runtime::Handle::current().block_on(async {
                         crate::transaction::helper::get_library(library_path.as_deref())
                             .await
                             .map(|p| p.to_string_lossy().to_string())
                             .unwrap_or_default()
                     })
-                },
-            )?,
+                })
+            })?,
         )?;
 
         globals.set(
@@ -119,17 +119,17 @@ pub(super) fn load_porter_module<'js>(
 
         js_ctx.eval::<(), _>(
             r"
+        const __originalGetFileMetadata = globalThis.getFileMetadata;
         globalThis.getFileMetadata = function(path) {
-            return globalThis._getFileMetadata(path).then(JSON.parse);
+            return Promise.resolve(JSON.parse(__originalGetFileMetadata(path)));
         };
+        const __originalExtract = globalThis.extract;
         globalThis.extract = function(archive_path, selected_path, password) {
-            return globalThis._extract(archive_path, selected_path, password);
+            return Promise.resolve(__originalExtract(archive_path, selected_path, password));
         };
+        const __originalGetLibrary = globalThis.getLibrary;
         globalThis.getLibrary = function(library_path) {
-            return globalThis._getLibrary(library_path);
-        };
-        globalThis.joinPaths = function(path1, path2) {
-            return globalThis._joinPaths(path1, path2);
+            return Promise.resolve(__originalGetLibrary(library_path));
         };
         ",
         )?;
@@ -207,47 +207,50 @@ where
     F: FnOnce(&str) -> String + Send,
 {
     let runtime = JsRuntime::new().await?;
-    runtime.with(|js_ctx| {
-        let module_ns = load_porter_module(&js_ctx, script, with_helpers)
-            .with_context(|| format!("Failed to load porter '{porter_name}'"))?;
 
-        let func: Function = module_ns
-            .get(func_name)
-            .with_context(|| format!("Porter '{porter_name}' does not export '{func_name}'"))?;
+    runtime
+        .with(|js_ctx| {
+            let module_ns = load_porter_module(&js_ctx, script, with_helpers)
+                .with_context(|| format!("Failed to load porter '{porter_name}'"))?;
 
-        let wrapper_code = wrapper_builder(porter_name);
-        let error_context = format!("Porter '{porter_name}' {func_name}() failed");
+            let func: Function = module_ns
+                .get(func_name)
+                .with_context(|| format!("Porter '{porter_name}' does not export '{func_name}'"))?;
 
-        let wrapper_fn: Function = js_ctx.eval(wrapper_code.as_str())?;
-        let result: Value = wrapper_fn.call((func,))?;
+            let wrapper_code = wrapper_builder(porter_name);
+            let error_context = format!("Porter '{porter_name}' {func_name}() failed");
 
-        let promise = result
-            .into_promise()
-            .ok_or_else(|| anyhow!("Wrapper did not return a promise"))?;
+            let wrapper_fn: Function = js_ctx.eval(wrapper_code.as_str())?;
+            let result: Value = wrapper_fn.call((func,))?;
 
-        while js_ctx.execute_pending_job() {}
-        let result_obj: Object = promise.finish().context("Promise execution failed")?;
+            let promise = result
+                .into_promise()
+                .ok_or_else(|| anyhow!("Wrapper did not return a promise"))?;
 
-        let success: bool = result_obj.get("success")?;
+            while js_ctx.execute_pending_job() {}
+            let result_obj: Object = promise.finish().context("Promise execution failed")?;
 
-        if !success {
-            let name: String = result_obj
-                .get("name")
-                .unwrap_or_else(|_| "Error".to_string());
-            let message: String = result_obj
-                .get("message")
-                .unwrap_or_else(|_| "Unknown error".to_string());
-            let stack: String = result_obj.get("stack").unwrap_or_default();
+            let success: bool = result_obj.get("success")?;
 
-            let error_msg = if stack.is_empty() {
-                format!("{error_context}\n{name}: {message}")
-            } else {
-                format!("{error_context}\n{name}: {message}\n{stack}")
-            };
-            return Err(anyhow!("{error_msg}"));
-        }
+            if !success {
+                let name: String = result_obj
+                    .get("name")
+                    .unwrap_or_else(|_| "Error".to_string());
+                let message: String = result_obj
+                    .get("message")
+                    .unwrap_or_else(|_| "Unknown error".to_string());
+                let stack: String = result_obj.get("stack").unwrap_or_default();
 
-        let result_value: Value = result_obj.get("value")?;
-        from_js_value(&js_ctx, result_value)
-    }).await
+                let error_msg = if stack.is_empty() {
+                    format!("{error_context}\n{name}: {message}")
+                } else {
+                    format!("{error_context}\n{name}: {message}\n{stack}")
+                };
+                return Err(anyhow!("{error_msg}"));
+            }
+
+            let result_value: Value = result_obj.get("value")?;
+            from_js_value(&js_ctx, result_value)
+        })
+        .await
 }
