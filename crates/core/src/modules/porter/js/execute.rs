@@ -13,22 +13,26 @@ pub async fn metadata(porter_name: &str) -> Result<Metadata> {
     let script = get_script(porter_name).await?;
     let runtime = JsRuntime::new().await?;
 
-    runtime.with(|js_ctx| {
-        let module_ns = load_porter_module(&js_ctx, &script, false)?;
-        let metadata_val: Value = module_ns.get("metadata")?;
-        from_js_value(&js_ctx, metadata_val)
-    }).await
+    runtime
+        .with(|js_ctx| {
+            let module_ns = load_porter_module(&js_ctx, &script, false)?;
+            let metadata_val: Value = module_ns.get("metadata")?;
+            from_js_value(&js_ctx, metadata_val)
+        })
+        .await
 }
 
 pub async fn entries(porter_name: &str) -> Result<Entries> {
     let script = get_script(porter_name).await?;
     let runtime = JsRuntime::new().await?;
 
-    runtime.with(|js_ctx| {
-        let module_ns = load_porter_module(&js_ctx, &script, false)?;
-        let entries_val: Value = module_ns.get("entries")?;
-        from_js_value(&js_ctx, entries_val)
-    }).await
+    runtime
+        .with(|js_ctx| {
+            let module_ns = load_porter_module(&js_ctx, &script, false)?;
+            let entries_val: Value = module_ns.get("entries")?;
+            from_js_value(&js_ctx, entries_val)
+        })
+        .await
 }
 
 pub async fn config(porter_name: &str, entry_input: EntryInput) -> Result<Config> {
@@ -50,7 +54,8 @@ pub async fn config(porter_name: &str, entry_input: EntryInput) -> Result<Config
                 }}
             }})"
         )
-    }).await
+    })
+    .await
 }
 
 pub async fn install<S: ::std::hash::BuildHasher>(
@@ -101,5 +106,6 @@ pub async fn operation(porter_name: &str, func_name: &str) -> Result<Vec<Task>> 
             }
         })"
         .to_string()
-    }).await
+    })
+    .await
 }

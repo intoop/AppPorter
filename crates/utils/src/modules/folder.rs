@@ -29,6 +29,8 @@ pub fn r#move(src: &Path, dst: &Path) -> Result<MoveHandle> {
         })
     } else {
         let dst_parent_path = dst.parent().context("Invalid path")?;
+        std::fs::create_dir_all(dst_parent_path)
+            .with_context(|| format!("Failed to create directory {}", dst_parent_path.display()))?;
         let temp_dir = tempfile::TempDir::new_in(dst_parent_path).context("File system error")?;
         copy(src, temp_dir.path())?;
         Ok(MoveHandle::CopyRename {
@@ -61,6 +63,8 @@ pub struct CopyHandle {
 
 pub fn copy(src: &Path, dst: &Path) -> Result<CopyHandle> {
     let parent_path = dst.parent().context("Invalid path")?;
+    std::fs::create_dir_all(parent_path)
+        .with_context(|| format!("Failed to create directory {}", parent_path.display()))?;
     let temp_dir = tempfile::TempDir::new_in(parent_path).context("File system error")?;
 
     fs_extra::dir::copy(

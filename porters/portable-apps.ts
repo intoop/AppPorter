@@ -146,7 +146,7 @@ export async function install<T extends EntryInput>(
         const file_name = path.split(/[/\\]/).pop();
         if (file_name) {
             tasks.push({
-                "dir.copy": {
+                "file.copy": {
                     from: path,
                     to: joinPaths(temp_path, file_name),
                 },

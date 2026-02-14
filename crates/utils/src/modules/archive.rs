@@ -133,6 +133,9 @@ pub async fn extract_all(
     }
 
     let paths = parse_7z_output(&String::from_utf8_lossy(&output.stdout));
+    tokio::fs::create_dir_all(output_path)
+        .await
+        .with_context(|| format!("Failed to create directory {}", output_path.display()))?;
     let canonical_output_path = tokio::fs::canonicalize(output_path)
         .await
         .with_context(|| format!("Failed to canonicalize path {}", output_path.display()))?;

@@ -35,7 +35,6 @@ export type Config = {
 
 export type Dir =
     | { "dir.copy": { from: string; to: string } }
-    | { "dir.copy_file": { from: string; to: string } }
     | { "dir.move": { from: string; to: string } }
     | { "dir.delete": { path: string } };
 
@@ -62,6 +61,8 @@ export type EntryInput =
 export type ExecutableEntry = Record<string, never>;
 
 export type ExecutableEntryInput = { path: string };
+
+export type File = { "file.copy": { from: string; to: string } };
 
 export type Input = {
     name: string;
@@ -158,7 +159,7 @@ export type ShortcutPath =
     | "start_up"
     | { custom: string };
 
-export type Task = Archive | Dir | PathShim | Registry | Shortcut;
+export type Task = Archive | Dir | File | PathShim | Registry | Shortcut;
 
 export function getFileMetadata(path: string): Promise<ExeDetails>;
 

@@ -1,9 +1,12 @@
 use std::collections::HashMap;
 
-use appporter_core::porter::{
-    PorterProvider as _,
-    database::PorterDatabase,
-    js::{Config, Entries, EntryInput, Metadata, execute},
+use appporter_core::{
+    porter::{
+        PorterProvider as _,
+        database::PorterDatabase,
+        js::{Config, Entries, EntryInput, Metadata, execute},
+    },
+    transaction::Transaction,
 };
 use serde_json::Value;
 
@@ -16,17 +19,28 @@ pub(crate) async fn porter_install(
     entry_input: EntryInput,
     config_values: HashMap<String, Value>,
 ) -> Result<()> {
-    PorterDatabase::global()
-        .await
-        .map_cmd_err()?
-        .get_porter(porter_identifier)
-        .await
-        .map_cmd_err()?
-        .ok_or_else(|| anyhow::anyhow!("Porter not found: {porter_identifier}"))
-        .map_cmd_err()?
-        .install(entry_input, config_values)
-        .await
-        .map_cmd_err()?;
+    Transaction::new(
+        PorterDatabase::global()
+            .await
+            .map_cmd_err()?
+            .get_porter(porter_identifier)
+            .await
+            .map_cmd_err()?
+            .ok_or_else(|| anyhow::anyhow!("Porter not found: {porter_identifier}"))
+            .map_cmd_err()?
+            .install(entry_input, config_values)
+            .await
+            .map_cmd_err()?
+            .tasks
+            .into_iter()
+            .map(Into::into)
+            .collect(),
+        None.into(),
+    )
+    .map_cmd_err()?
+    .execute()
+    .await
+    .map_cmd_err()?;
 
     Ok(())
 }
