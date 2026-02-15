@@ -1,6 +1,7 @@
 <script lang="ts">
     import { goto } from "$app/navigation";
     import Progress from "$lib/components/progress/Progress.svelte";
+    import OperationConfirmDialog from "$lib/components/progress/OperationConfirmDialog.svelte";
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
     import {
@@ -20,9 +21,9 @@
         type EntryInput,
         type JsonValue,
         type Metadata,
+        type Task,
     } from "$lib/bindings";
     import { isInstalling } from "../../../routes/install/_store";
-
     interface Props {
         porterIdentifier?: string;
         entryInput?: EntryInput;
@@ -49,6 +50,39 @@
         status: string;
         isFinished: boolean;
         canClose: boolean;
+    }
+
+    let showConfirmDialog = $state(false);
+    let operationTasks = $state<Task[]>([]);
+
+    async function planInstall() {
+        if (!isPorterInstall || !porterIdentifier || !entryInput) {
+            return;
+        }
+
+        try {
+            const operation = (await commands.planPorterInstall(
+                porterIdentifier,
+                entryInput,
+                configValues || {},
+            )) as { tasks: Task[] } | null;
+
+            if (operation && operation.tasks) {
+                operationTasks = operation.tasks;
+                showConfirmDialog = true;
+            } else {
+                await install();
+            }
+        } catch (error) {
+            console.error("Failed to plan install:", error);
+            progress = {
+                mode: "determinate",
+                value: 0,
+                status: "Failed to plan installation",
+                isFinished: false,
+                canClose: true,
+            };
+        }
     }
 
     async function install() {
@@ -156,7 +190,18 @@
     });
 
     async function handleInstall() {
-        await install();
+        await planInstall();
+    }
+
+    function handleConfirmInstall() {
+        showConfirmDialog = false;
+        install();
+    }
+
+    function handleCancelInstall() {
+        showConfirmDialog = false;
+        open = false;
+        goto("/install/home");
     }
 
     async function handleOpenExecutable() {}
@@ -410,3 +455,10 @@
         </div>
     </div>
 {/if}
+
+<OperationConfirmDialog
+    bind:open={showConfirmDialog}
+    tasks={operationTasks}
+    onConfirm={handleConfirmInstall}
+    onCancel={handleCancelInstall}
+/>

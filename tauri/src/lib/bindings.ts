@@ -16,7 +16,7 @@ export const commands = {
         porterIdentifier: string,
         entryInput: EntryInput,
         configValues: Partial<{ [key in string]: JsonValue }>,
-    ): Promise<null> {
+    ): Promise<InstallOperation> {
         return await TAURI_INVOKE("plan_porter_install", {
             porterIdentifier,
             entryInput,
@@ -142,6 +142,13 @@ export type AppValidationStatus = {
     path_entries_exist: boolean;
     shortcut_entries_exist: boolean;
 };
+export type Archive = {
+    "archive.extract": {
+        archive_path: string;
+        destination_path: string;
+        password: string | null;
+    };
+};
 export type ArchiveEntry = {
     enable_select: boolean;
     folder_only: boolean;
@@ -165,6 +172,10 @@ export type DefaultInstallPreferences = {
     all_users: InstallOptions;
     current_user: InstallOptions;
 };
+export type Dir =
+    | { "dir.copy": { from: string; to: string } }
+    | { "dir.move": { from: string; to: string } }
+    | { "dir.delete": { path: string } };
 export type DirEntry = {
     enable_select: boolean;
     folder_only: boolean;
@@ -198,6 +209,7 @@ export type ExeDetails = {
 export type ExecutableEntry = Record<string, never>;
 export type ExecutableEntryInput = { path: string };
 export type ExecutableType = "gui" | "cli";
+export type File = { "file.copy": { from: string; to: string } };
 export type FileTreeNode = {
     key: string;
     name: string;
@@ -220,6 +232,7 @@ export type InputType =
     | "bool"
     | "path"
     | { select: SelectInput };
+export type InstallOperation = { tasks: Task[] };
 export type InstallOptions = {
     desktop_shortcut: boolean;
     registry_key: boolean;
@@ -253,7 +266,35 @@ export type Metadata = {
     author: string;
     description: string;
 };
+export type PathShim =
+    | {
+          "path_shim.add": {
+              scope: Scope;
+              main_library_path: string;
+              name: string;
+              target_path: string;
+              is_gui: boolean;
+          };
+      }
+    | {
+          "path_shim.delete": {
+              scope: Scope;
+              main_library_path: string;
+              name: string;
+          };
+      };
 export type Preferences = { install_preferences: DefaultInstallPreferences };
+export type Registry =
+    | {
+          "registry.create": {
+              key_path: RegistryKeyPath;
+              value: [string, string][];
+          };
+      }
+    | { "registry.remove": { key_path: RegistryKeyPath } };
+export type RegistryKeyPath =
+    | { uninstall: { scope: Scope; name: string } }
+    | { custom: { scope: Scope; path: string } };
 export type Scope = "current_user" | "all_users";
 export type Section = { name: string; config: Input[] };
 export type SelectInput = "scope" | { custom: [SelectType, string[]] };
@@ -268,6 +309,28 @@ export type Settings = {
     color: string;
     run_as_admin: boolean;
 };
+export type Shortcut =
+    | {
+          "shortcut.create": {
+              shortcut_dir_path: ShortcutPath;
+              shortcut_name: string;
+              shortcut_icon_path: string | null;
+              target_path: string;
+          };
+      }
+    | {
+          "shortcut.delete": {
+              shortcut_path: ShortcutPath;
+              shortcut_name: string;
+          };
+      };
+export type ShortcutPath =
+    | "desktop"
+    | { start_menu: { scope: Scope; id: string } }
+    | "library"
+    | "start_up"
+    | { custom: string };
+export type Task = Archive | Dir | File | PathShim | Registry | Shortcut;
 export type ThemeType = "system" | "light" | "dark";
 export type UrlStatus =
     | { Valid: string }

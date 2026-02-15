@@ -11,7 +11,7 @@ use crate::{
     porter::js::EntryInput,
     prelude::*,
     transaction::{
-        self, TaskOrInverse, Transaction,
+        TaskOrInverse, Transaction,
         task::{Inverse, Task, TaskCommit},
     },
 };
@@ -64,7 +64,7 @@ impl From<RepairOperation> for Operation {
 }
 
 impl Operation {
-    async fn execute(&self, tx: OptionalSender<u32>) -> Result<()> {
+    pub async fn execute(&self, tx: OptionalSender<u32>) -> Result<()> {
         let tasks: Vec<TaskOrInverse> = match self {
             Operation::Install(operation) => operation
                 .tasks

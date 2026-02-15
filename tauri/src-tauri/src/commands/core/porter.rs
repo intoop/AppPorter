@@ -1,13 +1,19 @@
 use std::collections::HashMap;
 
 use appporter_core::porter::{
-    InstallOperation, PorterProvider as _,
+    InstallOperation, Operation, PorterProvider as _,
     database::PorterDatabase,
     js::{Config, Entries, EntryInput, Metadata, get},
 };
 use serde_json::Value;
 
 use crate::prelude::*;
+
+#[command(async)]
+#[specta]
+pub(crate) async fn execute_operation(operation: Operation) -> Result<()> {
+    operation.execute(None.into()).await.map_cmd_err()
+}
 
 #[command(async)]
 #[specta]
