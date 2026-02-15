@@ -95,7 +95,7 @@
             });
 
             if (isPorterInstall && porterIdentifier && entryInput) {
-                installResult = await commands.porterInstall(
+                installResult = await commands.planPorterInstall(
                     porterIdentifier,
                     entryInput,
                     configValues || {},

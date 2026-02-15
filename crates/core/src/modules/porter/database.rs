@@ -2,7 +2,7 @@ use sqlx::{query, sqlite::SqlitePool};
 use tokio::sync::OnceCell;
 
 use crate::{
-    porter::js::{JsPorter, Metadata, execute},
+    porter::js::{JsPorter, Metadata, get},
     prelude::*,
 };
 
@@ -95,7 +95,7 @@ impl PorterDatabase {
             .and_then(|s| s.to_str())
             .context("Invalid file name")?;
 
-        let metadata = execute::metadata(file_name).await?;
+        let metadata = get::metadata(file_name).await?;
 
         let existing: Option<(String, i64)> =
             query("SELECT identifier, last_modified FROM porter_metadata WHERE identifier = ?")
@@ -175,7 +175,7 @@ impl PorterDatabase {
             return Ok(None);
         };
 
-        let entries = execute::entries(identifier).await?;
+        let entries = get::entries(identifier).await?;
 
         Ok(Some(JsPorter {
             metadata,

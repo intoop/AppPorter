@@ -12,12 +12,12 @@ export const commands = {
     async getAllApps(): Promise<App[]> {
         return await TAURI_INVOKE("get_all_apps");
     },
-    async porterInstall(
+    async planPorterInstall(
         porterIdentifier: string,
         entryInput: EntryInput,
         configValues: Partial<{ [key in string]: JsonValue }>,
     ): Promise<null> {
-        return await TAURI_INVOKE("porter_install", {
+        return await TAURI_INVOKE("plan_porter_install", {
             porterIdentifier,
             entryInput,
             configValues,

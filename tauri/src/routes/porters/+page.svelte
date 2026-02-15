@@ -29,7 +29,7 @@
 
     type PorterCommands = {
         getAllPorterMetadata(): Promise<PorterMetadata[]>;
-        porterInstall(porterIdentifier: string): Promise<null>;
+        planPorterInstall(porterIdentifier: string): Promise<null>;
     };
 
     const porterCommands = commands as unknown as PorterCommands;
@@ -110,7 +110,7 @@
         }
         setInstalling(identifier, true);
         try {
-            await porterCommands.porterInstall(identifier);
+            await porterCommands.planPorterInstall(identifier);
         } catch (error) {
             console.error(error);
         } finally {

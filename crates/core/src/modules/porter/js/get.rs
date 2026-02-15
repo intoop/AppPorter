@@ -58,7 +58,7 @@ pub async fn config(porter_name: &str, entry_input: EntryInput) -> Result<Config
     .await
 }
 
-pub async fn install<S: ::std::hash::BuildHasher>(
+pub async fn install_plan<S: ::std::hash::BuildHasher>(
     porter_name: &str,
     entry_input: EntryInput,
     config_values: HashMap<String, JsonValue, S>,
@@ -89,7 +89,7 @@ pub async fn install<S: ::std::hash::BuildHasher>(
     }).await
 }
 
-pub async fn operation(porter_name: &str, func_name: &str) -> Result<Vec<Task>> {
+pub async fn operation_plan(porter_name: &str, func_name: &str) -> Result<Vec<Task>> {
     let script = get_script(porter_name).await?;
 
     execute_porter_function(porter_name, &script, func_name, true, |_| {

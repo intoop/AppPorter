@@ -1,4 +1,4 @@
-pub mod execute;
+pub mod get;
 pub mod runtime;
 pub mod sdk;
 
@@ -9,8 +9,8 @@ use serde_json::Value;
 
 use crate::{
     porter::{
-        InstallOperation, OptionalOperation, PorterProvider, RequiredOperation,
-        js::execute::{install, operation},
+        InstallOperation, ModifyOperation, PorterProvider, ReintegrateOperation, RepairOperation,
+        UninstallOperation, UpdateOperation,
     },
     prelude::*,
 };
@@ -143,7 +143,7 @@ pub enum SelectType {
 
 #[async_trait]
 impl PorterProvider for JsPorter {
-    async fn install(
+    async fn plan_install(
         &self,
         entry_input: EntryInput,
         config_values: HashMap<String, Value>,
@@ -157,7 +157,7 @@ impl PorterProvider for JsPorter {
         };
 
         Ok(InstallOperation {
-            tasks: install(
+            tasks: get::install_plan(
                 &self.metadata.identifier,
                 entry_input,
                 config_values,
@@ -166,44 +166,44 @@ impl PorterProvider for JsPorter {
             .await?,
         })
     }
-    async fn uninstall(&self) -> Result<RequiredOperation> {
-        Ok(RequiredOperation {
+    async fn plan_uninstall(&self) -> Result<UninstallOperation> {
+        Ok(UninstallOperation {
             deriving: true,
-            tasks: operation(&self.metadata.identifier, "uninstall").await?,
+            tasks: get::operation_plan(&self.metadata.identifier, "uninstall").await?,
         })
     }
-    async fn update(
+    async fn plan_update(
         &self,
         _old_source: &(dyn PorterProvider + Send + Sync),
-    ) -> Result<OptionalOperation> {
-        Ok(OptionalOperation {
+    ) -> Result<UpdateOperation> {
+        Ok(UpdateOperation {
             enabled: true,
             deriving: true,
-            tasks: operation(&self.metadata.identifier, "update").await?,
+            tasks: get::operation_plan(&self.metadata.identifier, "update").await?,
         })
     }
-    async fn modify(
+    async fn plan_modify(
         &self,
         _old_source: &(dyn PorterProvider + Send + Sync),
-    ) -> Result<OptionalOperation> {
-        Ok(OptionalOperation {
+    ) -> Result<ModifyOperation> {
+        Ok(ModifyOperation {
             enabled: true,
             deriving: true,
-            tasks: operation(&self.metadata.identifier, "modify").await?,
+            tasks: get::operation_plan(&self.metadata.identifier, "modify").await?,
         })
     }
-    async fn reintegrate(&self) -> Result<OptionalOperation> {
-        Ok(OptionalOperation {
+    async fn plan_reintegrate(&self) -> Result<ReintegrateOperation> {
+        Ok(ReintegrateOperation {
             enabled: true,
             deriving: true,
-            tasks: operation(&self.metadata.identifier, "reintegrate").await?,
+            tasks: get::operation_plan(&self.metadata.identifier, "reintegrate").await?,
         })
     }
-    async fn repair(&self) -> Result<OptionalOperation> {
-        Ok(OptionalOperation {
+    async fn plan_repair(&self) -> Result<RepairOperation> {
+        Ok(RepairOperation {
             enabled: true,
             deriving: true,
-            tasks: operation(&self.metadata.identifier, "repair").await?,
+            tasks: get::operation_plan(&self.metadata.identifier, "repair").await?,
         })
     }
 }
