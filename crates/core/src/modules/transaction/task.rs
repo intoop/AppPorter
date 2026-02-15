@@ -78,8 +78,22 @@ pub(crate) trait TaskPrepare<M: TaskMode> {
 }
 
 #[async_trait]
-pub trait TaskCommit<M: TaskMode>: Send + std::fmt::Debug {
-    async fn commit(self: Box<Self>) -> Result<()>;
+pub(crate) trait TaskGenerate<M: TaskMode> {
+    async fn generate(&self) -> Result<Task>;
+}
+
+#[async_trait]
+impl TaskGenerate<Inverse> for Task {
+    async fn generate(&self) -> Result<Task> {
+        match self {
+            Task::Archive(task) => task.generate().await,
+            Task::Dir(task) => task.generate().await,
+            Task::File(task) => task.generate().await,
+            Task::PathShim(task) => task.generate().await,
+            Task::Registry(task) => task.generate().await,
+            Task::Shortcut(task) => task.generate().await,
+        }
+    }
 }
 
 #[async_trait]
@@ -108,4 +122,9 @@ impl TaskPrepare<Inverse> for Task {
             Task::Shortcut(task) => task.prepare().await,
         }
     }
+}
+
+#[async_trait]
+pub trait TaskCommit<M: TaskMode>: Send + std::fmt::Debug {
+    async fn commit(self: Box<Self>) -> Result<()>;
 }

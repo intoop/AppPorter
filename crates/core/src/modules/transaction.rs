@@ -1,9 +1,7 @@
 pub mod helper;
-pub mod inverse_task;
 pub mod progress;
 pub mod task;
 
-use inverse_task::InverseTask;
 use task::{Forward, Inverse, Task, TaskCommit, TaskPrepare as _};
 
 use crate::prelude::*;
@@ -12,18 +10,12 @@ use crate::prelude::*;
 #[serde(rename_all = "snake_case")]
 pub enum TaskOrInverse {
     Task(Task),
-    Inverse(InverseTask),
+    Inverse(Task),
 }
 
 impl From<Task> for TaskOrInverse {
     fn from(task: Task) -> Self {
         TaskOrInverse::Task(task)
-    }
-}
-
-impl From<InverseTask> for TaskOrInverse {
-    fn from(inverse: InverseTask) -> Self {
-        TaskOrInverse::Inverse(inverse)
     }
 }
 
