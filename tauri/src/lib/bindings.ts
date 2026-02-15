@@ -5,402 +5,197 @@
 
 /** user-defined commands **/
 
+
 export const commands = {
-    async getLibraries(): Promise<Libraries> {
-        return await TAURI_INVOKE("get_libraries");
-    },
-    async getAllApps(): Promise<App[]> {
-        return await TAURI_INVOKE("get_all_apps");
-    },
-    async planPorterInstall(
-        porterIdentifier: string,
-        entryInput: EntryInput,
-        configValues: Partial<{ [key in string]: JsonValue }>,
-    ): Promise<InstallOperation> {
-        return await TAURI_INVOKE("plan_porter_install", {
-            porterIdentifier,
-            entryInput,
-            configValues,
-        });
-    },
-    async getAllPorterMetadata(): Promise<Metadata[]> {
-        return await TAURI_INVOKE("get_all_porter_metadata");
-    },
-    async getPorterEntries(porterIdentifier: string): Promise<Entries> {
-        return await TAURI_INVOKE("get_porter_entries", { porterIdentifier });
-    },
-    async getPorterConfig(
-        porterIdentifier: string,
-        entryInput: EntryInput,
-    ): Promise<Config> {
-        return await TAURI_INVOKE("get_porter_config", {
-            porterIdentifier,
-            entryInput,
-        });
-    },
-    async readPreferences(): Promise<Preferences> {
-        return await TAURI_INVOKE("read_preferences");
-    },
-    async savePreferences(preferences: Preferences): Promise<null> {
-        return await TAURI_INVOKE("save_preferences", { preferences });
-    },
-    async cli(): Promise<null> {
-        return await TAURI_INVOKE("cli");
-    },
-    async elevate(revert: boolean): Promise<null> {
-        return await TAURI_INVOKE("elevate", { revert });
-    },
-    async exit(code: number): Promise<null> {
-        return await TAURI_INVOKE("exit", { code });
-    },
-    async getAccentColor(): Promise<string> {
-        return await TAURI_INVOKE("get_accent_color");
-    },
-    async registerContextMenu(): Promise<null> {
-        return await TAURI_INVOKE("register_context_menu");
-    },
-    async unregisterContextMenu(): Promise<null> {
-        return await TAURI_INVOKE("unregister_context_menu");
-    },
-    async readSettings(): Promise<Settings> {
-        return await TAURI_INVOKE("read_settings");
-    },
-    async saveSettings(settings: Settings): Promise<null> {
-        return await TAURI_INVOKE("save_settings", { settings });
-    },
-    async buildFileTree(
-        path: string,
-        password: string | null,
-    ): Promise<FileTreeNode[]> {
-        return await TAURI_INVOKE("build_file_tree", { path, password });
-    },
-    async checkUrl(urlStr: string): Promise<UrlStatus> {
-        return await TAURI_INVOKE("check_url", { urlStr });
-    },
-    async downloadFromUrl(url: string): Promise<string> {
-        return await TAURI_INVOKE("download_from_url", { url });
-    },
-    async flattenTree(nodes: FileTreeNode[]): Promise<FileTreeNode[]> {
-        return await TAURI_INVOKE("flatten_tree", { nodes });
-    },
-    async getDiskList(): Promise<Disk[]> {
-        return await TAURI_INVOKE("get_disk_list");
-    },
-    async getMetadata(input: string): Promise<ExeDetails> {
-        return await TAURI_INVOKE("get_metadata", { input });
-    },
-    async iconToBase64(path: string): Promise<string> {
-        return await TAURI_INVOKE("icon_to_base64", { path });
-    },
-    async isFile(input: string): Promise<string | null> {
-        return await TAURI_INVOKE("is_file", { input });
-    },
-    async openProgramFromArchive(
-        archivePath: string,
-        executablePath: string,
-        password: string | null,
-    ): Promise<null> {
-        return await TAURI_INVOKE("open_program_from_archive", {
-            archivePath,
-            executablePath,
-            password,
-        });
-    },
-    async toggleNodeExpansion(
-        tree: FileTreeNode[],
-        targetKey: string,
-    ): Promise<FileTreeNode[]> {
-        return await TAURI_INVOKE("toggle_node_expansion", { tree, targetKey });
-    },
-};
+async getLibraries() : Promise<Libraries> {
+    return await TAURI_INVOKE("get_libraries");
+},
+async getAllApps() : Promise<App[]> {
+    return await TAURI_INVOKE("get_all_apps");
+},
+async planPorterInstall(porterIdentifier: string, entryInput: EntryInput, configValues: Partial<{ [key in string]: JsonValue }>) : Promise<InstallOperation> {
+    return await TAURI_INVOKE("plan_porter_install", { porterIdentifier, entryInput, configValues });
+},
+async getAllPorterMetadata() : Promise<Metadata[]> {
+    return await TAURI_INVOKE("get_all_porter_metadata");
+},
+async getPorterEntries(porterIdentifier: string) : Promise<Entries> {
+    return await TAURI_INVOKE("get_porter_entries", { porterIdentifier });
+},
+async getPorterConfig(porterIdentifier: string, entryInput: EntryInput) : Promise<Config> {
+    return await TAURI_INVOKE("get_porter_config", { porterIdentifier, entryInput });
+},
+async readPreferences() : Promise<Preferences> {
+    return await TAURI_INVOKE("read_preferences");
+},
+async savePreferences(preferences: Preferences) : Promise<null> {
+    return await TAURI_INVOKE("save_preferences", { preferences });
+},
+async cli() : Promise<null> {
+    return await TAURI_INVOKE("cli");
+},
+async elevate(revert: boolean) : Promise<null> {
+    return await TAURI_INVOKE("elevate", { revert });
+},
+async exit(code: number) : Promise<null> {
+    return await TAURI_INVOKE("exit", { code });
+},
+async getAccentColor() : Promise<string> {
+    return await TAURI_INVOKE("get_accent_color");
+},
+async registerContextMenu() : Promise<null> {
+    return await TAURI_INVOKE("register_context_menu");
+},
+async unregisterContextMenu() : Promise<null> {
+    return await TAURI_INVOKE("unregister_context_menu");
+},
+async readSettings() : Promise<Settings> {
+    return await TAURI_INVOKE("read_settings");
+},
+async saveSettings(settings: Settings) : Promise<null> {
+    return await TAURI_INVOKE("save_settings", { settings });
+},
+async buildFileTree(path: string, password: string | null) : Promise<FileTreeNode[]> {
+    return await TAURI_INVOKE("build_file_tree", { path, password });
+},
+async checkUrl(urlStr: string) : Promise<UrlStatus> {
+    return await TAURI_INVOKE("check_url", { urlStr });
+},
+async downloadFromUrl(url: string) : Promise<string> {
+    return await TAURI_INVOKE("download_from_url", { url });
+},
+async flattenTree(nodes: FileTreeNode[]) : Promise<FileTreeNode[]> {
+    return await TAURI_INVOKE("flatten_tree", { nodes });
+},
+async getDiskList() : Promise<Disk[]> {
+    return await TAURI_INVOKE("get_disk_list");
+},
+async getMetadata(input: string) : Promise<ExeDetails> {
+    return await TAURI_INVOKE("get_metadata", { input });
+},
+async iconToBase64(path: string) : Promise<string> {
+    return await TAURI_INVOKE("icon_to_base64", { path });
+},
+async isFile(input: string) : Promise<string | null> {
+    return await TAURI_INVOKE("is_file", { input });
+},
+async openProgramFromArchive(archivePath: string, executablePath: string, password: string | null) : Promise<null> {
+    return await TAURI_INVOKE("open_program_from_archive", { archivePath, executablePath, password });
+},
+async toggleNodeExpansion(tree: FileTreeNode[], targetKey: string) : Promise<FileTreeNode[]> {
+    return await TAURI_INVOKE("toggle_node_expansion", { tree, targetKey });
+}
+}
 
 /** user-defined events **/
 
+
+
 /** user-defined constants **/
+
+
 
 /** user-defined types **/
 
-export type App = {
-    id: string;
-    timestamp_add: string;
-    timestamp_update: string;
-    name: string;
-    icon: string | null;
-    publisher: string | null;
-    version: string | null;
-    library_path: string[];
-    file_entries: [string, string][];
-    executable_entries: [string, ExecutableType][];
-    registry_entries: string[];
-    path_entries: string[];
-    shortcut_entries: string[];
-    validation_status: AppValidationStatus;
-};
-export type AppValidationStatus = {
-    file_entries_exist: boolean;
-    registry_entries_exist: boolean;
-    path_entries_exist: boolean;
-    shortcut_entries_exist: boolean;
-};
-export type Archive = {
-    "archive.extract": {
-        archive_path: string;
-        destination_path: string;
-        password: string | null;
-    };
-};
-export type ArchiveEntry = {
-    enable_select: boolean;
-    folder_only: boolean;
-    filter_extensions: string[];
-    select_extensions: string[];
-};
-export type ArchiveEntryInput = {
-    archive_path: string;
-    password: string | null;
-    selected_path: string | null;
-};
-export type Config = {
-    all: Section[];
-    archive: Section[];
-    dir: Section[];
-    executable: Section[];
-};
-export type DefaultInstallPreferences = {
-    library_path: string;
-    scope: Scope;
-    all_users: InstallOptions;
-    current_user: InstallOptions;
-};
-export type Dir =
-    | { "dir.copy": { from: string; to: string } }
-    | { "dir.move": { from: string; to: string } }
-    | { "dir.delete": { path: string } };
-export type DirEntry = {
-    enable_select: boolean;
-    folder_only: boolean;
-    filter_extensions: string[];
-    select_extensions: string[];
-};
-export type DirEntryInput = { path: string };
-export type Disk = {
-    mount_point: string;
-    disk_type: string;
-    file_system: string;
-    removable: boolean;
-    available_space: bigint;
-    total_space: bigint;
-};
-export type Entries = {
-    archive: ArchiveEntry;
-    dir: DirEntry;
-    executable: ExecutableEntry;
-};
-export type EntryInput =
-    | ({ type: "archive" } & ArchiveEntryInput)
-    | ({ type: "dir" } & DirEntryInput)
-    | ({ type: "executable" } & ExecutableEntryInput);
-export type ExeDetails = {
-    name: string;
-    version: string;
-    publisher: string;
-    icon: string;
-};
-export type ExecutableEntry = Record<string, never>;
-export type ExecutableEntryInput = { path: string };
-export type ExecutableType = "gui" | "cli";
-export type File = { "file.copy": { from: string; to: string } };
-export type FileTreeNode = {
-    key: string;
-    name: string;
-    path: string;
-    node_type: string;
-    children: FileTreeNode[] | null;
-    expanded: boolean;
-    level: bigint;
-    has_children: boolean;
-};
-export type Input = {
-    name: string;
-    label: string;
-    type: InputType;
-    default: JsonValue | null;
-};
-export type InputType =
-    | "string"
-    | "number"
-    | "bool"
-    | "path"
-    | { select: SelectInput };
-export type InstallOperation = { tasks: Task[] };
-export type InstallOptions = {
-    desktop_shortcut: boolean;
-    registry_key: boolean;
-    start_menu_shortcut: boolean;
-    path_entries: boolean;
-};
-export type JsonValue =
-    | null
-    | boolean
-    | number
-    | string
-    | JsonValue[]
-    | Partial<{ [key in string]: JsonValue }>;
-export type LanguageType =
-    | "en"
-    | "zh-hans"
-    | "zh-hant"
-    | "fr"
-    | "de"
-    | "es"
-    | "ja"
-    | "ko"
-    | "ru";
-export type Libraries = Library[];
-export type Library = { path: string; is_primary: boolean };
-export type Metadata = {
-    identifier: string;
-    name: string;
-    icon: string | null;
-    version: string;
-    author: string;
-    description: string;
-};
-export type PathShim =
-    | {
-          "path_shim.add": {
-              scope: Scope;
-              main_library_path: string;
-              name: string;
-              target_path: string;
-              is_gui: boolean;
-          };
-      }
-    | {
-          "path_shim.delete": {
-              scope: Scope;
-              main_library_path: string;
-              name: string;
-          };
-      };
-export type Preferences = { install_preferences: DefaultInstallPreferences };
-export type Registry =
-    | {
-          "registry.create": {
-              key_path: RegistryKeyPath;
-              value: [string, string][];
-          };
-      }
-    | { "registry.remove": { key_path: RegistryKeyPath } };
-export type RegistryKeyPath =
-    | { uninstall: { scope: Scope; name: string } }
-    | { custom: { scope: Scope; path: string } };
-export type Scope = "current_user" | "all_users";
-export type Section = { name: string; config: Input[] };
-export type SelectInput = "scope" | { custom: [SelectType, string[]] };
-export type SelectType = "single" | "multiple";
-export type Settings = {
-    first_run: boolean;
-    language: LanguageType;
-    theme: ThemeType;
-    minimize_to_tray_on_close: boolean;
-    context_menu: boolean;
-    auto_startup: boolean;
-    color: string;
-    run_as_admin: boolean;
-};
-export type Shortcut =
-    | {
-          "shortcut.create": {
-              shortcut_dir_path: ShortcutPath;
-              shortcut_name: string;
-              shortcut_icon_path: string | null;
-              target_path: string;
-          };
-      }
-    | {
-          "shortcut.delete": {
-              shortcut_path: ShortcutPath;
-              shortcut_name: string;
-          };
-      };
-export type ShortcutPath =
-    | "desktop"
-    | { start_menu: { scope: Scope; id: string } }
-    | "library"
-    | "start_up"
-    | { custom: string };
-export type Task = Archive | Dir | File | PathShim | Registry | Shortcut;
-export type ThemeType = "system" | "light" | "dark";
-export type UrlStatus =
-    | { Valid: string }
-    | "NotDownloadable"
-    | "NotFound"
-    | "Forbidden"
-    | "Redirected"
-    | "ServerError"
-    | { RequestError: string }
-    | { InvalidUrl: string };
+export type App = { id: string; timestamp_add: string; timestamp_update: string; name: string; icon: string | null; publisher: string | null; version: string | null; library_path: string[]; file_entries: ([string, string])[]; executable_entries: ([string, ExecutableType])[]; registry_entries: string[]; path_entries: string[]; shortcut_entries: string[]; validation_status: AppValidationStatus }
+export type AppValidationStatus = { file_entries_exist: boolean; registry_entries_exist: boolean; path_entries_exist: boolean; shortcut_entries_exist: boolean }
+export type Archive = { "archive.extract": { archive_path: string; destination_path: string; password: string | null } }
+export type ArchiveEntry = { enable_select: boolean; folder_only: boolean; filter_extensions: string[]; select_extensions: string[] }
+export type ArchiveEntryInput = { archive_path: string; password: string | null; selected_path: string | null }
+export type Config = { all: Section[]; archive: Section[]; dir: Section[]; executable: Section[] }
+export type DefaultInstallPreferences = { library_path: string; scope: Scope; all_users: InstallOptions; current_user: InstallOptions }
+export type Dir = { "dir.copy": { from: string; to: string } } | { "dir.move": { from: string; to: string } } | { "dir.delete": { path: string } }
+export type DirEntry = { enable_select: boolean; folder_only: boolean; filter_extensions: string[]; select_extensions: string[] }
+export type DirEntryInput = { path: string }
+export type Disk = { mount_point: string; disk_type: string; file_system: string; removable: boolean; available_space: bigint; total_space: bigint }
+export type Entries = { archive: ArchiveEntry; dir: DirEntry; executable: ExecutableEntry }
+export type EntryInput = ({ type: "archive" } & ArchiveEntryInput) | ({ type: "dir" } & DirEntryInput) | ({ type: "executable" } & ExecutableEntryInput)
+export type ExeDetails = { name: string; version: string; publisher: string; icon: string }
+export type ExecutableEntry = Record<string, never>
+export type ExecutableEntryInput = { path: string }
+export type ExecutableType = "gui" | "cli"
+export type File = { "file.copy": { from: string; to: string } }
+export type FileTreeNode = { key: string; name: string; path: string; node_type: string; children: FileTreeNode[] | null; expanded: boolean; level: bigint; has_children: boolean }
+export type Input = { name: string; label: string; type: InputType; default: JsonValue | null }
+export type InputType = "string" | "number" | "bool" | "path" | { select: SelectInput }
+export type InstallOperation = { tasks: Task[] }
+export type InstallOptions = { desktop_shortcut: boolean; registry_key: boolean; start_menu_shortcut: boolean; path_entries: boolean }
+export type JsonValue = null | boolean | number | string | JsonValue[] | Partial<{ [key in string]: JsonValue }>
+export type LanguageType = "en" | "zh-hans" | "zh-hant" | "fr" | "de" | "es" | "ja" | "ko" | "ru"
+export type Libraries = Library[]
+export type Library = { path: string; is_primary: boolean }
+export type Metadata = { identifier: string; name: string; icon: string | null; version: string; author: string; description: string }
+export type PathShim = { "path_shim.add": { scope: Scope; main_library_path: string; name: string; target_path: string; is_gui: boolean } } | { "path_shim.delete": { scope: Scope; main_library_path: string; name: string } }
+export type Preferences = { install_preferences: DefaultInstallPreferences }
+export type Registry = { "registry.create": { key_path: RegistryKeyPath; value: ([string, string])[] } } | { "registry.remove": { key_path: RegistryKeyPath } }
+export type RegistryKeyPath = { uninstall: { scope: Scope; name: string } } | { custom: { scope: Scope; path: string } }
+export type Scope = "current_user" | "all_users"
+export type Section = { name: string; config: Input[] }
+export type SelectInput = "scope" | { custom: [SelectType, string[]] }
+export type SelectType = "single" | "multiple"
+export type Settings = { first_run: boolean; language: LanguageType; theme: ThemeType; minimize_to_tray_on_close: boolean; context_menu: boolean; auto_startup: boolean; color: string; run_as_admin: boolean }
+export type Shortcut = { "shortcut.create": { shortcut_dir_path: ShortcutPath; shortcut_name: string; shortcut_icon_path: string | null; target_path: string } } | { "shortcut.delete": { shortcut_path: ShortcutPath; shortcut_name: string } }
+export type ShortcutPath = "desktop" | { start_menu: { scope: Scope; id: string } } | "library" | "start_up" | { custom: string }
+export type Task = Archive | Dir | File | PathShim | Registry | Shortcut
+export type ThemeType = "system" | "light" | "dark"
+export type UrlStatus = { Valid: string } | "NotDownloadable" | "NotFound" | "Forbidden" | "Redirected" | "ServerError" | { RequestError: string } | { InvalidUrl: string }
 
 /** tauri-specta globals **/
 
 import {
-    invoke as TAURI_INVOKE,
-    Channel as TAURI_CHANNEL,
+	invoke as TAURI_INVOKE,
+	Channel as TAURI_CHANNEL,
 } from "@tauri-apps/api/core";
 import * as TAURI_API_EVENT from "@tauri-apps/api/event";
 import { type WebviewWindow as __WebviewWindow__ } from "@tauri-apps/api/webviewWindow";
 
 type __EventObj__<T> = {
-    listen: (
-        cb: TAURI_API_EVENT.EventCallback<T>,
-    ) => ReturnType<typeof TAURI_API_EVENT.listen<T>>;
-    once: (
-        cb: TAURI_API_EVENT.EventCallback<T>,
-    ) => ReturnType<typeof TAURI_API_EVENT.once<T>>;
-    emit: null extends T
-        ? (payload?: T) => ReturnType<typeof TAURI_API_EVENT.emit>
-        : (payload: T) => ReturnType<typeof TAURI_API_EVENT.emit>;
+	listen: (
+		cb: TAURI_API_EVENT.EventCallback<T>,
+	) => ReturnType<typeof TAURI_API_EVENT.listen<T>>;
+	once: (
+		cb: TAURI_API_EVENT.EventCallback<T>,
+	) => ReturnType<typeof TAURI_API_EVENT.once<T>>;
+	emit: null extends T
+		? (payload?: T) => ReturnType<typeof TAURI_API_EVENT.emit>
+		: (payload: T) => ReturnType<typeof TAURI_API_EVENT.emit>;
 };
 
 export type Result<T, E> =
-    | { status: "ok"; data: T }
-    | { status: "error"; error: E };
+	| { status: "ok"; data: T }
+	| { status: "error"; error: E };
 
 function __makeEvents__<T extends Record<string, any>>(
-    mappings: Record<keyof T, string>,
+	mappings: Record<keyof T, string>,
 ) {
-    return new Proxy(
-        {} as unknown as {
-            [K in keyof T]: __EventObj__<T[K]> & {
-                (handle: __WebviewWindow__): __EventObj__<T[K]>;
-            };
-        },
-        {
-            get: (_, event) => {
-                const name = mappings[event as keyof T];
+	return new Proxy(
+		{} as unknown as {
+			[K in keyof T]: __EventObj__<T[K]> & {
+				(handle: __WebviewWindow__): __EventObj__<T[K]>;
+			};
+		},
+		{
+			get: (_, event) => {
+				const name = mappings[event as keyof T];
 
-                return new Proxy((() => {}) as any, {
-                    apply: (_, __, [window]: [__WebviewWindow__]) => ({
-                        listen: (arg: any) => window.listen(name, arg),
-                        once: (arg: any) => window.once(name, arg),
-                        emit: (arg: any) => window.emit(name, arg),
-                    }),
-                    get: (_, command: keyof __EventObj__<any>) => {
-                        switch (command) {
-                            case "listen":
-                                return (arg: any) =>
-                                    TAURI_API_EVENT.listen(name, arg);
-                            case "once":
-                                return (arg: any) =>
-                                    TAURI_API_EVENT.once(name, arg);
-                            case "emit":
-                                return (arg: any) =>
-                                    TAURI_API_EVENT.emit(name, arg);
-                        }
-                    },
-                });
-            },
-        },
-    );
+				return new Proxy((() => {}) as any, {
+					apply: (_, __, [window]: [__WebviewWindow__]) => ({
+						listen: (arg: any) => window.listen(name, arg),
+						once: (arg: any) => window.once(name, arg),
+						emit: (arg: any) => window.emit(name, arg),
+					}),
+					get: (_, command: keyof __EventObj__<any>) => {
+						switch (command) {
+							case "listen":
+								return (arg: any) => TAURI_API_EVENT.listen(name, arg);
+							case "once":
+								return (arg: any) => TAURI_API_EVENT.once(name, arg);
+							case "emit":
+								return (arg: any) => TAURI_API_EVENT.emit(name, arg);
+						}
+					},
+				});
+			},
+		},
+	);
 }

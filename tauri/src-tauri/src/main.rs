@@ -24,7 +24,7 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
 
 async fn run() -> Result<()> {
     settings::Settings::initialize().await.map_cmd_err()?;
-    library::app::AppDatabase::global()
+    library::database::AppDatabase::global()
         .await
         .map_cmd_err()?
         .index_apps()

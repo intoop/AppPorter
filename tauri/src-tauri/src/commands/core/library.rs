@@ -1,6 +1,7 @@
 use appporter_core::library::{
     Libraries,
-    app::{App, AppDatabase},
+    app::App,
+    database::AppDatabase,
 };
 use appporter_utils::config_file::ConfigFile as _;
 

@@ -1,7 +1,10 @@
 use windows_registry::CURRENT_USER;
 
 use crate::{
-    library::app::{AppDatabase, AppValidationStatus},
+    library::{
+        app::AppValidationStatus,
+        database::AppDatabase,
+    },
     prelude::*,
 };
 

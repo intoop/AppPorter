@@ -1,4 +1,5 @@
 pub mod app;
+pub mod database;
 pub mod validation;
 
 use utils::config_file::ConfigFile;
