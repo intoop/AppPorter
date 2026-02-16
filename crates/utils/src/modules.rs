@@ -7,6 +7,7 @@ pub mod env_var;
 pub mod file;
 pub mod folder;
 pub mod icon;
+pub mod id;
 pub mod metadata;
 pub mod mpsc;
 pub mod open;

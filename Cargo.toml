@@ -40,6 +40,7 @@
         oxc = { version = "0.108.0", features = [
             "full",
         ] }
+        rand = "0.10.0"
         reqwest = { version = "0.13.1", features = [
             "stream",
         ] }
@@ -74,9 +75,6 @@
             "full",
         ] }
         url = "2.5.8"
-        uuid = { version = "1.19.0", features = [
-            "v4",
-        ] }
         windows = { version = "0.62.2", features = [
             "Win32_Foundation",
             "Win32_Graphics_Gdi",

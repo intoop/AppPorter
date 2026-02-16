@@ -1,7 +1,7 @@
 use std::sync::LazyLock;
 
+use appporter_utils::id;
 use tokio::sync::broadcast;
-use uuid::Uuid;
 
 use crate::prelude::*;
 
@@ -36,7 +36,7 @@ async fn match_cases(tx: &OptionalSender<(String, Vec<String>)>, args: &[String]
     match args[1].as_str() {
         "preview" => {
             let value = args[2].clone();
-            let uuid = Uuid::new_v4().to_string();
+            let uuid = id::generate()?;
             tx.send(("preview".to_owned(), vec![value, uuid]))
                 .await
                 .map_err(|e| anyhow!("Failed to send CLI message: {e}"))?;

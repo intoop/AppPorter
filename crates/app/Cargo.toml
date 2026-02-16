@@ -17,7 +17,6 @@
     serde = { workspace = true }
     specta = { workspace = true }
     tokio = { workspace = true }
-    uuid = { workspace = true }
     windows = { workspace = true }
     windows-registry = { workspace = true }
 

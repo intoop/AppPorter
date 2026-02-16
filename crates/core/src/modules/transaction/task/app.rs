@@ -1,5 +1,5 @@
+use appporter_utils::id;
 use async_trait::async_trait;
-use uuid::Uuid;
 
 use super::{
     Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskPrepare, TaskRollback,
@@ -109,7 +109,7 @@ impl TaskRollback<Forward> for Create<Forward> {
 #[async_trait]
 impl TaskPrepare<Forward> for Create<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
-        let app_id = Uuid::new_v4().to_string();
+        let app_id = id::generate()?;
         let library_path = self.library_path.first().context("Library path is empty")?;
 
         let app_dir = library_path.join(&app_id);

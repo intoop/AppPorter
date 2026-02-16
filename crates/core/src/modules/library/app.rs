@@ -1,5 +1,5 @@
+use appporter_utils::id;
 use utils::config_file::ConfigFile as _;
-use uuid::Uuid;
 
 use crate::{
     preferences::Preferences,
@@ -46,7 +46,7 @@ impl App {
 
     pub fn refresh(&mut self) -> Result<()> {
         if self.id.is_empty() {
-            self.id = Uuid::new_v4().to_string();
+            self.id = id::generate()?;
         }
         if self.timestamp_add.is_empty() {
             self.timestamp_add = chrono::Utc::now().to_rfc3339();
