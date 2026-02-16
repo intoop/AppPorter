@@ -1,8 +1,11 @@
 use async_trait::async_trait;
 use utils::folder::{CopyHandle, DeleteHandle, MoveHandle, copy, delete, r#move};
 
-use super::{Forward, Inverse, TaskCommit, TaskPrepare};
-use crate::{prelude::*, transaction::task::TaskMode};
+use super::{Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskPrepare};
+use crate::{
+    prelude::*,
+    transaction::task::{TaskHandle, TaskMode},
+};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -17,7 +20,7 @@ pub enum Dir<M: TaskMode> {
 
 #[async_trait]
 impl TaskPrepare<Forward> for Dir<Forward> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
             Dir::Copy(task) => task.prepare().await,
             Dir::Move(task) => task.prepare().await,
@@ -28,7 +31,7 @@ impl TaskPrepare<Forward> for Dir<Forward> {
 
 #[async_trait]
 impl TaskPrepare<Inverse> for Dir<Inverse> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         match self {
             Dir::Copy(task) => task.prepare().await,
             Dir::Move(task) => task.prepare().await,
@@ -46,7 +49,7 @@ struct Copy<M: TaskMode> {
 
 #[async_trait]
 impl TaskPrepare<Forward> for Copy<Forward> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
             Copy {
                 task_mode: _,
@@ -56,7 +59,7 @@ impl TaskPrepare<Forward> for Copy<Forward> {
                 let from_c = from.clone();
                 let to_c = to.clone();
                 let handle = tokio::task::spawn_blocking(move || copy(&from_c, &to_c)).await??;
-                Ok(Box::new(CopyForwardHandle {
+                Ok(ForwardHandle::DirCopy(CopyForwardHandle {
                     handle,
                     from: from.clone(),
                     to: to.clone(),
@@ -101,7 +104,7 @@ struct Move<M: TaskMode> {
 
 #[async_trait]
 impl TaskPrepare<Forward> for Move<Forward> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
             Move {
                 task_mode: _,
@@ -111,7 +114,7 @@ impl TaskPrepare<Forward> for Move<Forward> {
                 let from_c = from.clone();
                 let to_c = to.clone();
                 let handle = tokio::task::spawn_blocking(move || r#move(&from_c, &to_c)).await??;
-                Ok(Box::new(MoveForwardHandle {
+                Ok(ForwardHandle::DirMove(MoveForwardHandle {
                     handle,
                     from: from.clone(),
                     to: to.clone(),
@@ -155,12 +158,12 @@ struct Delete<M: TaskMode> {
 
 #[async_trait]
 impl TaskPrepare<Forward> for Delete<Forward> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
             Delete { task_mode: _, path } => {
                 let path_c = path.clone();
                 let handle = tokio::task::spawn_blocking(move || delete(&path_c)).await??;
-                Ok(Box::new(DeleteForwardHandle {
+                Ok(ForwardHandle::DirDelete(DeleteForwardHandle {
                     handle,
                     path: path.clone(),
                 }))
@@ -189,14 +192,14 @@ impl TaskCommit<Forward> for DeleteForwardHandle {
 
 #[async_trait]
 impl TaskPrepare<Inverse> for Copy<Inverse> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         match self {
             Copy {
                 task_mode: _, to, ..
             } => {
                 let backup = delete(to)
                     .with_context(|| format!("Failed to delete directory {}", to.display()))?;
-                Ok(Box::new(InverseCopyHandle {
+                Ok(InverseHandle::DirCopy(InverseCopyHandle {
                     to: to.clone(),
                     backup,
                 }))
@@ -243,7 +246,7 @@ impl TaskCommit<Inverse> for InverseCopyHandle {
 
 #[async_trait]
 impl TaskPrepare<Inverse> for Move<Inverse> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         match self {
             Move {
                 task_mode: _,
@@ -252,7 +255,7 @@ impl TaskPrepare<Inverse> for Move<Inverse> {
             } => {
                 let backup = delete(to)
                     .with_context(|| format!("Failed to delete directory {}", to.display()))?;
-                Ok(Box::new(InverseMoveHandle {
+                Ok(InverseHandle::DirMove(InverseMoveHandle {
                     from: from.clone(),
                     to: to.clone(),
                     backup,
@@ -303,12 +306,12 @@ impl TaskCommit<Inverse> for InverseMoveHandle {
 
 #[async_trait]
 impl TaskPrepare<Inverse> for Delete<Inverse> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         match self {
             Delete { task_mode: _, path } => {
                 let backup = delete(path)
                     .with_context(|| format!("Failed to delete directory {}", path.display()))?;
-                Ok(Box::new(InverseDeleteHandle { backup }))
+                Ok(InverseHandle::DirDelete(InverseDeleteHandle { backup }))
             }
         }
     }

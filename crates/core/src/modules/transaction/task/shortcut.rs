@@ -4,8 +4,11 @@ use utils::{
     system_info::{get_system_drive_letter, get_username},
 };
 
-use super::{Forward, Inverse, TaskCommit, TaskPrepare};
-use crate::{prelude::*, transaction::task::TaskMode};
+use super::{Forward, Inverse, ForwardHandle, InverseHandle, TaskCommit, TaskPrepare};
+use crate::{
+    prelude::*,
+    transaction::task::{TaskHandle, TaskMode},
+};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -18,7 +21,7 @@ pub enum Shortcut<M: TaskMode> {
 
 #[async_trait]
 impl TaskPrepare<Forward> for Shortcut<Forward> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
             Shortcut::Create(task) => task.prepare().await,
             Shortcut::Delete(task) => task.prepare().await,
@@ -28,7 +31,7 @@ impl TaskPrepare<Forward> for Shortcut<Forward> {
 
 #[async_trait]
 impl TaskPrepare<Inverse> for Shortcut<Inverse> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         match self {
             Shortcut::Create(task) => task.prepare().await,
             Shortcut::Delete(task) => task.prepare().await,
@@ -80,7 +83,7 @@ struct Create<M: TaskMode> {
 
 #[async_trait]
 impl TaskPrepare<Forward> for Create<Forward> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
             Create {
                 task_mode: _,
@@ -106,7 +109,7 @@ impl TaskPrepare<Forward> for Create<Forward> {
                         resolved_dir.display()
                     )
                 })?;
-                Ok(Box::new(CreateForwardHandle { handle }))
+                Ok(ForwardHandle::ShortcutCreate(CreateForwardHandle { handle }))
             }
         }
     }
@@ -134,7 +137,7 @@ struct Delete<M: TaskMode> {
 
 #[async_trait]
 impl TaskPrepare<Forward> for Delete<Forward> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
             Delete {
                 task_mode: _,
@@ -148,7 +151,7 @@ impl TaskPrepare<Forward> for Delete<Forward> {
                     shortcut_name,
                 )
                 .context("Failed to prepare shortcut deletion")?;
-                Ok(Box::new(DeleteForwardHandle { handle }))
+                Ok(ForwardHandle::ShortcutDelete(DeleteForwardHandle { handle }))
             }
         }
     }
@@ -171,7 +174,7 @@ impl TaskCommit<Forward> for DeleteForwardHandle {
 
 #[async_trait]
 impl TaskPrepare<Inverse> for Create<Inverse> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         match self {
             Create {
                 task_mode: _,
@@ -185,9 +188,9 @@ impl TaskPrepare<Inverse> for Create<Inverse> {
                     .join(format!("{shortcut_name}.lnk"));
 
                 if path.exists() {
-                    Ok(Box::new(InverseCreateHandle::None))
+                    Ok(InverseHandle::ShortcutCreate(InverseCreateHandle::None))
                 } else {
-                    Ok(Box::new(InverseCreateHandle::Delete { path }))
+                    Ok(InverseHandle::ShortcutCreate(InverseCreateHandle::Delete { path }))
                 }
             }
         }
@@ -219,8 +222,8 @@ impl TaskCommit<Inverse> for InverseCreateHandle {
 
 #[async_trait]
 impl TaskPrepare<Inverse> for Delete<Inverse> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
-        Ok(Box::new(InverseDeleteHandle {}))
+    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
+        Ok(InverseHandle::ShortcutDelete(InverseDeleteHandle {}))
     }
 }
 

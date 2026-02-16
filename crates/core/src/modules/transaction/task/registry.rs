@@ -1,8 +1,11 @@
 use async_trait::async_trait;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
-use super::{Forward, Inverse, TaskCommit, TaskPrepare};
-use crate::{prelude::*, transaction::task::TaskMode};
+use super::{Forward, Inverse, ForwardHandle, InverseHandle, TaskCommit, TaskPrepare};
+use crate::{
+    prelude::*,
+    transaction::task::{TaskHandle, TaskMode},
+};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -15,7 +18,7 @@ pub enum Registry<M: TaskMode> {
 
 #[async_trait]
 impl TaskPrepare<Forward> for Registry<Forward> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
             Registry::Create(task) => task.prepare().await,
             Registry::Remove(task) => task.prepare().await,
@@ -25,7 +28,7 @@ impl TaskPrepare<Forward> for Registry<Forward> {
 
 #[async_trait]
 impl TaskPrepare<Inverse> for Registry<Inverse> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         match self {
             Registry::Create(task) => task.prepare().await,
             Registry::Remove(task) => task.prepare().await,
@@ -94,8 +97,8 @@ struct Create<M: TaskMode> {
 
 #[async_trait]
 impl TaskPrepare<Forward> for Create<Forward> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
-        Ok(Box::new(CreateForwardHandle { task: self.clone() }))
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
+        Ok(ForwardHandle::RegistryCreate(CreateForwardHandle { task: self.clone() }))
     }
 }
 
@@ -138,8 +141,8 @@ struct Remove<M: TaskMode> {
 
 #[async_trait]
 impl TaskPrepare<Forward> for Remove<Forward> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
-        Ok(Box::new(RemoveForwardHandle { task: self.clone() }))
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
+        Ok(ForwardHandle::RegistryRemove(RemoveForwardHandle { task: self.clone() }))
     }
 }
 
@@ -168,7 +171,7 @@ impl TaskCommit<Forward> for RemoveForwardHandle {
 
 #[async_trait]
 impl TaskPrepare<Inverse> for Create<Inverse> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         match self {
             Create {
                 task_mode: _,
@@ -186,7 +189,7 @@ impl TaskPrepare<Inverse> for Create<Inverse> {
                     }
                 }
 
-                Ok(Box::new(InverseCreateHandle {
+                Ok(InverseHandle::RegistryCreate(InverseCreateHandle {
                     key_path: key_path.clone(),
                     old_values,
                     key_existed_before,
@@ -237,8 +240,8 @@ impl TaskCommit<Inverse> for InverseCreateHandle {
 
 #[async_trait]
 impl TaskPrepare<Inverse> for Remove<Inverse> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
-        Ok(Box::new(InverseRemoveHandle {}))
+    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
+        Ok(InverseHandle::RegistryRemove(InverseRemoveHandle {}))
     }
 }
 

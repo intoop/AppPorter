@@ -4,8 +4,11 @@ use utils::{
     folder::{DeleteHandle, delete},
 };
 
-use super::{Forward, Inverse, TaskCommit, TaskPrepare};
-use crate::{prelude::*, transaction::task::TaskMode};
+use super::{Forward, Inverse, ForwardHandle, InverseHandle, TaskCommit, TaskPrepare};
+use crate::{
+    prelude::*,
+    transaction::task::{TaskHandle, TaskMode},
+};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -16,7 +19,7 @@ pub enum File<M: TaskMode> {
 
 #[async_trait]
 impl TaskPrepare<Forward> for File<Forward> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
             File::Copy(task) => task.prepare().await,
         }
@@ -25,7 +28,7 @@ impl TaskPrepare<Forward> for File<Forward> {
 
 #[async_trait]
 impl TaskPrepare<Inverse> for File<Inverse> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         match self {
             File::Copy(task) => task.prepare().await,
         }
@@ -41,7 +44,7 @@ struct Copy<M: TaskMode> {
 
 #[async_trait]
 impl TaskPrepare<Forward> for Copy<Forward> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
             Copy {
                 task_mode: _,
@@ -51,7 +54,7 @@ impl TaskPrepare<Forward> for Copy<Forward> {
                 let from_c = from.clone();
                 let to_c = to.clone();
                 let handle = tokio::task::spawn_blocking(move || copy(&from_c, &to_c)).await??;
-                Ok(Box::new(CopyForwardHandle {
+                Ok(ForwardHandle::FileCopy(CopyForwardHandle {
                     handle,
                     from: from.clone(),
                     to: to.clone(),
@@ -89,14 +92,14 @@ impl TaskCommit<Forward> for CopyForwardHandle {
 
 #[async_trait]
 impl TaskPrepare<Inverse> for Copy<Inverse> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         match self {
             Copy {
                 task_mode: _, to, ..
             } => {
                 let backup = delete(to)
                     .with_context(|| format!("Failed to delete file {}", to.display()))?;
-                Ok(Box::new(InverseCopyHandle {
+                Ok(InverseHandle::FileCopy(InverseCopyHandle {
                     to: to.clone(),
                     backup,
                 }))

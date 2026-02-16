@@ -97,13 +97,13 @@ pub(crate) trait TaskGenerate<M: TaskMode> {
 }
 
 #[async_trait]
-pub(crate) trait TaskPrepare<M: TaskMode> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<M>>>;
+pub(crate) trait TaskPrepare<M: TaskHandleMode> {
+    async fn prepare(&self) -> Result<TaskHandle<M>>;
 }
 
 #[async_trait]
 impl TaskPrepare<Forward> for Task<Forward> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
             Task::Archive(task) => task.prepare().await,
             Task::Dir(task) => task.prepare().await,
@@ -117,7 +117,7 @@ impl TaskPrepare<Forward> for Task<Forward> {
 
 #[async_trait]
 impl TaskPrepare<Inverse> for Task<Inverse> {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         match self {
             Task::Archive(task) => task.prepare().await,
             Task::Dir(task) => task.prepare().await,
@@ -159,19 +159,19 @@ pub enum InverseHandle {
     ShortcutDelete(shortcut::InverseDeleteHandle),
 }
 
-pub trait TaskModeHandle: TaskMode {
+pub trait TaskHandleMode: TaskMode {
     type Handle: std::fmt::Debug;
 }
 
-impl TaskModeHandle for Forward {
+impl TaskHandleMode for Forward {
     type Handle = ForwardHandle;
 }
 
-impl TaskModeHandle for Inverse {
+impl TaskHandleMode for Inverse {
     type Handle = InverseHandle;
 }
 
-pub type TaskHandle<M> = <M as TaskModeHandle>::Handle;
+pub type TaskHandle<M> = <M as TaskHandleMode>::Handle;
 
 #[async_trait]
 pub trait TaskCommit<M: TaskMode>: Send + std::fmt::Debug {
