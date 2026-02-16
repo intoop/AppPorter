@@ -94,6 +94,15 @@ pub enum TaskEnum {
     Inverse(Task<Inverse>),
 }
 
+impl TaskEnum {
+    pub async fn prepare(self) -> Result<HandleEnum> {
+        Ok(match self {
+            TaskEnum::Forward(task) => HandleEnum::Forward(task.prepare().await?),
+            TaskEnum::Inverse(task) => HandleEnum::Inverse(task.prepare().await?),
+        })
+    }
+}
+
 impl From<Task<Forward>> for TaskEnum {
     fn from(task: Task<Forward>) -> Self {
         TaskEnum::Forward(task)
@@ -225,6 +234,21 @@ impl TaskHandleMode for Inverse {
 }
 
 pub type TaskHandle<M> = <M as TaskHandleMode>::Handle;
+
+#[derive(Debug)]
+pub enum HandleEnum {
+    Forward(ForwardHandle),
+    Inverse(InverseHandle),
+}
+
+impl HandleEnum {
+    pub async fn commit(self) -> Result<()> {
+        match self {
+            HandleEnum::Forward(h) => Box::new(h).commit().await,
+            HandleEnum::Inverse(h) => Box::new(h).commit().await,
+        }
+    }
+}
 
 #[async_trait]
 pub trait TaskCommit<M: TaskMode>: Send + std::fmt::Debug {

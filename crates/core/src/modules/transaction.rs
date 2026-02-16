@@ -2,11 +2,11 @@ pub mod helper;
 pub mod progress;
 pub mod task;
 
-use task::{TaskCommit as _, TaskPrepare as _, TaskRollback as _};
+use task::{TaskPrepare as _, TaskRollback as _};
 
 use crate::{
     prelude::*,
-    transaction::task::{ForwardHandle, InverseHandle, TaskEnum},
+    transaction::task::{HandleEnum, TaskEnum},
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -36,32 +36,35 @@ impl Transaction {
 
     pub async fn execute(&mut self) -> Result<()> {
         let task_count = self.tasks.len();
-        let mut execute_handles: Vec<ExecuteHandle> = Vec::with_capacity(task_count);
-        let mut rollback_handles: Vec<RollbackHandle> = Vec::with_capacity(task_count);
+        let mut rollback_tasks: Vec<TaskEnum> = Vec::with_capacity(task_count);
+        let mut handles: Vec<HandleEnum> = Vec::with_capacity(task_count);
 
         for index in 0..task_count {
             match &self.tasks[index] {
                 TaskEnum::Forward(task) => {
                     let rollback_task = task.get_rollback_task().await?;
+                    rollback_tasks.push(TaskEnum::Inverse(rollback_task));
                     let execute_handle = task.prepare().await?;
-                    let rollback_handle = rollback_task.prepare().await?;
-                    execute_handles.push(ExecuteHandle::Forward(execute_handle));
-                    rollback_handles.push(RollbackHandle::Inverse(rollback_handle));
+                    handles.push(HandleEnum::Forward(execute_handle));
                 }
                 TaskEnum::Inverse(task) => {
                     let rollback_task = task.get_rollback_task().await?;
+                    rollback_tasks.push(TaskEnum::Forward(rollback_task));
                     let execute_handle = task.prepare().await?;
-                    let rollback_handle = rollback_task.prepare().await?;
-                    execute_handles.push(ExecuteHandle::Inverse(execute_handle));
-                    rollback_handles.push(RollbackHandle::Forward(rollback_handle));
+                    handles.push(HandleEnum::Inverse(execute_handle));
                 }
             }
         }
 
-        for (index, handle) in execute_handles.into_iter().enumerate() {
+        for (index, handle) in handles.into_iter().enumerate() {
             if let Err(e) = handle.commit().await {
+                let mut rollback_handles = Vec::with_capacity(index + 1);
                 for i in (0..=index).rev() {
-                    let _ = rollback_handles.remove(i).commit().await;
+                    let rollback_handle = rollback_tasks.remove(i).prepare().await?;
+                    rollback_handles.push(rollback_handle);
+                }
+                for handle in rollback_handles {
+                    handle.commit().await?;
                 }
                 return Err(e);
             }
@@ -72,36 +75,6 @@ impl Transaction {
 
         self.stage = Stage::Completed;
         Ok(())
-    }
-
-    pub(crate) fn abort(self) {}
-}
-
-enum ExecuteHandle {
-    Forward(ForwardHandle),
-    Inverse(InverseHandle),
-}
-
-impl ExecuteHandle {
-    async fn commit(self) -> Result<()> {
-        match self {
-            ExecuteHandle::Forward(h) => Box::new(h).commit().await,
-            ExecuteHandle::Inverse(h) => Box::new(h).commit().await,
-        }
-    }
-}
-
-enum RollbackHandle {
-    Forward(ForwardHandle),
-    Inverse(InverseHandle),
-}
-
-impl RollbackHandle {
-    async fn commit(self) -> Result<()> {
-        match self {
-            RollbackHandle::Forward(h) => Box::new(h).commit().await,
-            RollbackHandle::Inverse(h) => Box::new(h).commit().await,
-        }
     }
 }
 
