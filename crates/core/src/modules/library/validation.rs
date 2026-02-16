@@ -9,10 +9,10 @@ impl AppDatabase {
         let mut apps = self.get_all_apps().await?;
 
         for app in &mut apps {
-            let file_entries_exist = validate_file_tasks(&app.forward_tasks).await;
+            let file_entries_exist = validate_file_tasks(&app.forward_tasks);
             let registry_entries_exist = validate_registry_tasks(&app.forward_tasks);
             let path_entries_exist = validate_path_tasks(&app.forward_tasks);
-            let shortcut_entries_exist = validate_shortcut_tasks(&app.forward_tasks).await;
+            let shortcut_entries_exist = validate_shortcut_tasks(&app.forward_tasks);
 
             app.validation_status = AppValidationStatus {
                 file_entries_exist,
@@ -41,7 +41,7 @@ impl AppDatabase {
     }
 }
 
-async fn validate_file_tasks(tasks: &[Task<Forward>]) -> bool {
+fn validate_file_tasks(tasks: &[Task<Forward>]) -> bool {
     for task in tasks {
         if let Task::File(_) = task {}
     }
@@ -62,7 +62,7 @@ fn validate_path_tasks(tasks: &[Task<Forward>]) -> bool {
     true
 }
 
-async fn validate_shortcut_tasks(tasks: &[Task<Forward>]) -> bool {
+fn validate_shortcut_tasks(tasks: &[Task<Forward>]) -> bool {
     for task in tasks {
         if let Task::Shortcut(_) = task {}
     }

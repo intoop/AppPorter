@@ -19,12 +19,12 @@ use crate::prelude::*;
 pub trait TaskMode {
     type Inverse: TaskMode;
 }
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
 pub struct Forward;
 impl TaskMode for Forward {
     type Inverse = Inverse;
 }
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
 pub struct Inverse;
 impl TaskMode for Inverse {
     type Inverse = Forward;
@@ -174,7 +174,7 @@ pub enum ForwardHandle {
     PathShimDelete(path_shim::DeleteForwardHandle),
     RegistryCreate(registry::CreateForwardHandle),
     RegistryRemove(registry::RemoveForwardHandle),
-    ShortcutCreate(shortcut::CreateForwardHandle),
+    ShortcutCreate(Box<shortcut::CreateForwardHandle>),
     ShortcutDelete(shortcut::DeleteForwardHandle),
 }
 

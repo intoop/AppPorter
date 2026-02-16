@@ -59,7 +59,7 @@ impl TaskRollback<Inverse> for PathShim<Inverse> {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-struct Add<M: TaskMode> {
+pub struct Add<M: TaskMode> {
     task_mode: std::marker::PhantomData<M>,
     scope: Scope,
     main_library_path: PathBuf,
@@ -76,60 +76,41 @@ pub(crate) use path_shim::{AddHandle, DeleteHandle, InitHandle};
 #[async_trait]
 impl TaskRollback<Forward> for Add<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
-        match self {
-            Add {
-                task_mode: _,
-                scope,
-                main_library_path,
-                name,
-                target_path: _,
-                is_gui: _,
-                existed_before: _,
-            } => {
-                let handle = path_shim::delete(*scope, main_library_path, name)
-                    .context("Failed to check path shim state")?;
-                let existed_before = handle.bin_path.exists();
-                Ok(super::Task::PathShim(PathShim::Add(Add {
-                    task_mode: std::marker::PhantomData,
-                    scope: *scope,
-                    main_library_path: main_library_path.clone(),
-                    name: name.clone(),
-                    target_path: PathBuf::default(),
-                    is_gui: false,
-                    existed_before: Some(existed_before),
-                })))
-            }
-        }
+        let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
+            .context("Failed to check path shim state")?;
+        let existed_before = handle.bin_path.exists();
+        Ok(super::Task::PathShim(PathShim::Add(Add {
+            task_mode: std::marker::PhantomData,
+            scope: self.scope,
+            main_library_path: self.main_library_path.clone(),
+            name: self.name.clone(),
+            target_path: PathBuf::default(),
+            is_gui: false,
+            existed_before: Some(existed_before),
+        })))
     }
 }
 
 #[async_trait]
 impl TaskPrepare<Forward> for Add<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
-        match self {
-            Add {
-                task_mode: _,
-                scope,
-                main_library_path,
-                name,
-                target_path,
-                is_gui,
-                existed_before: _,
-            } => {
-                let init_handle = path_shim::init(*scope, main_library_path)
-                    .context("Failed to add to path shim")?;
+        let init_handle = path_shim::init(self.scope, &self.main_library_path)
+            .context("Failed to add to path shim")?;
 
-                let add_handle =
-                    path_shim::add(*scope, main_library_path, name, target_path, *is_gui)
-                        .await
-                        .context("Failed to add to path shim")?;
+        let add_handle = path_shim::add(
+            self.scope,
+            &self.main_library_path,
+            &self.name,
+            &self.target_path,
+            self.is_gui,
+        )
+        .await
+        .context("Failed to add to path shim")?;
 
-                Ok(ForwardHandle::PathShimAdd(AddForwardHandle {
-                    init_handle,
-                    add_handle,
-                }))
-            }
-        }
+        Ok(ForwardHandle::PathShimAdd(AddForwardHandle {
+            init_handle,
+            add_handle,
+        }))
     }
 }
 
@@ -157,38 +138,26 @@ impl TaskCommit<Forward> for AddForwardHandle {
 #[async_trait]
 impl TaskRollback<Inverse> for Add<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
-        match self {
-            Add {
-                task_mode: _,
-                scope,
-                main_library_path,
-                name,
-                target_path,
-                is_gui,
-                existed_before,
-            } => {
-                if existed_before.unwrap_or(true) {
-                    Ok(super::Task::PathShim(PathShim::Add(Add {
-                        task_mode: std::marker::PhantomData,
-                        scope: *scope,
-                        main_library_path: main_library_path.clone(),
-                        name: name.clone(),
-                        target_path: target_path.clone(),
-                        is_gui: *is_gui,
-                        existed_before: None,
-                    })))
-                } else {
-                    Ok(super::Task::PathShim(PathShim::Add(Add {
-                        task_mode: std::marker::PhantomData,
-                        scope: *scope,
-                        main_library_path: PathBuf::default(),
-                        name: String::new(),
-                        target_path: PathBuf::default(),
-                        is_gui: false,
-                        existed_before: None,
-                    })))
-                }
-            }
+        if self.existed_before.unwrap_or(true) {
+            Ok(super::Task::PathShim(PathShim::Add(Add {
+                task_mode: std::marker::PhantomData,
+                scope: self.scope,
+                main_library_path: self.main_library_path.clone(),
+                name: self.name.clone(),
+                target_path: self.target_path.clone(),
+                is_gui: self.is_gui,
+                existed_before: None,
+            })))
+        } else {
+            Ok(super::Task::PathShim(PathShim::Add(Add {
+                task_mode: std::marker::PhantomData,
+                scope: self.scope,
+                main_library_path: PathBuf::default(),
+                name: String::new(),
+                target_path: PathBuf::default(),
+                is_gui: false,
+                existed_before: None,
+            })))
         }
     }
 }
@@ -196,26 +165,14 @@ impl TaskRollback<Inverse> for Add<Inverse> {
 #[async_trait]
 impl TaskPrepare<Inverse> for Add<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
-        match self {
-            Add {
-                task_mode: _,
-                scope,
-                main_library_path,
-                name,
-                target_path: _,
-                is_gui: _,
-                existed_before,
-            } => {
-                if existed_before.unwrap_or(true) {
-                    Ok(InverseHandle::PathShimAdd(InverseAddHandle::None))
-                } else {
-                    Ok(InverseHandle::PathShimAdd(InverseAddHandle::Delete {
-                        scope: *scope,
-                        main_library_path: main_library_path.clone(),
-                        name: name.clone(),
-                    }))
-                }
-            }
+        if self.existed_before.unwrap_or(true) {
+            Ok(InverseHandle::PathShimAdd(InverseAddHandle::None))
+        } else {
+            Ok(InverseHandle::PathShimAdd(InverseAddHandle::Delete {
+                scope: self.scope,
+                main_library_path: self.main_library_path.clone(),
+                name: self.name.clone(),
+            }))
         }
     }
 }
@@ -253,7 +210,7 @@ impl TaskCommit<Inverse> for InverseAddHandle {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-struct Delete<M: TaskMode> {
+pub struct Delete<M: TaskMode> {
     task_mode: std::marker::PhantomData<M>,
     scope: Scope,
     main_library_path: PathBuf,
@@ -266,56 +223,36 @@ struct Delete<M: TaskMode> {
 #[async_trait]
 impl TaskRollback<Forward> for Delete<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
-        match self {
-            Delete {
-                task_mode: _,
-                scope,
-                main_library_path,
-                name,
-                restore_info: _,
-            } => {
-                let handle = path_shim::delete(*scope, main_library_path, name)
-                    .context("Failed to check path shim state")?;
+        let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
+            .context("Failed to check path shim state")?;
 
-                let restore_info = if handle.shim_config_path.exists() {
-                    let target_path_str = tokio::fs::read_to_string(&handle.shim_config_path)
-                        .await
-                        .context("Invalid path")?;
-                    Some((target_path_str, false))
-                } else {
-                    None
-                };
+        let restore_info = if handle.shim_config_path.exists() {
+            let target_path_str = tokio::fs::read_to_string(&handle.shim_config_path)
+                .await
+                .context("Invalid path")?;
+            Some((target_path_str, false))
+        } else {
+            None
+        };
 
-                Ok(super::Task::PathShim(PathShim::Delete(Delete {
-                    task_mode: std::marker::PhantomData,
-                    scope: *scope,
-                    main_library_path: main_library_path.clone(),
-                    name: name.clone(),
-                    restore_info,
-                })))
-            }
-        }
+        Ok(super::Task::PathShim(PathShim::Delete(Delete {
+            task_mode: std::marker::PhantomData,
+            scope: self.scope,
+            main_library_path: self.main_library_path.clone(),
+            name: self.name.clone(),
+            restore_info,
+        })))
     }
 }
 
 #[async_trait]
 impl TaskPrepare<Forward> for Delete<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
-        match self {
-            Delete {
-                task_mode: _,
-                scope,
-                main_library_path,
-                name,
-                restore_info: _,
-            } => {
-                let handle = path_shim::delete(*scope, main_library_path, name)
-                    .context("Failed to add to path shim")?;
-                Ok(ForwardHandle::PathShimDelete(DeleteForwardHandle {
-                    handle,
-                }))
-            }
-        }
+        let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
+            .context("Failed to add to path shim")?;
+        Ok(ForwardHandle::PathShimDelete(DeleteForwardHandle {
+            handle,
+        }))
     }
 }
 
@@ -338,32 +275,22 @@ impl TaskCommit<Forward> for DeleteForwardHandle {
 #[async_trait]
 impl TaskRollback<Inverse> for Delete<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
-        match self {
-            Delete {
-                task_mode: _,
-                scope,
-                main_library_path,
-                name,
-                restore_info,
-            } => {
-                if let Some((target_path_str, is_gui)) = restore_info {
-                    Ok(super::Task::PathShim(PathShim::Delete(Delete {
-                        task_mode: std::marker::PhantomData,
-                        scope: *scope,
-                        main_library_path: main_library_path.clone(),
-                        name: name.clone(),
-                        restore_info: Some((target_path_str.clone(), *is_gui)),
-                    })))
-                } else {
-                    Ok(super::Task::PathShim(PathShim::Delete(Delete {
-                        task_mode: std::marker::PhantomData,
-                        scope: Scope::CurrentUser,
-                        main_library_path: PathBuf::default(),
-                        name: String::new(),
-                        restore_info: None,
-                    })))
-                }
-            }
+        if let Some((target_path_str, is_gui)) = &self.restore_info {
+            Ok(super::Task::PathShim(PathShim::Delete(Delete {
+                task_mode: std::marker::PhantomData,
+                scope: self.scope,
+                main_library_path: self.main_library_path.clone(),
+                name: self.name.clone(),
+                restore_info: Some((target_path_str.clone(), *is_gui)),
+            })))
+        } else {
+            Ok(super::Task::PathShim(PathShim::Delete(Delete {
+                task_mode: std::marker::PhantomData,
+                scope: Scope::CurrentUser,
+                main_library_path: PathBuf::default(),
+                name: String::new(),
+                restore_info: None,
+            })))
         }
     }
 }
@@ -371,28 +298,18 @@ impl TaskRollback<Inverse> for Delete<Inverse> {
 #[async_trait]
 impl TaskPrepare<Inverse> for Delete<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
-        match self {
-            Delete {
-                task_mode: _,
-                scope,
-                main_library_path,
-                name,
-                restore_info,
-            } => {
-                if let Some((target_path_str, is_gui)) = restore_info {
-                    Ok(InverseHandle::PathShimDelete(
-                        InverseDeleteHandle::Restore {
-                            scope: *scope,
-                            main_library_path: main_library_path.clone(),
-                            name: name.clone(),
-                            target_path: PathBuf::from(target_path_str),
-                            is_gui: *is_gui,
-                        },
-                    ))
-                } else {
-                    Ok(InverseHandle::PathShimDelete(InverseDeleteHandle::None))
-                }
-            }
+        if let Some((target_path_str, is_gui)) = &self.restore_info {
+            Ok(InverseHandle::PathShimDelete(
+                InverseDeleteHandle::Restore {
+                    scope: self.scope,
+                    main_library_path: self.main_library_path.clone(),
+                    name: self.name.clone(),
+                    target_path: PathBuf::from(target_path_str),
+                    is_gui: *is_gui,
+                },
+            ))
+        } else {
+            Ok(InverseHandle::PathShimDelete(InverseDeleteHandle::None))
         }
     }
 }

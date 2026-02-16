@@ -73,12 +73,7 @@ impl Operation {
                 .map(Into::into)
                 .collect(),
             Operation::Uninstall(operation) => {
-                let tasks: Vec<Task<Forward>> = operation
-                    .tasks
-                    .clone()
-                    .into_iter()
-                    .map(Into::into)
-                    .collect();
+                let tasks: Vec<Task<Forward>> = operation.tasks.clone();
                 if operation.deriving {
                     todo!()
                 }

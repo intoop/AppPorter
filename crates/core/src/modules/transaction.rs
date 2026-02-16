@@ -2,7 +2,7 @@ pub mod helper;
 pub mod progress;
 pub mod task;
 
-use task::{TaskCommit, TaskPrepare as _, TaskRollback as _};
+use task::{TaskCommit as _, TaskPrepare as _, TaskRollback as _};
 
 use crate::{
     prelude::*,
@@ -55,7 +55,7 @@ impl Transaction {
                     execute_handles.push(ExecuteHandle::Inverse(execute_handle));
                     rollback_handles.push(RollbackHandle::Forward(rollback_handle));
                 }
-            };
+            }
         }
 
         for (index, handle) in execute_handles.into_iter().enumerate() {
