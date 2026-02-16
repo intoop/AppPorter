@@ -118,6 +118,42 @@ struct Create<M: TaskMode> {
 }
 
 #[async_trait]
+impl TaskRollback<Forward> for Create<Forward> {
+    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
+        match self {
+            Create {
+                task_mode: _,
+                key_path,
+                value,
+            } => {
+                let key_opt = key_path.open();
+                let mut old_values = Vec::new();
+                let key_existed_before = key_opt.is_some();
+
+                if let Some(key) = key_opt {
+                    for (k, _) in value {
+                        let old_val = key.get_string(k).ok();
+                        old_values.push((k.clone(), old_val));
+                    }
+                }
+
+                Ok(super::Task::Registry(Registry::Create(Create {
+                    task_mode: std::marker::PhantomData,
+                    key_path: key_path.clone(),
+                    value: vec![
+                        ("__key_existed".to_string(), key_existed_before.to_string()),
+                        (
+                            "__old_values".to_string(),
+                            serde_json::to_string(&old_values)?,
+                        ),
+                    ],
+                })))
+            }
+        }
+    }
+}
+
+#[async_trait]
 impl TaskPrepare<Forward> for Create<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         Ok(ForwardHandle::RegistryCreate(CreateForwardHandle {
@@ -154,42 +190,6 @@ impl TaskCommit<Forward> for CreateForwardHandle {
             })?;
         }
         Ok(())
-    }
-}
-
-#[async_trait]
-impl TaskRollback<Forward> for Create<Forward> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
-        match self {
-            Create {
-                task_mode: _,
-                key_path,
-                value,
-            } => {
-                let key_opt = key_path.open();
-                let mut old_values = Vec::new();
-                let key_existed_before = key_opt.is_some();
-
-                if let Some(key) = key_opt {
-                    for (k, _) in value {
-                        let old_val = key.get_string(k).ok();
-                        old_values.push((k.clone(), old_val));
-                    }
-                }
-
-                Ok(super::Task::Registry(Registry::Create(Create {
-                    task_mode: std::marker::PhantomData,
-                    key_path: key_path.clone(),
-                    value: vec![
-                        ("__key_existed".to_string(), key_existed_before.to_string()),
-                        (
-                            "__old_values".to_string(),
-                            serde_json::to_string(&old_values)?,
-                        ),
-                    ],
-                })))
-            }
-        }
     }
 }
 
@@ -232,97 +232,6 @@ impl TaskRollback<Inverse> for Create<Inverse> {
                     })))
                 }
             }
-        }
-    }
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-struct Remove<M: TaskMode> {
-    task_mode: std::marker::PhantomData<M>,
-    key_path: RegistryKeyPath,
-}
-
-#[async_trait]
-impl TaskPrepare<Forward> for Remove<Forward> {
-    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
-        Ok(ForwardHandle::RegistryRemove(RemoveForwardHandle {
-            task: self.clone(),
-        }))
-    }
-}
-
-#[derive(Debug)]
-pub struct RemoveForwardHandle {
-    task: Remove<Forward>,
-}
-
-#[async_trait]
-impl TaskCommit<Forward> for RemoveForwardHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        let Remove {
-            task_mode: _,
-            key_path,
-        } = self.task;
-
-        let path = key_path.path();
-        match key_path.scope() {
-            Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
-            Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
-        }
-        .with_context(|| format!("Failed to remove registry tree {path}"))?;
-        Ok(())
-    }
-}
-
-#[async_trait]
-impl TaskRollback<Forward> for Remove<Forward> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
-        match self {
-            Remove {
-                task_mode: _,
-                key_path,
-            } => {
-                let key_opt = key_path.open();
-                let mut old_values = Vec::new();
-                let key_existed_before = key_opt.is_some();
-
-                if let Some(key) = key_opt {
-                    if let Ok(value_names) = key.keys() {
-                        for value_name in value_names {
-                            if let Ok(val) = key.get_string(&value_name) {
-                                old_values.push((value_name, Some(val)));
-                            }
-                        }
-                    }
-                }
-
-                Ok(super::Task::Registry(Registry::Create(Create {
-                    task_mode: std::marker::PhantomData,
-                    key_path: key_path.clone(),
-                    value: vec![
-                        ("__key_existed".to_string(), key_existed_before.to_string()),
-                        (
-                            "__old_values".to_string(),
-                            serde_json::to_string(&old_values)?,
-                        ),
-                    ],
-                })))
-            }
-        }
-    }
-}
-
-#[async_trait]
-impl TaskRollback<Inverse> for Remove<Inverse> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
-        match self {
-            Remove {
-                task_mode: _,
-                key_path,
-            } => Ok(super::Task::Registry(Registry::Remove(Remove {
-                task_mode: std::marker::PhantomData,
-                key_path: key_path.clone(),
-            }))),
         }
     }
 }
@@ -394,6 +303,97 @@ impl TaskCommit<Inverse> for InverseCreateHandle {
             .with_context(|| format!("Failed to remove registry tree {path}"))?;
         }
         Ok(())
+    }
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+struct Remove<M: TaskMode> {
+    task_mode: std::marker::PhantomData<M>,
+    key_path: RegistryKeyPath,
+}
+
+#[async_trait]
+impl TaskRollback<Forward> for Remove<Forward> {
+    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
+        match self {
+            Remove {
+                task_mode: _,
+                key_path,
+            } => {
+                let key_opt = key_path.open();
+                let mut old_values = Vec::new();
+                let key_existed_before = key_opt.is_some();
+
+                if let Some(key) = key_opt {
+                    if let Ok(value_names) = key.keys() {
+                        for value_name in value_names {
+                            if let Ok(val) = key.get_string(&value_name) {
+                                old_values.push((value_name, Some(val)));
+                            }
+                        }
+                    }
+                }
+
+                Ok(super::Task::Registry(Registry::Create(Create {
+                    task_mode: std::marker::PhantomData,
+                    key_path: key_path.clone(),
+                    value: vec![
+                        ("__key_existed".to_string(), key_existed_before.to_string()),
+                        (
+                            "__old_values".to_string(),
+                            serde_json::to_string(&old_values)?,
+                        ),
+                    ],
+                })))
+            }
+        }
+    }
+}
+
+#[async_trait]
+impl TaskPrepare<Forward> for Remove<Forward> {
+    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
+        Ok(ForwardHandle::RegistryRemove(RemoveForwardHandle {
+            task: self.clone(),
+        }))
+    }
+}
+
+#[derive(Debug)]
+pub struct RemoveForwardHandle {
+    task: Remove<Forward>,
+}
+
+#[async_trait]
+impl TaskCommit<Forward> for RemoveForwardHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        let Remove {
+            task_mode: _,
+            key_path,
+        } = self.task;
+
+        let path = key_path.path();
+        match key_path.scope() {
+            Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
+            Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
+        }
+        .with_context(|| format!("Failed to remove registry tree {path}"))?;
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl TaskRollback<Inverse> for Remove<Inverse> {
+    async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
+        match self {
+            Remove {
+                task_mode: _,
+                key_path,
+            } => Ok(super::Task::Registry(Registry::Remove(Remove {
+                task_mode: std::marker::PhantomData,
+                key_path: key_path.clone(),
+            }))),
+        }
     }
 }
 

@@ -61,6 +61,28 @@ struct Extract<M: TaskMode> {
 }
 
 #[async_trait]
+impl TaskRollback<Forward> for Extract<Forward> {
+    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
+        match self {
+            Extract {
+                task_mode: _,
+                archive_path: _,
+                destination_path,
+                password: _,
+            } => {
+                let existed_before = destination_path.exists();
+                Ok(super::Task::Archive(Archive::Extract(Extract {
+                    task_mode: std::marker::PhantomData,
+                    archive_path: PathBuf::default(),
+                    destination_path: destination_path.clone(),
+                    password: Some(serde_json::to_string(&existed_before)?),
+                })))
+            }
+        }
+    }
+}
+
+#[async_trait]
 impl TaskPrepare<Forward> for Extract<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
@@ -97,28 +119,6 @@ impl TaskCommit<Forward> for ForwardExtractHandle {
             .await
             .context("Failed to extract archive")?;
         Ok(())
-    }
-}
-
-#[async_trait]
-impl TaskRollback<Forward> for Extract<Forward> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
-        match self {
-            Extract {
-                task_mode: _,
-                archive_path: _,
-                destination_path,
-                password: _,
-            } => {
-                let existed_before = destination_path.exists();
-                Ok(super::Task::Archive(Archive::Extract(Extract {
-                    task_mode: std::marker::PhantomData,
-                    archive_path: PathBuf::default(),
-                    destination_path: destination_path.clone(),
-                    password: Some(serde_json::to_string(&existed_before)?),
-                })))
-            }
-        }
     }
 }
 

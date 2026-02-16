@@ -4,7 +4,9 @@ use utils::{
     folder::{DeleteHandle, delete},
 };
 
-use super::{Forward, Inverse, ForwardHandle, InverseHandle, TaskCommit, TaskPrepare, TaskRollback};
+use super::{
+    Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskPrepare, TaskRollback,
+};
 use crate::{
     prelude::*,
     transaction::task::{TaskHandle, TaskMode},
@@ -64,6 +66,28 @@ struct Copy<M: TaskMode> {
 }
 
 #[async_trait]
+impl TaskRollback<Forward> for Copy<Forward> {
+    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
+        match self {
+            Copy {
+                task_mode: _,
+                from: _,
+                to,
+                to_existed_before: _,
+            } => {
+                let to_existed_before = to.exists();
+                Ok(super::Task::File(File::Copy(Copy {
+                    task_mode: std::marker::PhantomData,
+                    from: PathBuf::default(),
+                    to: to.clone(),
+                    to_existed_before: Some(to_existed_before),
+                })))
+            }
+        }
+    }
+}
+
+#[async_trait]
 impl TaskPrepare<Forward> for Copy<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
@@ -113,28 +137,6 @@ impl TaskCommit<Forward> for CopyForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollback<Forward> for Copy<Forward> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
-        match self {
-            Copy {
-                task_mode: _,
-               from: _,
-                to,
-                to_existed_before: _,
-            } => {
-                let to_existed_before = to.exists();
-                Ok(super::Task::File(File::Copy(Copy {
-                    task_mode: std::marker::PhantomData,
-                    from: PathBuf::default(),
-                    to: to.clone(),
-                    to_existed_before: Some(to_existed_before),
-                })))
-            }
-        }
-    }
-}
-
-#[async_trait]
 impl TaskRollback<Inverse> for Copy<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
@@ -175,8 +177,7 @@ impl TaskPrepare<Inverse> for Copy<Inverse> {
                 to_existed_before,
             } => {
                 let backup = if to_existed_before.unwrap_or(false) {
-                    delete(to)
-                        .with_context(|| format!("Failed to backup file {}", to.display()))?
+                    delete(to).with_context(|| format!("Failed to backup file {}", to.display()))?
                 } else {
                     None
                 };
