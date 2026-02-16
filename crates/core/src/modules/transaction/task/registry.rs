@@ -13,6 +13,26 @@ pub enum Registry<M: TaskMode> {
     Remove(Remove<M>),
 }
 
+#[async_trait]
+impl TaskPrepare<Forward> for Registry<Forward> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+        match self {
+            Registry::Create(task) => task.prepare().await,
+            Registry::Remove(task) => task.prepare().await,
+        }
+    }
+}
+
+#[async_trait]
+impl TaskPrepare<Inverse> for Registry<Inverse> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+        match self {
+            Registry::Create(task) => task.prepare().await,
+            Registry::Remove(task) => task.prepare().await,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum RegistryKeyPath {
@@ -80,7 +100,7 @@ impl TaskPrepare<Forward> for Create<Forward> {
 }
 
 #[derive(Debug)]
-struct CreateForwardHandle {
+pub struct CreateForwardHandle {
     task: Create<Forward>,
 }
 
@@ -124,7 +144,7 @@ impl TaskPrepare<Forward> for Remove<Forward> {
 }
 
 #[derive(Debug)]
-struct RemoveForwardHandle {
+pub struct RemoveForwardHandle {
     task: Remove<Forward>,
 }
 
@@ -177,7 +197,7 @@ impl TaskPrepare<Inverse> for Create<Inverse> {
 }
 
 #[derive(Debug)]
-struct InverseCreateHandle {
+pub struct InverseCreateHandle {
     key_path: RegistryKeyPath,
     old_values: Vec<(String, Option<String>)>,
     key_existed_before: bool,
@@ -223,7 +243,7 @@ impl TaskPrepare<Inverse> for Remove<Inverse> {
 }
 
 #[derive(Debug)]
-struct InverseRemoveHandle {}
+pub struct InverseRemoveHandle {}
 
 #[async_trait]
 impl TaskCommit<Inverse> for InverseRemoveHandle {

@@ -1,7 +1,11 @@
 use utils::config_file::ConfigFile as _;
 use uuid::Uuid;
 
-use crate::{preferences::Preferences, prelude::*, transaction::task::Task};
+use crate::{
+    preferences::Preferences,
+    prelude::*,
+    transaction::task::{Forward, Inverse, Task},
+};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
@@ -17,8 +21,9 @@ pub struct App {
 
     pub library_path: Vec<PathBuf>,
 
-    pub forward_tasks: Vec<Task>,
-    pub inverse_tasks: Vec<Task>,
+    pub forward_tasks: Vec<Task<Forward>>,
+    pub inverse_tasks: Vec<Task<Inverse>>,
+
     pub validation_status: AppValidationStatus,
 }
 

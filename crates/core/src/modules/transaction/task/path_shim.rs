@@ -13,6 +13,26 @@ pub enum PathShim<M: TaskMode> {
     Delete(Delete<M>),
 }
 
+#[async_trait]
+impl TaskPrepare<Forward> for PathShim<Forward> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+        match self {
+            PathShim::Add(task) => task.prepare().await,
+            PathShim::Delete(task) => task.prepare().await,
+        }
+    }
+}
+
+#[async_trait]
+impl TaskPrepare<Inverse> for PathShim<Inverse> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+        match self {
+            PathShim::Add(task) => task.prepare().await,
+            PathShim::Delete(task) => task.prepare().await,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 struct Add<M: TaskMode> {
     task_mode: std::marker::PhantomData<M>,
@@ -55,7 +75,7 @@ impl TaskPrepare<Forward> for Add<Forward> {
 }
 
 #[derive(Debug)]
-struct AddForwardHandle {
+pub struct AddForwardHandle {
     init_handle: Option<InitHandle>,
     add_handle: AddHandle,
 }
@@ -102,7 +122,7 @@ impl TaskPrepare<Forward> for Delete<Forward> {
 }
 
 #[derive(Debug)]
-struct DeleteForwardHandle {
+pub struct DeleteForwardHandle {
     handle: DeleteHandle,
 }
 
@@ -146,7 +166,7 @@ impl TaskPrepare<Inverse> for Add<Inverse> {
 }
 
 #[derive(Debug)]
-enum InverseAddHandle {
+pub enum InverseAddHandle {
     Delete {
         scope: Scope,
         main_library_path: PathBuf,
@@ -211,7 +231,7 @@ impl TaskPrepare<Inverse> for Delete<Inverse> {
 }
 
 #[derive(Debug)]
-enum InverseDeleteHandle {
+pub enum InverseDeleteHandle {
     Restore {
         scope: Scope,
         main_library_path: PathBuf,

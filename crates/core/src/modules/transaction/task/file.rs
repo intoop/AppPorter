@@ -14,6 +14,24 @@ pub enum File<M: TaskMode> {
     Copy(Copy<M>),
 }
 
+#[async_trait]
+impl TaskPrepare<Forward> for File<Forward> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+        match self {
+            File::Copy(task) => task.prepare().await,
+        }
+    }
+}
+
+#[async_trait]
+impl TaskPrepare<Inverse> for File<Inverse> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+        match self {
+            File::Copy(task) => task.prepare().await,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 struct Copy<M: TaskMode> {
     task_mode: std::marker::PhantomData<M>,
@@ -44,7 +62,7 @@ impl TaskPrepare<Forward> for Copy<Forward> {
 }
 
 #[derive(Debug)]
-struct CopyForwardHandle {
+pub struct CopyForwardHandle {
     handle: CopyHandle,
     from: PathBuf,
     to: PathBuf,
@@ -88,7 +106,7 @@ impl TaskPrepare<Inverse> for Copy<Inverse> {
 }
 
 #[derive(Debug)]
-struct InverseCopyHandle {
+pub struct InverseCopyHandle {
     to: PathBuf,
     backup: Option<DeleteHandle>,
 }

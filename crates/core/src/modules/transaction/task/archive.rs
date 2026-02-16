@@ -11,6 +11,24 @@ pub enum Archive<M: TaskMode> {
     Extract(Extract<M>),
 }
 
+#[async_trait]
+impl TaskPrepare<Forward> for Archive<Forward> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+        match self {
+            Archive::Extract(task) => task.prepare().await,
+        }
+    }
+}
+
+#[async_trait]
+impl TaskPrepare<Inverse> for Archive<Inverse> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+        match self {
+            Archive::Extract(task) => task.prepare().await,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 struct Extract<M: TaskMode> {
     task_mode: std::marker::PhantomData<M>,
@@ -37,19 +55,19 @@ impl TaskPrepare<Forward> for Extract<Forward> {
                 )
                 .await
                 .with_context(|| format!("Failed to extract archive {}", archive_path.display()))?;
-                Ok(Box::new(ExtractHandle { handle }))
+                Ok(Box::new(ForwardExtractHandle { handle }))
             }
         }
     }
 }
 
 #[derive(Debug)]
-struct ExtractHandle {
+pub struct ForwardExtractHandle {
     handle: archive::ExtractHandle,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for ExtractHandle {
+impl TaskCommit<Forward> for ForwardExtractHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle
             .commit()
@@ -77,7 +95,7 @@ impl TaskPrepare<Inverse> for Extract<Inverse> {
 }
 
 #[derive(Debug)]
-struct InverseExtractHandle {
+pub struct InverseExtractHandle {
     destination_path: PathBuf,
     existed_before: bool,
 }

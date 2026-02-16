@@ -16,6 +16,26 @@ pub enum Shortcut<M: TaskMode> {
     Delete(Delete<M>),
 }
 
+#[async_trait]
+impl TaskPrepare<Forward> for Shortcut<Forward> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+        match self {
+            Shortcut::Create(task) => task.prepare().await,
+            Shortcut::Delete(task) => task.prepare().await,
+        }
+    }
+}
+
+#[async_trait]
+impl TaskPrepare<Inverse> for Shortcut<Inverse> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+        match self {
+            Shortcut::Create(task) => task.prepare().await,
+            Shortcut::Delete(task) => task.prepare().await,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum ShortcutPath {
@@ -93,7 +113,7 @@ impl TaskPrepare<Forward> for Create<Forward> {
 }
 
 #[derive(Debug)]
-struct CreateForwardHandle {
+pub struct CreateForwardHandle {
     handle: shortcut::ShortcutHandle,
 }
 
@@ -135,7 +155,7 @@ impl TaskPrepare<Forward> for Delete<Forward> {
 }
 
 #[derive(Debug)]
-struct DeleteForwardHandle {
+pub struct DeleteForwardHandle {
     handle: Option<shortcut::ShortcutDeleteHandle>,
 }
 
@@ -175,7 +195,7 @@ impl TaskPrepare<Inverse> for Create<Inverse> {
 }
 
 #[derive(Debug)]
-enum InverseCreateHandle {
+pub enum InverseCreateHandle {
     Delete { path: PathBuf },
     None,
 }
@@ -205,7 +225,7 @@ impl TaskPrepare<Inverse> for Delete<Inverse> {
 }
 
 #[derive(Debug)]
-struct InverseDeleteHandle {}
+pub struct InverseDeleteHandle {}
 
 #[async_trait]
 impl TaskCommit<Inverse> for InverseDeleteHandle {

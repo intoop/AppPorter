@@ -15,6 +15,28 @@ pub enum Dir<M: TaskMode> {
     Delete(Delete<M>),
 }
 
+#[async_trait]
+impl TaskPrepare<Forward> for Dir<Forward> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+        match self {
+            Dir::Copy(task) => task.prepare().await,
+            Dir::Move(task) => task.prepare().await,
+            Dir::Delete(task) => task.prepare().await,
+        }
+    }
+}
+
+#[async_trait]
+impl TaskPrepare<Inverse> for Dir<Inverse> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+        match self {
+            Dir::Copy(task) => task.prepare().await,
+            Dir::Move(task) => task.prepare().await,
+            Dir::Delete(task) => task.prepare().await,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 struct Copy<M: TaskMode> {
     task_mode: std::marker::PhantomData<M>,
@@ -45,7 +67,7 @@ impl TaskPrepare<Forward> for Copy<Forward> {
 }
 
 #[derive(Debug)]
-struct CopyForwardHandle {
+pub struct CopyForwardHandle {
     handle: CopyHandle,
     from: PathBuf,
     to: PathBuf,
@@ -100,7 +122,7 @@ impl TaskPrepare<Forward> for Move<Forward> {
 }
 
 #[derive(Debug)]
-struct MoveForwardHandle {
+pub struct MoveForwardHandle {
     handle: MoveHandle,
     from: PathBuf,
     to: PathBuf,
@@ -148,7 +170,7 @@ impl TaskPrepare<Forward> for Delete<Forward> {
 }
 
 #[derive(Debug)]
-struct DeleteForwardHandle {
+pub struct DeleteForwardHandle {
     handle: Option<DeleteHandle>,
     path: PathBuf,
 }
@@ -184,7 +206,7 @@ impl TaskPrepare<Inverse> for Copy<Inverse> {
 }
 
 #[derive(Debug)]
-struct InverseCopyHandle {
+pub struct InverseCopyHandle {
     to: PathBuf,
     backup: Option<DeleteHandle>,
 }
@@ -241,7 +263,7 @@ impl TaskPrepare<Inverse> for Move<Inverse> {
 }
 
 #[derive(Debug)]
-struct InverseMoveHandle {
+pub struct InverseMoveHandle {
     from: PathBuf,
     to: PathBuf,
     backup: Option<DeleteHandle>,
@@ -293,7 +315,7 @@ impl TaskPrepare<Inverse> for Delete<Inverse> {
 }
 
 #[derive(Debug)]
-struct InverseDeleteHandle {
+pub struct InverseDeleteHandle {
     backup: Option<DeleteHandle>,
 }
 

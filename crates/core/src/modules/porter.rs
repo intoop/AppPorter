@@ -11,8 +11,8 @@ use crate::{
     porter::js::EntryInput,
     prelude::*,
     transaction::{
-        TaskOrInverse, Transaction,
-        task::{Inverse, Task, TaskCommit},
+        Transaction,
+        task::{Forward, Task, TaskEnum},
     },
 };
 
@@ -65,7 +65,7 @@ impl From<RepairOperation> for Operation {
 
 impl Operation {
     pub async fn execute(&self, tx: OptionalSender<u32>) -> Result<()> {
-        let tasks: Vec<TaskOrInverse> = match self {
+        let tasks: Vec<TaskEnum> = match self {
             Operation::Install(operation) => operation
                 .tasks
                 .clone()
@@ -73,18 +73,16 @@ impl Operation {
                 .map(Into::into)
                 .collect(),
             Operation::Uninstall(operation) => {
-                let tasks: Vec<TaskOrInverse> = operation
+                let tasks: Vec<Task<Forward>> = operation
                     .tasks
                     .clone()
                     .into_iter()
                     .map(Into::into)
                     .collect();
                 if operation.deriving {
-                    let inverse_handles: Vec<Box<dyn TaskCommit<Inverse>>> = todo!();
-                    let derived_tasks: Vec<TaskOrInverse> = todo!();
-                    derived_tasks.extend(tasks);
+                    todo!()
                 }
-                tasks
+                todo!()
             }
             Operation::Update(operation) => {
                 todo!()
@@ -108,14 +106,14 @@ impl Operation {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct InstallOperation {
-    pub tasks: Vec<Task>,
+    pub tasks: Vec<Task<Forward>>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct UninstallOperation {
     pub deriving: bool,
-    pub tasks: Vec<Task>,
+    pub tasks: Vec<Task<Forward>>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -123,7 +121,7 @@ pub struct UninstallOperation {
 pub struct UpdateOperation {
     pub enabled: bool,
     pub deriving: bool,
-    pub tasks: Vec<Task>,
+    pub tasks: Vec<Task<Forward>>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -131,7 +129,7 @@ pub struct UpdateOperation {
 pub struct ModifyOperation {
     pub enabled: bool,
     pub deriving: bool,
-    pub tasks: Vec<Task>,
+    pub tasks: Vec<Task<Forward>>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -139,7 +137,7 @@ pub struct ModifyOperation {
 pub struct ReintegrateOperation {
     pub enabled: bool,
     pub deriving: bool,
-    pub tasks: Vec<Task>,
+    pub tasks: Vec<Task<Forward>>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -147,7 +145,7 @@ pub struct ReintegrateOperation {
 pub struct RepairOperation {
     pub enabled: bool,
     pub deriving: bool,
-    pub tasks: Vec<Task>,
+    pub tasks: Vec<Task<Forward>>,
 }
 
 #[async_trait]

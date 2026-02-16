@@ -7,7 +7,10 @@ use super::{
     Config, Entries, EntryInput, Metadata,
     runtime::{JsRuntime, execute_porter_function, from_js_value, get_script, load_porter_module},
 };
-use crate::{prelude::*, transaction::task::Task};
+use crate::{
+    prelude::*,
+    transaction::task::{Forward, Task},
+};
 
 pub async fn metadata(porter_name: &str) -> Result<Metadata> {
     let script = get_script(porter_name).await?;
@@ -63,7 +66,7 @@ pub async fn install_plan<S: ::std::hash::BuildHasher>(
     entry_input: EntryInput,
     config_values: HashMap<String, JsonValue, S>,
     app_id: String,
-) -> Result<Vec<Task>> {
+) -> Result<Vec<Task<Forward>>> {
     let script = get_script(porter_name).await?;
     let entry_json = serde_json::to_string(&serde_json::to_string(&entry_input)?)?;
     let config_json = serde_json::to_string(&serde_json::to_string(&config_values)?)?;
@@ -89,7 +92,7 @@ pub async fn install_plan<S: ::std::hash::BuildHasher>(
     }).await
 }
 
-pub async fn operation_plan(porter_name: &str, func_name: &str) -> Result<Vec<Task>> {
+pub async fn operation_plan(porter_name: &str, func_name: &str) -> Result<Vec<Task<Forward>>> {
     let script = get_script(porter_name).await?;
 
     execute_porter_function(porter_name, &script, func_name, true, |_| {

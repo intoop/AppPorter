@@ -2,26 +2,16 @@ pub mod helper;
 pub mod progress;
 pub mod task;
 
-use task::{Forward, Inverse, Task, TaskCommit, TaskPrepare as _};
+use task::{Forward, Inverse, TaskCommit, TaskPrepare as _};
 
-use crate::prelude::*;
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub enum TaskOrInverse {
-    Task(Task),
-    Inverse(Task),
-}
-
-impl From<Task> for TaskOrInverse {
-    fn from(task: Task) -> Self {
-        TaskOrInverse::Task(task)
-    }
-}
+use crate::{
+    prelude::*,
+    transaction::task::{ForwardHandle, InverseHandle, TaskEnum},
+};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Transaction {
-    tasks: Vec<TaskOrInverse>,
+    tasks: Vec<TaskEnum>,
     stage: Stage,
 }
 
@@ -34,7 +24,7 @@ pub enum Stage {
 }
 
 impl Transaction {
-    pub fn new(tasks: Vec<TaskOrInverse>, progress_sender: OptionalSender<u32>) -> Result<Self> {
+    pub fn new(tasks: Vec<TaskEnum>, progress_sender: OptionalSender<u32>) -> Result<Self> {
         progress::SENDER
             .set(progress_sender)
             .context("Failed to set progress sender")?;
@@ -46,19 +36,19 @@ impl Transaction {
 
     pub async fn execute(&mut self) -> Result<()> {
         let task_count = self.tasks.len();
-        let mut forward_handles: Vec<Box<dyn TaskCommit<Forward>>> = Vec::with_capacity(task_count);
-        let mut inverse_handles: Vec<Box<dyn TaskCommit<Inverse>>> = Vec::with_capacity(task_count);
+        let mut forward_handles: Vec<ForwardHandle> = Vec::with_capacity(task_count);
+        let mut inverse_handles: Vec<InverseHandle> = Vec::with_capacity(task_count);
 
         for index in 0..task_count {
             let (forward, inverse) = match &self.tasks[index] {
-                TaskOrInverse::Task(task) => {
-                    let forward: Box<dyn TaskCommit<Forward>> = task.prepare().await?;
-                    let inverse: Box<dyn TaskCommit<Inverse>> = task.prepare().await?;
+                TaskEnum::Forward(task) => {
+                    let forward: ForwardHandle = task.prepare().await?;
+                    let inverse: InverseHandle = task.prepare().await?;
                     (forward, inverse)
                 }
-                TaskOrInverse::Inverse(inverse_task) => {
-                    let forward: Box<dyn TaskCommit<Forward>> = inverse_task.prepare().await?;
-                    let inverse: Box<dyn TaskCommit<Inverse>> = inverse_task.prepare().await?;
+                TaskEnum::Inverse(inverse_task) => {
+                    let forward: ForwardHandle = inverse_task.prepare().await?;
+                    let inverse: InverseHandle = inverse_task.prepare().await?;
                     (forward, inverse)
                 }
             };

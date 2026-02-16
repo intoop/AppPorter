@@ -9,7 +9,8 @@ fn export() {
     let mut types = specta::TypeCollection::default();
 
     types
-        .register::<crate::transaction::task::Task>()
+        .register::<crate::transaction::task::Task<crate::transaction::task::Forward>>()
+        .register::<crate::transaction::task::Task<crate::transaction::task::Inverse>>()
         .register::<crate::porter::js::JsPorter>()
         .register::<crate::porter::js::EntryInput>();
 
