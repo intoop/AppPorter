@@ -9,7 +9,7 @@
     version = { workspace = true }
 
 [build-dependencies]
-    tauri-build = { version = "2.5.3", features = [
+    tauri-build = { version = "2.5.5", features = [
     ] }
 
 [dependencies]
@@ -24,7 +24,7 @@
     thiserror = { workspace = true }
     tokio = { workspace = true }
 
-    tauri = { version = "2.9.5", features = [
+    tauri = { version = "2.10.2", features = [
     ] }
     tauri-plugin-clipboard-manager = "2.3.2"
     tauri-plugin-dialog = "2.6.0"
@@ -37,7 +37,7 @@
 
 [target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
     tauri-plugin-autostart = "2.5.1"
-    tauri-plugin-single-instance = "2.3.7"
+    tauri-plugin-single-instance = "2.4.0"
 
 [lints]
     workspace = true
