@@ -92,13 +92,46 @@ impl From<Task<Inverse>> for TaskEnum {
 }
 
 #[async_trait]
-pub(crate) trait TaskGenerate<M: TaskMode> {
-    async fn generate(&self) -> Result<Task<M>>;
+pub trait TaskRollbackForward {
+    async fn get_rollback_task(&self) -> Result<Task<Inverse>>;
+}
+
+#[async_trait]
+pub trait TaskRollbackInverse {
+    async fn get_rollback_task(&self) -> Result<Task<Forward>>;
 }
 
 #[async_trait]
 pub(crate) trait TaskPrepare<M: TaskHandleMode> {
     async fn prepare(&self) -> Result<TaskHandle<M>>;
+}
+
+#[async_trait]
+impl TaskRollbackForward for Task<Forward> {
+    async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
+        match self {
+            Task::Archive(task) => task.get_rollback_task().await,
+            Task::Dir(task) => task.get_rollback_task().await,
+            Task::File(task) => task.get_rollback_task().await,
+            Task::PathShim(task) => task.get_rollback_task().await,
+            Task::Registry(task) => task.get_rollback_task().await,
+            Task::Shortcut(task) => task.get_rollback_task().await,
+        }
+    }
+}
+
+#[async_trait]
+impl TaskRollbackInverse for Task<Inverse> {
+    async fn get_rollback_task(&self) -> Result<Task<Forward>> {
+        match self {
+            Task::Archive(task) => task.get_rollback_task().await,
+            Task::Dir(task) => task.get_rollback_task().await,
+            Task::File(task) => task.get_rollback_task().await,
+            Task::PathShim(task) => task.get_rollback_task().await,
+            Task::Registry(task) => task.get_rollback_task().await,
+            Task::Shortcut(task) => task.get_rollback_task().await,
+        }
+    }
 }
 
 #[async_trait]
@@ -176,4 +209,42 @@ pub type TaskHandle<M> = <M as TaskHandleMode>::Handle;
 #[async_trait]
 pub trait TaskCommit<M: TaskMode>: Send + std::fmt::Debug {
     async fn commit(self: Box<Self>) -> Result<()>;
+}
+
+#[async_trait]
+impl TaskCommit<Forward> for ForwardHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        match *self {
+            ForwardHandle::Archive(h) => Box::new(h).commit().await,
+            ForwardHandle::DirCopy(h) => Box::new(h).commit().await,
+            ForwardHandle::DirMove(h) => Box::new(h).commit().await,
+            ForwardHandle::DirDelete(h) => Box::new(h).commit().await,
+            ForwardHandle::FileCopy(h) => Box::new(h).commit().await,
+            ForwardHandle::PathShimAdd(h) => Box::new(h).commit().await,
+            ForwardHandle::PathShimDelete(h) => Box::new(h).commit().await,
+            ForwardHandle::RegistryCreate(h) => Box::new(h).commit().await,
+            ForwardHandle::RegistryRemove(h) => Box::new(h).commit().await,
+            ForwardHandle::ShortcutCreate(h) => Box::new(h).commit().await,
+            ForwardHandle::ShortcutDelete(h) => Box::new(h).commit().await,
+        }
+    }
+}
+
+#[async_trait]
+impl TaskCommit<Inverse> for InverseHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        match *self {
+            InverseHandle::ArchiveExtract(h) => Box::new(h).commit().await,
+            InverseHandle::DirCopy(h) => Box::new(h).commit().await,
+            InverseHandle::DirMove(h) => Box::new(h).commit().await,
+            InverseHandle::DirDelete(h) => Box::new(h).commit().await,
+            InverseHandle::FileCopy(h) => Box::new(h).commit().await,
+            InverseHandle::PathShimAdd(h) => Box::new(h).commit().await,
+            InverseHandle::PathShimDelete(h) => Box::new(h).commit().await,
+            InverseHandle::RegistryCreate(h) => Box::new(h).commit().await,
+            InverseHandle::RegistryRemove(h) => Box::new(h).commit().await,
+            InverseHandle::ShortcutCreate(h) => Box::new(h).commit().await,
+            InverseHandle::ShortcutDelete(h) => Box::new(h).commit().await,
+        }
+    }
 }

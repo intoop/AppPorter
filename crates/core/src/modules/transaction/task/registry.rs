@@ -1,7 +1,10 @@
 use async_trait::async_trait;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
-use super::{Forward, Inverse, ForwardHandle, InverseHandle, TaskCommit, TaskPrepare};
+use super::{
+    Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskPrepare,
+    TaskRollbackForward, TaskRollbackInverse,
+};
 use crate::{
     prelude::*,
     transaction::task::{TaskHandle, TaskMode},
@@ -32,6 +35,26 @@ impl TaskPrepare<Inverse> for Registry<Inverse> {
         match self {
             Registry::Create(task) => task.prepare().await,
             Registry::Remove(task) => task.prepare().await,
+        }
+    }
+}
+
+#[async_trait]
+impl TaskRollbackForward for Registry<Forward> {
+    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
+        match self {
+            Registry::Create(task) => task.get_rollback_task().await,
+            Registry::Remove(task) => task.get_rollback_task().await,
+        }
+    }
+}
+
+#[async_trait]
+impl TaskRollbackInverse for Registry<Inverse> {
+    async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
+        match self {
+            Registry::Create(task) => task.get_rollback_task().await,
+            Registry::Remove(task) => task.get_rollback_task().await,
         }
     }
 }
@@ -98,7 +121,9 @@ struct Create<M: TaskMode> {
 #[async_trait]
 impl TaskPrepare<Forward> for Create<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
-        Ok(ForwardHandle::RegistryCreate(CreateForwardHandle { task: self.clone() }))
+        Ok(ForwardHandle::RegistryCreate(CreateForwardHandle {
+            task: self.clone(),
+        }))
     }
 }
 
@@ -133,6 +158,85 @@ impl TaskCommit<Forward> for CreateForwardHandle {
     }
 }
 
+#[async_trait]
+impl TaskRollbackForward for Create<Forward> {
+    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
+        match self {
+            Create {
+                task_mode: _,
+                key_path,
+                value,
+            } => {
+                let key_opt = key_path.open();
+                let mut old_values = Vec::new();
+                let key_existed_before = key_opt.is_some();
+
+                if let Some(key) = key_opt {
+                    for (k, _) in value {
+                        let old_val = key.get_string(k).ok();
+                        old_values.push((k.clone(), old_val));
+                    }
+                }
+
+                Ok(super::Task::Registry(Registry::Create(Create {
+                    task_mode: std::marker::PhantomData,
+                    key_path: key_path.clone(),
+                    value: vec![
+                        ("__key_existed".to_string(), key_existed_before.to_string()),
+                        (
+                            "__old_values".to_string(),
+                            serde_json::to_string(&old_values)?,
+                        ),
+                    ],
+                })))
+            }
+        }
+    }
+}
+
+#[async_trait]
+impl TaskRollbackInverse for Create<Inverse> {
+    async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
+        match self {
+            Create {
+                task_mode: _,
+                key_path,
+                value,
+            } => {
+                let key_existed_before = value
+                    .iter()
+                    .find(|(k, _)| k == "__key_existed")
+                    .and_then(|(_, v)| v.parse::<bool>().ok())
+                    .unwrap_or(false);
+
+                let old_values: Vec<(String, Option<String>)> = value
+                    .iter()
+                    .find(|(k, _)| k == "__old_values")
+                    .and_then(|(_, v)| serde_json::from_str(v).ok())
+                    .unwrap_or_default();
+
+                if key_existed_before {
+                    let restore_values: Vec<(String, String)> = old_values
+                        .into_iter()
+                        .filter_map(|(k, v)| v.map(|val| (k, val)))
+                        .collect();
+
+                    Ok(super::Task::Registry(Registry::Create(Create {
+                        task_mode: std::marker::PhantomData,
+                        key_path: key_path.clone(),
+                        value: restore_values,
+                    })))
+                } else {
+                    Ok(super::Task::Registry(Registry::Remove(Remove {
+                        task_mode: std::marker::PhantomData,
+                        key_path: key_path.clone(),
+                    })))
+                }
+            }
+        }
+    }
+}
+
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 struct Remove<M: TaskMode> {
     task_mode: std::marker::PhantomData<M>,
@@ -142,7 +246,9 @@ struct Remove<M: TaskMode> {
 #[async_trait]
 impl TaskPrepare<Forward> for Remove<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
-        Ok(ForwardHandle::RegistryRemove(RemoveForwardHandle { task: self.clone() }))
+        Ok(ForwardHandle::RegistryRemove(RemoveForwardHandle {
+            task: self.clone(),
+        }))
     }
 }
 
@@ -170,6 +276,59 @@ impl TaskCommit<Forward> for RemoveForwardHandle {
 }
 
 #[async_trait]
+impl TaskRollbackForward for Remove<Forward> {
+    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
+        match self {
+            Remove {
+                task_mode: _,
+                key_path,
+            } => {
+                let key_opt = key_path.open();
+                let mut old_values = Vec::new();
+                let key_existed_before = key_opt.is_some();
+
+                if let Some(key) = key_opt {
+                    if let Ok(value_names) = key.keys() {
+                        for value_name in value_names {
+                            if let Ok(val) = key.get_string(&value_name) {
+                                old_values.push((value_name, Some(val)));
+                            }
+                        }
+                    }
+                }
+
+                Ok(super::Task::Registry(Registry::Create(Create {
+                    task_mode: std::marker::PhantomData,
+                    key_path: key_path.clone(),
+                    value: vec![
+                        ("__key_existed".to_string(), key_existed_before.to_string()),
+                        (
+                            "__old_values".to_string(),
+                            serde_json::to_string(&old_values)?,
+                        ),
+                    ],
+                })))
+            }
+        }
+    }
+}
+
+#[async_trait]
+impl TaskRollbackInverse for Remove<Inverse> {
+    async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
+        match self {
+            Remove {
+                task_mode: _,
+                key_path,
+            } => Ok(super::Task::Registry(Registry::Remove(Remove {
+                task_mode: std::marker::PhantomData,
+                key_path: key_path.clone(),
+            }))),
+        }
+    }
+}
+
+#[async_trait]
 impl TaskPrepare<Inverse> for Create<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         match self {
@@ -178,16 +337,17 @@ impl TaskPrepare<Inverse> for Create<Inverse> {
                 key_path,
                 value,
             } => {
-                let key_opt = key_path.open();
-                let mut old_values = Vec::new();
-                let key_existed_before = key_opt.is_some();
+                let key_existed_before = value
+                    .iter()
+                    .find(|(k, _)| k == "__key_existed")
+                    .and_then(|(_, v)| v.parse::<bool>().ok())
+                    .unwrap_or(false);
 
-                if let Some(key) = key_opt {
-                    for (k, _) in value {
-                        let old_val = key.get_string(k).ok();
-                        old_values.push((k.clone(), old_val));
-                    }
-                }
+                let old_values: Vec<(String, Option<String>)> = value
+                    .iter()
+                    .find(|(k, _)| k == "__old_values")
+                    .and_then(|(_, v)| serde_json::from_str(v).ok())
+                    .unwrap_or_default();
 
                 Ok(InverseHandle::RegistryCreate(InverseCreateHandle {
                     key_path: key_path.clone(),
