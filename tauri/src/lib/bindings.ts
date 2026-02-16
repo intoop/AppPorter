@@ -120,6 +120,15 @@ export const commands = {
 
 /** user-defined types **/
 
+export type Add<M> = {
+    task_mode: null;
+    scope: Scope;
+    main_library_path: string;
+    name: string;
+    target_path: string;
+    is_gui: boolean;
+    existed_before?: boolean | null;
+};
 export type App = {
     id: string;
     timestamp_add: string;
@@ -129,11 +138,8 @@ export type App = {
     publisher: string | null;
     version: string | null;
     library_path: string[];
-    file_entries: [string, string][];
-    executable_entries: [string, ExecutableType][];
-    registry_entries: string[];
-    path_entries: string[];
-    shortcut_entries: string[];
+    forward_tasks: Task<Forward>[];
+    inverse_tasks: Task<Inverse>[];
     validation_status: AppValidationStatus;
 };
 export type AppValidationStatus = {
@@ -142,13 +148,7 @@ export type AppValidationStatus = {
     path_entries_exist: boolean;
     shortcut_entries_exist: boolean;
 };
-export type Archive = {
-    "archive.extract": {
-        archive_path: string;
-        destination_path: string;
-        password: string | null;
-    };
-};
+export type Archive<M> = { "archive.extract": Extract<M> };
 export type ArchiveEntry = {
     enable_select: boolean;
     folder_only: boolean;
@@ -166,16 +166,60 @@ export type Config = {
     dir: Section[];
     executable: Section[];
 };
+export type Copy<M> = {
+    task_mode: null;
+    from: string;
+    to: string;
+    to_existed_before?: boolean | null;
+};
+export type Copy<M> = {
+    task_mode: null;
+    from: string;
+    to: string;
+    to_existed_before?: boolean | null;
+};
+export type Create<M> = {
+    task_mode: null;
+    key_path: RegistryKeyPath;
+    value: [string, string][];
+};
+export type Create<M> = {
+    task_mode: null;
+    shortcut_dir_path: ShortcutPath;
+    shortcut_name: string;
+    shortcut_icon_path: string | null;
+    target_path: string;
+    existed_before?: boolean | null;
+};
 export type DefaultInstallPreferences = {
     library_path: string;
     scope: Scope;
     all_users: InstallOptions;
     current_user: InstallOptions;
 };
-export type Dir =
-    | { "dir.copy": { from: string; to: string } }
-    | { "dir.move": { from: string; to: string } }
-    | { "dir.delete": { path: string } };
+export type Delete<M> = {
+    task_mode: null;
+    scope: Scope;
+    main_library_path: string;
+    name: string;
+    restore_info?: [string, boolean] | null;
+};
+export type Delete<M> = {
+    task_mode: null;
+    path: string;
+    path_existed_before?: boolean | null;
+};
+export type Delete<M> = {
+    task_mode: null;
+    shortcut_path: ShortcutPath;
+    shortcut_name: string;
+    restore_target_path?: string | null;
+    restore_icon_path?: string | null;
+};
+export type Dir<M> =
+    | { "dir.copy": Copy<M> }
+    | { "dir.move": Move<M> }
+    | { "dir.delete": Delete<M> };
 export type DirEntry = {
     enable_select: boolean;
     folder_only: boolean;
@@ -208,8 +252,13 @@ export type ExeDetails = {
 };
 export type ExecutableEntry = Record<string, never>;
 export type ExecutableEntryInput = { path: string };
-export type ExecutableType = "gui" | "cli";
-export type File = { "file.copy": { from: string; to: string } };
+export type Extract<M> = {
+    task_mode: null;
+    archive_path: string;
+    destination_path: string;
+    password: string | null;
+};
+export type File<M> = { "file.copy": Copy<M> };
 export type FileTreeNode = {
     key: string;
     name: string;
@@ -220,6 +269,7 @@ export type FileTreeNode = {
     level: bigint;
     has_children: boolean;
 };
+export type Forward = null;
 export type Input = {
     name: string;
     label: string;
@@ -232,13 +282,14 @@ export type InputType =
     | "bool"
     | "path"
     | { select: SelectInput };
-export type InstallOperation = { tasks: Task[] };
+export type InstallOperation = { tasks: Task<Forward>[] };
 export type InstallOptions = {
     desktop_shortcut: boolean;
     registry_key: boolean;
     start_menu_shortcut: boolean;
     path_entries: boolean;
 };
+export type Inverse = null;
 export type JsonValue =
     | null
     | boolean
@@ -266,35 +317,23 @@ export type Metadata = {
     author: string;
     description: string;
 };
-export type PathShim =
-    | {
-          "path_shim.add": {
-              scope: Scope;
-              main_library_path: string;
-              name: string;
-              target_path: string;
-              is_gui: boolean;
-          };
-      }
-    | {
-          "path_shim.delete": {
-              scope: Scope;
-              main_library_path: string;
-              name: string;
-          };
-      };
+export type Move<M> = {
+    task_mode: null;
+    from: string;
+    to: string;
+    to_existed_before?: boolean | null;
+};
+export type PathShim<M> =
+    | { "path_shim.add": Add<M> }
+    | { "path_shim.delete": Delete<M> };
 export type Preferences = { install_preferences: DefaultInstallPreferences };
-export type Registry =
-    | {
-          "registry.create": {
-              key_path: RegistryKeyPath;
-              value: [string, string][];
-          };
-      }
-    | { "registry.remove": { key_path: RegistryKeyPath } };
+export type Registry<M> =
+    | { "registry.create": Create<M> }
+    | { "registry.remove": Remove<M> };
 export type RegistryKeyPath =
     | { uninstall: { scope: Scope; name: string } }
     | { custom: { scope: Scope; path: string } };
+export type Remove<M> = { task_mode: null; key_path: RegistryKeyPath };
 export type Scope = "current_user" | "all_users";
 export type Section = { name: string; config: Input[] };
 export type SelectInput = "scope" | { custom: [SelectType, string[]] };
@@ -309,28 +348,22 @@ export type Settings = {
     color: string;
     run_as_admin: boolean;
 };
-export type Shortcut =
-    | {
-          "shortcut.create": {
-              shortcut_dir_path: ShortcutPath;
-              shortcut_name: string;
-              shortcut_icon_path: string | null;
-              target_path: string;
-          };
-      }
-    | {
-          "shortcut.delete": {
-              shortcut_path: ShortcutPath;
-              shortcut_name: string;
-          };
-      };
+export type Shortcut<M> =
+    | { "shortcut.create": Create<M> }
+    | { "shortcut.delete": Delete<M> };
 export type ShortcutPath =
     | "desktop"
     | { start_menu: { scope: Scope; id: string } }
     | "library"
     | "start_up"
     | { custom: string };
-export type Task = Archive | Dir | File | PathShim | Registry | Shortcut;
+export type Task<M> =
+    | Archive<M>
+    | Dir<M>
+    | File<M>
+    | PathShim<M>
+    | Registry<M>
+    | Shortcut<M>;
 export type ThemeType = "system" | "light" | "dark";
 export type UrlStatus =
     | { Valid: string }

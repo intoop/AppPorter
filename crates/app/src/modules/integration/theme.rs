@@ -25,7 +25,11 @@ pub fn init_theme(hwnd: *mut std::ffi::c_void, tx: OptionalSender<String>) {
     TX_THEME.set(tx).ok();
     let hwnd = HWND(hwnd);
     unsafe {
-        let old_proc = SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (sub_wnd_proc as usize).cast_signed());
+        let old_proc = SetWindowLongPtrW(
+            hwnd,
+            GWLP_WNDPROC,
+            (sub_wnd_proc as *const () as usize).cast_signed(),
+        );
         OLD_WNDPROC
             .set(std::mem::transmute::<isize, WNDPROC>(old_proc))
             .ok();
