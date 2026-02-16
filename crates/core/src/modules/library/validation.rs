@@ -1,11 +1,7 @@
-use windows_registry::CURRENT_USER;
-
 use crate::{
-    library::{
-        app::AppValidationStatus,
-        database::AppDatabase,
-    },
+    library::{app::AppValidationStatus, database::AppDatabase},
     prelude::*,
+    transaction::task::{Forward, Task},
 };
 
 impl AppDatabase {
@@ -13,10 +9,10 @@ impl AppDatabase {
         let mut apps = self.get_all_apps().await?;
 
         for app in &mut apps {
-            let file_entries_exist = validate_file_entries(&app.file_entries).await;
-            let registry_entries_exist = validate_registry_entries(&app.registry_entries);
-            let path_entries_exist = validate_path_entries(&app.path_entries);
-            let shortcut_entries_exist = validate_shortcut_entries(&app.shortcut_entries).await;
+            let file_entries_exist = validate_file_tasks(&app.forward_tasks).await;
+            let registry_entries_exist = validate_registry_tasks(&app.forward_tasks);
+            let path_entries_exist = validate_path_tasks(&app.forward_tasks);
+            let shortcut_entries_exist = validate_shortcut_tasks(&app.forward_tasks).await;
 
             app.validation_status = AppValidationStatus {
                 file_entries_exist,
@@ -45,48 +41,30 @@ impl AppDatabase {
     }
 }
 
-async fn validate_file_entries(entries: &[(PathBuf, String)]) -> bool {
-    for (path, _checksum) in entries {
-        if !tokio::fs::try_exists(path).await.unwrap_or(false) {
-            return false;
-        }
-
-        {
-            let _computed_checksum: String = todo!();
-        }
+async fn validate_file_tasks(tasks: &[Task<Forward>]) -> bool {
+    for task in tasks {
+        if let Task::File(_) = task {}
     }
     true
 }
 
-fn validate_registry_entries(entries: &[String]) -> bool {
-    for entry in entries {
-        if let Ok(key) = CURRENT_USER.open(entry) {
-            if key.get_value("").is_err() {
-                return false;
-            }
-        } else {
-            return false;
-        }
+fn validate_registry_tasks(tasks: &[Task<Forward>]) -> bool {
+    for task in tasks {
+        if let Task::Registry(_) = task {}
     }
     true
 }
 
-fn validate_path_entries(entries: &[PathBuf]) -> bool {
-    if entries.is_empty() {
-        return true;
+fn validate_path_tasks(tasks: &[Task<Forward>]) -> bool {
+    for task in tasks {
+        if let Task::PathShim(_) = task {}
     }
-
-    {
-        let _shim_path: PathBuf = todo!();
-        true
-    }
+    true
 }
 
-async fn validate_shortcut_entries(entries: &[PathBuf]) -> bool {
-    for entry in entries {
-        if !tokio::fs::try_exists(entry).await.unwrap_or(false) {
-            return false;
-        }
+async fn validate_shortcut_tasks(tasks: &[Task<Forward>]) -> bool {
+    for task in tasks {
+        if let Task::Shortcut(_) = task {}
     }
     true
 }

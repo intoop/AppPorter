@@ -48,11 +48,8 @@ impl AppDatabase {
                 publisher TEXT,
                 version TEXT,
                 library_path TEXT NOT NULL,
-                file_entries TEXT NOT NULL,
-                executable_entries TEXT NOT NULL,
-                registry_entries TEXT NOT NULL,
-                path_entries TEXT NOT NULL,
-                shortcut_entries TEXT NOT NULL,
+                forward_tasks TEXT NOT NULL,
+                inverse_tasks TEXT NOT NULL,
                 validation_status TEXT NOT NULL,
                 manifest_path TEXT NOT NULL,
                 last_modified INTEGER NOT NULL
@@ -123,8 +120,8 @@ impl AppDatabase {
                 "
                 UPDATE app_index
                 SET timestamp_add = ?, timestamp_update = ?, name = ?, icon = ?, publisher = ?, version = ?,
-                    library_path = ?, file_entries = ?, executable_entries = ?, registry_entries = ?,
-                    path_entries = ?, shortcut_entries = ?, validation_status = ?, manifest_path = ?, last_modified = ?
+                    library_path = ?, forward_tasks = ?, inverse_tasks = ?,
+                    validation_status = ?, manifest_path = ?, last_modified = ?
                 WHERE id = ?
                 ",
             )
@@ -135,11 +132,8 @@ impl AppDatabase {
             .bind(&app.publisher)
             .bind(&app.version)
             .bind(serde_json::to_string(&app.library_path)?)
-            .bind(serde_json::to_string(&app.file_entries)?)
-            .bind(serde_json::to_string(&app.executable_entries)?)
-            .bind(serde_json::to_string(&app.registry_entries)?)
-            .bind(serde_json::to_string(&app.path_entries)?)
-            .bind(serde_json::to_string(&app.shortcut_entries)?)
+            .bind(serde_json::to_string(&app.forward_tasks)?)
+            .bind(serde_json::to_string(&app.inverse_tasks)?)
             .bind(serde_json::to_string(&app.validation_status)?)
             .bind(manifest_path_str)
             .bind(last_modified)
@@ -150,9 +144,9 @@ impl AppDatabase {
             query(
                 "
                 INSERT INTO app_index (id, timestamp_add, timestamp_update, name, icon, publisher, version,
-                    library_path, file_entries, executable_entries, registry_entries,
-                    path_entries, shortcut_entries, validation_status, manifest_path, last_modified)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    library_path, forward_tasks, inverse_tasks,
+                    validation_status, manifest_path, last_modified)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ",
             )
             .bind(&app.id)
@@ -163,11 +157,8 @@ impl AppDatabase {
             .bind(&app.publisher)
             .bind(&app.version)
             .bind(serde_json::to_string(&app.library_path)?)
-            .bind(serde_json::to_string(&app.file_entries)?)
-            .bind(serde_json::to_string(&app.executable_entries)?)
-            .bind(serde_json::to_string(&app.registry_entries)?)
-            .bind(serde_json::to_string(&app.path_entries)?)
-            .bind(serde_json::to_string(&app.shortcut_entries)?)
+            .bind(serde_json::to_string(&app.forward_tasks)?)
+            .bind(serde_json::to_string(&app.inverse_tasks)?)
             .bind(serde_json::to_string(&app.validation_status)?)
             .bind(manifest_path_str)
             .bind(last_modified)
@@ -183,8 +174,7 @@ impl AppDatabase {
 
         let row = query(
             "SELECT id, timestamp_add, timestamp_update, name, icon, publisher, version,
-                    library_path, file_entries, executable_entries, registry_entries,
-                    path_entries, shortcut_entries, validation_status
+                    library_path, forward_tasks, inverse_tasks, validation_status
              FROM app_index WHERE id = ?",
         )
         .bind(id)
@@ -201,12 +191,9 @@ impl AppDatabase {
                 publisher: row.get(5),
                 version: row.get(6),
                 library_path: serde_json::from_str(&row.get::<String, _>(7))?,
-                file_entries: serde_json::from_str(&row.get::<String, _>(8))?,
-                executable_entries: serde_json::from_str(&row.get::<String, _>(9))?,
-                registry_entries: serde_json::from_str(&row.get::<String, _>(10))?,
-                path_entries: serde_json::from_str(&row.get::<String, _>(11))?,
-                shortcut_entries: serde_json::from_str(&row.get::<String, _>(12))?,
-                validation_status: serde_json::from_str(&row.get::<String, _>(13))?,
+                forward_tasks: serde_json::from_str(&row.get::<String, _>(8))?,
+                inverse_tasks: serde_json::from_str(&row.get::<String, _>(9))?,
+                validation_status: serde_json::from_str(&row.get::<String, _>(10))?,
             }))
         } else {
             Ok(None)
@@ -218,8 +205,7 @@ impl AppDatabase {
 
         let rows = query(
             "SELECT id, timestamp_add, timestamp_update, name, icon, publisher, version,
-                    library_path, file_entries, executable_entries, registry_entries,
-                    path_entries, shortcut_entries, validation_status
+                    library_path, forward_tasks, inverse_tasks, validation_status
              FROM app_index",
         )
         .fetch_all(&self.pool)
@@ -236,12 +222,9 @@ impl AppDatabase {
                 publisher: row.get(5),
                 version: row.get(6),
                 library_path: serde_json::from_str(&row.get::<String, _>(7))?,
-                file_entries: serde_json::from_str(&row.get::<String, _>(8))?,
-                executable_entries: serde_json::from_str(&row.get::<String, _>(9))?,
-                registry_entries: serde_json::from_str(&row.get::<String, _>(10))?,
-                path_entries: serde_json::from_str(&row.get::<String, _>(11))?,
-                shortcut_entries: serde_json::from_str(&row.get::<String, _>(12))?,
-                validation_status: serde_json::from_str(&row.get::<String, _>(13))?,
+                forward_tasks: serde_json::from_str(&row.get::<String, _>(8))?,
+                inverse_tasks: serde_json::from_str(&row.get::<String, _>(9))?,
+                validation_status: serde_json::from_str(&row.get::<String, _>(10))?,
             });
         }
 
