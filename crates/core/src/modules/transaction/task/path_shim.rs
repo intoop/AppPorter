@@ -2,45 +2,35 @@ use async_trait::async_trait;
 use utils::path_shim;
 
 use super::{Forward, Inverse, TaskCommit, TaskPrepare};
-use crate::prelude::*;
+use crate::{prelude::*, transaction::task::TaskMode};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum PathShim {
+pub enum PathShim<M: TaskMode> {
     #[serde(rename = "path_shim.add")]
-    Add {
-        scope: Scope,
-        main_library_path: PathBuf,
-        name: String,
-        target_path: PathBuf,
-        is_gui: bool,
-    },
+    Add(Add<M>),
     #[serde(rename = "path_shim.delete")]
-    Delete {
-        scope: Scope,
-        main_library_path: PathBuf,
-        name: String,
-    },
+    Delete(Delete<M>),
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+struct Add<M: TaskMode> {
+    task_mode: std::marker::PhantomData<M>,
+    scope: Scope,
+    main_library_path: PathBuf,
+    name: String,
+    target_path: PathBuf,
+    is_gui: bool,
 }
 
 pub(crate) use path_shim::{AddHandle, DeleteHandle, InitHandle};
 
-#[derive(Debug)]
-struct AddCommit {
-    init_handle: Option<InitHandle>,
-    add_handle: AddHandle,
-}
-
-#[derive(Debug)]
-struct DeleteCommit {
-    handle: DeleteHandle,
-}
-
 #[async_trait]
-impl TaskPrepare<Forward> for PathShim {
+impl TaskPrepare<Forward> for Add<Forward> {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
         match self {
-            PathShim::Add {
+            Add {
+                task_mode: _,
                 scope,
                 main_library_path,
                 name,
@@ -55,27 +45,23 @@ impl TaskPrepare<Forward> for PathShim {
                         .await
                         .context("Failed to add to path shim")?;
 
-                Ok(Box::new(AddCommit {
+                Ok(Box::new(AddForwardHandle {
                     init_handle,
                     add_handle,
                 }))
-            }
-
-            PathShim::Delete {
-                scope,
-                main_library_path,
-                name,
-            } => {
-                let handle = path_shim::delete(*scope, main_library_path, name)
-                    .context("Failed to add to path shim")?;
-                Ok(Box::new(DeleteCommit { handle }))
             }
         }
     }
 }
 
+#[derive(Debug)]
+struct AddForwardHandle {
+    init_handle: Option<InitHandle>,
+    add_handle: AddHandle,
+}
+
 #[async_trait]
-impl TaskCommit<Forward> for AddCommit {
+impl TaskCommit<Forward> for AddForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(init_handle) = self.init_handle {
             init_handle.commit().context("Failed to add to path shim")?;
@@ -89,8 +75,39 @@ impl TaskCommit<Forward> for AddCommit {
     }
 }
 
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+struct Delete<M: TaskMode> {
+    task_mode: std::marker::PhantomData<M>,
+    scope: Scope,
+    main_library_path: PathBuf,
+    name: String,
+}
+
 #[async_trait]
-impl TaskCommit<Forward> for DeleteCommit {
+impl TaskPrepare<Forward> for Delete<Forward> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+        match self {
+            Delete {
+                task_mode: _,
+                scope,
+                main_library_path,
+                name,
+            } => {
+                let handle = path_shim::delete(*scope, main_library_path, name)
+                    .context("Failed to add to path shim")?;
+                Ok(Box::new(DeleteForwardHandle { handle }))
+            }
+        }
+    }
+}
+
+#[derive(Debug)]
+struct DeleteForwardHandle {
+    handle: DeleteHandle,
+}
+
+#[async_trait]
+impl TaskCommit<Forward> for DeleteForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle
             .commit()
@@ -100,28 +117,12 @@ impl TaskCommit<Forward> for DeleteCommit {
     }
 }
 
-#[derive(Debug)]
-enum InverseCommit {
-    Delete {
-        scope: Scope,
-        main_library_path: PathBuf,
-        name: String,
-    },
-    Restore {
-        scope: Scope,
-        main_library_path: PathBuf,
-        name: String,
-        target_path: PathBuf,
-        is_gui: bool,
-    },
-    None,
-}
-
 #[async_trait]
-impl TaskPrepare<Inverse> for PathShim {
+impl TaskPrepare<Inverse> for Add<Inverse> {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
         match self {
-            PathShim::Add {
+            Add {
+                task_mode: _,
                 scope,
                 main_library_path,
                 name,
@@ -131,16 +132,57 @@ impl TaskPrepare<Inverse> for PathShim {
                     .context("Failed to add to path shim")?;
 
                 if handle.bin_path.exists() {
-                    Ok(Box::new(InverseCommit::None))
+                    Ok(Box::new(InverseAddHandle::None))
                 } else {
-                    Ok(Box::new(InverseCommit::Delete {
+                    Ok(Box::new(InverseAddHandle::Delete {
                         scope: *scope,
                         main_library_path: main_library_path.clone(),
                         name: name.clone(),
                     }))
                 }
             }
-            PathShim::Delete {
+        }
+    }
+}
+
+#[derive(Debug)]
+enum InverseAddHandle {
+    Delete {
+        scope: Scope,
+        main_library_path: PathBuf,
+        name: String,
+    },
+    None,
+}
+
+#[async_trait]
+impl TaskCommit<Inverse> for InverseAddHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        match *self {
+            InverseAddHandle::Delete {
+                scope,
+                main_library_path,
+                name,
+            } => {
+                let handle = path_shim::delete(scope, &main_library_path, &name)
+                    .context("Failed to add to path shim")?;
+                handle
+                    .commit()
+                    .await
+                    .context("Failed to add to path shim")?;
+            }
+            InverseAddHandle::None => {}
+        }
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl TaskPrepare<Inverse> for Delete<Inverse> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+        match self {
+            Delete {
+                task_mode: _,
                 scope,
                 main_library_path,
                 name,
@@ -153,7 +195,7 @@ impl TaskPrepare<Inverse> for PathShim {
                         .await
                         .context("Invalid path")?;
 
-                    Ok(Box::new(InverseCommit::Restore {
+                    Ok(Box::new(InverseDeleteHandle::Restore {
                         scope: *scope,
                         main_library_path: main_library_path.clone(),
                         name: name.clone(),
@@ -161,30 +203,30 @@ impl TaskPrepare<Inverse> for PathShim {
                         is_gui: false,
                     }))
                 } else {
-                    Ok(Box::new(InverseCommit::None))
+                    Ok(Box::new(InverseDeleteHandle::None))
                 }
             }
         }
     }
 }
 
+#[derive(Debug)]
+enum InverseDeleteHandle {
+    Restore {
+        scope: Scope,
+        main_library_path: PathBuf,
+        name: String,
+        target_path: PathBuf,
+        is_gui: bool,
+    },
+    None,
+}
+
 #[async_trait]
-impl TaskCommit<Inverse> for InverseCommit {
+impl TaskCommit<Inverse> for InverseDeleteHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
-            InverseCommit::Delete {
-                scope,
-                main_library_path,
-                name,
-            } => {
-                let handle = path_shim::delete(scope, &main_library_path, &name)
-                    .context("Failed to add to path shim")?;
-                handle
-                    .commit()
-                    .await
-                    .context("Failed to add to path shim")?;
-            }
-            InverseCommit::Restore {
+            InverseDeleteHandle::Restore {
                 scope,
                 main_library_path,
                 name,
@@ -199,7 +241,7 @@ impl TaskCommit<Inverse> for InverseCommit {
                     .await
                     .context("Failed to add to path shim")?;
             }
-            InverseCommit::None => {}
+            InverseDeleteHandle::None => {}
         }
         Ok(())
     }

@@ -5,23 +5,15 @@ use utils::{
 };
 
 use super::{Forward, Inverse, TaskCommit, TaskPrepare};
-use crate::prelude::*;
+use crate::{prelude::*, transaction::task::TaskMode};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum Shortcut {
+pub enum Shortcut<M: TaskMode> {
     #[serde(rename = "shortcut.create")]
-    Create {
-        shortcut_dir_path: ShortcutPath,
-        shortcut_name: String,
-        shortcut_icon_path: Option<String>,
-        target_path: PathBuf,
-    },
+    Create(Create<M>),
     #[serde(rename = "shortcut.delete")]
-    Delete {
-        shortcut_path: ShortcutPath,
-        shortcut_name: String,
-    },
+    Delete(Delete<M>),
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -57,21 +49,21 @@ impl ShortcutPath {
     }
 }
 
-#[derive(Debug)]
-struct CreateCommit {
-    handle: shortcut::ShortcutHandle,
-}
-
-#[derive(Debug)]
-struct DeleteCommit {
-    handle: Option<shortcut::ShortcutDeleteHandle>,
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+struct Create<M: TaskMode> {
+    task_mode: std::marker::PhantomData<M>,
+    shortcut_dir_path: ShortcutPath,
+    shortcut_name: String,
+    shortcut_icon_path: Option<String>,
+    target_path: PathBuf,
 }
 
 #[async_trait]
-impl TaskPrepare<Forward> for Shortcut {
+impl TaskPrepare<Forward> for Create<Forward> {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
         match self {
-            Shortcut::Create {
+            Create {
+                task_mode: _,
                 shortcut_dir_path,
                 shortcut_name,
                 shortcut_icon_path,
@@ -94,9 +86,38 @@ impl TaskPrepare<Forward> for Shortcut {
                         resolved_dir.display()
                     )
                 })?;
-                Ok(Box::new(CreateCommit { handle }))
+                Ok(Box::new(CreateForwardHandle { handle }))
             }
-            Shortcut::Delete {
+        }
+    }
+}
+
+#[derive(Debug)]
+struct CreateForwardHandle {
+    handle: shortcut::ShortcutHandle,
+}
+
+#[async_trait]
+impl TaskCommit<Forward> for CreateForwardHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        self.handle.commit().context("Failed to create shortcut")?;
+        Ok(())
+    }
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+struct Delete<M: TaskMode> {
+    task_mode: std::marker::PhantomData<M>,
+    shortcut_path: ShortcutPath,
+    shortcut_name: String,
+}
+
+#[async_trait]
+impl TaskPrepare<Forward> for Delete<Forward> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+        match self {
+            Delete {
+                task_mode: _,
                 shortcut_path,
                 shortcut_name,
             } => {
@@ -107,22 +128,19 @@ impl TaskPrepare<Forward> for Shortcut {
                     shortcut_name,
                 )
                 .context("Failed to prepare shortcut deletion")?;
-                Ok(Box::new(DeleteCommit { handle }))
+                Ok(Box::new(DeleteForwardHandle { handle }))
             }
         }
     }
 }
 
-#[async_trait]
-impl TaskCommit<Forward> for CreateCommit {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        self.handle.commit().context("Failed to create shortcut")?;
-        Ok(())
-    }
+#[derive(Debug)]
+struct DeleteForwardHandle {
+    handle: Option<shortcut::ShortcutDeleteHandle>,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for DeleteCommit {
+impl TaskCommit<Forward> for DeleteForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(h) = self.handle {
             h.commit().await.context("Failed to delete shortcut")?;
@@ -131,17 +149,12 @@ impl TaskCommit<Forward> for DeleteCommit {
     }
 }
 
-#[derive(Debug)]
-enum InverseCommit {
-    Delete { path: PathBuf },
-    None,
-}
-
 #[async_trait]
-impl TaskPrepare<Inverse> for Shortcut {
+impl TaskPrepare<Inverse> for Create<Inverse> {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
         match self {
-            Shortcut::Create {
+            Create {
+                task_mode: _,
                 shortcut_dir_path,
                 shortcut_name,
                 ..
@@ -152,29 +165,51 @@ impl TaskPrepare<Inverse> for Shortcut {
                     .join(format!("{shortcut_name}.lnk"));
 
                 if path.exists() {
-                    Ok(Box::new(InverseCommit::None))
+                    Ok(Box::new(InverseCreateHandle::None))
                 } else {
-                    Ok(Box::new(InverseCommit::Delete { path }))
+                    Ok(Box::new(InverseCreateHandle::Delete { path }))
                 }
             }
-            Shortcut::Delete { .. } => Ok(Box::new(InverseCommit::None)),
         }
     }
 }
 
+#[derive(Debug)]
+enum InverseCreateHandle {
+    Delete { path: PathBuf },
+    None,
+}
+
 #[async_trait]
-impl TaskCommit<Inverse> for InverseCommit {
+impl TaskCommit<Inverse> for InverseCreateHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
-            InverseCommit::Delete { path } => {
+            InverseCreateHandle::Delete { path } => {
                 if path.exists() {
                     tokio::fs::remove_file(&path).await.with_context(|| {
                         format!("Failed to delete shortcut at {}", path.display())
                     })?;
                 }
             }
-            InverseCommit::None => {}
+            InverseCreateHandle::None => {}
         }
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl TaskPrepare<Inverse> for Delete<Inverse> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+        Ok(Box::new(InverseDeleteHandle {}))
+    }
+}
+
+#[derive(Debug)]
+struct InverseDeleteHandle {}
+
+#[async_trait]
+impl TaskCommit<Inverse> for InverseDeleteHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
         Ok(())
     }
 }

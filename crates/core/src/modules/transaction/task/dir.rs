@@ -2,77 +2,57 @@ use async_trait::async_trait;
 use utils::folder::{CopyHandle, DeleteHandle, MoveHandle, copy, delete, r#move};
 
 use super::{Forward, Inverse, TaskCommit, TaskPrepare};
-use crate::prelude::*;
+use crate::{prelude::*, transaction::task::TaskMode};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum Dir {
+pub enum Dir<M: TaskMode> {
     #[serde(rename = "dir.copy")]
-    Copy { from: PathBuf, to: PathBuf },
+    Copy(Copy<M>),
     #[serde(rename = "dir.move")]
-    Move { from: PathBuf, to: PathBuf },
+    Move(Move<M>),
     #[serde(rename = "dir.delete")]
-    Delete { path: PathBuf },
+    Delete(Delete<M>),
 }
 
-#[derive(Debug)]
-struct CopyCommit {
-    handle: CopyHandle,
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+struct Copy<M: TaskMode> {
+    task_mode: std::marker::PhantomData<M>,
     from: PathBuf,
     to: PathBuf,
-}
-
-#[derive(Debug)]
-struct MoveCommit {
-    handle: MoveHandle,
-    from: PathBuf,
-    to: PathBuf,
-}
-
-#[derive(Debug)]
-struct DeleteCommit {
-    handle: Option<DeleteHandle>,
-    path: PathBuf,
 }
 
 #[async_trait]
-impl TaskPrepare<Forward> for Dir {
+impl TaskPrepare<Forward> for Copy<Forward> {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
         match self {
-            Dir::Copy { from, to } => {
+            Copy {
+                task_mode: _,
+                from,
+                to,
+            } => {
                 let from_c = from.clone();
                 let to_c = to.clone();
                 let handle = tokio::task::spawn_blocking(move || copy(&from_c, &to_c)).await??;
-                Ok(Box::new(CopyCommit {
+                Ok(Box::new(CopyForwardHandle {
                     handle,
                     from: from.clone(),
                     to: to.clone(),
-                }))
-            }
-            Dir::Move { from, to } => {
-                let from_c = from.clone();
-                let to_c = to.clone();
-                let handle = tokio::task::spawn_blocking(move || r#move(&from_c, &to_c)).await??;
-                Ok(Box::new(MoveCommit {
-                    handle,
-                    from: from.clone(),
-                    to: to.clone(),
-                }))
-            }
-            Dir::Delete { path } => {
-                let path_c = path.clone();
-                let handle = tokio::task::spawn_blocking(move || delete(&path_c)).await??;
-                Ok(Box::new(DeleteCommit {
-                    handle,
-                    path: path.clone(),
                 }))
             }
         }
     }
 }
 
+#[derive(Debug)]
+struct CopyForwardHandle {
+    handle: CopyHandle,
+    from: PathBuf,
+    to: PathBuf,
+}
+
 #[async_trait]
-impl TaskCommit<Forward> for CopyCommit {
+impl TaskCommit<Forward> for CopyForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
@@ -90,8 +70,44 @@ impl TaskCommit<Forward> for CopyCommit {
     }
 }
 
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+struct Move<M: TaskMode> {
+    task_mode: std::marker::PhantomData<M>,
+    from: PathBuf,
+    to: PathBuf,
+}
+
 #[async_trait]
-impl TaskCommit<Forward> for MoveCommit {
+impl TaskPrepare<Forward> for Move<Forward> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+        match self {
+            Move {
+                task_mode: _,
+                from,
+                to,
+            } => {
+                let from_c = from.clone();
+                let to_c = to.clone();
+                let handle = tokio::task::spawn_blocking(move || r#move(&from_c, &to_c)).await??;
+                Ok(Box::new(MoveForwardHandle {
+                    handle,
+                    from: from.clone(),
+                    to: to.clone(),
+                }))
+            }
+        }
+    }
+}
+
+#[derive(Debug)]
+struct MoveForwardHandle {
+    handle: MoveHandle,
+    from: PathBuf,
+    to: PathBuf,
+}
+
+#[async_trait]
+impl TaskCommit<Forward> for MoveForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
@@ -109,8 +125,36 @@ impl TaskCommit<Forward> for MoveCommit {
     }
 }
 
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+struct Delete<M: TaskMode> {
+    task_mode: std::marker::PhantomData<M>,
+    path: PathBuf,
+}
+
 #[async_trait]
-impl TaskCommit<Forward> for DeleteCommit {
+impl TaskPrepare<Forward> for Delete<Forward> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+        match self {
+            Delete { task_mode: _, path } => {
+                let path_c = path.clone();
+                let handle = tokio::task::spawn_blocking(move || delete(&path_c)).await??;
+                Ok(Box::new(DeleteForwardHandle {
+                    handle,
+                    path: path.clone(),
+                }))
+            }
+        }
+    }
+}
+
+#[derive(Debug)]
+struct DeleteForwardHandle {
+    handle: Option<DeleteHandle>,
+    path: PathBuf,
+}
+
+#[async_trait]
+impl TaskCommit<Forward> for DeleteForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(h) = self.handle {
             tokio::task::spawn_blocking(move || h.commit())
@@ -121,123 +165,149 @@ impl TaskCommit<Forward> for DeleteCommit {
     }
 }
 
-#[derive(Debug)]
-enum InverseCommit {
-    Copy {
-        to: PathBuf,
-        backup: Option<DeleteHandle>,
-    },
-    Move {
-        from: PathBuf,
-        to: PathBuf,
-        backup: Option<DeleteHandle>,
-    },
-    Delete {
-        backup: Option<DeleteHandle>,
-    },
-}
-
 #[async_trait]
-impl TaskPrepare<Inverse> for Dir {
+impl TaskPrepare<Inverse> for Copy<Inverse> {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
         match self {
-            Dir::Copy { to, .. } => {
+            Copy {
+                task_mode: _, to, ..
+            } => {
                 let backup = delete(to)
                     .with_context(|| format!("Failed to delete directory {}", to.display()))?;
-                Ok(Box::new(InverseCommit::Copy {
+                Ok(Box::new(InverseCopyHandle {
                     to: to.clone(),
                     backup,
                 }))
-            }
-            Dir::Move { from, to } => {
-                let backup = delete(to)
-                    .with_context(|| format!("Failed to delete directory {}", to.display()))?;
-                Ok(Box::new(InverseCommit::Move {
-                    from: from.clone(),
-                    to: to.clone(),
-                    backup,
-                }))
-            }
-            Dir::Delete { path } => {
-                let backup = delete(path)
-                    .with_context(|| format!("Failed to delete directory {}", path.display()))?;
-                Ok(Box::new(InverseCommit::Delete { backup }))
             }
         }
     }
 }
 
+#[derive(Debug)]
+struct InverseCopyHandle {
+    to: PathBuf,
+    backup: Option<DeleteHandle>,
+}
+
 #[async_trait]
-impl TaskCommit<Inverse> for InverseCommit {
+impl TaskCommit<Inverse> for InverseCopyHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        match *self {
-            InverseCommit::Copy { to, backup } => {
-                if to.exists() {
-                    tokio::task::spawn_blocking({
-                        let to_clone = to.clone();
-                        move || {
-                            (if to_clone.is_dir() {
-                                std::fs::remove_dir_all(&to_clone)
-                            } else {
-                                std::fs::remove_file(&to_clone)
-                            })
-                            .with_context(|| {
-                                format!("Failed to delete directory {}", to_clone.display())
-                            })
-                        }
+        if self.to.exists() {
+            tokio::task::spawn_blocking({
+                let to_clone = self.to.clone();
+                move || {
+                    (if to_clone.is_dir() {
+                        std::fs::remove_dir_all(&to_clone)
+                    } else {
+                        std::fs::remove_file(&to_clone)
                     })
-                    .await??;
+                    .with_context(|| format!("Failed to delete directory {}", to_clone.display()))
                 }
-                if let Some(handle) = backup {
-                    let path = handle.original_path.clone();
-                    tokio::task::spawn_blocking(move || {
-                        handle.rollback().with_context(|| {
-                            format!("Failed to rollback directory {}", path.display())
-                        })
-                    })
-                    .await??;
-                }
+            })
+            .await??;
+        }
+        if let Some(handle) = self.backup {
+            let path = handle.original_path.clone();
+            tokio::task::spawn_blocking(move || {
+                handle
+                    .rollback()
+                    .with_context(|| format!("Failed to rollback directory {}", path.display()))
+            })
+            .await??;
+        }
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl TaskPrepare<Inverse> for Move<Inverse> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+        match self {
+            Move {
+                task_mode: _,
+                from,
+                to,
+            } => {
+                let backup = delete(to)
+                    .with_context(|| format!("Failed to delete directory {}", to.display()))?;
+                Ok(Box::new(InverseMoveHandle {
+                    from: from.clone(),
+                    to: to.clone(),
+                    backup,
+                }))
             }
-            InverseCommit::Move { from, to, backup } => {
-                if to.exists() {
-                    tokio::task::spawn_blocking({
-                        let from_clone = from.clone();
-                        let to_clone = to.clone();
-                        move || {
-                            std::fs::rename(to_clone.clone(), from_clone.clone()).with_context(
-                                || {
-                                    format!(
-                                        "Failed to move directory from {} to {}",
-                                        to_clone.display(),
-                                        from_clone.display()
-                                    )
-                                },
-                            )
-                        }
+        }
+    }
+}
+
+#[derive(Debug)]
+struct InverseMoveHandle {
+    from: PathBuf,
+    to: PathBuf,
+    backup: Option<DeleteHandle>,
+}
+
+#[async_trait]
+impl TaskCommit<Inverse> for InverseMoveHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        if self.to.exists() {
+            tokio::task::spawn_blocking({
+                let from_clone = self.from.clone();
+                let to_clone = self.to.clone();
+                move || {
+                    std::fs::rename(to_clone.clone(), from_clone.clone()).with_context(|| {
+                        format!(
+                            "Failed to move directory from {} to {}",
+                            to_clone.display(),
+                            from_clone.display()
+                        )
                     })
-                    .await??;
                 }
-                if let Some(handle) = backup {
-                    let path = handle.original_path.clone();
-                    tokio::task::spawn_blocking(move || {
-                        handle.rollback().with_context(|| {
-                            format!("Failed to rollback directory {}", path.display())
-                        })
-                    })
-                    .await??;
-                }
+            })
+            .await??;
+        }
+        if let Some(handle) = self.backup {
+            let path = handle.original_path.clone();
+            tokio::task::spawn_blocking(move || {
+                handle
+                    .rollback()
+                    .with_context(|| format!("Failed to rollback directory {}", path.display()))
+            })
+            .await??;
+        }
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl TaskPrepare<Inverse> for Delete<Inverse> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+        match self {
+            Delete { task_mode: _, path } => {
+                let backup = delete(path)
+                    .with_context(|| format!("Failed to delete directory {}", path.display()))?;
+                Ok(Box::new(InverseDeleteHandle { backup }))
             }
-            InverseCommit::Delete { backup } => {
-                if let Some(handle) = backup {
-                    let path = handle.original_path.clone();
-                    tokio::task::spawn_blocking(move || {
-                        handle.rollback().with_context(|| {
-                            format!("Failed to rollback directory {}", path.display())
-                        })
-                    })
-                    .await??;
-                }
-            }
+        }
+    }
+}
+
+#[derive(Debug)]
+struct InverseDeleteHandle {
+    backup: Option<DeleteHandle>,
+}
+
+#[async_trait]
+impl TaskCommit<Inverse> for InverseDeleteHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        if let Some(handle) = self.backup {
+            let path = handle.original_path.clone();
+            tokio::task::spawn_blocking(move || {
+                handle
+                    .rollback()
+                    .with_context(|| format!("Failed to rollback directory {}", path.display()))
+            })
+            .await??;
         }
         Ok(())
     }

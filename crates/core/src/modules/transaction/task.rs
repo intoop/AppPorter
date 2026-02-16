@@ -19,56 +19,56 @@ use crate::prelude::*;
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 #[serde(untagged)]
-pub enum Task {
-    Archive(Archive),
-    Dir(Dir),
-    File(File),
-    PathShim(PathShim),
-    Registry(Registry),
-    Shortcut(Shortcut),
+pub enum Task<M: TaskMode> {
+    Archive(Archive<M>),
+    Dir(Dir<M>),
+    File(File<M>),
+    PathShim(PathShim<M>),
+    Registry(Registry<M>),
+    Shortcut(Shortcut<M>),
 }
 
-impl From<Archive> for Task {
-    fn from(t: Archive) -> Self {
+impl<M: TaskMode> From<Archive<M>> for Task<M> {
+    fn from(t: Archive<M>) -> Self {
         Task::Archive(t)
     }
 }
 
-impl From<Dir> for Task {
-    fn from(t: Dir) -> Self {
+impl<M: TaskMode> From<Dir<M>> for Task<M> {
+    fn from(t: Dir<M>) -> Self {
         Task::Dir(t)
     }
 }
 
-impl From<File> for Task {
-    fn from(t: File) -> Self {
+impl<M: TaskMode> From<File<M>> for Task<M> {
+    fn from(t: File<M>) -> Self {
         Task::File(t)
     }
 }
 
-impl From<PathShim> for Task {
-    fn from(t: PathShim) -> Self {
+impl<M: TaskMode> From<PathShim<M>> for Task<M> {
+    fn from(t: PathShim<M>) -> Self {
         Task::PathShim(t)
     }
 }
 
-impl From<Registry> for Task {
-    fn from(t: Registry) -> Self {
+impl<M: TaskMode> From<Registry<M>> for Task<M> {
+    fn from(t: Registry<M>) -> Self {
         Task::Registry(t)
     }
 }
 
-impl From<Shortcut> for Task {
-    fn from(t: Shortcut) -> Self {
+impl<M: TaskMode> From<Shortcut<M>> for Task<M> {
+    fn from(t: Shortcut<M>) -> Self {
         Task::Shortcut(t)
     }
 }
 
 pub trait TaskMode {}
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Forward;
 impl TaskMode for Forward {}
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Inverse;
 impl TaskMode for Inverse {}
 
@@ -79,49 +79,7 @@ pub(crate) trait TaskPrepare<M: TaskMode> {
 
 #[async_trait]
 pub(crate) trait TaskGenerate<M: TaskMode> {
-    async fn generate(&self) -> Result<Task>;
-}
-
-#[async_trait]
-impl TaskGenerate<Inverse> for Task {
-    async fn generate(&self) -> Result<Task> {
-        match self {
-            Task::Archive(task) => task.generate().await,
-            Task::Dir(task) => task.generate().await,
-            Task::File(task) => task.generate().await,
-            Task::PathShim(task) => task.generate().await,
-            Task::Registry(task) => task.generate().await,
-            Task::Shortcut(task) => task.generate().await,
-        }
-    }
-}
-
-#[async_trait]
-impl TaskPrepare<Forward> for Task {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
-        match self {
-            Task::Archive(task) => task.prepare().await,
-            Task::Dir(task) => task.prepare().await,
-            Task::File(task) => task.prepare().await,
-            Task::PathShim(task) => task.prepare().await,
-            Task::Registry(task) => task.prepare().await,
-            Task::Shortcut(task) => task.prepare().await,
-        }
-    }
-}
-
-#[async_trait]
-impl TaskPrepare<Inverse> for Task {
-    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
-        match self {
-            Task::Archive(task) => task.prepare().await,
-            Task::Dir(task) => task.prepare().await,
-            Task::File(task) => task.prepare().await,
-            Task::PathShim(task) => task.prepare().await,
-            Task::Registry(task) => task.prepare().await,
-            Task::Shortcut(task) => task.prepare().await,
-        }
-    }
+    async fn generate(&self) -> Result<Task<M>>;
 }
 
 #[async_trait]

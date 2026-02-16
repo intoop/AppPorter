@@ -2,18 +2,15 @@ use async_trait::async_trait;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
 use super::{Forward, Inverse, TaskCommit, TaskPrepare};
-use crate::prelude::*;
+use crate::{prelude::*, transaction::task::TaskMode};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum Registry {
+pub enum Registry<M: TaskMode> {
     #[serde(rename = "registry.create")]
-    Create {
-        key_path: RegistryKeyPath,
-        value: Vec<(String, String)>,
-    },
+    Create(Create<M>),
     #[serde(rename = "registry.remove")]
-    Remove { key_path: RegistryKeyPath },
+    Remove(Remove<M>),
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -68,65 +65,96 @@ impl RegistryKeyPath {
     }
 }
 
-#[derive(Debug)]
-struct RegistryCommit {
-    task: Registry,
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+struct Create<M: TaskMode> {
+    task_mode: std::marker::PhantomData<M>,
+    key_path: RegistryKeyPath,
+    value: Vec<(String, String)>,
 }
 
 #[async_trait]
-impl TaskPrepare<Forward> for Registry {
+impl TaskPrepare<Forward> for Create<Forward> {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
-        Ok(Box::new(RegistryCommit { task: self.clone() }))
+        Ok(Box::new(CreateForwardHandle { task: self.clone() }))
     }
 }
 
-#[async_trait]
-impl TaskCommit<Forward> for RegistryCommit {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        match self.task {
-            Registry::Create { key_path, value } => {
-                let key = key_path
-                    .create()
-                    .context("Failed to create registry entry")?;
+#[derive(Debug)]
+struct CreateForwardHandle {
+    task: Create<Forward>,
+}
 
-                for (k, v) in value {
-                    key.set_string(&k, &v).with_context(|| {
-                        format!(
-                            "Failed to set registry value {} in key {}",
-                            k,
-                            key_path.path()
-                        )
-                    })?;
-                }
-            }
-            Registry::Remove { key_path } => {
-                let path = key_path.path();
-                match key_path.scope() {
-                    Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
-                    Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
-                }
-                .with_context(|| format!("Failed to remove registry tree {path}"))?;
-            }
+#[async_trait]
+impl TaskCommit<Forward> for CreateForwardHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        let Create {
+            task_mode: _,
+            key_path,
+            value,
+        } = self.task;
+
+        let key = key_path
+            .create()
+            .context("Failed to create registry entry")?;
+
+        for (k, v) in value {
+            key.set_string(&k, &v).with_context(|| {
+                format!(
+                    "Failed to set registry value {} in key {}",
+                    k,
+                    key_path.path()
+                )
+            })?;
         }
         Ok(())
     }
 }
 
-#[derive(Debug)]
-enum RegistryInverseCommit {
-    Restore {
-        key_path: RegistryKeyPath,
-        old_values: Vec<(String, Option<String>)>,
-        key_existed_before: bool,
-    },
-    None,
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+struct Remove<M: TaskMode> {
+    task_mode: std::marker::PhantomData<M>,
+    key_path: RegistryKeyPath,
 }
 
 #[async_trait]
-impl TaskPrepare<Inverse> for Registry {
+impl TaskPrepare<Forward> for Remove<Forward> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
+        Ok(Box::new(RemoveForwardHandle { task: self.clone() }))
+    }
+}
+
+#[derive(Debug)]
+struct RemoveForwardHandle {
+    task: Remove<Forward>,
+}
+
+#[async_trait]
+impl TaskCommit<Forward> for RemoveForwardHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        let Remove {
+            task_mode: _,
+            key_path,
+        } = self.task;
+
+        let path = key_path.path();
+        match key_path.scope() {
+            Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
+            Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
+        }
+        .with_context(|| format!("Failed to remove registry tree {path}"))?;
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl TaskPrepare<Inverse> for Create<Inverse> {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
         match self {
-            Registry::Create { key_path, value } => {
+            Create {
+                task_mode: _,
+                key_path,
+                value,
+            } => {
                 let key_opt = key_path.open();
                 let mut old_values = Vec::new();
                 let key_existed_before = key_opt.is_some();
@@ -138,53 +166,68 @@ impl TaskPrepare<Inverse> for Registry {
                     }
                 }
 
-                Ok(Box::new(RegistryInverseCommit::Restore {
+                Ok(Box::new(InverseCreateHandle {
                     key_path: key_path.clone(),
                     old_values,
                     key_existed_before,
                 }))
             }
-            Registry::Remove { .. } => Ok(Box::new(RegistryInverseCommit::None)),
         }
     }
 }
 
+#[derive(Debug)]
+struct InverseCreateHandle {
+    key_path: RegistryKeyPath,
+    old_values: Vec<(String, Option<String>)>,
+    key_existed_before: bool,
+}
+
 #[async_trait]
-impl TaskCommit<Inverse> for RegistryInverseCommit {
+impl TaskCommit<Inverse> for InverseCreateHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        match *self {
-            RegistryInverseCommit::Restore {
-                key_path,
-                old_values,
-                key_existed_before,
-            } => {
-                if key_existed_before {
-                    let key = key_path
-                        .create()
-                        .context("Failed to resolve registry key for restoration")?;
-                    for (k, v) in old_values {
-                        if let Some(val) = v {
-                            key.set_string(&k, &val).with_context(|| {
-                                format!(
-                                    "Failed to restore registry value {k} in key {}",
-                                    key_path.path()
-                                )
-                            })?;
-                        } else {
-                            let _ = key.remove_value(&k);
-                        }
-                    }
+        if self.key_existed_before {
+            let key = self
+                .key_path
+                .create()
+                .context("Failed to resolve registry key for restoration")?;
+            for (k, v) in self.old_values {
+                if let Some(val) = v {
+                    key.set_string(&k, &val).with_context(|| {
+                        format!(
+                            "Failed to restore registry value {k} in key {}",
+                            self.key_path.path()
+                        )
+                    })?;
                 } else {
-                    let path = key_path.path();
-                    match key_path.scope() {
-                        Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
-                        Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
-                    }
-                    .with_context(|| format!("Failed to remove registry tree {path}"))?;
+                    let _ = key.remove_value(&k);
                 }
             }
-            RegistryInverseCommit::None => {}
+        } else {
+            let path = self.key_path.path();
+            match self.key_path.scope() {
+                Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
+                Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
+            }
+            .with_context(|| format!("Failed to remove registry tree {path}"))?;
         }
+        Ok(())
+    }
+}
+
+#[async_trait]
+impl TaskPrepare<Inverse> for Remove<Inverse> {
+    async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
+        Ok(Box::new(InverseRemoveHandle {}))
+    }
+}
+
+#[derive(Debug)]
+struct InverseRemoveHandle {}
+
+#[async_trait]
+impl TaskCommit<Inverse> for InverseRemoveHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
         Ok(())
     }
 }

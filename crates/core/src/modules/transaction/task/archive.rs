@@ -2,29 +2,29 @@ use async_trait::async_trait;
 use utils::archive;
 
 use super::{Forward, Inverse, TaskCommit, TaskPrepare, progress};
-use crate::prelude::*;
+use crate::{prelude::*, transaction::task::TaskMode};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum Archive {
+pub enum Archive<M: TaskMode> {
     #[serde(rename = "archive.extract")]
-    Extract {
-        archive_path: PathBuf,
-        destination_path: PathBuf,
-        password: Option<String>,
-    },
+    Extract(Extract<M>),
 }
 
-#[derive(Debug)]
-struct ExtractCommit {
-    handle: archive::ExtractHandle,
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+struct Extract<M: TaskMode> {
+    task_mode: std::marker::PhantomData<M>,
+    archive_path: PathBuf,
+    destination_path: PathBuf,
+    password: Option<String>,
 }
 
 #[async_trait]
-impl TaskPrepare<Forward> for Archive {
+impl TaskPrepare<Forward> for Extract<Forward> {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
         match self {
-            Archive::Extract {
+            Extract {
+                task_mode: _,
                 archive_path,
                 destination_path,
                 password,
@@ -37,14 +37,19 @@ impl TaskPrepare<Forward> for Archive {
                 )
                 .await
                 .with_context(|| format!("Failed to extract archive {}", archive_path.display()))?;
-                Ok(Box::new(ExtractCommit { handle }))
+                Ok(Box::new(ExtractHandle { handle }))
             }
         }
     }
 }
 
+#[derive(Debug)]
+struct ExtractHandle {
+    handle: archive::ExtractHandle,
+}
+
 #[async_trait]
-impl TaskCommit<Forward> for ExtractCommit {
+impl TaskCommit<Forward> for ExtractHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle
             .commit()
@@ -54,19 +59,16 @@ impl TaskCommit<Forward> for ExtractCommit {
     }
 }
 
-#[derive(Debug)]
-struct InverseCommit {
-    destination_path: PathBuf,
-    existed_before: bool,
-}
-
 #[async_trait]
-impl TaskPrepare<Inverse> for Archive {
+impl TaskPrepare<Inverse> for Extract<Inverse> {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
         match self {
-            Archive::Extract {
-                destination_path, ..
-            } => Ok(Box::new(InverseCommit {
+            Extract {
+                task_mode: _,
+                archive_path: _,
+                destination_path,
+                password: _,
+            } => Ok(Box::new(InverseExtractHandle {
                 existed_before: destination_path.exists(),
                 destination_path: destination_path.clone(),
             })),
@@ -74,8 +76,14 @@ impl TaskPrepare<Inverse> for Archive {
     }
 }
 
+#[derive(Debug)]
+struct InverseExtractHandle {
+    destination_path: PathBuf,
+    existed_before: bool,
+}
+
 #[async_trait]
-impl TaskCommit<Inverse> for InverseCommit {
+impl TaskCommit<Inverse> for InverseExtractHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if !self.existed_before && self.destination_path.exists() {
             let path = self.destination_path.clone();

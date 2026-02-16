@@ -5,31 +5,35 @@ use utils::{
 };
 
 use super::{Forward, Inverse, TaskCommit, TaskPrepare};
-use crate::prelude::*;
+use crate::{prelude::*, transaction::task::TaskMode};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum File {
+pub enum File<M: TaskMode> {
     #[serde(rename = "file.copy")]
-    Copy { from: PathBuf, to: PathBuf },
+    Copy(Copy<M>),
 }
 
-#[derive(Debug)]
-struct CopyCommit {
-    handle: CopyHandle,
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+struct Copy<M: TaskMode> {
+    task_mode: std::marker::PhantomData<M>,
     from: PathBuf,
     to: PathBuf,
 }
 
 #[async_trait]
-impl TaskPrepare<Forward> for File {
+impl TaskPrepare<Forward> for Copy<Forward> {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit<Forward>>> {
         match self {
-            File::Copy { from, to } => {
+            Copy {
+                task_mode: _,
+                from,
+                to,
+            } => {
                 let from_c = from.clone();
                 let to_c = to.clone();
                 let handle = tokio::task::spawn_blocking(move || copy(&from_c, &to_c)).await??;
-                Ok(Box::new(CopyCommit {
+                Ok(Box::new(CopyForwardHandle {
                     handle,
                     from: from.clone(),
                     to: to.clone(),
@@ -39,8 +43,15 @@ impl TaskPrepare<Forward> for File {
     }
 }
 
+#[derive(Debug)]
+struct CopyForwardHandle {
+    handle: CopyHandle,
+    from: PathBuf,
+    to: PathBuf,
+}
+
 #[async_trait]
-impl TaskCommit<Forward> for CopyCommit {
+impl TaskCommit<Forward> for CopyForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
@@ -58,22 +69,16 @@ impl TaskCommit<Forward> for CopyCommit {
     }
 }
 
-#[derive(Debug)]
-enum InverseCommit {
-    Copy {
-        to: PathBuf,
-        backup: Option<DeleteHandle>,
-    },
-}
-
 #[async_trait]
-impl TaskPrepare<Inverse> for File {
+impl TaskPrepare<Inverse> for Copy<Inverse> {
     async fn prepare(&self) -> Result<Box<dyn TaskCommit<Inverse>>> {
         match self {
-            File::Copy { to, .. } => {
+            Copy {
+                task_mode: _, to, ..
+            } => {
                 let backup = delete(to)
                     .with_context(|| format!("Failed to delete file {}", to.display()))?;
-                Ok(Box::new(InverseCommit::Copy {
+                Ok(Box::new(InverseCopyHandle {
                     to: to.clone(),
                     backup,
                 }))
@@ -82,37 +87,37 @@ impl TaskPrepare<Inverse> for File {
     }
 }
 
+#[derive(Debug)]
+struct InverseCopyHandle {
+    to: PathBuf,
+    backup: Option<DeleteHandle>,
+}
+
 #[async_trait]
-impl TaskCommit<Inverse> for InverseCommit {
+impl TaskCommit<Inverse> for InverseCopyHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        match *self {
-            InverseCommit::Copy { to, backup } => {
-                if to.exists() {
-                    tokio::task::spawn_blocking({
-                        let to_clone = to.clone();
-                        move || {
-                            (if to_clone.is_dir() {
-                                std::fs::remove_dir_all(&to_clone)
-                            } else {
-                                std::fs::remove_file(&to_clone)
-                            })
-                            .with_context(|| {
-                                format!("Failed to delete file {}", to_clone.display())
-                            })
-                        }
+        if self.to.exists() {
+            tokio::task::spawn_blocking({
+                let to_clone = self.to.clone();
+                move || {
+                    (if to_clone.is_dir() {
+                        std::fs::remove_dir_all(&to_clone)
+                    } else {
+                        std::fs::remove_file(&to_clone)
                     })
-                    .await??;
+                    .with_context(|| format!("Failed to delete file {}", to_clone.display()))
                 }
-                if let Some(handle) = backup {
-                    let path = handle.original_path.clone();
-                    tokio::task::spawn_blocking(move || {
-                        handle
-                            .rollback()
-                            .with_context(|| format!("Failed to rollback file {}", path.display()))
-                    })
-                    .await??;
-                }
-            }
+            })
+            .await??;
+        }
+        if let Some(handle) = self.backup {
+            let path = handle.original_path.clone();
+            tokio::task::spawn_blocking(move || {
+                handle
+                    .rollback()
+                    .with_context(|| format!("Failed to rollback file {}", path.display()))
+            })
+            .await??;
         }
         Ok(())
     }
