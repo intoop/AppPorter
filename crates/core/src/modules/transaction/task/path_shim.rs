@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use utils::path_shim;
 
-use super::{Forward, Inverse, ForwardHandle, InverseHandle, TaskCommit, TaskPrepare, TaskRollbackForward, TaskRollbackInverse};
+use super::{Forward, Inverse, ForwardHandle, InverseHandle, TaskCommit, TaskPrepare, TaskRollback};
 use crate::{
     prelude::*,
     transaction::task::{TaskHandle, TaskMode},
@@ -37,7 +37,7 @@ impl TaskPrepare<Inverse> for PathShim<Inverse> {
 }
 
 #[async_trait]
-impl TaskRollbackForward for PathShim<Forward> {
+impl TaskRollback<Forward> for PathShim<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             PathShim::Add(task) => task.get_rollback_task().await,
@@ -47,7 +47,7 @@ impl TaskRollbackForward for PathShim<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for PathShim<Inverse> {
+impl TaskRollback<Inverse> for PathShim<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             PathShim::Add(task) => task.get_rollback_task().await,
@@ -123,7 +123,7 @@ impl TaskCommit<Forward> for AddForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollbackForward for Add<Forward> {
+impl TaskRollback<Forward> for Add<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             Add {
@@ -153,7 +153,7 @@ impl TaskRollbackForward for Add<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for Add<Inverse> {
+impl TaskRollback<Inverse> for Add<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             Add {
@@ -238,7 +238,7 @@ impl TaskCommit<Forward> for DeleteForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollbackForward for Delete<Forward> {
+impl TaskRollback<Forward> for Delete<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             Delete {
@@ -273,7 +273,7 @@ impl TaskRollbackForward for Delete<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for Delete<Inverse> {
+impl TaskRollback<Inverse> for Delete<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             Delete {

@@ -5,8 +5,7 @@ use utils::{
 };
 
 use super::{
-    Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskPrepare, TaskRollbackForward,
-    TaskRollbackInverse,
+    Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskPrepare, TaskRollback,
 };
 use crate::{
     prelude::*,
@@ -43,7 +42,7 @@ impl TaskPrepare<Inverse> for Shortcut<Inverse> {
 }
 
 #[async_trait]
-impl TaskRollbackForward for Shortcut<Forward> {
+impl TaskRollback<Forward> for Shortcut<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             Shortcut::Create(task) => task.get_rollback_task().await,
@@ -53,7 +52,7 @@ impl TaskRollbackForward for Shortcut<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for Shortcut<Inverse> {
+impl TaskRollback<Inverse> for Shortcut<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             Shortcut::Create(task) => task.get_rollback_task().await,
@@ -158,7 +157,7 @@ impl TaskCommit<Forward> for CreateForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollbackForward for Create<Forward> {
+impl TaskRollback<Forward> for Create<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             Create {
@@ -189,7 +188,7 @@ impl TaskRollbackForward for Create<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for Create<Inverse> {
+impl TaskRollback<Inverse> for Create<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             Create {
@@ -279,7 +278,7 @@ impl TaskCommit<Forward> for DeleteForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollbackForward for Delete<Forward> {
+impl TaskRollback<Forward> for Delete<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             Delete {
@@ -293,8 +292,9 @@ impl TaskRollbackForward for Delete<Forward> {
                     .resolve()
                     .context("Failed to resolve shortcut path")?
                     .join(format!("{shortcut_name}.lnk"));
+
                 let restore_target_path = if path.exists() {
-                    Some(PathBuf::from("placeholder"))
+                    Some(PathBuf::new())
                 } else {
                     None
                 };
@@ -312,7 +312,7 @@ impl TaskRollbackForward for Delete<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for Delete<Inverse> {
+impl TaskRollback<Inverse> for Delete<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             Delete {

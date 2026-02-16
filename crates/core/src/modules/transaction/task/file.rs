@@ -4,7 +4,7 @@ use utils::{
     folder::{DeleteHandle, delete},
 };
 
-use super::{Forward, Inverse, ForwardHandle, InverseHandle, TaskCommit, TaskPrepare, TaskRollbackForward, TaskRollbackInverse};
+use super::{Forward, Inverse, ForwardHandle, InverseHandle, TaskCommit, TaskPrepare, TaskRollback};
 use crate::{
     prelude::*,
     transaction::task::{TaskHandle, TaskMode},
@@ -36,7 +36,7 @@ impl TaskPrepare<Inverse> for File<Inverse> {
 }
 
 #[async_trait]
-impl TaskRollbackForward for File<Forward> {
+impl TaskRollback<Forward> for File<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             File::Copy(task) => task.get_rollback_task().await,
@@ -45,7 +45,7 @@ impl TaskRollbackForward for File<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for File<Inverse> {
+impl TaskRollback<Inverse> for File<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             File::Copy(task) => task.get_rollback_task().await,
@@ -113,7 +113,7 @@ impl TaskCommit<Forward> for CopyForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollbackForward for Copy<Forward> {
+impl TaskRollback<Forward> for Copy<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             Copy {
@@ -135,7 +135,7 @@ impl TaskRollbackForward for Copy<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for Copy<Inverse> {
+impl TaskRollback<Inverse> for Copy<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             Copy {

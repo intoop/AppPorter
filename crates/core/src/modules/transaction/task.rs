@@ -16,13 +16,19 @@ use shortcut::Shortcut;
 use super::progress;
 use crate::prelude::*;
 
-pub trait TaskMode {}
+pub trait TaskMode {
+    type Inverse: TaskMode;
+}
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Forward;
-impl TaskMode for Forward {}
+impl TaskMode for Forward {
+    type Inverse = Inverse;
+}
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Inverse;
-impl TaskMode for Inverse {}
+impl TaskMode for Inverse {
+    type Inverse = Forward;
+}
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -92,13 +98,8 @@ impl From<Task<Inverse>> for TaskEnum {
 }
 
 #[async_trait]
-pub trait TaskRollbackForward {
-    async fn get_rollback_task(&self) -> Result<Task<Inverse>>;
-}
-
-#[async_trait]
-pub trait TaskRollbackInverse {
-    async fn get_rollback_task(&self) -> Result<Task<Forward>>;
+pub trait TaskRollback<M: TaskMode> {
+    async fn get_rollback_task(&self) -> Result<Task<M::Inverse>>;
 }
 
 #[async_trait]
@@ -107,7 +108,7 @@ pub(crate) trait TaskPrepare<M: TaskHandleMode> {
 }
 
 #[async_trait]
-impl TaskRollbackForward for Task<Forward> {
+impl TaskRollback<Forward> for Task<Forward> {
     async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
         match self {
             Task::Archive(task) => task.get_rollback_task().await,
@@ -121,7 +122,7 @@ impl TaskRollbackForward for Task<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for Task<Inverse> {
+impl TaskRollback<Inverse> for Task<Inverse> {
     async fn get_rollback_task(&self) -> Result<Task<Forward>> {
         match self {
             Task::Archive(task) => task.get_rollback_task().await,

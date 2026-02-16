@@ -1,7 +1,9 @@
 use async_trait::async_trait;
 use utils::folder::{CopyHandle, DeleteHandle, MoveHandle, copy, delete, r#move};
 
-use super::{Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskPrepare, TaskRollbackForward, TaskRollbackInverse};
+use super::{
+    Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskPrepare, TaskRollback,
+};
 use crate::{
     prelude::*,
     transaction::task::{TaskHandle, TaskMode},
@@ -41,7 +43,7 @@ impl TaskPrepare<Inverse> for Dir<Inverse> {
 }
 
 #[async_trait]
-impl TaskRollbackForward for Dir<Forward> {
+impl TaskRollback<Forward> for Dir<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             Dir::Copy(task) => task.get_rollback_task().await,
@@ -52,7 +54,7 @@ impl TaskRollbackForward for Dir<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for Dir<Inverse> {
+impl TaskRollback<Inverse> for Dir<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             Dir::Copy(task) => task.get_rollback_task().await,
@@ -122,7 +124,7 @@ impl TaskCommit<Forward> for CopyForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollbackForward for Copy<Forward> {
+impl TaskRollback<Forward> for Copy<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             Copy {
@@ -144,7 +146,7 @@ impl TaskRollbackForward for Copy<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for Copy<Inverse> {
+impl TaskRollback<Inverse> for Copy<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             Copy {
@@ -233,7 +235,7 @@ impl TaskCommit<Forward> for MoveForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollbackForward for Move<Forward> {
+impl TaskRollback<Forward> for Move<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             Move {
@@ -255,7 +257,7 @@ impl TaskRollbackForward for Move<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for Move<Inverse> {
+impl TaskRollback<Inverse> for Move<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             Move {
@@ -263,14 +265,12 @@ impl TaskRollbackInverse for Move<Inverse> {
                 from,
                 to,
                 to_existed_before: _,
-            } => {
-                Ok(super::Task::Dir(Dir::Move(Move {
-                    task_mode: std::marker::PhantomData,
-                    from: to.clone(),
-                    to: from.clone(),
-                    to_existed_before: None,
-                })))
-            }
+            } => Ok(super::Task::Dir(Dir::Move(Move {
+                task_mode: std::marker::PhantomData,
+                from: to.clone(),
+                to: from.clone(),
+                to_existed_before: None,
+            }))),
         }
     }
 }
@@ -323,7 +323,7 @@ impl TaskCommit<Forward> for DeleteForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollbackForward for Delete<Forward> {
+impl TaskRollback<Forward> for Delete<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             Delete {
@@ -343,20 +343,18 @@ impl TaskRollbackForward for Delete<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for Delete<Inverse> {
+impl TaskRollback<Inverse> for Delete<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             Delete {
                 task_mode: _,
                 path,
                 path_existed_before: _,
-            } => {
-                Ok(super::Task::Dir(Dir::Delete(Delete {
-                    task_mode: std::marker::PhantomData,
-                    path: path.clone(),
-                    path_existed_before: None,
-                })))
-            }
+            } => Ok(super::Task::Dir(Dir::Delete(Delete {
+                task_mode: std::marker::PhantomData,
+                path: path.clone(),
+                path_existed_before: None,
+            }))),
         }
     }
 }

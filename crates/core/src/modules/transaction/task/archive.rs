@@ -1,7 +1,9 @@
 use async_trait::async_trait;
 use utils::archive;
 
-use super::{Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskPrepare, TaskRollbackForward, TaskRollbackInverse, progress};
+use super::{
+    Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskPrepare, TaskRollback, progress,
+};
 use crate::{
     prelude::*,
     transaction::task::{TaskHandle, TaskMode},
@@ -33,7 +35,7 @@ impl TaskPrepare<Inverse> for Archive<Inverse> {
 }
 
 #[async_trait]
-impl TaskRollbackForward for Archive<Forward> {
+impl TaskRollback<Forward> for Archive<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             Archive::Extract(task) => task.get_rollback_task().await,
@@ -42,7 +44,7 @@ impl TaskRollbackForward for Archive<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for Archive<Inverse> {
+impl TaskRollback<Inverse> for Archive<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             Archive::Extract(task) => task.get_rollback_task().await,
@@ -99,7 +101,7 @@ impl TaskCommit<Forward> for ForwardExtractHandle {
 }
 
 #[async_trait]
-impl TaskRollbackForward for Extract<Forward> {
+impl TaskRollback<Forward> for Extract<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         match self {
             Extract {
@@ -121,7 +123,7 @@ impl TaskRollbackForward for Extract<Forward> {
 }
 
 #[async_trait]
-impl TaskRollbackInverse for Extract<Inverse> {
+impl TaskRollback<Inverse> for Extract<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         match self {
             Extract {

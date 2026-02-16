@@ -2,7 +2,7 @@ pub mod helper;
 pub mod progress;
 pub mod task;
 
-use task::{TaskCommit, TaskPrepare as _, TaskRollbackForward as _, TaskRollbackInverse as _};
+use task::{TaskCommit, TaskPrepare as _, TaskRollback as _};
 
 use crate::{
     prelude::*,
