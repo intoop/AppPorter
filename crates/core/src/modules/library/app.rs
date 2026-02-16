@@ -19,6 +19,10 @@ pub struct App {
     pub publisher: Option<String>,
     pub version: Option<String>,
 
+    pub porter_id: String,
+    pub porter_version: String,
+    pub porter_author: String,
+
     pub library_path: Vec<PathBuf>,
 
     pub forward_tasks: Vec<Task<Forward>>,

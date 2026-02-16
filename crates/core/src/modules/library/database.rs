@@ -47,6 +47,9 @@ impl AppDatabase {
                 icon TEXT,
                 publisher TEXT,
                 version TEXT,
+                porter_id TEXT NOT NULL,
+                porter_version TEXT NOT NULL,
+                porter_author TEXT NOT NULL,
                 library_path TEXT NOT NULL,
                 forward_tasks TEXT NOT NULL,
                 inverse_tasks TEXT NOT NULL,
@@ -120,6 +123,7 @@ impl AppDatabase {
                 "
                 UPDATE app_index
                 SET timestamp_add = ?, timestamp_update = ?, name = ?, icon = ?, publisher = ?, version = ?,
+                    porter_id = ?, porter_version = ?, porter_author = ?,
                     library_path = ?, forward_tasks = ?, inverse_tasks = ?,
                     validation_status = ?, manifest_path = ?, last_modified = ?
                 WHERE id = ?
@@ -131,6 +135,9 @@ impl AppDatabase {
             .bind(&app.icon)
             .bind(&app.publisher)
             .bind(&app.version)
+            .bind(&app.porter_id)
+            .bind(&app.porter_version)
+            .bind(&app.porter_author)
             .bind(serde_json::to_string(&app.library_path)?)
             .bind(serde_json::to_string(&app.forward_tasks)?)
             .bind(serde_json::to_string(&app.inverse_tasks)?)
@@ -144,9 +151,10 @@ impl AppDatabase {
             query(
                 "
                 INSERT INTO app_index (id, timestamp_add, timestamp_update, name, icon, publisher, version,
+                    porter_id, porter_version, porter_author,
                     library_path, forward_tasks, inverse_tasks,
                     validation_status, manifest_path, last_modified)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ",
             )
             .bind(&app.id)
@@ -156,6 +164,9 @@ impl AppDatabase {
             .bind(&app.icon)
             .bind(&app.publisher)
             .bind(&app.version)
+            .bind(&app.porter_id)
+            .bind(&app.porter_version)
+            .bind(&app.porter_author)
             .bind(serde_json::to_string(&app.library_path)?)
             .bind(serde_json::to_string(&app.forward_tasks)?)
             .bind(serde_json::to_string(&app.inverse_tasks)?)
@@ -174,6 +185,7 @@ impl AppDatabase {
 
         let row = query(
             "SELECT id, timestamp_add, timestamp_update, name, icon, publisher, version,
+                    porter_id, porter_version, porter_author,
                     library_path, forward_tasks, inverse_tasks, validation_status
              FROM app_index WHERE id = ?",
         )
@@ -190,10 +202,13 @@ impl AppDatabase {
                 icon: row.get(4),
                 publisher: row.get(5),
                 version: row.get(6),
-                library_path: serde_json::from_str(&row.get::<String, _>(7))?,
-                forward_tasks: serde_json::from_str(&row.get::<String, _>(8))?,
-                inverse_tasks: serde_json::from_str(&row.get::<String, _>(9))?,
-                validation_status: serde_json::from_str(&row.get::<String, _>(10))?,
+                porter_id: row.get(7),
+                porter_version: row.get(8),
+                porter_author: row.get(9),
+                library_path: serde_json::from_str(&row.get::<String, _>(10))?,
+                forward_tasks: serde_json::from_str(&row.get::<String, _>(11))?,
+                inverse_tasks: serde_json::from_str(&row.get::<String, _>(12))?,
+                validation_status: serde_json::from_str(&row.get::<String, _>(13))?,
             }))
         } else {
             Ok(None)
@@ -205,6 +220,7 @@ impl AppDatabase {
 
         let rows = query(
             "SELECT id, timestamp_add, timestamp_update, name, icon, publisher, version,
+                    porter_id, porter_version, porter_author,
                     library_path, forward_tasks, inverse_tasks, validation_status
              FROM app_index",
         )
@@ -221,10 +237,13 @@ impl AppDatabase {
                 icon: row.get(4),
                 publisher: row.get(5),
                 version: row.get(6),
-                library_path: serde_json::from_str(&row.get::<String, _>(7))?,
-                forward_tasks: serde_json::from_str(&row.get::<String, _>(8))?,
-                inverse_tasks: serde_json::from_str(&row.get::<String, _>(9))?,
-                validation_status: serde_json::from_str(&row.get::<String, _>(10))?,
+                porter_id: row.get(7),
+                porter_version: row.get(8),
+                porter_author: row.get(9),
+                library_path: serde_json::from_str(&row.get::<String, _>(10))?,
+                forward_tasks: serde_json::from_str(&row.get::<String, _>(11))?,
+                inverse_tasks: serde_json::from_str(&row.get::<String, _>(12))?,
+                validation_status: serde_json::from_str(&row.get::<String, _>(13))?,
             });
         }
 
