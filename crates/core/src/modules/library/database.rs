@@ -90,7 +90,7 @@ impl AppDatabase {
         Ok(())
     }
 
-    async fn index_app(&self, manifest_path: &Path) -> Result<()> {
+    pub async fn index_app(&self, manifest_path: &Path) -> Result<()> {
         use sqlx::Row as _;
 
         let manifest_path_str = manifest_path.to_str().context("Invalid manifest path")?;

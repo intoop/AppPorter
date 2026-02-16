@@ -1,3 +1,4 @@
+pub mod app;
 pub mod archive;
 pub mod dir;
 pub mod file;
@@ -5,6 +6,7 @@ pub mod path_shim;
 pub mod registry;
 pub mod shortcut;
 
+use app::App;
 use archive::Archive;
 use async_trait::async_trait;
 use dir::Dir;
@@ -34,12 +36,19 @@ impl TaskMode for Inverse {
 #[serde(rename_all = "snake_case")]
 #[serde(untagged)]
 pub enum Task<M: TaskMode> {
+    App(App<M>),
     Archive(Archive<M>),
     Dir(Dir<M>),
     File(File<M>),
     PathShim(PathShim<M>),
     Registry(Registry<M>),
     Shortcut(Shortcut<M>),
+}
+
+impl<M: TaskMode> From<App<M>> for Task<M> {
+    fn from(t: App<M>) -> Self {
+        Task::App(t)
+    }
 }
 
 impl<M: TaskMode> From<Archive<M>> for Task<M> {
@@ -111,6 +120,7 @@ pub(crate) trait TaskPrepare<M: TaskHandleMode> {
 impl TaskRollback<Forward> for Task<Forward> {
     async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
         match self {
+            Task::App(task) => task.get_rollback_task().await,
             Task::Archive(task) => task.get_rollback_task().await,
             Task::Dir(task) => task.get_rollback_task().await,
             Task::File(task) => task.get_rollback_task().await,
@@ -125,6 +135,7 @@ impl TaskRollback<Forward> for Task<Forward> {
 impl TaskRollback<Inverse> for Task<Inverse> {
     async fn get_rollback_task(&self) -> Result<Task<Forward>> {
         match self {
+            Task::App(task) => task.get_rollback_task().await,
             Task::Archive(task) => task.get_rollback_task().await,
             Task::Dir(task) => task.get_rollback_task().await,
             Task::File(task) => task.get_rollback_task().await,
@@ -139,6 +150,7 @@ impl TaskRollback<Inverse> for Task<Inverse> {
 impl TaskPrepare<Forward> for Task<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         match self {
+            Task::App(task) => task.prepare().await,
             Task::Archive(task) => task.prepare().await,
             Task::Dir(task) => task.prepare().await,
             Task::File(task) => task.prepare().await,
@@ -153,6 +165,7 @@ impl TaskPrepare<Forward> for Task<Forward> {
 impl TaskPrepare<Inverse> for Task<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         match self {
+            Task::App(task) => task.prepare().await,
             Task::Archive(task) => task.prepare().await,
             Task::Dir(task) => task.prepare().await,
             Task::File(task) => task.prepare().await,
@@ -165,6 +178,9 @@ impl TaskPrepare<Inverse> for Task<Inverse> {
 
 #[derive(Debug)]
 pub enum ForwardHandle {
+    AppCreate(app::CreateForwardHandle),
+    AppRemove(app::RemoveForwardHandle),
+    AppModify(app::ModifyForwardHandle),
     Archive(archive::ForwardExtractHandle),
     DirCopy(dir::CopyForwardHandle),
     DirMove(dir::MoveForwardHandle),
@@ -180,6 +196,9 @@ pub enum ForwardHandle {
 
 #[derive(Debug)]
 pub enum InverseHandle {
+    AppCreate(app::CreateInverseHandle),
+    AppRemove(app::RemoveInverseHandle),
+    AppModify(app::ModifyInverseHandle),
     ArchiveExtract(archive::InverseExtractHandle),
     DirCopy(dir::InverseCopyHandle),
     DirMove(dir::InverseMoveHandle),
@@ -216,6 +235,9 @@ pub trait TaskCommit<M: TaskMode>: Send + std::fmt::Debug {
 impl TaskCommit<Forward> for ForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
+            ForwardHandle::AppCreate(h) => Box::new(h).commit().await,
+            ForwardHandle::AppRemove(h) => Box::new(h).commit().await,
+            ForwardHandle::AppModify(h) => Box::new(h).commit().await,
             ForwardHandle::Archive(h) => Box::new(h).commit().await,
             ForwardHandle::DirCopy(h) => Box::new(h).commit().await,
             ForwardHandle::DirMove(h) => Box::new(h).commit().await,
@@ -235,6 +257,9 @@ impl TaskCommit<Forward> for ForwardHandle {
 impl TaskCommit<Inverse> for InverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
+            InverseHandle::AppCreate(h) => Box::new(h).commit().await,
+            InverseHandle::AppRemove(h) => Box::new(h).commit().await,
+            InverseHandle::AppModify(h) => Box::new(h).commit().await,
             InverseHandle::ArchiveExtract(h) => Box::new(h).commit().await,
             InverseHandle::DirCopy(h) => Box::new(h).commit().await,
             InverseHandle::DirMove(h) => Box::new(h).commit().await,
