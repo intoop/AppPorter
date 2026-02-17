@@ -17,11 +17,12 @@
     import { listen, type UnlistenFn } from "@tauri-apps/api/event";
     import {
         commands,
-        type App,
         type EntryInput,
         type JsonValue,
         type Metadata,
         type Task,
+        type Forward,
+        type InstallOperation,
     } from "$lib/bindings";
     import { isInstalling } from "../../../routes/install/_store";
     interface Props {
@@ -53,7 +54,7 @@
     }
 
     let showConfirmDialog = $state(false);
-    let operationTasks = $state<Task[]>([]);
+    let operationTasks = $state<Task<Forward>[]>([]);
 
     async function planInstall() {
         if (!isPorterInstall || !porterIdentifier || !entryInput) {
@@ -61,13 +62,13 @@
         }
 
         try {
-            const operation = (await commands.planPorterInstall(
+            const operation = await commands.planPorterInstall(
                 porterIdentifier,
                 entryInput,
                 configValues || {},
-            )) as { tasks: Task[] } | null;
+            );
 
-            if (operation && operation.tasks) {
+            if (operation) {
                 operationTasks = operation.tasks;
                 showConfirmDialog = true;
             } else {
@@ -168,7 +169,7 @@
         canClose: false,
     });
 
-    let installResult = $state<App | null>(null);
+    let installResult = $state<InstallOperation | null>(null);
     let executablePathCopied = $state(false);
     let installPathCopied = $state(false);
 
@@ -330,7 +331,8 @@
                                                     size="sm"
                                                     onclick={() =>
                                                         handleCopy(
-                                                            installResult!.id,
+                                                            installResult!
+                                                                .app_id,
                                                             "install",
                                                         )}
                                                 >
@@ -361,12 +363,12 @@
                                         <p
                                             class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
                                         >
-                                            {installResult.id}
+                                            {installResult.app_id}
                                         </p>
                                     </div>
                                 {/if}
 
-                                {#if installResult?.id && progress.isFinished}
+                                {#if installResult?.app_id && progress.isFinished}
                                     <div class="space-y-2">
                                         <div
                                             class="flex items-center justify-between"
@@ -388,7 +390,8 @@
                                                     size="sm"
                                                     onclick={() =>
                                                         handleCopy(
-                                                            installResult!.id,
+                                                            installResult!
+                                                                .app_id,
                                                             "executable",
                                                         )}
                                                 >
@@ -421,7 +424,7 @@
                                         <p
                                             class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
                                         >
-                                            {installResult.id}
+                                            {installResult.app_id}
                                         </p>
                                     </div>
                                 {/if}

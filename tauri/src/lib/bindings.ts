@@ -12,6 +12,9 @@ export const commands = {
     async getAllApps(): Promise<App[]> {
         return await TAURI_INVOKE("get_all_apps");
     },
+    async executeOperation(operation: Operation): Promise<null> {
+        return await TAURI_INVOKE("execute_operation", { operation });
+    },
     async planPorterInstall(
         porterIdentifier: string,
         entryInput: EntryInput,
@@ -282,7 +285,7 @@ export type InputType =
     | "bool"
     | "path"
     | { select: SelectInput };
-export type InstallOperation = { tasks: Task<Forward>[] };
+export type InstallOperation = { app_id: string; tasks: Task<Forward>[] };
 export type InstallOptions = {
     desktop_shortcut: boolean;
     registry_key: boolean;
@@ -317,6 +320,19 @@ export type Metadata = {
     author: string;
     description: string;
 };
+export type ModifyOperation = {
+    app_id: string;
+    enabled: boolean;
+    deriving: boolean;
+    tasks: Task<Forward>[];
+};
+export type Operation =
+    | { install: InstallOperation }
+    | { uninstall: UninstallOperation }
+    | { update: UpdateOperation }
+    | { modify: ModifyOperation }
+    | { reintegrate: ReintegrateOperation }
+    | { repair: RepairOperation };
 export type PathShim<M> =
     | { "path_shim.add": PathShimAdd<M> }
     | { "path_shim.delete": PathShimDelete<M> };
@@ -346,6 +362,18 @@ export type RegistryKeyPath =
     | { uninstall: { scope: Scope; name: string } }
     | { custom: { scope: Scope; path: string } };
 export type RegistryRemove<M> = { key_path: RegistryKeyPath };
+export type ReintegrateOperation = {
+    app_id: string;
+    enabled: boolean;
+    deriving: boolean;
+    tasks: Task<Forward>[];
+};
+export type RepairOperation = {
+    app_id: string;
+    enabled: boolean;
+    deriving: boolean;
+    tasks: Task<Forward>[];
+};
 export type Scope = "current_user" | "all_users";
 export type Section = { name: string; config: Input[] };
 export type SelectInput = "scope" | { custom: [SelectType, string[]] };
@@ -391,6 +419,17 @@ export type Task<M> =
     | Registry<M>
     | Shortcut<M>;
 export type ThemeType = "system" | "light" | "dark";
+export type UninstallOperation = {
+    app_id: string;
+    deriving: boolean;
+    tasks: Task<Forward>[];
+};
+export type UpdateOperation = {
+    app_id: string;
+    enabled: boolean;
+    deriving: boolean;
+    tasks: Task<Forward>[];
+};
 export type UrlStatus =
     | { Valid: string }
     | "NotDownloadable"
