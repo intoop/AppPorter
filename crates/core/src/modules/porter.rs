@@ -8,6 +8,7 @@ use async_trait::async_trait;
 use serde_json::Value;
 
 use crate::{
+    library::database::AppDatabase,
     porter::js::EntryInput,
     prelude::*,
     transaction::{
@@ -73,11 +74,27 @@ impl Operation {
                 .map(Into::into)
                 .collect(),
             Operation::Uninstall(operation) => {
-                let tasks: Vec<Task<Forward>> = operation.tasks.clone();
                 if operation.deriving {
-                    todo!()
+                    let db = AppDatabase::global().await?;
+                    let app = db
+                        .get_app_info(&operation.app_id)
+                        .await?
+                        .context("App not found for uninstall operation")?;
+                    let mut tasks: Vec<TaskEnum> = app
+                        .inverse_tasks
+                        .into_iter()
+                        .map(TaskEnum::Inverse)
+                        .collect();
+                    tasks.extend(operation.tasks.clone().into_iter().map(Into::into));
+                    tasks
+                } else {
+                    operation
+                        .tasks
+                        .clone()
+                        .into_iter()
+                        .map(Into::into)
+                        .collect()
                 }
-                todo!()
             }
             Operation::Update(operation) => {
                 todo!()
@@ -89,7 +106,27 @@ impl Operation {
                 todo!()
             }
             Operation::Repair(operation) => {
-                todo!()
+                if operation.deriving {
+                    let db = AppDatabase::global().await?;
+                    let app = db
+                        .get_app_info(&operation.app_id)
+                        .await?
+                        .context("App not found for repair operation")?;
+                    let mut tasks: Vec<TaskEnum> = app
+                        .forward_tasks
+                        .into_iter()
+                        .map(TaskEnum::Forward)
+                        .collect();
+                    tasks.extend(operation.tasks.clone().into_iter().map(Into::into));
+                    tasks
+                } else {
+                    operation
+                        .tasks
+                        .clone()
+                        .into_iter()
+                        .map(Into::into)
+                        .collect()
+                }
             }
         };
 
@@ -101,12 +138,14 @@ impl Operation {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct InstallOperation {
+    pub app_id: String,
     pub tasks: Vec<Task<Forward>>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct UninstallOperation {
+    pub app_id: String,
     pub deriving: bool,
     pub tasks: Vec<Task<Forward>>,
 }
@@ -114,6 +153,7 @@ pub struct UninstallOperation {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct UpdateOperation {
+    pub app_id: String,
     pub enabled: bool,
     pub deriving: bool,
     pub tasks: Vec<Task<Forward>>,
@@ -122,6 +162,7 @@ pub struct UpdateOperation {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct ModifyOperation {
+    pub app_id: String,
     pub enabled: bool,
     pub deriving: bool,
     pub tasks: Vec<Task<Forward>>,
@@ -130,6 +171,7 @@ pub struct ModifyOperation {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct ReintegrateOperation {
+    pub app_id: String,
     pub enabled: bool,
     pub deriving: bool,
     pub tasks: Vec<Task<Forward>>,
@@ -138,6 +180,7 @@ pub struct ReintegrateOperation {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct RepairOperation {
+    pub app_id: String,
     pub enabled: bool,
     pub deriving: bool,
     pub tasks: Vec<Task<Forward>>,
@@ -150,17 +193,20 @@ pub trait PorterProvider {
         entry_input: EntryInput,
         config_values: HashMap<String, Value>,
     ) -> Result<InstallOperation>;
-    async fn plan_uninstall(&self) -> Result<UninstallOperation> {
+    async fn plan_uninstall(&self, app_id: String) -> Result<UninstallOperation> {
         Ok(UninstallOperation {
+            app_id,
             deriving: true,
             tasks: Vec::new(),
         })
     }
     async fn plan_update(
         &self,
+        app_id: String,
         _old_source: &(dyn PorterProvider + Send + Sync),
     ) -> Result<UpdateOperation> {
         Ok(UpdateOperation {
+            app_id,
             enabled: true,
             deriving: true,
             tasks: Vec::new(),
@@ -168,23 +214,27 @@ pub trait PorterProvider {
     }
     async fn plan_modify(
         &self,
+        app_id: String,
         _old_source: &(dyn PorterProvider + Send + Sync),
     ) -> Result<ModifyOperation> {
         Ok(ModifyOperation {
+            app_id,
             enabled: true,
             deriving: true,
             tasks: Vec::new(),
         })
     }
-    async fn plan_reintegrate(&self) -> Result<ReintegrateOperation> {
+    async fn plan_reintegrate(&self, app_id: String) -> Result<ReintegrateOperation> {
         Ok(ReintegrateOperation {
+            app_id,
             enabled: true,
             deriving: true,
             tasks: Vec::new(),
         })
     }
-    async fn plan_repair(&self) -> Result<RepairOperation> {
+    async fn plan_repair(&self, app_id: String) -> Result<RepairOperation> {
         Ok(RepairOperation {
+            app_id,
             enabled: true,
             deriving: true,
             tasks: Vec::new(),

@@ -157,6 +157,7 @@ impl PorterProvider for JsPorter {
         };
 
         Ok(InstallOperation {
+            app_id: app_id.clone(),
             tasks: get::install_plan(
                 &self.metadata.identifier,
                 entry_input,
@@ -166,17 +167,20 @@ impl PorterProvider for JsPorter {
             .await?,
         })
     }
-    async fn plan_uninstall(&self) -> Result<UninstallOperation> {
+    async fn plan_uninstall(&self, app_id: String) -> Result<UninstallOperation> {
         Ok(UninstallOperation {
+            app_id,
             deriving: true,
             tasks: get::operation_plan(&self.metadata.identifier, "uninstall").await?,
         })
     }
     async fn plan_update(
         &self,
+        app_id: String,
         _old_source: &(dyn PorterProvider + Send + Sync),
     ) -> Result<UpdateOperation> {
         Ok(UpdateOperation {
+            app_id,
             enabled: true,
             deriving: true,
             tasks: get::operation_plan(&self.metadata.identifier, "update").await?,
@@ -184,23 +188,27 @@ impl PorterProvider for JsPorter {
     }
     async fn plan_modify(
         &self,
+        app_id: String,
         _old_source: &(dyn PorterProvider + Send + Sync),
     ) -> Result<ModifyOperation> {
         Ok(ModifyOperation {
+            app_id,
             enabled: true,
             deriving: true,
             tasks: get::operation_plan(&self.metadata.identifier, "modify").await?,
         })
     }
-    async fn plan_reintegrate(&self) -> Result<ReintegrateOperation> {
+    async fn plan_reintegrate(&self, app_id: String) -> Result<ReintegrateOperation> {
         Ok(ReintegrateOperation {
+            app_id,
             enabled: true,
             deriving: true,
             tasks: get::operation_plan(&self.metadata.identifier, "reintegrate").await?,
         })
     }
-    async fn plan_repair(&self) -> Result<RepairOperation> {
+    async fn plan_repair(&self, app_id: String) -> Result<RepairOperation> {
         Ok(RepairOperation {
+            app_id,
             enabled: true,
             deriving: true,
             tasks: get::operation_plan(&self.metadata.identifier, "repair").await?,
