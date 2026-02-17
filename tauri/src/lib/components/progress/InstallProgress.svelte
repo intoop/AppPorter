@@ -55,6 +55,7 @@
 
     let showConfirmDialog = $state(false);
     let operationTasks = $state<Task<Forward>[]>([]);
+    let plannedOperation = $state<InstallOperation | null>(null);
 
     async function planInstall() {
         if (!isPorterInstall || !porterIdentifier || !entryInput) {
@@ -69,6 +70,7 @@
             );
 
             if (operation) {
+                plannedOperation = operation;
                 operationTasks = operation.tasks;
                 showConfirmDialog = true;
             } else {
@@ -129,12 +131,9 @@
                 }
             });
 
-            if (isPorterInstall && porterIdentifier && entryInput) {
-                installResult = await commands.planPorterInstall(
-                    porterIdentifier,
-                    entryInput,
-                    configValues || {},
-                );
+            if (plannedOperation) {
+                await commands.executeOperation({ install: plannedOperation });
+                installResult = plannedOperation;
             }
 
             progress = {
