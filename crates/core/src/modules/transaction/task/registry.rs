@@ -13,9 +13,9 @@ use crate::{
 #[serde(rename_all = "snake_case")]
 pub enum Registry<M: TaskMode> {
     #[serde(rename = "registry.create")]
-    Create(Create<M>),
+    Create(RegistryCreate<M>),
     #[serde(rename = "registry.remove")]
-    Remove(Remove<M>),
+    Remove(RegistryRemove<M>),
 }
 
 #[async_trait]
@@ -111,7 +111,7 @@ impl RegistryKeyPath {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct Create<M: TaskMode> {
+pub struct RegistryCreate<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     key_path: RegistryKeyPath,
@@ -119,7 +119,7 @@ pub struct Create<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskRollback<Forward> for Create<Forward> {
+impl TaskRollback<Forward> for RegistryCreate<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         let key_opt = self.key_path.open();
         let mut old_values = Vec::new();
@@ -132,7 +132,7 @@ impl TaskRollback<Forward> for Create<Forward> {
             }
         }
 
-        Ok(super::Task::Registry(Registry::Create(Create {
+        Ok(super::Task::Registry(Registry::Create(RegistryCreate {
             task_mode: std::marker::PhantomData,
             key_path: self.key_path.clone(),
             value: vec![
@@ -147,23 +147,23 @@ impl TaskRollback<Forward> for Create<Forward> {
 }
 
 #[async_trait]
-impl TaskPrepare<Forward> for Create<Forward> {
+impl TaskPrepare<Forward> for RegistryCreate<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
-        Ok(ForwardHandle::RegistryCreate(CreateForwardHandle {
+        Ok(ForwardHandle::RegistryCreate(RegistryCreateForwardHandle {
             task: self.clone(),
         }))
     }
 }
 
 #[derive(Debug)]
-pub struct CreateForwardHandle {
-    task: Create<Forward>,
+pub struct RegistryCreateForwardHandle {
+    task: RegistryCreate<Forward>,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for CreateForwardHandle {
+impl TaskCommit<Forward> for RegistryCreateForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        let Create {
+        let RegistryCreate {
             task_mode: _,
             key_path,
             value,
@@ -187,7 +187,7 @@ impl TaskCommit<Forward> for CreateForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollback<Inverse> for Create<Inverse> {
+impl TaskRollback<Inverse> for RegistryCreate<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         let key_existed_before = self
             .value
@@ -209,13 +209,13 @@ impl TaskRollback<Inverse> for Create<Inverse> {
                 .filter_map(|(k, v)| v.map(|val| (k, val)))
                 .collect();
 
-            Ok(super::Task::Registry(Registry::Create(Create {
+            Ok(super::Task::Registry(Registry::Create(RegistryCreate {
                 task_mode: std::marker::PhantomData,
                 key_path: self.key_path.clone(),
                 value: restore_values,
             })))
         } else {
-            Ok(super::Task::Registry(Registry::Remove(Remove {
+            Ok(super::Task::Registry(Registry::Remove(RegistryRemove {
                 task_mode: std::marker::PhantomData,
                 key_path: self.key_path.clone(),
             })))
@@ -224,7 +224,7 @@ impl TaskRollback<Inverse> for Create<Inverse> {
 }
 
 #[async_trait]
-impl TaskPrepare<Inverse> for Create<Inverse> {
+impl TaskPrepare<Inverse> for RegistryCreate<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         let key_existed_before = self
             .value
@@ -240,7 +240,7 @@ impl TaskPrepare<Inverse> for Create<Inverse> {
             .and_then(|(_, v)| serde_json::from_str(v).ok())
             .unwrap_or_default();
 
-        Ok(InverseHandle::RegistryCreate(InverseCreateHandle {
+        Ok(InverseHandle::RegistryCreate(RegistryCreateInverseHandle {
             key_path: self.key_path.clone(),
             old_values,
             key_existed_before,
@@ -249,14 +249,14 @@ impl TaskPrepare<Inverse> for Create<Inverse> {
 }
 
 #[derive(Debug)]
-pub struct InverseCreateHandle {
+pub struct RegistryCreateInverseHandle {
     key_path: RegistryKeyPath,
     old_values: Vec<(String, Option<String>)>,
     key_existed_before: bool,
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for InverseCreateHandle {
+impl TaskCommit<Inverse> for RegistryCreateInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if self.key_existed_before {
             let key = self
@@ -288,14 +288,14 @@ impl TaskCommit<Inverse> for InverseCreateHandle {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct Remove<M: TaskMode> {
+pub struct RegistryRemove<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     key_path: RegistryKeyPath,
 }
 
 #[async_trait]
-impl TaskRollback<Forward> for Remove<Forward> {
+impl TaskRollback<Forward> for RegistryRemove<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         let key_opt = self.key_path.open();
         let mut old_values = Vec::new();
@@ -311,7 +311,7 @@ impl TaskRollback<Forward> for Remove<Forward> {
             }
         }
 
-        Ok(super::Task::Registry(Registry::Create(Create {
+        Ok(super::Task::Registry(Registry::Create(RegistryCreate {
             task_mode: std::marker::PhantomData,
             key_path: self.key_path.clone(),
             value: vec![
@@ -326,23 +326,23 @@ impl TaskRollback<Forward> for Remove<Forward> {
 }
 
 #[async_trait]
-impl TaskPrepare<Forward> for Remove<Forward> {
+impl TaskPrepare<Forward> for RegistryRemove<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
-        Ok(ForwardHandle::RegistryRemove(RemoveForwardHandle {
+        Ok(ForwardHandle::RegistryRemove(RegistryRemoveForwardHandle {
             task: self.clone(),
         }))
     }
 }
 
 #[derive(Debug)]
-pub struct RemoveForwardHandle {
-    task: Remove<Forward>,
+pub struct RegistryRemoveForwardHandle {
+    task: RegistryRemove<Forward>,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for RemoveForwardHandle {
+impl TaskCommit<Forward> for RegistryRemoveForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        let Remove {
+        let RegistryRemove {
             task_mode: _,
             key_path,
         } = self.task;
@@ -358,9 +358,9 @@ impl TaskCommit<Forward> for RemoveForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollback<Inverse> for Remove<Inverse> {
+impl TaskRollback<Inverse> for RegistryRemove<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
-        Ok(super::Task::Registry(Registry::Remove(Remove {
+        Ok(super::Task::Registry(Registry::Remove(RegistryRemove {
             task_mode: std::marker::PhantomData,
             key_path: self.key_path.clone(),
         })))
@@ -368,17 +368,17 @@ impl TaskRollback<Inverse> for Remove<Inverse> {
 }
 
 #[async_trait]
-impl TaskPrepare<Inverse> for Remove<Inverse> {
+impl TaskPrepare<Inverse> for RegistryRemove<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
-        Ok(InverseHandle::RegistryRemove(InverseRemoveHandle {}))
+        Ok(InverseHandle::RegistryRemove(RegistryRemoveInverseHandle {}))
     }
 }
 
 #[derive(Debug)]
-pub struct InverseRemoveHandle {}
+pub struct RegistryRemoveInverseHandle {}
 
 #[async_trait]
-impl TaskCommit<Inverse> for InverseRemoveHandle {
+impl TaskCommit<Inverse> for RegistryRemoveInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         Ok(())
     }

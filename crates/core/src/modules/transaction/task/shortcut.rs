@@ -16,9 +16,9 @@ use crate::{
 #[serde(rename_all = "snake_case")]
 pub enum Shortcut<M: TaskMode> {
     #[serde(rename = "shortcut.create")]
-    Create(Create<M>),
+    Create(ShortcutCreate<M>),
     #[serde(rename = "shortcut.delete")]
-    Delete(Delete<M>),
+    Delete(ShortcutDelete<M>),
 }
 
 #[async_trait]
@@ -95,7 +95,7 @@ impl ShortcutPath {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct Create<M: TaskMode> {
+pub struct ShortcutCreate<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     shortcut_dir_path: ShortcutPath,
@@ -108,7 +108,7 @@ pub struct Create<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskRollback<Forward> for Create<Forward> {
+impl TaskRollback<Forward> for ShortcutCreate<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         let path = self
             .shortcut_dir_path
@@ -117,7 +117,7 @@ impl TaskRollback<Forward> for Create<Forward> {
             .join(format!("{}.lnk", self.shortcut_name));
         let existed_before = path.exists();
 
-        Ok(super::Task::Shortcut(Shortcut::Create(Create {
+        Ok(super::Task::Shortcut(Shortcut::Create(ShortcutCreate {
             task_mode: std::marker::PhantomData,
             shortcut_dir_path: self.shortcut_dir_path.clone(),
             shortcut_name: self.shortcut_name.clone(),
@@ -129,7 +129,7 @@ impl TaskRollback<Forward> for Create<Forward> {
 }
 
 #[async_trait]
-impl TaskPrepare<Forward> for Create<Forward> {
+impl TaskPrepare<Forward> for ShortcutCreate<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         let resolved_dir = self
             .shortcut_dir_path
@@ -150,18 +150,18 @@ impl TaskPrepare<Forward> for Create<Forward> {
             )
         })?;
         Ok(ForwardHandle::ShortcutCreate(Box::new(
-            CreateForwardHandle { handle },
+            ShortcutCreateForwardHandle { handle },
         )))
     }
 }
 
 #[derive(Debug)]
-pub struct CreateForwardHandle {
+pub struct ShortcutCreateForwardHandle {
     handle: shortcut::ShortcutHandle,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for CreateForwardHandle {
+impl TaskCommit<Forward> for ShortcutCreateForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle.commit().context("Failed to create shortcut")?;
         Ok(())
@@ -169,11 +169,11 @@ impl TaskCommit<Forward> for CreateForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollback<Inverse> for Create<Inverse> {
+impl TaskRollback<Inverse> for ShortcutCreate<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         let existed = self.existed_before.unwrap_or(false);
         if existed {
-            Ok(super::Task::Shortcut(Shortcut::Create(Create {
+            Ok(super::Task::Shortcut(Shortcut::Create(ShortcutCreate {
                 task_mode: std::marker::PhantomData,
                 shortcut_dir_path: self.shortcut_dir_path.clone(),
                 shortcut_name: self.shortcut_name.clone(),
@@ -182,7 +182,7 @@ impl TaskRollback<Inverse> for Create<Inverse> {
                 existed_before: None,
             })))
         } else {
-            Ok(super::Task::Shortcut(Shortcut::Delete(Delete {
+            Ok(super::Task::Shortcut(Shortcut::Delete(ShortcutDelete {
                 task_mode: std::marker::PhantomData,
                 shortcut_path: self.shortcut_dir_path.clone(),
                 shortcut_name: self.shortcut_name.clone(),
@@ -194,47 +194,51 @@ impl TaskRollback<Inverse> for Create<Inverse> {
 }
 
 #[async_trait]
-impl TaskPrepare<Inverse> for Create<Inverse> {
+impl TaskPrepare<Inverse> for ShortcutCreate<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         if self.existed_before.unwrap_or(false) {
-            Ok(InverseHandle::ShortcutCreate(InverseCreateHandle::None))
+            Ok(InverseHandle::ShortcutCreate(
+                ShortcutCreateInverseHandle::None,
+            ))
         } else {
-            Ok(InverseHandle::ShortcutCreate(InverseCreateHandle::Delete {
-                path: self
-                    .shortcut_dir_path
-                    .resolve()
-                    .context("Failed to resolve shortcut path")?
-                    .join(format!("{}.lnk", self.shortcut_name)),
-            }))
+            Ok(InverseHandle::ShortcutCreate(
+                ShortcutCreateInverseHandle::Delete {
+                    path: self
+                        .shortcut_dir_path
+                        .resolve()
+                        .context("Failed to resolve shortcut path")?
+                        .join(format!("{}.lnk", self.shortcut_name)),
+                },
+            ))
         }
     }
 }
 
 #[derive(Debug)]
-pub enum InverseCreateHandle {
+pub enum ShortcutCreateInverseHandle {
     Delete { path: PathBuf },
     None,
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for InverseCreateHandle {
+impl TaskCommit<Inverse> for ShortcutCreateInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
-            InverseCreateHandle::Delete { path } => {
+            ShortcutCreateInverseHandle::Delete { path } => {
                 if path.exists() {
                     tokio::fs::remove_file(&path).await.with_context(|| {
                         format!("Failed to delete shortcut at {}", path.display())
                     })?;
                 }
             }
-            InverseCreateHandle::None => {}
+            ShortcutCreateInverseHandle::None => {}
         }
         Ok(())
     }
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct Delete<M: TaskMode> {
+pub struct ShortcutDelete<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     shortcut_path: ShortcutPath,
@@ -248,7 +252,7 @@ pub struct Delete<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskRollback<Forward> for Delete<Forward> {
+impl TaskRollback<Forward> for ShortcutDelete<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         let path = self
             .shortcut_path
@@ -262,7 +266,7 @@ impl TaskRollback<Forward> for Delete<Forward> {
             None
         };
 
-        Ok(super::Task::Shortcut(Shortcut::Delete(Delete {
+        Ok(super::Task::Shortcut(Shortcut::Delete(ShortcutDelete {
             task_mode: std::marker::PhantomData,
             shortcut_path: self.shortcut_path.clone(),
             shortcut_name: self.shortcut_name.clone(),
@@ -273,7 +277,7 @@ impl TaskRollback<Forward> for Delete<Forward> {
 }
 
 #[async_trait]
-impl TaskPrepare<Forward> for Delete<Forward> {
+impl TaskPrepare<Forward> for ShortcutDelete<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         let handle = shortcut::delete(
             &self
@@ -283,19 +287,19 @@ impl TaskPrepare<Forward> for Delete<Forward> {
             &self.shortcut_name,
         )
         .context("Failed to prepare shortcut deletion")?;
-        Ok(ForwardHandle::ShortcutDelete(DeleteForwardHandle {
+        Ok(ForwardHandle::ShortcutDelete(ShortcutDeleteForwardHandle {
             handle,
         }))
     }
 }
 
 #[derive(Debug)]
-pub struct DeleteForwardHandle {
+pub struct ShortcutDeleteForwardHandle {
     handle: Option<shortcut::ShortcutDeleteHandle>,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for DeleteForwardHandle {
+impl TaskCommit<Forward> for ShortcutDeleteForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(h) = self.handle {
             h.commit().await.context("Failed to delete shortcut")?;
@@ -305,10 +309,10 @@ impl TaskCommit<Forward> for DeleteForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollback<Inverse> for Delete<Inverse> {
+impl TaskRollback<Inverse> for ShortcutDelete<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
         if self.restore_target_path.is_some() {
-            Ok(super::Task::Shortcut(Shortcut::Create(Create {
+            Ok(super::Task::Shortcut(Shortcut::Create(ShortcutCreate {
                 task_mode: std::marker::PhantomData,
                 shortcut_dir_path: self.shortcut_path.clone(),
                 shortcut_name: self.shortcut_name.clone(),
@@ -317,7 +321,7 @@ impl TaskRollback<Inverse> for Delete<Inverse> {
                 existed_before: None,
             })))
         } else {
-            Ok(super::Task::Shortcut(Shortcut::Delete(Delete {
+            Ok(super::Task::Shortcut(Shortcut::Delete(ShortcutDelete {
                 task_mode: std::marker::PhantomData,
                 shortcut_path: self.shortcut_path.clone(),
                 shortcut_name: self.shortcut_name.clone(),
@@ -329,17 +333,19 @@ impl TaskRollback<Inverse> for Delete<Inverse> {
 }
 
 #[async_trait]
-impl TaskPrepare<Inverse> for Delete<Inverse> {
+impl TaskPrepare<Inverse> for ShortcutDelete<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
-        Ok(InverseHandle::ShortcutDelete(InverseDeleteHandle {}))
+        Ok(InverseHandle::ShortcutDelete(
+            ShortcutDeleteInverseHandle {},
+        ))
     }
 }
 
 #[derive(Debug)]
-pub struct InverseDeleteHandle {}
+pub struct ShortcutDeleteInverseHandle {}
 
 #[async_trait]
-impl TaskCommit<Inverse> for InverseDeleteHandle {
+impl TaskCommit<Inverse> for ShortcutDeleteInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         Ok(())
     }

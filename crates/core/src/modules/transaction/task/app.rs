@@ -17,11 +17,11 @@ use crate::{
 #[serde(rename_all = "snake_case")]
 pub enum App<M: TaskMode> {
     #[serde(rename = "app.create")]
-    Create(Create<M>),
+    Create(AppCreate<M>),
     #[serde(rename = "app.remove")]
-    Remove(Remove<M>),
+    Remove(AppRemove<M>),
     #[serde(rename = "app.modify")]
-    Modify(Modify<M>),
+    Modify(AppModify<M>),
 }
 
 #[async_trait]
@@ -69,7 +69,7 @@ impl TaskRollback<Inverse> for App<Inverse> {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct Create<M: TaskMode> {
+pub struct AppCreate<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -88,9 +88,9 @@ pub struct Create<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskRollback<Forward> for Create<Forward> {
+impl TaskRollback<Forward> for AppCreate<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
-        Ok(super::Task::App(App::Create(Create {
+        Ok(super::Task::App(App::Create(AppCreate {
             task_mode: std::marker::PhantomData,
             app_id: None,
             library_path: self.library_path.clone(),
@@ -108,7 +108,7 @@ impl TaskRollback<Forward> for Create<Forward> {
 }
 
 #[async_trait]
-impl TaskPrepare<Forward> for Create<Forward> {
+impl TaskPrepare<Forward> for AppCreate<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         let app_id = id::generate()?;
         let library_path = self.library_path.first().context("Library path is empty")?;
@@ -135,7 +135,7 @@ impl TaskPrepare<Forward> for Create<Forward> {
 
         let manifest_content = serde_json::to_string_pretty(&app)?;
 
-        Ok(ForwardHandle::AppCreate(CreateForwardHandle {
+        Ok(ForwardHandle::AppCreate(AppCreateForwardHandle {
             app_dir,
             manifest_path,
             manifest_content,
@@ -144,14 +144,14 @@ impl TaskPrepare<Forward> for Create<Forward> {
 }
 
 #[derive(Debug)]
-pub struct CreateForwardHandle {
+pub struct AppCreateForwardHandle {
     app_dir: PathBuf,
     manifest_path: PathBuf,
     manifest_content: String,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for CreateForwardHandle {
+impl TaskCommit<Forward> for AppCreateForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let app_dir = self.app_dir.clone();
         let manifest_path = self.manifest_path.clone();
@@ -174,9 +174,9 @@ impl TaskCommit<Forward> for CreateForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollback<Inverse> for Create<Inverse> {
+impl TaskRollback<Inverse> for AppCreate<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
-        Ok(super::Task::App(App::Create(Create {
+        Ok(super::Task::App(App::Create(AppCreate {
             task_mode: std::marker::PhantomData,
             app_id: self.app_id.clone(),
             library_path: self.library_path.clone(),
@@ -194,21 +194,21 @@ impl TaskRollback<Inverse> for Create<Inverse> {
 }
 
 #[async_trait]
-impl TaskPrepare<Inverse> for Create<Inverse> {
+impl TaskPrepare<Inverse> for AppCreate<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
-        Ok(InverseHandle::AppCreate(CreateInverseHandle {
+        Ok(InverseHandle::AppCreate(AppCreateInverseHandle {
             app_id: self.app_id.clone(),
         }))
     }
 }
 
 #[derive(Debug)]
-pub struct CreateInverseHandle {
+pub struct AppCreateInverseHandle {
     app_id: Option<String>,
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for CreateInverseHandle {
+impl TaskCommit<Inverse> for AppCreateInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(app_id) = &self.app_id {
             let db = AppDatabase::global().await?;
@@ -243,7 +243,7 @@ impl TaskCommit<Inverse> for CreateInverseHandle {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct Remove<M: TaskMode> {
+pub struct AppRemove<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     app_id: String,
@@ -253,7 +253,7 @@ pub struct Remove<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskRollback<Forward> for Remove<Forward> {
+impl TaskRollback<Forward> for AppRemove<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         let db = AppDatabase::global().await?;
         let app = db
@@ -263,7 +263,7 @@ impl TaskRollback<Forward> for Remove<Forward> {
 
         let backup_app = serde_json::to_string(&app)?;
 
-        Ok(super::Task::App(App::Remove(Remove {
+        Ok(super::Task::App(App::Remove(AppRemove {
             task_mode: std::marker::PhantomData,
             app_id: self.app_id.clone(),
             backup_app: Some(backup_app),
@@ -272,7 +272,7 @@ impl TaskRollback<Forward> for Remove<Forward> {
 }
 
 #[async_trait]
-impl TaskPrepare<Forward> for Remove<Forward> {
+impl TaskPrepare<Forward> for AppRemove<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         let db = AppDatabase::global().await?;
         let app = db
@@ -292,17 +292,17 @@ impl TaskPrepare<Forward> for Remove<Forward> {
             .context("Failed to get app directory")?
             .to_path_buf();
 
-        Ok(ForwardHandle::AppRemove(RemoveForwardHandle { app_dir }))
+        Ok(ForwardHandle::AppRemove(AppRemoveForwardHandle { app_dir }))
     }
 }
 
 #[derive(Debug)]
-pub struct RemoveForwardHandle {
+pub struct AppRemoveForwardHandle {
     app_dir: PathBuf,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for RemoveForwardHandle {
+impl TaskCommit<Forward> for AppRemoveForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         tokio::task::spawn_blocking({
             let app_dir = self.app_dir.clone();
@@ -322,9 +322,9 @@ impl TaskCommit<Forward> for RemoveForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollback<Inverse> for Remove<Inverse> {
+impl TaskRollback<Inverse> for AppRemove<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
-        Ok(super::Task::App(App::Remove(Remove {
+        Ok(super::Task::App(App::Remove(AppRemove {
             task_mode: std::marker::PhantomData,
             app_id: self.app_id.clone(),
             backup_app: None,
@@ -333,7 +333,7 @@ impl TaskRollback<Inverse> for Remove<Inverse> {
 }
 
 #[async_trait]
-impl TaskPrepare<Inverse> for Remove<Inverse> {
+impl TaskPrepare<Inverse> for AppRemove<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         let backup_app = if let Some(backup_str) = &self.backup_app {
             Some(serde_json::from_str::<LibraryApp>(backup_str)?)
@@ -341,17 +341,17 @@ impl TaskPrepare<Inverse> for Remove<Inverse> {
             None
         };
 
-        Ok(InverseHandle::AppRemove(RemoveInverseHandle { backup_app }))
+        Ok(InverseHandle::AppRemove(AppRemoveInverseHandle { backup_app }))
     }
 }
 
 #[derive(Debug)]
-pub struct RemoveInverseHandle {
+pub struct AppRemoveInverseHandle {
     backup_app: Option<LibraryApp>,
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for RemoveInverseHandle {
+impl TaskCommit<Inverse> for AppRemoveInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(app) = self.backup_app {
             let manifest_path = app
@@ -391,7 +391,7 @@ impl TaskCommit<Inverse> for RemoveInverseHandle {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct Modify<M: TaskMode> {
+pub struct AppModify<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     app_id: String,
@@ -411,7 +411,7 @@ pub struct Modify<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskRollback<Forward> for Modify<Forward> {
+impl TaskRollback<Forward> for AppModify<Forward> {
     async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
         let db = AppDatabase::global().await?;
         let app = db
@@ -421,7 +421,7 @@ impl TaskRollback<Forward> for Modify<Forward> {
 
         let backup_app = serde_json::to_string(&app)?;
 
-        Ok(super::Task::App(App::Modify(Modify {
+        Ok(super::Task::App(App::Modify(AppModify {
             task_mode: std::marker::PhantomData,
             app_id: self.app_id.clone(),
             library_path: self.library_path.clone(),
@@ -440,7 +440,7 @@ impl TaskRollback<Forward> for Modify<Forward> {
 }
 
 #[async_trait]
-impl TaskPrepare<Forward> for Modify<Forward> {
+impl TaskPrepare<Forward> for AppModify<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         let db = AppDatabase::global().await?;
         let mut app = db
@@ -469,7 +469,7 @@ impl TaskPrepare<Forward> for Modify<Forward> {
 
         let manifest_content = serde_json::to_string_pretty(&app)?;
 
-        Ok(ForwardHandle::AppModify(ModifyForwardHandle {
+        Ok(ForwardHandle::AppModify(AppModifyForwardHandle {
             manifest_path,
             manifest_content,
         }))
@@ -477,13 +477,13 @@ impl TaskPrepare<Forward> for Modify<Forward> {
 }
 
 #[derive(Debug)]
-pub struct ModifyForwardHandle {
+pub struct AppModifyForwardHandle {
     manifest_path: PathBuf,
     manifest_content: String,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for ModifyForwardHandle {
+impl TaskCommit<Forward> for AppModifyForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let manifest_path = self.manifest_path.clone();
         let manifest_content = self.manifest_content.clone();
@@ -503,9 +503,9 @@ impl TaskCommit<Forward> for ModifyForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollback<Inverse> for Modify<Inverse> {
+impl TaskRollback<Inverse> for AppModify<Inverse> {
     async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
-        Ok(super::Task::App(App::Modify(Modify {
+        Ok(super::Task::App(App::Modify(AppModify {
             task_mode: std::marker::PhantomData,
             app_id: self.app_id.clone(),
             library_path: self.library_path.clone(),
@@ -524,7 +524,7 @@ impl TaskRollback<Inverse> for Modify<Inverse> {
 }
 
 #[async_trait]
-impl TaskPrepare<Inverse> for Modify<Inverse> {
+impl TaskPrepare<Inverse> for AppModify<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         let backup_app = if let Some(backup_str) = &self.backup_app {
             Some(serde_json::from_str::<LibraryApp>(backup_str)?)
@@ -532,17 +532,17 @@ impl TaskPrepare<Inverse> for Modify<Inverse> {
             None
         };
 
-        Ok(InverseHandle::AppModify(ModifyInverseHandle { backup_app }))
+        Ok(InverseHandle::AppModify(AppModifyInverseHandle { backup_app }))
     }
 }
 
 #[derive(Debug)]
-pub struct ModifyInverseHandle {
+pub struct AppModifyInverseHandle {
     backup_app: Option<LibraryApp>,
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for ModifyInverseHandle {
+impl TaskCommit<Inverse> for AppModifyInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(app) = self.backup_app {
             let manifest_path = app
