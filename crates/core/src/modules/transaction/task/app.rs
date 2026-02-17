@@ -70,6 +70,7 @@ impl TaskRollback<Inverse> for App<Inverse> {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Create<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
@@ -243,6 +244,7 @@ impl TaskCommit<Inverse> for CreateInverseHandle {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Remove<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     app_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -390,6 +392,7 @@ impl TaskCommit<Inverse> for RemoveInverseHandle {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Modify<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     app_id: String,
     library_path: Vec<PathBuf>,

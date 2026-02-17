@@ -60,6 +60,7 @@ impl TaskRollback<Inverse> for PathShim<Inverse> {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Add<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     scope: Scope,
     main_library_path: PathBuf,
@@ -211,6 +212,7 @@ impl TaskCommit<Inverse> for InverseAddHandle {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Delete<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     scope: Scope,
     main_library_path: PathBuf,

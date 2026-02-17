@@ -50,6 +50,7 @@ impl TaskRollback<Inverse> for Archive<Inverse> {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Extract<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     archive_path: PathBuf,
     destination_path: PathBuf,

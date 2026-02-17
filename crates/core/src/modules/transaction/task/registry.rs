@@ -112,6 +112,7 @@ impl RegistryKeyPath {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Create<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     key_path: RegistryKeyPath,
     value: Vec<(String, String)>,
@@ -288,6 +289,7 @@ impl TaskCommit<Inverse> for InverseCreateHandle {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Remove<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     key_path: RegistryKeyPath,
 }

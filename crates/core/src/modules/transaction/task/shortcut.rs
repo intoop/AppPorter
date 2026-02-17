@@ -96,6 +96,7 @@ impl ShortcutPath {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Create<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     shortcut_dir_path: ShortcutPath,
     shortcut_name: String,
@@ -234,6 +235,7 @@ impl TaskCommit<Inverse> for InverseCreateHandle {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Delete<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     shortcut_path: ShortcutPath,
     shortcut_name: String,

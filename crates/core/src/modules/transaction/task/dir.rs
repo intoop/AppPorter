@@ -66,6 +66,7 @@ impl TaskRollback<Inverse> for Dir<Inverse> {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Copy<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     from: PathBuf,
     to: PathBuf,
@@ -202,6 +203,7 @@ impl TaskCommit<Inverse> for InverseCopyHandle {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Move<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     from: PathBuf,
     to: PathBuf,
@@ -333,6 +335,7 @@ impl TaskCommit<Inverse> for InverseMoveHandle {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Delete<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     path: PathBuf,
     #[serde(skip_serializing_if = "Option::is_none")]

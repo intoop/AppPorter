@@ -53,6 +53,7 @@ impl TaskRollback<Inverse> for File<Inverse> {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct Copy<M: TaskMode> {
+    #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     from: PathBuf,
     to: PathBuf,

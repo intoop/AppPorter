@@ -121,7 +121,6 @@ export const commands = {
 /** user-defined types **/
 
 export type Add<M> = {
-    task_mode: null;
     scope: Scope;
     main_library_path: string;
     name: string;
@@ -129,6 +128,10 @@ export type Add<M> = {
     is_gui: boolean;
     existed_before?: boolean | null;
 };
+export type App<M> =
+    | { "app.create": Create<M> }
+    | { "app.remove": Remove<M> }
+    | { "app.modify": Modify<M> };
 export type App = {
     id: string;
     timestamp_add: string;
@@ -137,6 +140,9 @@ export type App = {
     icon: string | null;
     publisher: string | null;
     version: string | null;
+    porter_id: string;
+    porter_version: string;
+    porter_author: string;
     library_path: string[];
     forward_tasks: Task<Forward>[];
     inverse_tasks: Task<Inverse>[];
@@ -167,24 +173,33 @@ export type Config = {
     executable: Section[];
 };
 export type Copy<M> = {
-    task_mode: null;
     from: string;
     to: string;
     to_existed_before?: boolean | null;
 };
 export type Copy<M> = {
-    task_mode: null;
     from: string;
     to: string;
     to_existed_before?: boolean | null;
 };
 export type Create<M> = {
-    task_mode: null;
     key_path: RegistryKeyPath;
     value: [string, string][];
 };
 export type Create<M> = {
-    task_mode: null;
+    app_id?: string | null;
+    library_path: string[];
+    name: string;
+    icon: string | null;
+    publisher: string | null;
+    version: string | null;
+    porter_id: string;
+    porter_version: string;
+    porter_author: string;
+    forward_tasks: Task<Forward>[];
+    inverse_tasks: Task<Inverse>[];
+};
+export type Create<M> = {
     shortcut_dir_path: ShortcutPath;
     shortcut_name: string;
     shortcut_icon_path: string | null;
@@ -198,23 +213,17 @@ export type DefaultInstallPreferences = {
     current_user: InstallOptions;
 };
 export type Delete<M> = {
-    task_mode: null;
-    scope: Scope;
-    main_library_path: string;
-    name: string;
-    restore_info?: [string, boolean] | null;
-};
-export type Delete<M> = {
-    task_mode: null;
-    path: string;
-    path_existed_before?: boolean | null;
-};
-export type Delete<M> = {
-    task_mode: null;
     shortcut_path: ShortcutPath;
     shortcut_name: string;
     restore_target_path?: string | null;
     restore_icon_path?: string | null;
+};
+export type Delete<M> = { path: string; path_existed_before?: boolean | null };
+export type Delete<M> = {
+    scope: Scope;
+    main_library_path: string;
+    name: string;
+    restore_info?: [string, boolean] | null;
 };
 export type Dir<M> =
     | { "dir.copy": Copy<M> }
@@ -253,7 +262,6 @@ export type ExeDetails = {
 export type ExecutableEntry = Record<string, never>;
 export type ExecutableEntryInput = { path: string };
 export type Extract<M> = {
-    task_mode: null;
     archive_path: string;
     destination_path: string;
     password: string | null;
@@ -317,8 +325,21 @@ export type Metadata = {
     author: string;
     description: string;
 };
+export type Modify<M> = {
+    app_id: string;
+    library_path: string[];
+    name: string;
+    icon: string | null;
+    publisher: string | null;
+    version: string | null;
+    porter_id: string;
+    porter_version: string;
+    porter_author: string;
+    forward_tasks: Task<Forward>[];
+    inverse_tasks: Task<Inverse>[];
+    backup_app?: string | null;
+};
 export type Move<M> = {
-    task_mode: null;
     from: string;
     to: string;
     to_existed_before?: boolean | null;
@@ -333,7 +354,8 @@ export type Registry<M> =
 export type RegistryKeyPath =
     | { uninstall: { scope: Scope; name: string } }
     | { custom: { scope: Scope; path: string } };
-export type Remove<M> = { task_mode: null; key_path: RegistryKeyPath };
+export type Remove<M> = { app_id: string; backup_app?: string | null };
+export type Remove<M> = { key_path: RegistryKeyPath };
 export type Scope = "current_user" | "all_users";
 export type Section = { name: string; config: Input[] };
 export type SelectInput = "scope" | { custom: [SelectType, string[]] };
@@ -358,6 +380,7 @@ export type ShortcutPath =
     | "start_up"
     | { custom: string };
 export type Task<M> =
+    | App<M>
     | Archive<M>
     | Dir<M>
     | File<M>
