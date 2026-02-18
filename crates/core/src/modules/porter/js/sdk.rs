@@ -8,27 +8,39 @@ fn export() {
 
     types
         .register::<crate::transaction::task::Task<crate::transaction::task::Forward>>()
-        .register::<crate::transaction::task::Task<crate::transaction::task::Inverse>>()
         .register::<crate::porter::js::JsPorter>()
         .register::<crate::porter::js::EntryInput>();
 
     specta_typescript::Typescript::default()
         .header("/* eslint-disable */\n// @ts-nocheck\n")
-        .formatter(|file| match std::fs::canonicalize(file) {
-            Ok(path) => std::process::Command::new("cmd")
-                .arg("/C")
-                .arg("pnpm")
-                .arg("prettier")
-                .arg("--write")
-                .arg(path)
-                .output()
-                .map(|_| ())
-                .map_err(std::io::Error::other),
-            Err(e) => Err(e),
+        .formatter(|file| {
+            let content = std::fs::read_to_string(file)?;
+            std::fs::write(file, content.replace("<M>", ""))?;
+            match std::fs::canonicalize(file) {
+                Ok(path) => std::process::Command::new("cmd")
+                    .arg("/C")
+                    .arg("pnpm")
+                    .arg("prettier")
+                    .arg("--write")
+                    .arg(path)
+                    .output()
+                    .map(|_| ())
+                    .map_err(std::io::Error::other),
+                Err(e) => Err(e),
+            }
         })
         .bigint(specta_typescript::BigIntExportBehavior::BigInt)
         .export_to("../../porters/types/types.d.ts", &types)
         .unwrap();
+
+    let functions = specta::function::collect_functions![
+        crate::transaction::helper::get_file_metadata,
+        crate::transaction::helper::extract_file,
+        crate::transaction::helper::get_library,
+        crate::transaction::helper::join_paths,
+    ](&mut types);
+
+    export_functions_to_dts(&functions, "../../porters/types/types.d.ts").unwrap();
 }
 
 pub fn export_functions_to_dts<P: AsRef<std::path::Path>>(

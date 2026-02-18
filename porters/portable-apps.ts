@@ -2,7 +2,7 @@ import { ConfigInput } from "porter-sdk/config-input";
 import {
     EntryInput,
     getFileMetadata,
-    extract,
+    extractFile,
     Task,
     getLibrary,
     joinPaths,
@@ -58,7 +58,7 @@ export const entries: Entries = {
 export async function config(entry_input: EntryInput) {
     let file_path: string;
     if (entry_input.type === "archive") {
-        file_path = await extract(
+        file_path = await extractFile(
             entry_input.archive_path,
             entry_input.selected_path!,
             entry_input.password,

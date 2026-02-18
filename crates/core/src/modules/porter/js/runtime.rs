@@ -64,10 +64,10 @@ pub(super) fn load_porter_module<'js>(
             Function::new(js_ctx.clone(), |path: String| -> String {
                 tokio::task::block_in_place(|| {
                     tokio::runtime::Handle::current().block_on(async {
-                        crate::transaction::helper::get_file_metadata(&path)
-                            .await
-                            .and_then(|m| serde_json::to_string(&m).map_err(Into::into))
-                            .unwrap_or_else(|_| "{}".to_string())
+                        match crate::transaction::helper::get_file_metadata(&path).await {
+                            Ok(m) => serde_json::to_string(&m).unwrap_or_else(|_| "{}".to_string()),
+                            Err(_) => "{}".to_string(),
+                        }
                     })
                 })
             })?,
