@@ -36,7 +36,7 @@
 
 [target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
     tauri-plugin-autostart = "2.5.1"
-    tauri-plugin-single-instance = "2.3.7"
+    tauri-plugin-single-instance = "2.4.0"
 
 [lints]
     workspace = true
