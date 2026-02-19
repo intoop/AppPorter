@@ -231,15 +231,11 @@ export type ShortcutPath =
     | { custom: string };
 
 export type Task = App | Archive | Dir | File | PathShim | Registry | Shortcut;
-type Result<T, E> = 
-  | { status: 'ok', data: T }
-  | { status: 'error', error: E };
 
+export function getFileMetadata(path: string): Promise<ExeDetails>
 
-export function getFileMetadata(path: string): Promise<Result<ExeDetails, string>>
+export function extractFile(archive_path: string, selected_path: string, password: string | null): Promise<string>
 
-export function extractFile(archive_path: string, selected_path: string, password: string | null): Promise<Result<string, string>>
-
-export function getLibrary(library_path: string | null): Promise<Result<string, string>>
+export function getLibrary(library_path: string | null): Promise<string>
 
 export function joinPaths(path1: string, path2: string): string

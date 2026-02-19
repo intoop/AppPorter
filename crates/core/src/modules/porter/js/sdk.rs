@@ -49,17 +49,6 @@ pub fn export_functions_to_dts<P: AsRef<std::path::Path>>(
 ) -> anyhow::Result<()> {
     let mut content = String::new();
 
-    if functions.iter().any(|f| {
-        matches!(
-            f.result(),
-            Some(specta::datatype::FunctionResultVariant::Result(_, _))
-        )
-    }) {
-        content.push_str("type Result<T, E> = \n");
-        content.push_str("  | { status: 'ok', data: T }\n");
-        content.push_str("  | { status: 'error', error: E };\n\n");
-    }
-
     for function in functions {
         content.push('\n');
         content.push_str(&function_to_ts(function));
@@ -95,13 +84,12 @@ fn function_to_ts(func: &Function) -> String {
                     inner_type
                 }
             }
-            specta::datatype::FunctionResultVariant::Result(ok, err) => {
-                let result_type =
-                    format!("Result<{}, {}>", datatype_to_ts(ok), datatype_to_ts(err));
+            specta::datatype::FunctionResultVariant::Result(ok, _) => {
+                let inner_type = datatype_to_ts(ok);
                 if func.asyncness() {
-                    format!("Promise<{result_type}>")
+                    format!("Promise<{inner_type}>")
                 } else {
-                    result_type
+                    inner_type
                 }
             }
         },
@@ -155,14 +143,13 @@ fn to_camel_case(s: &str) -> String {
 }
 
 fn datatype_to_ts(dt: &specta::datatype::DataType) -> String {
-    use specta::datatype::DataType;
+    use specta::datatype::{DataType, PrimitiveType};
 
     match dt {
         DataType::Primitive(prim) => match prim {
-            specta::datatype::PrimitiveType::String => "string".to_string(),
-            specta::datatype::PrimitiveType::i32 => "number".to_string(),
-            specta::datatype::PrimitiveType::bool => "boolean".to_string(),
-            _ => "any".to_string(),
+            PrimitiveType::String | PrimitiveType::char => "string".to_string(),
+            PrimitiveType::bool => "boolean".to_string(),
+            _ => "number".to_string(),
         },
         DataType::Reference(ref_dt) => ref_dt.name().to_string(),
         DataType::List(list) => {
@@ -171,6 +158,6 @@ fn datatype_to_ts(dt: &specta::datatype::DataType) -> String {
         DataType::Nullable(inner) => {
             format!("{} | null", datatype_to_ts(inner))
         }
-        _ => "any".to_string(),
+        _ => "unknown".to_string(),
     }
 }
