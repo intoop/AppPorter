@@ -8,7 +8,7 @@ use async_trait::async_trait;
 use serde_json::Value;
 
 use crate::{
-    library::database::AppDatabase,
+    library::{app::NewApp, database::AppDatabase},
     porter::js::EntryInput,
     prelude::*,
     transaction::{
@@ -138,7 +138,7 @@ impl Operation {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct InstallOperation {
-    pub app_id: String,
+    pub new_app: Vec<NewApp>,
     pub tasks: Vec<Task<Forward>>,
 }
 

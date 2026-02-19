@@ -162,12 +162,12 @@ export type Metadata = {
 };
 
 export type NewApp = {
+    id: string;
     name: string;
     icon: string | null;
     publisher: string | null;
     version: string | null;
     library_path: string;
-    tasks: Task<Forward>[];
 };
 
 export type PathShim =
@@ -248,3 +248,5 @@ export function extractFile(archive_path: string, selected_path: string, passwor
 export function getLibrary(library_path: string | null): Promise<string>
 
 export function joinPaths(path1: string, path2: string): string
+
+export function generateAppId(): string

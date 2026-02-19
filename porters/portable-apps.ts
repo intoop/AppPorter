@@ -9,6 +9,7 @@ import {
     Metadata,
     Entries,
     NewApp,
+    generateAppId,
 } from "porter-sdk/types";
 
 export const metadata: Metadata = {
@@ -130,12 +131,12 @@ export async function config(entry_input: EntryInput) {
     } as const;
 }
 
-export async function install<T extends EntryInput>(
+export async function planInstall<T extends EntryInput>(
     entry_input: T,
     config_input: ConfigInput<typeof config, T>,
-    app_id: string,
-): Promise<NewApp[]> {
+): Promise<[NewApp[], Task[]]> {
     const tasks: Task[] = [];
+    const app_id = generateAppId();
 
     const library_path = await getLibrary(null);
 
@@ -257,13 +258,16 @@ export async function install<T extends EntryInput>(
     });
 
     return [
-        {
-            name: config_input.name,
-            icon: null,
-            publisher: config_input.publisher,
-            version: config_input.version,
-            library_path,
-            tasks,
-        },
+        [
+            {
+                id: app_id,
+                name: config_input.name,
+                icon: null,
+                publisher: config_input.publisher,
+                version: config_input.version,
+                library_path,
+            },
+        ],
+        tasks,
     ];
 }

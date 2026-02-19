@@ -26,6 +26,10 @@ const JS_HELPERS: &[JsHelperDescriptor] = &[
         js_name: "joinPaths",
         parse_json_result: false,
     },
+    JsHelperDescriptor {
+        js_name: "generateAppId",
+        parse_json_result: false,
+    },
 ];
 
 fn run_async_helper<T, E, F>(ctx: Ctx<'_>, future: F) -> rquickjs::Result<T>

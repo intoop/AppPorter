@@ -1,12 +1,13 @@
+use std::result::Result;
+
+use appporter_utils::id;
 use specta::specta;
 use utils::config_file::ConfigFile as _;
 
 use crate::prelude::*;
 
 #[specta]
-pub async fn get_file_metadata(
-    path: &str,
-) -> std::result::Result<utils::metadata::ExeDetails, String> {
+pub async fn get_file_metadata(path: &str) -> Result<utils::metadata::ExeDetails, String> {
     utils::metadata::get(path).await.map_err(|e| e.to_string())
 }
 
@@ -15,7 +16,7 @@ pub async fn extract_file(
     archive_path: &str,
     selected_path: &str,
     password: Option<&str>,
-) -> std::result::Result<PathBuf, String> {
+) -> Result<PathBuf, String> {
     let target_path = Path::new("");
 
     utils::archive::extract_file(
@@ -34,7 +35,7 @@ pub async fn extract_file(
 }
 
 #[specta]
-pub async fn get_library(library_path: Option<&str>) -> std::result::Result<PathBuf, String> {
+pub async fn get_library(library_path: Option<&str>) -> Result<PathBuf, String> {
     if let Some(path) = library_path {
         Ok(PathBuf::from(path))
     } else {
@@ -50,4 +51,9 @@ pub async fn get_library(library_path: Option<&str>) -> std::result::Result<Path
 #[must_use]
 pub fn join_paths(path1: &str, path2: &str) -> PathBuf {
     Path::new(path1).join(path2)
+}
+
+#[specta]
+pub fn generate_app_id() -> Result<String, String> {
+    id::generate().map_err(|e| e.to_string())
 }

@@ -59,13 +59,14 @@ impl App {
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct NewApp {
+    pub id: String,
+
     pub name: String,
     pub icon: Option<String>,
     pub publisher: Option<String>,
     pub version: Option<String>,
 
     pub library_path: PathBuf,
-    pub tasks: Vec<Task<Forward>>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]

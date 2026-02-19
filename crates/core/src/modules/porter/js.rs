@@ -149,30 +149,16 @@ impl PorterProvider for JsPorter {
         entry_input: EntryInput,
         config_values: HashMap<String, Value>,
     ) -> Result<InstallOperation> {
-        let app_id = {
-            let timestamp = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_err(|e| anyhow::anyhow!("Time error: {e}"))?
-                .as_millis();
-            format!("app-{timestamp}")
-        };
+        let (new_app, tasks) =
+            get::plan_install(&self.metadata.identifier, entry_input, config_values).await?;
 
-        Ok(InstallOperation {
-            app_id: app_id.clone(),
-            tasks: get::install_plan(
-                &self.metadata.identifier,
-                entry_input,
-                config_values,
-                app_id,
-            )
-            .await?,
-        })
+        Ok(InstallOperation { new_app, tasks })
     }
     async fn plan_uninstall(&self, app_id: String) -> Result<UninstallOperation> {
         Ok(UninstallOperation {
             app_id,
             deriving: true,
-            tasks: get::operation_plan(&self.metadata.identifier, "uninstall").await?,
+            tasks: get::plan_operation(&self.metadata.identifier, "uninstall").await?,
         })
     }
     async fn plan_update(
@@ -184,7 +170,7 @@ impl PorterProvider for JsPorter {
             app_id,
             enabled: true,
             deriving: true,
-            tasks: get::operation_plan(&self.metadata.identifier, "update").await?,
+            tasks: get::plan_operation(&self.metadata.identifier, "update").await?,
         })
     }
     async fn plan_modify(
@@ -196,7 +182,7 @@ impl PorterProvider for JsPorter {
             app_id,
             enabled: true,
             deriving: true,
-            tasks: get::operation_plan(&self.metadata.identifier, "modify").await?,
+            tasks: get::plan_operation(&self.metadata.identifier, "modify").await?,
         })
     }
     async fn plan_reintegrate(&self, app_id: String) -> Result<ReintegrateOperation> {
@@ -204,7 +190,7 @@ impl PorterProvider for JsPorter {
             app_id,
             enabled: true,
             deriving: true,
-            tasks: get::operation_plan(&self.metadata.identifier, "reintegrate").await?,
+            tasks: get::plan_operation(&self.metadata.identifier, "reintegrate").await?,
         })
     }
     async fn plan_repair(&self, app_id: String) -> Result<RepairOperation> {
@@ -212,7 +198,7 @@ impl PorterProvider for JsPorter {
             app_id,
             enabled: true,
             deriving: true,
-            tasks: get::operation_plan(&self.metadata.identifier, "repair").await?,
+            tasks: get::plan_operation(&self.metadata.identifier, "repair").await?,
         })
     }
 }
