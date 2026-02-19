@@ -8,6 +8,7 @@ import {
     joinPaths,
     Metadata,
     Entries,
+    NewApp,
 } from "porter-sdk/types";
 
 export const metadata: Metadata = {
@@ -133,7 +134,7 @@ export async function install<T extends EntryInput>(
     entry_input: T,
     config_input: ConfigInput<typeof config, T>,
     app_id: string,
-): Promise<Task[]> {
+): Promise<NewApp[]> {
     const tasks: Task[] = [];
 
     const library_path = await getLibrary(null);
@@ -240,5 +241,29 @@ export async function install<T extends EntryInput>(
         });
     }
 
-    return tasks;
+    tasks.push({
+        "app.create": {
+            library_path,
+            name: config_input.name,
+            icon: null,
+            publisher: config_input.publisher,
+            version: config_input.version,
+            porter_id: "portable-apps",
+            porter_version: "0.1.0",
+            porter_author: "AppPorter Team",
+            forward_tasks: tasks,
+            inverse_tasks: [],
+        },
+    });
+
+    return [
+        {
+            name: config_input.name,
+            icon: null,
+            publisher: config_input.publisher,
+            version: config_input.version,
+            library_path,
+            tasks,
+        },
+    ];
 }

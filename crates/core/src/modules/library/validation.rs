@@ -21,8 +21,8 @@ impl AppDatabase {
                 shortcut_entries_exist,
             };
 
-            if !app.library_path.is_empty() {
-                let manifest_path = app.library_path[0].join(&app.id).join("manifest.json");
+            if !app.library_path.to_string_lossy().is_empty() {
+                let manifest_path = app.library_path.join(&app.id).join("manifest.json");
                 tokio::fs::write(
                     &manifest_path,
                     serde_json::to_string_pretty(app)

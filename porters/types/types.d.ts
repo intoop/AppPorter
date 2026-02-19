@@ -12,7 +12,7 @@ export type App =
 
 export type AppCreate = {
     app_id?: string | null;
-    library_path: string[];
+    library_path: string;
     name: string;
     icon: string | null;
     publisher: string | null;
@@ -26,7 +26,7 @@ export type AppCreate = {
 
 export type AppModify = {
     app_id: string;
-    library_path: string[];
+    library_path: string;
     name: string;
     icon: string | null;
     publisher: string | null;
@@ -159,6 +159,15 @@ export type Metadata = {
     version: string;
     author: string;
     description: string;
+};
+
+export type NewApp = {
+    name: string;
+    icon: string | null;
+    publisher: string | null;
+    version: string | null;
+    library_path: string;
+    tasks: Task<Forward>[];
 };
 
 export type PathShim =

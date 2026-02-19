@@ -23,7 +23,7 @@ pub struct App {
     pub porter_version: String,
     pub porter_author: String,
 
-    pub library_path: Vec<PathBuf>,
+    pub library_path: PathBuf,
 
     pub forward_tasks: Vec<Task<Forward>>,
     pub inverse_tasks: Vec<Task<Inverse>>,
@@ -37,7 +37,7 @@ impl App {
             .await
             .context("Failed to read preferences")?;
         let mut app = App {
-            library_path: vec![preferences.install_preferences.library_path],
+            library_path: preferences.install_preferences.library_path,
             ..Default::default()
         };
         app.refresh()?;
@@ -54,6 +54,18 @@ impl App {
         self.timestamp_update = chrono::Utc::now().to_rfc3339();
         Ok(())
     }
+}
+
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[serde(default)]
+pub struct NewApp {
+    pub name: String,
+    pub icon: Option<String>,
+    pub publisher: Option<String>,
+    pub version: Option<String>,
+
+    pub library_path: PathBuf,
+    pub tasks: Vec<Task<Forward>>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]

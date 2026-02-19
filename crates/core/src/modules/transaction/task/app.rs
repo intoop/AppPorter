@@ -75,7 +75,7 @@ pub struct AppCreate<M: TaskMode> {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
     app_id: Option<String>,
-    library_path: Vec<PathBuf>,
+    library_path: PathBuf,
     name: String,
     icon: Option<String>,
     publisher: Option<String>,
@@ -111,7 +111,7 @@ impl TaskRollback<Forward> for AppCreate<Forward> {
 impl TaskPrepare<Forward> for AppCreate<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         let app_id = id::generate()?;
-        let library_path = self.library_path.first().context("Library path is empty")?;
+        let library_path = self.library_path.clone();
 
         let app_dir = library_path.join(&app_id);
         let manifest_path = app_dir.join("manifest.json");
@@ -213,12 +213,7 @@ impl TaskCommit<Inverse> for AppCreateInverseHandle {
         if let Some(app_id) = &self.app_id {
             let db = AppDatabase::global().await?;
             if let Some(app) = db.get_app_info(app_id).await? {
-                let manifest_path = app
-                    .library_path
-                    .first()
-                    .context("Library path is empty")?
-                    .join(app_id)
-                    .join("manifest.json");
+                let manifest_path = app.library_path.join(app_id).join("manifest.json");
 
                 let app_dir = manifest_path
                     .parent()
@@ -280,12 +275,7 @@ impl TaskPrepare<Forward> for AppRemove<Forward> {
             .await?
             .context("App not found")?;
 
-        let manifest_path = app
-            .library_path
-            .first()
-            .context("Library path is empty")?
-            .join(&self.app_id)
-            .join("manifest.json");
+        let manifest_path = app.library_path.join(&self.app_id).join("manifest.json");
 
         let app_dir = manifest_path
             .parent()
@@ -341,7 +331,9 @@ impl TaskPrepare<Inverse> for AppRemove<Inverse> {
             None
         };
 
-        Ok(InverseHandle::AppRemove(AppRemoveInverseHandle { backup_app }))
+        Ok(InverseHandle::AppRemove(AppRemoveInverseHandle {
+            backup_app,
+        }))
     }
 }
 
@@ -354,12 +346,7 @@ pub struct AppRemoveInverseHandle {
 impl TaskCommit<Inverse> for AppRemoveInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(app) = self.backup_app {
-            let manifest_path = app
-                .library_path
-                .first()
-                .context("Library path is empty")?
-                .join(&app.id)
-                .join("manifest.json");
+            let manifest_path = app.library_path.join(&app.id).join("manifest.json");
 
             let app_dir = manifest_path
                 .parent()
@@ -395,7 +382,7 @@ pub struct AppModify<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     app_id: String,
-    library_path: Vec<PathBuf>,
+    library_path: PathBuf,
     name: String,
     icon: Option<String>,
     publisher: Option<String>,
@@ -460,12 +447,7 @@ impl TaskPrepare<Forward> for AppModify<Forward> {
         app.inverse_tasks.clone_from(&self.inverse_tasks);
         app.timestamp_update = chrono::Utc::now().to_rfc3339();
 
-        let manifest_path = app
-            .library_path
-            .first()
-            .context("Library path is empty")?
-            .join(&self.app_id)
-            .join("manifest.json");
+        let manifest_path = app.library_path.join(&self.app_id).join("manifest.json");
 
         let manifest_content = serde_json::to_string_pretty(&app)?;
 
@@ -532,7 +514,9 @@ impl TaskPrepare<Inverse> for AppModify<Inverse> {
             None
         };
 
-        Ok(InverseHandle::AppModify(AppModifyInverseHandle { backup_app }))
+        Ok(InverseHandle::AppModify(AppModifyInverseHandle {
+            backup_app,
+        }))
     }
 }
 
@@ -545,12 +529,7 @@ pub struct AppModifyInverseHandle {
 impl TaskCommit<Inverse> for AppModifyInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(app) = self.backup_app {
-            let manifest_path = app
-                .library_path
-                .first()
-                .context("Library path is empty")?
-                .join(&app.id)
-                .join("manifest.json");
+            let manifest_path = app.library_path.join(&app.id).join("manifest.json");
 
             let manifest_content = serde_json::to_string_pretty(&app)?;
 

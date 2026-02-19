@@ -9,7 +9,8 @@ fn export() {
     types
         .register::<crate::transaction::task::Task<crate::transaction::task::Forward>>()
         .register::<crate::porter::js::JsPorter>()
-        .register::<crate::porter::js::EntryInput>();
+        .register::<crate::porter::js::EntryInput>()
+        .register::<crate::library::app::NewApp>();
 
     specta_typescript::Typescript::default()
         .header("/* eslint-disable */\n// @ts-nocheck\n")
