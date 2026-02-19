@@ -7,28 +7,34 @@ use crate::prelude::*;
 struct JsHelperDescriptor {
     js_name: &'static str,
     parse_json_result: bool,
+    is_async: bool,
 }
 
 const JS_HELPERS: &[JsHelperDescriptor] = &[
     JsHelperDescriptor {
         js_name: "getFileMetadata",
         parse_json_result: true,
+        is_async: true,
     },
     JsHelperDescriptor {
-        js_name: "extract",
+        js_name: "extractFile",
         parse_json_result: false,
+        is_async: true,
     },
     JsHelperDescriptor {
         js_name: "getLibrary",
         parse_json_result: false,
+        is_async: true,
     },
     JsHelperDescriptor {
         js_name: "joinPaths",
         parse_json_result: false,
+        is_async: false,
     },
     JsHelperDescriptor {
         js_name: "generateAppId",
         parse_json_result: false,
+        is_async: false,
     },
 ];
 
@@ -79,7 +85,7 @@ pub(super) fn register_helpers(js_ctx: &Ctx<'_>) -> Result<()> {
     bind_async_string_helper!(
         globals,
         js_ctx,
-        "extract",
+        "extractFile",
         |ctx, archive_path: String, selected_path: String, password: Option<String>| {
             crate::transaction::helper::extract_file(
                 &archive_path,
@@ -109,6 +115,18 @@ pub(super) fn register_helpers(js_ctx: &Ctx<'_>) -> Result<()> {
         })?,
     )?;
 
+    globals.set(
+        "generateAppId",
+        Function::new(js_ctx.clone(), |ctx: Ctx<'_>| -> rquickjs::Result<String> {
+            appporter_utils::id::generate().map_err(|e| {
+                ctx.throw(
+                    Exception::from_message(ctx.clone(), &e.to_string())
+                        .map_or_else(|_| Value::new_undefined(ctx.clone()), Exception::into_value),
+                )
+            })
+        })?,
+    )?;
+
     Ok(())
 }
 
@@ -122,19 +140,20 @@ pub(super) fn build_helper_wrappers_script() -> String {
             helper.js_name
         );
 
-        if helper.parse_json_result {
-            let _ = writeln!(
-                script,
-                "globalThis.{0} = async function(...args) {{ return JSON.parse(__original{0}(...args)); }};",
-                helper.js_name
-            );
+        let async_prefix = if helper.is_async { "async " } else { "" };
+        let parse_wrapper = if helper.parse_json_result {
+            "JSON.parse("
         } else {
-            let _ = writeln!(
-                script,
-                "globalThis.{0} = async function(...args) {{ return __original{0}(...args); }};",
-                helper.js_name
-            );
-        }
+            ""
+        };
+        let parse_closer = if helper.parse_json_result { ")" } else { "" };
+        let await_prefix = if helper.is_async { "await " } else { "" };
+
+        let _ = writeln!(
+            script,
+            "globalThis.{0} = {1}function(...args) {{ return {2}{3}__original{0}(...args){4}; }};",
+            helper.js_name, async_prefix, parse_wrapper, await_prefix, parse_closer
+        );
     }
 
     script

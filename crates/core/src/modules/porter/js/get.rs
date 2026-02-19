@@ -6,10 +6,13 @@ use serde_json::Value as JsonValue;
 
 use super::{
     Config, Entries, EntryInput, Metadata,
-    runtime::{JsRuntime, execute_porter_function, from_js_value, get_script, load_porter_module},
+    runtime::{
+        JsResultExt as _, JsRuntime, execute_porter_function, from_js_value, get_script,
+        load_porter_module,
+    },
 };
 use crate::{
-    library::app::NewApp,
+    porter::InstallOperation,
     prelude::*,
     transaction::task::{Forward, Task},
 };
@@ -24,7 +27,7 @@ async fn module_export<T: DeserializeOwned + Send + Sync + 'static>(
     runtime
         .with(|js_ctx| {
             let module_ns = load_porter_module(&js_ctx, &script, false)?;
-            let export_value: Value = module_ns.get(export_name)?;
+            let export_value: Value = module_ns.get(export_name).map_js_error(&js_ctx)?;
             from_js_value(&js_ctx, export_value)
         })
         .await
@@ -75,7 +78,7 @@ pub async fn plan_install<S: ::std::hash::BuildHasher>(
     porter_name: &str,
     entry_input: EntryInput,
     config_values: HashMap<String, JsonValue, S>,
-) -> Result<(Vec<NewApp>, Vec<Task<Forward>>, PathBuf)> {
+) -> Result<InstallOperation> {
     let script = get_script(porter_name).await?;
     let entry_json = stringify_for_json_parse(&entry_input)?;
     let config_json = stringify_for_json_parse(&config_values)?;

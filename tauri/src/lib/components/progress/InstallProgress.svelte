@@ -81,7 +81,7 @@
             progress = {
                 mode: "determinate",
                 value: 0,
-                status: "Failed to plan installation",
+                status: `Failed to plan: ${error}`,
                 isFinished: false,
                 canClose: true,
             };
@@ -147,7 +147,7 @@
             progress = {
                 mode: "determinate",
                 value: 0,
-                status: "Installation failed",
+                status: `Installation failed: ${error}`,
                 isFinished: false,
                 canClose: true,
             };

@@ -15,6 +15,32 @@ pub(super) struct JsRuntime {
     pub(super) context: AsyncContext,
 }
 
+pub(super) trait JsResultExt<T> {
+    fn map_js_error(self, ctx: &Ctx<'_>) -> Result<T>;
+}
+
+impl<T> JsResultExt<T> for rquickjs::Result<T> {
+    fn map_js_error(self, ctx: &Ctx<'_>) -> Result<T> {
+        self.map_err(|err| {
+            if matches!(err, rquickjs::Error::Exception)
+                && let Some(exception) = ctx.catch().into_object()
+            {
+                let name: String = exception.get("name").unwrap_or_else(|_| "Error".to_string());
+                let message: String = exception
+                    .get("message")
+                    .unwrap_or_else(|_| "Unknown error".to_string());
+                let stack: String = exception.get("stack").unwrap_or_default();
+
+                if stack.is_empty() {
+                    return anyhow!("{name}: {message}");
+                }
+                return anyhow!("{name}: {message}\n{stack}");
+            }
+            anyhow!(err)
+        })
+    }
+}
+
 impl JsRuntime {
     pub(super) async fn new() -> Result<Self> {
         let resolver = BuiltinResolver::default();
@@ -57,7 +83,9 @@ pub(super) fn load_porter_module<'js>(
         register_helpers(js_ctx)?;
 
         let wrappers_script = build_helper_wrappers_script();
-        js_ctx.eval::<(), _>(wrappers_script.as_str())?;
+        js_ctx
+            .eval::<(), _>(wrappers_script.as_str())
+            .map_js_error(js_ctx)?;
     }
 
     let types_module = build_types_module_script();
@@ -68,10 +96,10 @@ pub(super) fn load_porter_module<'js>(
     ];
 
     for (name, code) in modules {
-        let module = Module::declare(js_ctx.clone(), name, code)?;
-        let (_module, promise) = module.eval()?;
+        let module = Module::declare(js_ctx.clone(), name, code).map_js_error(js_ctx)?;
+        let (_module, promise) = module.eval().map_js_error(js_ctx)?;
         while js_ctx.execute_pending_job() {}
-        promise.finish::<()>()?;
+        promise.finish::<()>().map_js_error(js_ctx)?;
     }
 
     let js_code = to_js(script)?;
@@ -95,13 +123,13 @@ pub(super) fn load_porter_module<'js>(
         transformed.push('\n');
     }
 
-    let module = Module::declare(js_ctx.clone(), "porter", transformed)?;
-    let (module, promise) = module.eval()?;
+    let module = Module::declare(js_ctx.clone(), "porter", transformed).map_js_error(js_ctx)?;
+    let (module, promise) = module.eval().map_js_error(js_ctx)?;
 
     while js_ctx.execute_pending_job() {}
-    promise.finish::<()>()?;
+    promise.finish::<()>().map_js_error(js_ctx)?;
 
-    Ok(module.namespace()?)
+    module.namespace().map_js_error(js_ctx)
 }
 
 pub(super) fn from_js_value<'js, T: DeserializeOwned>(
@@ -109,9 +137,11 @@ pub(super) fn from_js_value<'js, T: DeserializeOwned>(
     value: Value<'js>,
 ) -> Result<T> {
     let json_str = js_ctx
-        .json_stringify(value)?
+        .json_stringify(value)
+        .map_js_error(js_ctx)?
         .ok_or_else(|| anyhow!("Failed to stringify JS value"))?
-        .to_string()?;
+        .to_string()
+        .map_js_error(js_ctx)?;
     serde_json::from_str(&json_str).with_context(|| format!("Failed to parse: {json_str}"))
 }
 
@@ -135,31 +165,39 @@ where
 
             let func: Function = module_ns
                 .get(func_name)
+                .map_js_error(&js_ctx)
                 .with_context(|| format!("Porter '{porter_name}' does not export '{func_name}'"))?;
 
             let wrapper_code = wrapper_builder(porter_name);
             let error_context = format!("Porter '{porter_name}' {func_name}() failed");
 
-            let wrapper_fn: Function = js_ctx.eval(wrapper_code.as_str())?;
-            let result: Value = wrapper_fn.call((func,))?;
+            let wrapper_fn: Function = js_ctx
+                .eval(wrapper_code.as_str())
+                .map_js_error(&js_ctx)?;
+            let result: Value = wrapper_fn.call((func,)).map_js_error(&js_ctx)?;
 
             let promise = result
                 .into_promise()
                 .ok_or_else(|| anyhow!("Wrapper did not return a promise"))?;
 
             while js_ctx.execute_pending_job() {}
-            let result_obj: Object = promise.finish().context("Promise execution failed")?;
+            let result_obj: Object = promise.finish().map_js_error(&js_ctx)?;
 
-            let success: bool = result_obj.get("success")?;
+            let success: bool = result_obj.get("success").map_js_error(&js_ctx)?;
 
             if !success {
                 let name: String = result_obj
                     .get("name")
+                    .map_js_error(&js_ctx)
                     .unwrap_or_else(|_| "Error".to_string());
                 let message: String = result_obj
                     .get("message")
+                    .map_js_error(&js_ctx)
                     .unwrap_or_else(|_| "Unknown error".to_string());
-                let stack: String = result_obj.get("stack").unwrap_or_default();
+                let stack: String = result_obj
+                    .get("stack")
+                    .map_js_error(&js_ctx)
+                    .unwrap_or_default();
 
                 let error_msg = if stack.is_empty() {
                     format!("{error_context}\n{name}: {message}")
@@ -169,7 +207,7 @@ where
                 return Err(anyhow!("{error_msg}"));
             }
 
-            let result_value: Value = result_obj.get("value")?;
+            let result_value: Value = result_obj.get("value").map_js_error(&js_ctx)?;
             from_js_value(&js_ctx, result_value)
         })
         .await

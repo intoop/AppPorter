@@ -242,21 +242,6 @@ export async function planInstall<T extends EntryInput>(
         });
     }
 
-    tasks.push({
-        "app.create": {
-            library_path,
-            name: config_input.name,
-            icon: null,
-            publisher: config_input.publisher,
-            version: config_input.version,
-            porter_id: "portable-apps",
-            porter_version: "0.1.0",
-            porter_author: "AppPorter Team",
-            forward_tasks: tasks,
-            inverse_tasks: [],
-        },
-    });
-
     return {
         new_app: [
             {
