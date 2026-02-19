@@ -8,8 +8,8 @@ import {
     joinPaths,
     Metadata,
     Entries,
-    NewApp,
     generateAppId,
+    InstallOperation,
 } from "porter-sdk/types";
 
 export const metadata: Metadata = {
@@ -134,7 +134,7 @@ export async function config(entry_input: EntryInput) {
 export async function planInstall<T extends EntryInput>(
     entry_input: T,
     config_input: ConfigInput<typeof config, T>,
-): Promise<[NewApp[], Task[]]> {
+): Promise<InstallOperation> {
     const tasks: Task[] = [];
     const app_id = generateAppId();
 
@@ -257,17 +257,17 @@ export async function planInstall<T extends EntryInput>(
         },
     });
 
-    return [
-        [
+    return {
+        new_app: [
             {
                 id: app_id,
                 name: config_input.name,
                 icon: null,
                 publisher: config_input.publisher,
                 version: config_input.version,
-                library_path,
             },
         ],
         tasks,
-    ];
+        library_path,
+    };
 }

@@ -149,10 +149,14 @@ impl PorterProvider for JsPorter {
         entry_input: EntryInput,
         config_values: HashMap<String, Value>,
     ) -> Result<InstallOperation> {
-        let (new_app, tasks) =
+        let (new_app, tasks, library_path) =
             get::plan_install(&self.metadata.identifier, entry_input, config_values).await?;
 
-        Ok(InstallOperation { new_app, tasks })
+        Ok(InstallOperation {
+            new_app,
+            tasks,
+            library_path,
+        })
     }
     async fn plan_uninstall(&self, app_id: String) -> Result<UninstallOperation> {
         Ok(UninstallOperation {

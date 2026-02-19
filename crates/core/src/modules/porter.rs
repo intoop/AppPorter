@@ -140,6 +140,7 @@ impl Operation {
 pub struct InstallOperation {
     pub new_app: Vec<NewApp>,
     pub tasks: Vec<Task<Forward>>,
+    pub library_path: PathBuf,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]

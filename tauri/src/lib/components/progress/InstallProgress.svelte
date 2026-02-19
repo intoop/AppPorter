@@ -169,8 +169,7 @@
     });
 
     let installResult = $state<InstallOperation | null>(null);
-    let executablePathCopied = $state(false);
-    let installPathCopied = $state(false);
+    let copiedIds = $state<Record<string, boolean>>({});
 
     let hasExe = $derived(() => {
         if (isPorterInstall) {
@@ -208,19 +207,12 @@
 
     async function handleOpenInstallFolder() {}
 
-    async function handleCopy(text: string, type: "executable" | "install") {
+    async function handleCopy(text: string, id: string) {
         await navigator.clipboard.writeText(text);
-        if (type === "executable") {
-            executablePathCopied = true;
-            setTimeout(() => {
-                executablePathCopied = false;
-            }, 2000);
-        } else {
-            installPathCopied = true;
-            setTimeout(() => {
-                installPathCopied = false;
-            }, 2000);
-        }
+        copiedIds[id] = true;
+        setTimeout(() => {
+            copiedIds[id] = false;
+        }, 2000);
     }
 
     function handleClose() {
@@ -309,122 +301,123 @@
                                 />
 
                                 {#if progress.isFinished && installResult}
-                                    <div class="space-y-2">
-                                        <div
-                                            class="flex items-center justify-between"
-                                        >
+                                    <div class="space-y-4">
+                                        <div class="space-y-2">
                                             <div
-                                                class="flex items-center gap-2"
+                                                class="flex items-center justify-between"
                                             >
-                                                <Folder class="size-4" />
-                                                <span
-                                                    class="text-sm font-medium"
-                                                    >Install Path</span
+                                                <div
+                                                    class="flex items-center gap-2"
                                                 >
-                                            </div>
-                                            <div
-                                                class="flex items-center gap-1"
-                                            >
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onclick={() =>
-                                                        handleCopy(
-                                                            installResult!
-                                                                .app_id,
-                                                            "install",
-                                                        )}
+                                                    <Folder class="size-4" />
+                                                    <span
+                                                        class="text-sm font-medium"
+                                                        >Install Path</span
+                                                    >
+                                                </div>
+                                                <div
+                                                    class="flex items-center gap-1"
                                                 >
-                                                    {#if installPathCopied}
-                                                        <CheckCircle
-                                                            class="mr-1 size-3 text-green-600"
-                                                        />
-                                                        Copied
-                                                    {:else}
-                                                        <Copy
-                                                            class="mr-1 size-3"
-                                                        />
-                                                        Copy
-                                                    {/if}
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onclick={handleOpenInstallFolder}
-                                                >
-                                                    <Folder
-                                                        class="mr-1 size-3"
-                                                    />
-                                                    Open Folder
-                                                </Button>
-                                            </div>
-                                        </div>
-                                        <p
-                                            class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
-                                        >
-                                            {installResult.app_id}
-                                        </p>
-                                    </div>
-                                {/if}
-
-                                {#if installResult?.app_id && progress.isFinished}
-                                    <div class="space-y-2">
-                                        <div
-                                            class="flex items-center justify-between"
-                                        >
-                                            <div
-                                                class="flex items-center gap-2"
-                                            >
-                                                <Play class="size-4" />
-                                                <span
-                                                    class="text-sm font-medium"
-                                                    >Executable Path</span
-                                                >
-                                            </div>
-                                            <div
-                                                class="flex items-center gap-1"
-                                            >
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onclick={() =>
-                                                        handleCopy(
-                                                            installResult!
-                                                                .app_id,
-                                                            "executable",
-                                                        )}
-                                                >
-                                                    {#if executablePathCopied}
-                                                        <CheckCircle
-                                                            class="mr-1 size-3 text-green-600"
-                                                        />
-                                                        Copied
-                                                    {:else}
-                                                        <Copy
-                                                            class="mr-1 size-3"
-                                                        />
-                                                        Copy
-                                                    {/if}
-                                                </Button>
-                                                {#if hasExe()}
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
-                                                        onclick={handleOpenExecutable}
+                                                        onclick={() =>
+                                                            handleCopy(
+                                                                installResult!
+                                                                    .library_path,
+                                                                "install",
+                                                            )}
                                                     >
-                                                        <Play
+                                                        {#if copiedIds["install"]}
+                                                            <CheckCircle
+                                                                class="mr-1 size-3 text-green-600"
+                                                            />
+                                                            Copied
+                                                        {:else}
+                                                            <Copy
+                                                                class="mr-1 size-3"
+                                                            />
+                                                            Copy
+                                                        {/if}
+                                                    </Button>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onclick={handleOpenInstallFolder}
+                                                    >
+                                                        <Folder
                                                             class="mr-1 size-3"
                                                         />
-                                                        Open
+                                                        Open Folder
                                                     </Button>
-                                                {/if}
+                                                </div>
                                             </div>
+                                            <p
+                                                class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
+                                            >
+                                                {installResult.library_path}
+                                            </p>
                                         </div>
-                                        <p
-                                            class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
-                                        >
-                                            {installResult.app_id}
-                                        </p>
+
+                                        {#each installResult.new_app as app, i (app.id)}
+                                            <div class="space-y-2">
+                                                <div
+                                                    class="flex items-center justify-between"
+                                                >
+                                                    <div
+                                                        class="flex items-center gap-2"
+                                                    >
+                                                        <Play class="size-4" />
+                                                        <span
+                                                            class="text-sm font-medium"
+                                                            >{app.name} ID</span
+                                                        >
+                                                    </div>
+                                                    <div
+                                                        class="flex items-center gap-1"
+                                                    >
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onclick={() =>
+                                                                handleCopy(
+                                                                    app.id,
+                                                                    `app-${i}`,
+                                                                )}
+                                                        >
+                                                            {#if copiedIds[`app-${i}`]}
+                                                                <CheckCircle
+                                                                    class="mr-1 size-3 text-green-600"
+                                                                />
+                                                                Copied
+                                                            {:else}
+                                                                <Copy
+                                                                    class="mr-1 size-3"
+                                                                />
+                                                                Copy
+                                                            {/if}
+                                                        </Button>
+                                                        {#if hasExe()}
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onclick={handleOpenExecutable}
+                                                            >
+                                                                <Play
+                                                                    class="mr-1 size-3"
+                                                                />
+                                                                Open
+                                                            </Button>
+                                                        {/if}
+                                                    </div>
+                                                </div>
+                                                <p
+                                                    class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
+                                                >
+                                                    {app.id}
+                                                </p>
+                                            </div>
+                                        {/each}
                                     </div>
                                 {/if}
                             </div>

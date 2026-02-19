@@ -20,8 +20,8 @@ export type AppCreate = {
     porter_id: string;
     porter_version: string;
     porter_author: string;
-    forward_tasks: Task<Forward>[];
-    inverse_tasks: Task<Inverse>[];
+    forward_tasks: Task[];
+    inverse_tasks: Task[];
 };
 
 export type AppModify = {
@@ -34,8 +34,8 @@ export type AppModify = {
     porter_id: string;
     porter_version: string;
     porter_author: string;
-    forward_tasks: Task<Forward>[];
-    inverse_tasks: Task<Inverse>[];
+    forward_tasks: Task[];
+    inverse_tasks: Task[];
     backup_app?: string | null;
 };
 
@@ -136,6 +136,12 @@ export type InputType =
     | "path"
     | { select: SelectInput };
 
+export type InstallOperation = {
+    new_app: NewApp[];
+    tasks: Task[];
+    library_path: string;
+};
+
 export type Inverse = null;
 
 export type JsPorter = {
@@ -161,14 +167,28 @@ export type Metadata = {
     description: string;
 };
 
+export type ModifyOperation = {
+    app_id: string;
+    enabled: boolean;
+    deriving: boolean;
+    tasks: Task[];
+};
+
 export type NewApp = {
     id: string;
     name: string;
     icon: string | null;
     publisher: string | null;
     version: string | null;
-    library_path: string;
 };
+
+export type Operation =
+    | { install: InstallOperation }
+    | { uninstall: UninstallOperation }
+    | { update: UpdateOperation }
+    | { modify: ModifyOperation }
+    | { reintegrate: ReintegrateOperation }
+    | { repair: RepairOperation };
 
 export type PathShim =
     | { "path_shim.add": PathShimAdd }
@@ -205,6 +225,20 @@ export type RegistryKeyPath =
 
 export type RegistryRemove = { key_path: RegistryKeyPath };
 
+export type ReintegrateOperation = {
+    app_id: string;
+    enabled: boolean;
+    deriving: boolean;
+    tasks: Task[];
+};
+
+export type RepairOperation = {
+    app_id: string;
+    enabled: boolean;
+    deriving: boolean;
+    tasks: Task[];
+};
+
 export type Scope = "current_user" | "all_users";
 
 export type Section = { name: string; config: Input[] };
@@ -240,6 +274,19 @@ export type ShortcutPath =
     | { custom: string };
 
 export type Task = App | Archive | Dir | File | PathShim | Registry | Shortcut;
+
+export type UninstallOperation = {
+    app_id: string;
+    deriving: boolean;
+    tasks: Task[];
+};
+
+export type UpdateOperation = {
+    app_id: string;
+    enabled: boolean;
+    deriving: boolean;
+    tasks: Task[];
+};
 
 export function getFileMetadata(path: string): Promise<ExeDetails>
 

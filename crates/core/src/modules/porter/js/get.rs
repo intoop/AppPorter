@@ -75,7 +75,7 @@ pub async fn plan_install<S: ::std::hash::BuildHasher>(
     porter_name: &str,
     entry_input: EntryInput,
     config_values: HashMap<String, JsonValue, S>,
-) -> Result<(Vec<NewApp>, Vec<Task<Forward>>)> {
+) -> Result<(Vec<NewApp>, Vec<Task<Forward>>, PathBuf)> {
     let script = get_script(porter_name).await?;
     let entry_json = stringify_for_json_parse(&entry_input)?;
     let config_json = stringify_for_json_parse(&config_values)?;

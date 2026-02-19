@@ -138,14 +138,14 @@ export type App = {
     porter_id: string;
     porter_version: string;
     porter_author: string;
-    library_path: string[];
+    library_path: string;
     forward_tasks: Task<Forward>[];
     inverse_tasks: Task<Inverse>[];
     validation_status: AppValidationStatus;
 };
 export type AppCreate<M> = {
     app_id?: string | null;
-    library_path: string[];
+    library_path: string;
     name: string;
     icon: string | null;
     publisher: string | null;
@@ -158,7 +158,7 @@ export type AppCreate<M> = {
 };
 export type AppModify<M> = {
     app_id: string;
-    library_path: string[];
+    library_path: string;
     name: string;
     icon: string | null;
     publisher: string | null;
@@ -285,7 +285,11 @@ export type InputType =
     | "bool"
     | "path"
     | { select: SelectInput };
-export type InstallOperation = { app_id: string; tasks: Task<Forward>[] };
+export type InstallOperation = {
+    new_app: NewApp[];
+    tasks: Task<Forward>[];
+    library_path: string;
+};
 export type InstallOptions = {
     desktop_shortcut: boolean;
     registry_key: boolean;
@@ -325,6 +329,13 @@ export type ModifyOperation = {
     enabled: boolean;
     deriving: boolean;
     tasks: Task<Forward>[];
+};
+export type NewApp = {
+    id: string;
+    name: string;
+    icon: string | null;
+    publisher: string | null;
+    version: string | null;
 };
 export type Operation =
     | { install: InstallOperation }

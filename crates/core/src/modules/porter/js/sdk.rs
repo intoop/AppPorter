@@ -10,13 +10,18 @@ fn export() {
         .register::<crate::transaction::task::Task<crate::transaction::task::Forward>>()
         .register::<crate::porter::js::JsPorter>()
         .register::<crate::porter::js::EntryInput>()
-        .register::<crate::library::app::NewApp>();
+        .register::<crate::library::app::NewApp>()
+        .register::<crate::porter::Operation>();
 
     specta_typescript::Typescript::default()
         .header("/* eslint-disable */\n// @ts-nocheck\n")
         .formatter(|file| {
             let content = std::fs::read_to_string(file)?;
-            std::fs::write(file, content.replace("<M>", ""))?;
+            let new_content = content
+                .replace("<M>", "")
+                .replace("<Forward>", "")
+                .replace("<Inverse>", "");
+            std::fs::write(file, new_content)?;
             match std::fs::canonicalize(file) {
                 Ok(path) => std::process::Command::new("cmd")
                     .arg("/C")

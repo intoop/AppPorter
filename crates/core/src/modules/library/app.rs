@@ -65,8 +65,6 @@ pub struct NewApp {
     pub icon: Option<String>,
     pub publisher: Option<String>,
     pub version: Option<String>,
-
-    pub library_path: PathBuf,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
