@@ -13,7 +13,13 @@ const gitignorePath = fileURLToPath(new URL(".gitignore", import.meta.url));
 export default defineConfig([
     includeIgnoreFile(gitignorePath),
     {
-        ignores: ["**/src-tauri/**", "**/target/**", "**/*.rs", "**/crates/**"],
+        ignores: [
+            "**/src-tauri/**",
+            "**/target/**",
+            "**/*.rs",
+            "**/crates/**",
+            "**/lib/components/ui/**",
+        ],
     },
     js.configs.recommended,
     ...ts.configs.recommended,
