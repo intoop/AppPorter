@@ -11,7 +11,7 @@ fn export() {
         .register::<crate::porter::js::JsPorter>()
         .register::<crate::porter::js::EntryInput>()
         .register::<crate::library::app::NewApp>()
-        .register::<crate::porter::Operation>();
+        .register::<crate::operation::Operation>();
 
     specta_typescript::Typescript::default()
         .header("/* eslint-disable */\n// @ts-nocheck\n")

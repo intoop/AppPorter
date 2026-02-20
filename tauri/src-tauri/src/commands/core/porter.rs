@@ -1,9 +1,12 @@
 use std::collections::HashMap;
 
-use appporter_core::porter::{
-    InstallOperation, Operation, PorterProvider as _,
-    database::PorterDatabase,
-    js::{Config, Entries, EntryInput, Metadata, get},
+use appporter_core::{
+    operation::{InstallOperation, Operation},
+    porter::{
+        PorterProvider as _,
+        database::PorterDatabase,
+        js::{Config, Entries, EntryInput, Metadata, get},
+    },
 };
 use serde_json::Value;
 
