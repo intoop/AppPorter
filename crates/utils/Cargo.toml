@@ -16,6 +16,7 @@
     chrono = { workspace = true }
     fs_extra = { workspace = true }
     futures-util = { workspace = true }
+    goblin = { workspace = true }
     ico = { workspace = true }
     image = { workspace = true }
     mslnk = { workspace = true }

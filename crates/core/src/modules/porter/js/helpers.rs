@@ -126,6 +126,16 @@ define_helpers! {
         impl: {
             crate::transaction::helper::generate_app_id().map_err(anyhow::Error::msg)
         }
+    },
+    getExecutableType(path: String) {
+        async,
+        json: false,
+        impl: {
+            crate::transaction::helper::get_executable_type(&path)
+                .await
+                .map(|exe_type| exe_type.to_string())
+                .map_err(anyhow::Error::msg)
+        }
     }
 }
 

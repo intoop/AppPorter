@@ -1,6 +1,6 @@
 use std::result::Result;
 
-use appporter_utils::id;
+use appporter_utils::{id, pe, types::ExecutableType};
 use specta::specta;
 use utils::config_file::ConfigFile as _;
 
@@ -56,4 +56,11 @@ pub fn join_paths(path1: &str, path2: &str) -> PathBuf {
 #[specta]
 pub fn generate_app_id() -> Result<String, String> {
     id::generate().map_err(|e| e.to_string())
+}
+
+#[specta]
+pub async fn get_executable_type(file_path: &str) -> Result<ExecutableType, String> {
+    pe::get_executable_type(Path::new(file_path))
+        .await
+        .map_err(|e| e.to_string())
 }

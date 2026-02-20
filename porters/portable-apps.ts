@@ -10,6 +10,7 @@ import {
     Entries,
     generateAppId,
     InstallOperation,
+    getExecutableType,
 } from "porter-sdk/types";
 
 export const metadata: Metadata = {
@@ -243,15 +244,20 @@ export async function planInstall<T extends EntryInput>(
     }
 
     return {
-        new_app: [
-            {
-                id: app_id,
-                name: config_input.name,
-                icon: null,
-                publisher: config_input.publisher,
-                version: config_input.version,
-            },
-        ],
+        new_app: {
+            id: app_id,
+            name: config_input.name,
+            icon: null,
+            publisher: config_input.publisher,
+            version: config_input.version,
+            entry_points: [
+                {
+                    name: config_input.name,
+                    path: target_path,
+                    executable_type: await getExecutableType(target_path),
+                },
+            ],
+        },
         tasks,
         library_path,
     };

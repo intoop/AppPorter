@@ -128,7 +128,7 @@ impl Operation {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct InstallOperation {
-    pub new_app: Vec<NewApp>,
+    pub new_app: NewApp,
     pub tasks: Vec<Task<Forward>>,
     pub library_path: PathBuf,
 }

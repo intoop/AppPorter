@@ -12,6 +12,7 @@ pub mod metadata;
 pub mod mpsc;
 pub mod open;
 pub mod path_shim;
+pub mod pe;
 pub mod shortcut;
 pub mod size;
 pub mod system_info;

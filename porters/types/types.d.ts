@@ -108,9 +108,17 @@ export type EntryInput =
     | ({ type: "dir" } & DirEntryInput)
     | ({ type: "executable" } & ExecutableEntryInput);
 
+export type EntryPoint = {
+    name: string;
+    path: string;
+    executable_type: ExecutableType;
+};
+
 export type ExecutableEntry = Record<string, never>;
 
 export type ExecutableEntryInput = { path: string };
+
+export type ExecutableType = "gui" | "cli";
 
 export type File = { "file.copy": FileCopy };
 
@@ -137,7 +145,7 @@ export type InputType =
     | { select: SelectInput };
 
 export type InstallOperation = {
-    new_app: NewApp[];
+    new_app: NewApp;
     tasks: Task[];
     library_path: string;
 };
@@ -180,6 +188,7 @@ export type NewApp = {
     icon: string | null;
     publisher: string | null;
     version: string | null;
+    entry_points: EntryPoint[];
 };
 
 export type Operation =
@@ -297,3 +306,5 @@ export function getLibrary(library_path: string | null): Promise<string>
 export function joinPaths(path1: string, path2: string): string
 
 export function generateAppId(): string
+
+export function getExecutableType(file_path: string): Promise<ExecutableType>

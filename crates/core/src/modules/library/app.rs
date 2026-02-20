@@ -1,4 +1,4 @@
-use appporter_utils::id;
+use appporter_utils::{id, types::ExecutableType};
 use utils::config_file::ConfigFile as _;
 
 use crate::{
@@ -65,13 +65,16 @@ pub struct NewApp {
     pub icon: Option<String>,
     pub publisher: Option<String>,
     pub version: Option<String>,
+
+    pub entry_points: Vec<EntryPoint>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
-#[serde(rename_all = "snake_case")]
-pub enum ExecutableType {
-    Gui,
-    Cli,
+#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[serde(default)]
+pub struct EntryPoint {
+    pub name: String,
+    pub path: PathBuf,
+    pub executable_type: ExecutableType,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type, Copy)]
