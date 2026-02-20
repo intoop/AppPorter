@@ -3,7 +3,7 @@ use serde_json::Value;
 use systemicons::get_icon;
 use tokio::process::Command;
 
-use crate::prelude::*;
+use crate::{pe, prelude::*, types::ExecutableType};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct ExeDetails {
@@ -11,6 +11,7 @@ pub struct ExeDetails {
     pub version: String,
     pub publisher: String,
     pub icon: String,
+    pub executable_type: ExecutableType,
 }
 
 pub async fn get(file_path: &str) -> Result<ExeDetails> {
@@ -86,11 +87,16 @@ pub async fn get(file_path: &str) -> Result<ExeDetails> {
 
     let publisher = get_valid_str(&details["publisher"]).unwrap_or_default();
 
+    let executable_type = pe::get_executable_type(Path::new(file_path))
+        .await
+        .unwrap_or(ExecutableType::Gui);
+
     Ok(ExeDetails {
         name: name.to_owned(),
         version: version.to_owned(),
         publisher: publisher.to_owned(),
         icon,
+        executable_type,
     })
 }
 

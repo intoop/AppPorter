@@ -248,14 +248,21 @@ export type EntryInput =
     | ({ type: "archive" } & ArchiveEntryInput)
     | ({ type: "dir" } & DirEntryInput)
     | ({ type: "executable" } & ExecutableEntryInput);
+export type EntryPoint = {
+    name: string;
+    path: string;
+    executable_type: ExecutableType;
+};
 export type ExeDetails = {
     name: string;
     version: string;
     publisher: string;
     icon: string;
+    executable_type: ExecutableType;
 };
 export type ExecutableEntry = Record<string, never>;
 export type ExecutableEntryInput = { path: string };
+export type ExecutableType = "gui" | "cli";
 export type File<M> = { "file.copy": FileCopy<M> };
 export type FileCopy<M> = {
     from: string;
@@ -286,7 +293,7 @@ export type InputType =
     | "path"
     | { select: SelectInput };
 export type InstallOperation = {
-    new_app: NewApp[];
+    new_app: NewApp;
     tasks: Task<Forward>[];
     library_path: string;
 };
@@ -336,6 +343,7 @@ export type NewApp = {
     icon: string | null;
     publisher: string | null;
     version: string | null;
+    entry_points: EntryPoint[];
 };
 export type Operation =
     | { install: InstallOperation }

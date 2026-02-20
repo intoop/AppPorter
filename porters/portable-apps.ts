@@ -10,7 +10,6 @@ import {
     Entries,
     generateAppId,
     InstallOperation,
-    getExecutableType,
 } from "porter-sdk/types";
 
 export const metadata: Metadata = {
@@ -93,6 +92,12 @@ export async function config(entry_input: EntryInput) {
                         label: "Publisher",
                         type: "string",
                         default: metadata.publisher,
+                    },
+                    {
+                        name: "executable_type",
+                        label: "Executable Type",
+                        type: "string",
+                        default: metadata.executable_type,
                     },
                 ],
             },
@@ -254,7 +259,7 @@ export async function planInstall<T extends EntryInput>(
                 {
                     name: config_input.name,
                     path: target_path,
-                    executable_type: await getExecutableType(target_path),
+                    executable_type: config_input.executable_type,
                 },
             ],
         },

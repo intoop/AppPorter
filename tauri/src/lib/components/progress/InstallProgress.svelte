@@ -359,65 +359,119 @@
                                             </p>
                                         </div>
 
-                                        {#each installResult.new_app as app, i (app.id)}
-                                            <div class="space-y-2">
+                                        <div class="space-y-2">
+                                            <div
+                                                class="flex items-center justify-between"
+                                            >
                                                 <div
-                                                    class="flex items-center justify-between"
+                                                    class="flex items-center gap-2"
                                                 >
-                                                    <div
-                                                        class="flex items-center gap-2"
+                                                    <Play class="size-4" />
+                                                    <span
+                                                        class="text-sm font-medium"
+                                                        >{installResult.new_app
+                                                            .name}
+                                                        ID</span
                                                     >
-                                                        <Play class="size-4" />
-                                                        <span
-                                                            class="text-sm font-medium"
-                                                            >{app.name} ID</span
-                                                        >
-                                                    </div>
-                                                    <div
-                                                        class="flex items-center gap-1"
+                                                </div>
+                                                <div
+                                                    class="flex items-center gap-1"
+                                                >
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onclick={() =>
+                                                            handleCopy(
+                                                                installResult!
+                                                                    .new_app.id,
+                                                                "app-id",
+                                                            )}
                                                     >
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onclick={() =>
-                                                                handleCopy(
-                                                                    app.id,
-                                                                    `app-${i}`,
-                                                                )}
+                                                        {#if copiedIds["app-id"]}
+                                                            <CheckCircle
+                                                                class="mr-1 size-3 text-green-600"
+                                                            />
+                                                            Copied
+                                                        {:else}
+                                                            <Copy
+                                                                class="mr-1 size-3"
+                                                            />
+                                                            Copy
+                                                        {/if}
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                            <p
+                                                class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
+                                            >
+                                                {installResult.new_app.id}
+                                            </p>
+                                        </div>
+
+                                        {#if installResult.new_app.entry_points.length > 0}
+                                            {#each installResult.new_app.entry_points as entryPoint, i (`${entryPoint.path}-${i}`)}
+                                                <div class="space-y-2">
+                                                    <div
+                                                        class="flex items-center justify-between"
+                                                    >
+                                                        <div
+                                                            class="flex items-center gap-2"
                                                         >
-                                                            {#if copiedIds[`app-${i}`]}
-                                                                <CheckCircle
-                                                                    class="mr-1 size-3 text-green-600"
-                                                                />
-                                                                Copied
-                                                            {:else}
-                                                                <Copy
-                                                                    class="mr-1 size-3"
-                                                                />
-                                                                Copy
-                                                            {/if}
-                                                        </Button>
-                                                        {#if hasExe()}
+                                                            <Play
+                                                                class="size-4"
+                                                            />
+                                                            <span
+                                                                class="text-sm font-medium"
+                                                                >{entryPoint.name}
+                                                                ({entryPoint.executable_type})</span
+                                                            >
+                                                        </div>
+                                                        <div
+                                                            class="flex items-center gap-1"
+                                                        >
                                                             <Button
                                                                 variant="outline"
                                                                 size="sm"
-                                                                onclick={handleOpenExecutable}
+                                                                onclick={() =>
+                                                                    handleCopy(
+                                                                        entryPoint.path,
+                                                                        `entry-point-${i}`,
+                                                                    )}
                                                             >
-                                                                <Play
-                                                                    class="mr-1 size-3"
-                                                                />
-                                                                Open
+                                                                {#if copiedIds[`entry-point-${i}`]}
+                                                                    <CheckCircle
+                                                                        class="mr-1 size-3 text-green-600"
+                                                                    />
+                                                                    Copied
+                                                                {:else}
+                                                                    <Copy
+                                                                        class="mr-1 size-3"
+                                                                    />
+                                                                    Copy
+                                                                {/if}
                                                             </Button>
-                                                        {/if}
+                                                            {#if hasExe()}
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    onclick={handleOpenExecutable}
+                                                                >
+                                                                    <Play
+                                                                        class="mr-1 size-3"
+                                                                    />
+                                                                    Open
+                                                                </Button>
+                                                            {/if}
+                                                        </div>
                                                     </div>
+                                                    <p
+                                                        class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
+                                                    >
+                                                        {entryPoint.path}
+                                                    </p>
                                                 </div>
-                                                <p
-                                                    class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
-                                                >
-                                                    {app.id}
-                                                </p>
-                                            </div>
-                                        {/each}
+                                            {/each}
+                                        {/if}
                                     </div>
                                 {/if}
                             </div>
