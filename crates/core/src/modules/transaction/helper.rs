@@ -1,6 +1,6 @@
 use std::result::Result;
 
-use appporter_utils::{id, pe, types::ExecutableType};
+use appporter_utils::id;
 use specta::specta;
 use utils::config_file::ConfigFile as _;
 

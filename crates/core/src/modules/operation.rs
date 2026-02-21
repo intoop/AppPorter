@@ -1,5 +1,8 @@
 use crate::{
-    library::{app::NewApp, database::AppDatabase},
+    library::{
+        app::{App, NewApp},
+        database::AppDatabase,
+    },
     prelude::*,
     transaction::{
         Transaction,
@@ -121,7 +124,28 @@ impl Operation {
         };
 
         let mut transaction = Transaction::new(tasks, tx)?;
-        transaction.execute().await
+        transaction.execute().await?;
+
+        match self {
+            Operation::Install(operation) => {
+                App::from(operation.new_app.clone()).await?.create().await?;
+            }
+            Operation::Uninstall(operation) => {}
+            Operation::Update(operation) => {
+                todo!()
+            }
+            Operation::Modify(operation) => {
+                todo!()
+            }
+            Operation::Reintegrate(operation) => {
+                todo!()
+            }
+            Operation::Repair(operation) => {
+                todo!()
+            }
+        };
+
+        Ok(())
     }
 }
 

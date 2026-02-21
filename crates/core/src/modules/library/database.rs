@@ -37,25 +37,18 @@ impl AppDatabase {
     }
 
     async fn create_tables(&self) -> Result<()> {
+        query("DROP TABLE IF EXISTS app_index")
+            .execute(&self.pool)
+            .await?;
+
         query(
             "
-            CREATE TABLE IF NOT EXISTS app_index (
+            CREATE TABLE IF NOT EXISTS app_index_v2 (
                 id TEXT PRIMARY KEY NOT NULL,
-                timestamp_add TEXT NOT NULL,
-                timestamp_update TEXT NOT NULL,
                 name TEXT NOT NULL,
-                icon TEXT,
-                publisher TEXT,
-                version TEXT,
-                porter_id TEXT NOT NULL,
-                porter_version TEXT NOT NULL,
-                porter_author TEXT NOT NULL,
-                library_path TEXT NOT NULL,
-                forward_tasks TEXT NOT NULL,
-                inverse_tasks TEXT NOT NULL,
-                validation_status TEXT NOT NULL,
                 manifest_path TEXT NOT NULL,
-                last_modified INTEGER NOT NULL
+                last_modified INTEGER NOT NULL,
+                data TEXT NOT NULL
             )
             ",
         )
@@ -106,7 +99,7 @@ impl AppDatabase {
         let app: App = serde_json::from_str(&content)?;
 
         let existing: Option<(String, i64)> =
-            query("SELECT id, last_modified FROM app_index WHERE id = ?")
+            query("SELECT id, last_modified FROM app_index_v2 WHERE id = ?")
                 .bind(&app.id)
                 .fetch_optional(&self.pool)
                 .await?
@@ -121,58 +114,30 @@ impl AppDatabase {
         if existing.is_some() {
             query(
                 "
-                UPDATE app_index
-                SET timestamp_add = ?, timestamp_update = ?, name = ?, icon = ?, publisher = ?, version = ?,
-                    porter_id = ?, porter_version = ?, porter_author = ?,
-                    library_path = ?, forward_tasks = ?, inverse_tasks = ?,
-                    validation_status = ?, manifest_path = ?, last_modified = ?
+                UPDATE app_index_v2
+                SET name = ?, manifest_path = ?, last_modified = ?, data = ?
                 WHERE id = ?
                 ",
             )
-            .bind(&app.timestamp_add)
-            .bind(&app.timestamp_update)
             .bind(&app.name)
-            .bind(&app.icon)
-            .bind(&app.publisher)
-            .bind(&app.version)
-            .bind(&app.porter_id)
-            .bind(&app.porter_version)
-            .bind(&app.porter_author)
-            .bind(serde_json::to_string(&app.library_path)?)
-            .bind(serde_json::to_string(&app.forward_tasks)?)
-            .bind(serde_json::to_string(&app.inverse_tasks)?)
-            .bind(serde_json::to_string(&app.validation_status)?)
             .bind(manifest_path_str)
             .bind(last_modified)
+            .bind(&content)
             .bind(&app.id)
             .execute(&self.pool)
             .await?;
         } else {
             query(
                 "
-                INSERT INTO app_index (id, timestamp_add, timestamp_update, name, icon, publisher, version,
-                    porter_id, porter_version, porter_author,
-                    library_path, forward_tasks, inverse_tasks,
-                    validation_status, manifest_path, last_modified)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO app_index_v2 (id, name, manifest_path, last_modified, data)
+                VALUES (?, ?, ?, ?, ?)
                 ",
             )
             .bind(&app.id)
-            .bind(&app.timestamp_add)
-            .bind(&app.timestamp_update)
             .bind(&app.name)
-            .bind(&app.icon)
-            .bind(&app.publisher)
-            .bind(&app.version)
-            .bind(&app.porter_id)
-            .bind(&app.porter_version)
-            .bind(&app.porter_author)
-            .bind(serde_json::to_string(&app.library_path)?)
-            .bind(serde_json::to_string(&app.forward_tasks)?)
-            .bind(serde_json::to_string(&app.inverse_tasks)?)
-            .bind(serde_json::to_string(&app.validation_status)?)
             .bind(manifest_path_str)
             .bind(last_modified)
+            .bind(&content)
             .execute(&self.pool)
             .await?;
         }
@@ -183,33 +148,14 @@ impl AppDatabase {
     pub async fn get_app_info(&self, id: &str) -> Result<Option<App>> {
         use sqlx::Row as _;
 
-        let row = query(
-            "SELECT id, timestamp_add, timestamp_update, name, icon, publisher, version,
-                    porter_id, porter_version, porter_author,
-                    library_path, forward_tasks, inverse_tasks, validation_status
-             FROM app_index WHERE id = ?",
-        )
-        .bind(id)
-        .fetch_optional(&self.pool)
-        .await?;
+        let row = query("SELECT data FROM app_index_v2 WHERE id = ?")
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await?;
 
         if let Some(row) = row {
-            Ok(Some(App {
-                id: row.get(0),
-                timestamp_add: row.get(1),
-                timestamp_update: row.get(2),
-                name: row.get(3),
-                icon: row.get(4),
-                publisher: row.get(5),
-                version: row.get(6),
-                porter_id: row.get(7),
-                porter_version: row.get(8),
-                porter_author: row.get(9),
-                library_path: serde_json::from_str(&row.get::<String, _>(10))?,
-                forward_tasks: serde_json::from_str(&row.get::<String, _>(11))?,
-                inverse_tasks: serde_json::from_str(&row.get::<String, _>(12))?,
-                validation_status: serde_json::from_str(&row.get::<String, _>(13))?,
-            }))
+            let data: String = row.get(0);
+            Ok(Some(serde_json::from_str(&data)?))
         } else {
             Ok(None)
         }
@@ -218,36 +164,27 @@ impl AppDatabase {
     pub async fn get_all_apps(&self) -> Result<Vec<App>> {
         use sqlx::Row as _;
 
-        let rows = query(
-            "SELECT id, timestamp_add, timestamp_update, name, icon, publisher, version,
-                    porter_id, porter_version, porter_author,
-                    library_path, forward_tasks, inverse_tasks, validation_status
-             FROM app_index",
-        )
-        .fetch_all(&self.pool)
-        .await?;
+        let rows = query("SELECT data FROM app_index_v2")
+            .fetch_all(&self.pool)
+            .await?;
 
         let mut apps = Vec::new();
         for row in rows {
-            apps.push(App {
-                id: row.get(0),
-                timestamp_add: row.get(1),
-                timestamp_update: row.get(2),
-                name: row.get(3),
-                icon: row.get(4),
-                publisher: row.get(5),
-                version: row.get(6),
-                porter_id: row.get(7),
-                porter_version: row.get(8),
-                porter_author: row.get(9),
-                library_path: serde_json::from_str(&row.get::<String, _>(10))?,
-                forward_tasks: serde_json::from_str(&row.get::<String, _>(11))?,
-                inverse_tasks: serde_json::from_str(&row.get::<String, _>(12))?,
-                validation_status: serde_json::from_str(&row.get::<String, _>(13))?,
-            });
+            let data: String = row.get(0);
+            if let Ok(app) = serde_json::from_str(&data) {
+                apps.push(app);
+            }
         }
 
         Ok(apps)
+    }
+
+    pub async fn remove_app(&self, id: &str) -> Result<()> {
+        query("DELETE FROM app_index_v2 WHERE id = ?")
+            .bind(id)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
     }
 }
 
