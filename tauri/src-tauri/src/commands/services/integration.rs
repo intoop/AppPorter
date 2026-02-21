@@ -1,6 +1,6 @@
 use appporter_app::integration::{cli, context_menu, elevate, exit, theme};
 
-use crate::prelude::*;
+use crate::{commands::forward_channel, prelude::*};
 
 #[command(async)]
 #[specta]
@@ -29,15 +29,8 @@ pub(crate) async fn exit(code: i32) -> Result<()> {
 #[command(async)]
 #[specta]
 pub(crate) async fn cli(app_handle: AppHandle) -> Result<()> {
-    let (tx, mut rx) = tokio::sync::mpsc::channel::<(String, Vec<String>)>(100);
-
-    tokio::spawn(async move {
-        while let Some(progress) = rx.recv().await {
-            let _ = app_handle.emit(&progress.0, progress.1);
-        }
-    });
-
-    cli::cli(&OptionalSender(Some(tx))).await.map_cmd_err()
+    let tx = forward_channel(app_handle).await?;
+    cli::cli(&tx).await.map_cmd_err()
 }
 
 #[command(async)]

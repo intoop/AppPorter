@@ -1,21 +1,12 @@
 use appporter_utils::{archive_preview, download, icon, metadata, open, system_info, validation};
 
-use crate::prelude::*;
+use crate::{commands::forward_channel_with_name, prelude::*};
 
 #[command(async)]
 #[specta]
 pub(crate) async fn download_from_url(url: &str, app_handle: AppHandle) -> Result<PathBuf> {
-    let (tx, mut rx) = tokio::sync::mpsc::channel(100);
-
-    tokio::spawn(async move {
-        while let Some(progress) = rx.recv().await {
-            let _ = app_handle.emit("download-progress", progress);
-        }
-    });
-
-    download::from_url(url, &OptionalSender(Some(tx)))
-        .await
-        .map_cmd_err()
+    let tx = forward_channel_with_name(app_handle, "download-progress".to_owned()).await?;
+    download::from_url(url, &tx).await.map_cmd_err()
 }
 
 #[command(async)]
@@ -84,20 +75,8 @@ pub(crate) async fn open_program_from_archive(
     password: Option<&str>,
     app_handle: AppHandle,
 ) -> Result<()> {
-    let (tx, mut rx) = tokio::sync::mpsc::channel(100);
-
-    tokio::spawn(async move {
-        while let Some(progress) = rx.recv().await {
-            let _ = app_handle.emit("extract-progress", progress);
-        }
-    });
-
-    open::program_from_archive(
-        Path::new(archive_path),
-        executable_path,
-        password,
-        &OptionalSender(Some(tx)),
-    )
-    .await
-    .map_cmd_err()
+    let tx = forward_channel_with_name(app_handle, "extract-progress".to_owned()).await?;
+    open::program_from_archive(Path::new(archive_path), executable_path, password, &tx)
+        .await
+        .map_cmd_err()
 }
