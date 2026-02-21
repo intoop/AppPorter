@@ -37,13 +37,13 @@ impl AppDatabase {
     }
 
     async fn create_tables(&self) -> Result<()> {
-        query("DROP TABLE IF EXISTS app_index")
+        query("DROP TABLE IF EXISTS app_index_v2")
             .execute(&self.pool)
             .await?;
 
         query(
             "
-            CREATE TABLE IF NOT EXISTS app_index_v2 (
+            CREATE TABLE IF NOT EXISTS app_index (
                 id TEXT PRIMARY KEY NOT NULL,
                 name TEXT NOT NULL,
                 manifest_path TEXT NOT NULL,
@@ -99,7 +99,7 @@ impl AppDatabase {
         let app: App = serde_json::from_str(&content)?;
 
         let existing: Option<(String, i64)> =
-            query("SELECT id, last_modified FROM app_index_v2 WHERE id = ?")
+            query("SELECT id, last_modified FROM app_index WHERE id = ?")
                 .bind(&app.id)
                 .fetch_optional(&self.pool)
                 .await?
@@ -114,7 +114,7 @@ impl AppDatabase {
         if existing.is_some() {
             query(
                 "
-                UPDATE app_index_v2
+                UPDATE app_index
                 SET name = ?, manifest_path = ?, last_modified = ?, data = ?
                 WHERE id = ?
                 ",
@@ -129,7 +129,7 @@ impl AppDatabase {
         } else {
             query(
                 "
-                INSERT INTO app_index_v2 (id, name, manifest_path, last_modified, data)
+                INSERT INTO app_index (id, name, manifest_path, last_modified, data)
                 VALUES (?, ?, ?, ?, ?)
                 ",
             )
@@ -148,7 +148,7 @@ impl AppDatabase {
     pub async fn get_app_info(&self, id: &str) -> Result<Option<App>> {
         use sqlx::Row as _;
 
-        let row = query("SELECT data FROM app_index_v2 WHERE id = ?")
+        let row = query("SELECT data FROM app_index WHERE id = ?")
             .bind(id)
             .fetch_optional(&self.pool)
             .await?;
@@ -164,7 +164,7 @@ impl AppDatabase {
     pub async fn get_all_apps(&self) -> Result<Vec<App>> {
         use sqlx::Row as _;
 
-        let rows = query("SELECT data FROM app_index_v2")
+        let rows = query("SELECT data FROM app_index")
             .fetch_all(&self.pool)
             .await?;
 
@@ -180,7 +180,7 @@ impl AppDatabase {
     }
 
     pub async fn remove_app(&self, id: &str) -> Result<()> {
-        query("DELETE FROM app_index_v2 WHERE id = ?")
+        query("DELETE FROM app_index WHERE id = ?")
             .bind(id)
             .execute(&self.pool)
             .await?;
