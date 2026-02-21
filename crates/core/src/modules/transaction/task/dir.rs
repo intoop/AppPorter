@@ -6,7 +6,10 @@ use super::{
 };
 use crate::{
     prelude::*,
-    transaction::task::{TaskHandle, TaskMode},
+    transaction::{
+        progress,
+        task::{TaskHandle, TaskMode},
+    },
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -91,9 +94,7 @@ impl TaskRollback<Forward> for DirCopy<Forward> {
 #[async_trait]
 impl TaskPrepare<Forward> for DirCopy<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
-        let from_c = self.from.clone();
-        let to_c = self.to.clone();
-        let handle = tokio::task::spawn_blocking(move || copy(&from_c, &to_c)).await??;
+        let handle = copy(&self.from, &self.to, &progress::SENDER.get()).await?;
         Ok(ForwardHandle::DirCopy(DirCopyForwardHandle {
             handle,
             from: self.from.clone(),
@@ -228,9 +229,7 @@ impl TaskRollback<Forward> for DirMove<Forward> {
 #[async_trait]
 impl TaskPrepare<Forward> for DirMove<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
-        let from_c = self.from.clone();
-        let to_c = self.to.clone();
-        let handle = tokio::task::spawn_blocking(move || r#move(&from_c, &to_c)).await??;
+        let handle = r#move(&self.from, &self.to, &progress::SENDER.get()).await?;
         Ok(ForwardHandle::DirMove(DirMoveForwardHandle {
             handle,
             from: self.from.clone(),

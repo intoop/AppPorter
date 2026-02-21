@@ -15,7 +15,7 @@ pub enum MoveHandle {
     },
 }
 
-pub fn r#move(src: &Path, dst: &Path) -> Result<MoveHandle> {
+pub async fn r#move(src: &Path, dst: &Path, tx: &OptionalSender<u32>) -> Result<MoveHandle> {
     let src_abs = std::fs::canonicalize(src).unwrap_or_else(|_| src.to_path_buf());
     let dst_parent = dst
         .parent()
@@ -32,7 +32,30 @@ pub fn r#move(src: &Path, dst: &Path) -> Result<MoveHandle> {
         std::fs::create_dir_all(dst_parent_path)
             .with_context(|| format!("Failed to create directory {}", dst_parent_path.display()))?;
         let temp_dir = tempfile::TempDir::new_in(dst_parent_path).context("File system error")?;
-        copy(src, temp_dir.path())?;
+        let src_c = src.to_path_buf();
+        let temp_path = temp_dir.path().to_path_buf();
+        let tx_clone = tx.clone();
+        tokio::task::spawn_blocking(move || {
+            fs_extra::dir::copy_with_progress(
+                &src_c,
+                &temp_path,
+                &fs_extra::dir::CopyOptions::new().content_only(true),
+                |info| {
+                    let pct = if info.total_bytes > 0 {
+                        u32::try_from((info.copied_bytes * 100 / info.total_bytes).min(100))
+                            .unwrap_or(100)
+                    } else {
+                        100
+                    };
+                    if let Some(sender) = &tx_clone.0 {
+                        let _ = sender.blocking_send(pct);
+                    }
+                    fs_extra::dir::TransitProcessResult::ContinueOrAbort
+                },
+            )
+        })
+        .await?
+        .context("File system copy error")?;
         Ok(MoveHandle::CopyRename {
             temp_dir,
             src: src.to_path_buf(),
@@ -61,17 +84,35 @@ pub struct CopyHandle {
     dest: PathBuf,
 }
 
-pub fn copy(src: &Path, dst: &Path) -> Result<CopyHandle> {
+pub async fn copy(src: &Path, dst: &Path, tx: &OptionalSender<u32>) -> Result<CopyHandle> {
     let parent_path = dst.parent().context("Invalid path")?;
-    std::fs::create_dir_all(parent_path)
+    tokio::fs::create_dir_all(parent_path)
+        .await
         .with_context(|| format!("Failed to create directory {}", parent_path.display()))?;
     let temp_dir = tempfile::TempDir::new_in(parent_path).context("File system error")?;
-
-    fs_extra::dir::copy(
-        src,
-        temp_dir.path(),
-        &fs_extra::dir::CopyOptions::new().content_only(true),
-    )
+    let src_c = src.to_path_buf();
+    let temp_path = temp_dir.path().to_path_buf();
+    let tx_clone = tx.clone();
+    tokio::task::spawn_blocking(move || {
+        fs_extra::dir::copy_with_progress(
+            &src_c,
+            &temp_path,
+            &fs_extra::dir::CopyOptions::new().content_only(true),
+            |info| {
+                let pct = if info.total_bytes > 0 {
+                    u32::try_from((info.copied_bytes * 100 / info.total_bytes).min(100))
+                        .unwrap_or(100)
+                } else {
+                    100
+                };
+                if let Some(sender) = &tx_clone.0 {
+                    let _ = sender.blocking_send(pct);
+                }
+                fs_extra::dir::TransitProcessResult::ContinueOrAbort
+            },
+        )
+    })
+    .await?
     .context("File system copy error")?;
 
     Ok(CopyHandle {

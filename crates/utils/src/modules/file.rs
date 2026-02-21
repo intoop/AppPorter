@@ -1,5 +1,7 @@
 use std::io::Write as _;
 
+use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+
 use crate::prelude::*;
 
 #[derive(Debug)]
@@ -38,22 +40,58 @@ pub struct CopyHandle {
     dest: PathBuf,
 }
 
-pub fn copy(from: &Path, to: &Path) -> Result<CopyHandle> {
+pub async fn copy(from: &Path, to: &Path, tx: &OptionalSender<u32>) -> Result<CopyHandle> {
     let parent_path = to.parent().context("Invalid path")?;
-    std::fs::create_dir_all(parent_path)
+    tokio::fs::create_dir_all(parent_path)
+        .await
         .with_context(|| format!("Failed to create directory {}", parent_path.display()))?;
-    let mut temp_file = tempfile::NamedTempFile::new_in(parent_path)
+
+    let named_temp = tempfile::NamedTempFile::new_in(parent_path)
         .with_context(|| format!("Failed to create temp file in {}", parent_path.display()))?;
+    let temp_path = named_temp.into_temp_path();
 
-    std::io::copy(&mut std::fs::File::open(from)?, temp_file.as_file_mut())
-        .with_context(|| format!("Failed to copy from {} to temp", from.display()))?;
+    let total = tokio::fs::metadata(from)
+        .await
+        .with_context(|| format!("Failed to read metadata for {}", from.display()))?
+        .len();
 
-    temp_file
-        .as_file()
-        .sync_all()
-        .context("Failed to sync temp file")?;
+    let mut src = tokio::fs::File::open(from)
+        .await
+        .with_context(|| format!("Failed to open source file {}", from.display()))?;
+    let mut dst = tokio::fs::OpenOptions::new()
+        .write(true)
+        .open(&temp_path)
+        .await
+        .context("Failed to open temp file for writing")?;
 
-    let temp_path = temp_file.into_temp_path();
+    let mut buf = vec![0u8; 64 * 1024];
+    let mut copied = 0u64;
+    let mut last_pct = u32::MAX;
+
+    loop {
+        let n = src
+            .read(&mut buf)
+            .await
+            .context("Failed to read source file")?;
+        if n == 0 {
+            break;
+        }
+        dst.write_all(&buf[..n])
+            .await
+            .context("Failed to write to temp file")?;
+        copied += n as u64;
+        let pct = if total > 0 {
+            u32::try_from((copied * 100 / total).min(100)).unwrap_or(100)
+        } else {
+            100
+        };
+        if pct != last_pct {
+            let _ = tx.send(pct).await;
+            last_pct = pct;
+        }
+    }
+
+    dst.sync_all().await.context("Failed to sync temp file")?;
 
     Ok(CopyHandle {
         temp_path,
