@@ -2,7 +2,7 @@ use sqlx::{query, sqlite::SqlitePool};
 use tokio::sync::OnceCell;
 
 use crate::{
-    porter::js::{JsPorter, Metadata, get},
+    porter::js::{Metadata, get},
     prelude::*,
 };
 
@@ -168,20 +168,6 @@ impl PorterDatabase {
                 description,
             },
         ))
-    }
-
-    pub async fn get_porter(&self, identifier: &str) -> Result<Option<JsPorter>> {
-        let Some(metadata) = self.get_metadata(identifier).await? else {
-            return Ok(None);
-        };
-
-        let entries = get::entries(identifier).await?;
-
-        Ok(Some(JsPorter {
-            metadata,
-            entries,
-            config: None,
-        }))
     }
 
     pub async fn get_all_metadata(&self) -> Result<Vec<Metadata>> {

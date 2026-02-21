@@ -5,7 +5,7 @@ use appporter_core::{
     porter::{
         PorterProvider as _,
         database::PorterDatabase,
-        js::{Config, Entries, EntryInput, Metadata, get},
+        js::{Config, Entries, EntryInput, JsPorter, Metadata, get},
     },
 };
 use serde_json::Value;
@@ -25,17 +25,12 @@ pub(crate) async fn plan_porter_install(
     entry_input: EntryInput,
     config_values: HashMap<String, Value>,
 ) -> Result<InstallOperation> {
-    PorterDatabase::global()
-        .await
-        .map_cmd_err()?
-        .get_porter(porter_id)
-        .await
-        .map_cmd_err()?
-        .ok_or_else(|| anyhow::anyhow!("Porter not found: {porter_id}"))
-        .map_cmd_err()?
-        .plan_install(entry_input, config_values)
-        .await
-        .map_cmd_err()
+    JsPorter {
+        id: porter_id.to_owned(),
+    }
+    .plan_install(entry_input, config_values)
+    .await
+    .map_cmd_err()
 }
 
 #[command(async)]
@@ -52,27 +47,11 @@ pub(crate) async fn get_all_porter_metadata() -> Result<Vec<Metadata>> {
 #[command(async)]
 #[specta]
 pub(crate) async fn get_porter_entries(porter_id: &str) -> Result<Entries> {
-    let porter_database = PorterDatabase::global().await.map_cmd_err()?;
-    let porter = porter_database
-        .get_porter(porter_id)
-        .await
-        .map_cmd_err()?
-        .ok_or_else(|| anyhow::anyhow!("Porter not found: {porter_id}"))
-        .map_cmd_err()?;
-
-    Ok(porter.entries)
+    get::entries(porter_id).await.map_cmd_err()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn get_porter_config(porter_id: &str, entry_input: EntryInput) -> Result<Config> {
-    let porter_database = PorterDatabase::global().await.map_cmd_err()?;
-    porter_database
-        .get_porter(porter_id)
-        .await
-        .map_cmd_err()?
-        .ok_or_else(|| anyhow::anyhow!("Porter not found: {porter_id}"))
-        .map_cmd_err()?;
-
     get::config(porter_id, entry_input).await.map_cmd_err()
 }
