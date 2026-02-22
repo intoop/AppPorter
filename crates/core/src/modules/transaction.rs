@@ -2,8 +2,6 @@ pub mod helper;
 pub mod progress;
 pub mod task;
 
-use task::{TaskPrepare as _, TaskRollback as _};
-
 use crate::{
     prelude::*,
     transaction::task::{HandleEnum, TaskEnum},
@@ -24,9 +22,12 @@ pub enum Stage {
 }
 
 impl Transaction {
-    pub fn new(tasks: Vec<TaskEnum>, progress_sender: OptionalSender<u32>) -> Result<Self> {
+    pub fn new(
+        tasks: Vec<TaskEnum>,
+        progress_sender: OptionalSender<(String, f32)>,
+    ) -> Result<Self> {
         progress::SENDER
-            .set(progress_sender)
+            .set_sender(progress_sender)
             .context("Failed to set progress sender")?;
         Ok(Transaction {
             tasks,
@@ -39,18 +40,33 @@ impl Transaction {
         let mut rollback_tasks: Vec<TaskEnum> = Vec::with_capacity(task_count);
         let mut handles: Vec<HandleEnum> = Vec::with_capacity(task_count);
 
-        for index in 0..task_count {
-            match &self.tasks[index] {
+        let mut total_progress = 0.0;
+        for (index, task) in self.tasks.iter().enumerate() {
+            let is_progress = match task {
+                TaskEnum::Forward(task) => task.clone().resolve().progress(),
+                TaskEnum::Inverse(task) => task.clone().resolve().progress(),
+            };
+            if is_progress {
+                total_progress += 100.0;
+            } else {
+                total_progress += 1.0;
+            }
+        }
+
+        for (index, task) in self.tasks.iter().enumerate() {
+            match task {
                 TaskEnum::Forward(task) => {
-                    let rollback_task = task.get_rollback_task().await?;
+                    progress::SENDER.set_index(index);
+                    let rollback_task = task.clone().resolve().get_rollback_task().await?;
                     rollback_tasks.push(TaskEnum::Inverse(rollback_task));
-                    let execute_handle = task.prepare().await?;
+                    let execute_handle = task.clone().resolve().prepare().await?;
                     handles.push(HandleEnum::Forward(execute_handle));
                 }
                 TaskEnum::Inverse(task) => {
-                    let rollback_task = task.get_rollback_task().await?;
+                    progress::SENDER.set_index(index);
+                    let rollback_task = task.clone().resolve().get_rollback_task().await?;
                     rollback_tasks.push(TaskEnum::Forward(rollback_task));
-                    let execute_handle = task.prepare().await?;
+                    let execute_handle = task.clone().resolve().prepare().await?;
                     handles.push(HandleEnum::Inverse(execute_handle));
                 }
             }

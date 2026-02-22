@@ -1,12 +1,10 @@
 use async_trait::async_trait;
 use utils::archive;
 
-use super::{
-    Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskPrepare, TaskRollback, progress,
-};
+use super::{Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskTrait, progress};
 use crate::{
     prelude::*,
-    transaction::task::{TaskHandle, TaskMode},
+    transaction::task::{Task, TaskCategory, TaskHandle, TaskMode},
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -16,35 +14,19 @@ pub enum Archive<M: TaskMode> {
     Extract(ArchiveExtract<M>),
 }
 
-#[async_trait]
-impl TaskPrepare<Forward> for Archive<Forward> {
-    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
-        let Archive::Extract(task) = self;
-        task.prepare().await
+impl TaskCategory<Forward> for Archive<Forward> {
+    fn resolve(self) -> Box<dyn TaskTrait<Forward> + Send> {
+        match self {
+            Archive::Extract(task) => Box::new(task),
+        }
     }
 }
 
-#[async_trait]
-impl TaskPrepare<Inverse> for Archive<Inverse> {
-    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
-        let Archive::Extract(task) = self;
-        task.prepare().await
-    }
-}
-
-#[async_trait]
-impl TaskRollback<Forward> for Archive<Forward> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
-        let Archive::Extract(task) = self;
-        task.get_rollback_task().await
-    }
-}
-
-#[async_trait]
-impl TaskRollback<Inverse> for Archive<Inverse> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
-        let Archive::Extract(task) = self;
-        task.get_rollback_task().await
+impl TaskCategory<Inverse> for Archive<Inverse> {
+    fn resolve(self) -> Box<dyn TaskTrait<Inverse> + Send> {
+        match self {
+            Archive::Extract(task) => Box::new(task),
+        }
     }
 }
 
@@ -58,20 +40,19 @@ pub struct ArchiveExtract<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskRollback<Forward> for ArchiveExtract<Forward> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
+impl TaskTrait<Forward> for ArchiveExtract<Forward> {
+    fn progress(&self) -> bool {
+        true
+    }
+    async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
         let existed_before = self.destination_path.exists();
-        Ok(super::Task::Archive(Archive::Extract(ArchiveExtract {
+        Ok(Task::Archive(Archive::Extract(ArchiveExtract {
             task_mode: std::marker::PhantomData,
             archive_path: PathBuf::default(),
             destination_path: self.destination_path.clone(),
             password: Some(serde_json::to_string(&existed_before)?),
         })))
     }
-}
-
-#[async_trait]
-impl TaskPrepare<Forward> for ArchiveExtract<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         let handle = archive::extract_all(
             &self.archive_path,
@@ -81,7 +62,9 @@ impl TaskPrepare<Forward> for ArchiveExtract<Forward> {
         )
         .await
         .with_context(|| format!("Failed to extract archive {}", self.archive_path.display()))?;
-        Ok(ForwardHandle::Archive(ArchiveExtractForwardHandle { handle }))
+        Ok(ForwardHandle::ArchiveExtract(ArchiveExtractForwardHandle {
+            handle,
+        }))
     }
 }
 
@@ -102,8 +85,11 @@ impl TaskCommit<Forward> for ArchiveExtractForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollback<Inverse> for ArchiveExtract<Inverse> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
+impl TaskTrait<Inverse> for ArchiveExtract<Inverse> {
+    fn progress(&self) -> bool {
+        false
+    }
+    async fn get_rollback_task(&self) -> Result<Task<Forward>> {
         let existed_before = self
             .password
             .as_deref()
@@ -111,14 +97,14 @@ impl TaskRollback<Inverse> for ArchiveExtract<Inverse> {
             .unwrap_or(false);
 
         if existed_before {
-            Ok(super::Task::Archive(Archive::Extract(ArchiveExtract {
+            Ok(Task::Archive(Archive::Extract(ArchiveExtract {
                 task_mode: std::marker::PhantomData,
                 archive_path: self.archive_path.clone(),
                 destination_path: self.destination_path.clone(),
                 password: None,
             })))
         } else {
-            Ok(super::Task::Archive(Archive::Extract(ArchiveExtract {
+            Ok(Task::Archive(Archive::Extract(ArchiveExtract {
                 task_mode: std::marker::PhantomData,
                 archive_path: PathBuf::default(),
                 destination_path: PathBuf::default(),
@@ -126,10 +112,7 @@ impl TaskRollback<Inverse> for ArchiveExtract<Inverse> {
             })))
         }
     }
-}
 
-#[async_trait]
-impl TaskPrepare<Inverse> for ArchiveExtract<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         let existed_before = self
             .password

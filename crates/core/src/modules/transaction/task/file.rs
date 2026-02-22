@@ -4,14 +4,12 @@ use utils::{
     folder::{DeleteHandle, delete},
 };
 
-use super::{
-    Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskPrepare, TaskRollback,
-};
+use super::{Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskTrait};
 use crate::{
     prelude::*,
     transaction::{
         progress,
-        task::{TaskHandle, TaskMode},
+        task::{Task, TaskCategory, TaskHandle, TaskMode},
     },
 };
 
@@ -22,35 +20,19 @@ pub enum File<M: TaskMode> {
     Copy(FileCopy<M>),
 }
 
-#[async_trait]
-impl TaskPrepare<Forward> for File<Forward> {
-    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
-        let File::Copy(task) = self;
-        task.prepare().await
+impl TaskCategory<Forward> for File<Forward> {
+    fn resolve(self) -> Box<dyn TaskTrait<Forward> + Send> {
+        match self {
+            File::Copy(task) => Box::new(task),
+        }
     }
 }
 
-#[async_trait]
-impl TaskPrepare<Inverse> for File<Inverse> {
-    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
-        let File::Copy(task) = self;
-        task.prepare().await
-    }
-}
-
-#[async_trait]
-impl TaskRollback<Forward> for File<Forward> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
-        let File::Copy(task) = self;
-        task.get_rollback_task().await
-    }
-}
-
-#[async_trait]
-impl TaskRollback<Inverse> for File<Inverse> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
-        let File::Copy(task) = self;
-        task.get_rollback_task().await
+impl TaskCategory<Inverse> for File<Inverse> {
+    fn resolve(self) -> Box<dyn TaskTrait<Inverse> + Send> {
+        match self {
+            File::Copy(task) => Box::new(task),
+        }
     }
 }
 
@@ -66,20 +48,21 @@ pub struct FileCopy<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskRollback<Forward> for FileCopy<Forward> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
+impl TaskTrait<Forward> for FileCopy<Forward> {
+    fn progress(&self) -> bool {
+        true
+    }
+
+    async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
         let to_existed_before = self.to.exists();
-        Ok(super::Task::File(File::Copy(FileCopy {
+        Ok(Task::File(File::Copy(FileCopy {
             task_mode: std::marker::PhantomData,
             from: PathBuf::default(),
             to: self.to.clone(),
             to_existed_before: Some(to_existed_before),
         })))
     }
-}
 
-#[async_trait]
-impl TaskPrepare<Forward> for FileCopy<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         let handle = copy(&self.from, &self.to, &progress::SENDER.get()).await?;
         Ok(ForwardHandle::FileCopy(FileCopyForwardHandle {
@@ -117,17 +100,21 @@ impl TaskCommit<Forward> for FileCopyForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollback<Inverse> for FileCopy<Inverse> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
+impl TaskTrait<Inverse> for FileCopy<Inverse> {
+    fn progress(&self) -> bool {
+        false
+    }
+
+    async fn get_rollback_task(&self) -> Result<Task<Forward>> {
         if self.to_existed_before.unwrap_or(false) {
-            Ok(super::Task::File(File::Copy(FileCopy {
+            Ok(Task::File(File::Copy(FileCopy {
                 task_mode: std::marker::PhantomData,
                 from: self.from.clone(),
                 to: self.to.clone(),
                 to_existed_before: None,
             })))
         } else {
-            Ok(super::Task::File(File::Copy(FileCopy {
+            Ok(Task::File(File::Copy(FileCopy {
                 task_mode: std::marker::PhantomData,
                 from: PathBuf::default(),
                 to: PathBuf::default(),
@@ -135,10 +122,7 @@ impl TaskRollback<Inverse> for FileCopy<Inverse> {
             })))
         }
     }
-}
 
-#[async_trait]
-impl TaskPrepare<Inverse> for FileCopy<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         let backup = if self.to_existed_before.unwrap_or(false) {
             delete(&self.to)

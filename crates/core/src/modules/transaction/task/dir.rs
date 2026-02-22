@@ -1,14 +1,12 @@
 use async_trait::async_trait;
 use utils::folder::{CopyHandle, DeleteHandle, MoveHandle, copy, delete, r#move};
 
-use super::{
-    Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskPrepare, TaskRollback,
-};
+use super::{Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskTrait};
 use crate::{
     prelude::*,
     transaction::{
         progress,
-        task::{TaskHandle, TaskMode},
+        task::{Task, TaskCategory, TaskHandle, TaskMode},
     },
 };
 
@@ -23,46 +21,22 @@ pub enum Dir<M: TaskMode> {
     Delete(DirDelete<M>),
 }
 
-#[async_trait]
-impl TaskPrepare<Forward> for Dir<Forward> {
-    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
+impl TaskCategory<Forward> for Dir<Forward> {
+    fn resolve(self) -> Box<dyn TaskTrait<Forward> + Send> {
         match self {
-            Dir::Copy(task) => task.prepare().await,
-            Dir::Move(task) => task.prepare().await,
-            Dir::Delete(task) => task.prepare().await,
+            Dir::Copy(task) => Box::new(task),
+            Dir::Move(task) => Box::new(task),
+            Dir::Delete(task) => Box::new(task),
         }
     }
 }
 
-#[async_trait]
-impl TaskPrepare<Inverse> for Dir<Inverse> {
-    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
+impl TaskCategory<Inverse> for Dir<Inverse> {
+    fn resolve(self) -> Box<dyn TaskTrait<Inverse> + Send> {
         match self {
-            Dir::Copy(task) => task.prepare().await,
-            Dir::Move(task) => task.prepare().await,
-            Dir::Delete(task) => task.prepare().await,
-        }
-    }
-}
-
-#[async_trait]
-impl TaskRollback<Forward> for Dir<Forward> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
-        match self {
-            Dir::Copy(task) => task.get_rollback_task().await,
-            Dir::Move(task) => task.get_rollback_task().await,
-            Dir::Delete(task) => task.get_rollback_task().await,
-        }
-    }
-}
-
-#[async_trait]
-impl TaskRollback<Inverse> for Dir<Inverse> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
-        match self {
-            Dir::Copy(task) => task.get_rollback_task().await,
-            Dir::Move(task) => task.get_rollback_task().await,
-            Dir::Delete(task) => task.get_rollback_task().await,
+            Dir::Copy(task) => Box::new(task),
+            Dir::Move(task) => Box::new(task),
+            Dir::Delete(task) => Box::new(task),
         }
     }
 }
@@ -79,20 +53,21 @@ pub struct DirCopy<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskRollback<Forward> for DirCopy<Forward> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
+impl TaskTrait<Forward> for DirCopy<Forward> {
+    fn progress(&self) -> bool {
+        true
+    }
+
+    async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
         let to_existed_before = self.to.exists();
-        Ok(super::Task::Dir(Dir::Copy(DirCopy {
+        Ok(Task::Dir(Dir::Copy(DirCopy {
             task_mode: std::marker::PhantomData,
             from: PathBuf::default(),
             to: self.to.clone(),
             to_existed_before: Some(to_existed_before),
         })))
     }
-}
 
-#[async_trait]
-impl TaskPrepare<Forward> for DirCopy<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         let handle = copy(&self.from, &self.to, &progress::SENDER.get()).await?;
         Ok(ForwardHandle::DirCopy(DirCopyForwardHandle {
@@ -130,17 +105,21 @@ impl TaskCommit<Forward> for DirCopyForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollback<Inverse> for DirCopy<Inverse> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
+impl TaskTrait<Inverse> for DirCopy<Inverse> {
+    fn progress(&self) -> bool {
+        false
+    }
+
+    async fn get_rollback_task(&self) -> Result<Task<Forward>> {
         if self.to_existed_before.unwrap_or(false) {
-            Ok(super::Task::Dir(Dir::Copy(DirCopy {
+            Ok(Task::Dir(Dir::Copy(DirCopy {
                 task_mode: std::marker::PhantomData,
                 from: self.from.clone(),
                 to: self.to.clone(),
                 to_existed_before: None,
             })))
         } else {
-            Ok(super::Task::Dir(Dir::Copy(DirCopy {
+            Ok(Task::Dir(Dir::Copy(DirCopy {
                 task_mode: std::marker::PhantomData,
                 from: PathBuf::default(),
                 to: PathBuf::default(),
@@ -148,10 +127,7 @@ impl TaskRollback<Inverse> for DirCopy<Inverse> {
             })))
         }
     }
-}
 
-#[async_trait]
-impl TaskPrepare<Inverse> for DirCopy<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         let backup = if self.to_existed_before.unwrap_or(false) {
             delete(&self.to)
@@ -214,20 +190,21 @@ pub struct DirMove<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskRollback<Forward> for DirMove<Forward> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
+impl TaskTrait<Forward> for DirMove<Forward> {
+    fn progress(&self) -> bool {
+        true
+    }
+
+    async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
         let to_existed_before = self.to.exists();
-        Ok(super::Task::Dir(Dir::Move(DirMove {
+        Ok(Task::Dir(Dir::Move(DirMove {
             task_mode: std::marker::PhantomData,
             from: self.from.clone(),
             to: self.to.clone(),
             to_existed_before: Some(to_existed_before),
         })))
     }
-}
 
-#[async_trait]
-impl TaskPrepare<Forward> for DirMove<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         let handle = r#move(&self.from, &self.to, &progress::SENDER.get()).await?;
         Ok(ForwardHandle::DirMove(DirMoveForwardHandle {
@@ -265,19 +242,20 @@ impl TaskCommit<Forward> for DirMoveForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollback<Inverse> for DirMove<Inverse> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
-        Ok(super::Task::Dir(Dir::Move(DirMove {
+impl TaskTrait<Inverse> for DirMove<Inverse> {
+    fn progress(&self) -> bool {
+        false
+    }
+
+    async fn get_rollback_task(&self) -> Result<Task<Forward>> {
+        Ok(Task::Dir(Dir::Move(DirMove {
             task_mode: std::marker::PhantomData,
             from: self.to.clone(),
             to: self.from.clone(),
             to_existed_before: None,
         })))
     }
-}
 
-#[async_trait]
-impl TaskPrepare<Inverse> for DirMove<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         let backup = if self.to_existed_before.unwrap_or(false) {
             delete(&self.to)
@@ -343,19 +321,20 @@ pub struct DirDelete<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskRollback<Forward> for DirDelete<Forward> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Inverse>> {
+impl TaskTrait<Forward> for DirDelete<Forward> {
+    fn progress(&self) -> bool {
+        false
+    }
+
+    async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
         let path_existed_before = self.path.exists();
-        Ok(super::Task::Dir(Dir::Delete(DirDelete {
+        Ok(Task::Dir(Dir::Delete(DirDelete {
             task_mode: std::marker::PhantomData,
             path: self.path.clone(),
             path_existed_before: Some(path_existed_before),
         })))
     }
-}
 
-#[async_trait]
-impl TaskPrepare<Forward> for DirDelete<Forward> {
     async fn prepare(&self) -> Result<TaskHandle<Forward>> {
         let path_c = self.path.clone();
         let handle = tokio::task::spawn_blocking(move || delete(&path_c)).await??;
@@ -385,18 +364,19 @@ impl TaskCommit<Forward> for DirDeleteForwardHandle {
 }
 
 #[async_trait]
-impl TaskRollback<Inverse> for DirDelete<Inverse> {
-    async fn get_rollback_task(&self) -> Result<super::Task<Forward>> {
-        Ok(super::Task::Dir(Dir::Delete(DirDelete {
+impl TaskTrait<Inverse> for DirDelete<Inverse> {
+    fn progress(&self) -> bool {
+        false
+    }
+
+    async fn get_rollback_task(&self) -> Result<Task<Forward>> {
+        Ok(Task::Dir(Dir::Delete(DirDelete {
             task_mode: std::marker::PhantomData,
             path: self.path.clone(),
             path_existed_before: None,
         })))
     }
-}
 
-#[async_trait]
-impl TaskPrepare<Inverse> for DirDelete<Inverse> {
     async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
         let backup = if self.path_existed_before.unwrap_or(false) {
             delete(&self.path)
