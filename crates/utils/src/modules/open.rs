@@ -79,7 +79,7 @@ pub async fn program_from_archive(
     archive_path: &Path,
     executable_path: &str,
     password: Option<&str>,
-    tx: &OptionalSender<u32>,
+    tx: &OptionalSender<f32>,
 ) -> Result<()> {
     let timestamp = chrono::Utc::now().timestamp_millis();
     let temp_dir = std::env::temp_dir()

@@ -40,7 +40,7 @@ pub struct CopyHandle {
     dest: PathBuf,
 }
 
-pub async fn copy(from: &Path, to: &Path, tx: &OptionalSender<u32>) -> Result<CopyHandle> {
+pub async fn copy(from: &Path, to: &Path, tx: &OptionalSender<f32>) -> Result<CopyHandle> {
     let parent_path = to.parent().context("Invalid path")?;
     tokio::fs::create_dir_all(parent_path)
         .await
@@ -66,7 +66,7 @@ pub async fn copy(from: &Path, to: &Path, tx: &OptionalSender<u32>) -> Result<Co
 
     let mut buf = vec![0u8; 64 * 1024];
     let mut copied = 0u64;
-    let mut last_pct = u32::MAX;
+    let mut last_ratio = u16::MAX;
 
     loop {
         let n = src
@@ -80,14 +80,15 @@ pub async fn copy(from: &Path, to: &Path, tx: &OptionalSender<u32>) -> Result<Co
             .await
             .context("Failed to write to temp file")?;
         copied += n as u64;
-        let pct = if total > 0 {
-            u32::try_from((copied * 100 / total).min(100)).unwrap_or(100)
+        let ratio = if total > 0 {
+            u16::try_from((u128::from(copied.min(total)) * 1000) / u128::from(total))
+                .unwrap_or(1000)
         } else {
-            100
+            1000_u16
         };
-        if pct != last_pct {
-            let _ = tx.send(pct).await;
-            last_pct = pct;
+        if ratio != last_ratio {
+            let _ = tx.send(f32::from(ratio) / 10.0).await;
+            last_ratio = ratio;
         }
     }
 

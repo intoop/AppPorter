@@ -15,7 +15,7 @@ pub enum MoveHandle {
     },
 }
 
-pub async fn r#move(src: &Path, dst: &Path, tx: &OptionalSender<u32>) -> Result<MoveHandle> {
+pub async fn r#move(src: &Path, dst: &Path, tx: &OptionalSender<f32>) -> Result<MoveHandle> {
     let src_abs = std::fs::canonicalize(src).unwrap_or_else(|_| src.to_path_buf());
     let dst_parent = dst
         .parent()
@@ -42,10 +42,14 @@ pub async fn r#move(src: &Path, dst: &Path, tx: &OptionalSender<u32>) -> Result<
                 &fs_extra::dir::CopyOptions::new().content_only(true),
                 |info| {
                     let pct = if info.total_bytes > 0 {
-                        u32::try_from((info.copied_bytes * 100 / info.total_bytes).min(100))
-                            .unwrap_or(100)
+                        let ratio = u16::try_from(
+                            (u128::from(info.copied_bytes.min(info.total_bytes)) * 1000)
+                                / u128::from(info.total_bytes),
+                        )
+                        .unwrap_or(1000);
+                        f32::from(ratio) / 10.0
                     } else {
-                        100
+                        100.0_f32
                     };
                     if let Some(sender) = &tx_clone.0 {
                         let _ = sender.blocking_send(pct);
@@ -84,7 +88,7 @@ pub struct CopyHandle {
     dest: PathBuf,
 }
 
-pub async fn copy(src: &Path, dst: &Path, tx: &OptionalSender<u32>) -> Result<CopyHandle> {
+pub async fn copy(src: &Path, dst: &Path, tx: &OptionalSender<f32>) -> Result<CopyHandle> {
     let parent_path = dst.parent().context("Invalid path")?;
     tokio::fs::create_dir_all(parent_path)
         .await
@@ -100,10 +104,14 @@ pub async fn copy(src: &Path, dst: &Path, tx: &OptionalSender<u32>) -> Result<Co
             &fs_extra::dir::CopyOptions::new().content_only(true),
             |info| {
                 let pct = if info.total_bytes > 0 {
-                    u32::try_from((info.copied_bytes * 100 / info.total_bytes).min(100))
-                        .unwrap_or(100)
+                    let ratio = u16::try_from(
+                        (u128::from(info.copied_bytes.min(info.total_bytes)) * 1000)
+                            / u128::from(info.total_bytes),
+                    )
+                    .unwrap_or(1000);
+                    f32::from(ratio) / 10.0
                 } else {
-                    100
+                    100.0_f32
                 };
                 if let Some(sender) = &tx_clone.0 {
                     let _ = sender.blocking_send(pct);
