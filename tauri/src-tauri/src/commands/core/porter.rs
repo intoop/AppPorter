@@ -14,8 +14,9 @@ use crate::prelude::*;
 
 #[command(async)]
 #[specta]
-pub(crate) async fn execute_operation(operation: Operation) -> Result<()> {
-    operation.execute(None.into()).await.map_cmd_err()
+pub(crate) async fn execute_operation(app_handle: AppHandle, operation: Operation) -> Result<()> {
+    let tx = forward_channel(app_handle).await?;
+    operation.execute(tx).await.map_cmd_err()
 }
 
 #[command(async)]

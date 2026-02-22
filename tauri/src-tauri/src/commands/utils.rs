@@ -1,6 +1,6 @@
 use appporter_utils::{archive_preview, download, icon, metadata, open, system_info, validation};
 
-use crate::{commands::forward_channel_with_name, prelude::*};
+use crate::prelude::*;
 
 #[command(async)]
 #[specta]

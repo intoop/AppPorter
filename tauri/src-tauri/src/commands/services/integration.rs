@@ -1,6 +1,6 @@
 use appporter_app::integration::{cli, context_menu, elevate, exit, theme};
 
-use crate::{commands::forward_channel, prelude::*};
+use crate::prelude::*;
 
 #[command(async)]
 #[specta]
