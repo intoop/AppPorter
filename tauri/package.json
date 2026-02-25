@@ -26,7 +26,7 @@
         "bits-ui": "2.16.2",
         "clsx": "2.1.1",
         "knip": "5.85.0",
-        "svelte": "5.50.1",
+        "svelte": "5.53.5",
         "svelte-check": "4.4.3",
         "svelte-sonner": "1.0.7",
         "tailwind-merge": "3.4.1",
