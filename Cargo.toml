@@ -22,7 +22,7 @@
         appporter-shared = { path = "./crates/shared" }
         appporter-utils = { path = "./crates/utils" }
 
-        anyhow = "1.0.101"
+        anyhow = "1.0.102"
         async-trait = "0.1.89"
         base64 = "0.22.1"
         check_elevation = "0.2.7"
