@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from "$app/navigation";
-    import ArchiveSelect from "$lib/components/archive/ArchiveSelect.svelte";
+    import ArchiveSelect from "$lib/components/viewer/ArchiveSelect.svelte";
     import { Button } from "$lib/components/ui/button";
     import { File } from "@lucide/svelte";
     import { onMount } from "svelte";

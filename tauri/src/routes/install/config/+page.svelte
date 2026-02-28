@@ -21,7 +21,7 @@
         Input as InputConfig,
     } from "$lib/bindings";
     import { installState, type PorterInstallState } from "$lib/stores/install";
-    import InstallProgress from "$lib/components/progress/InstallProgress.svelte";
+    import Install from "$lib/components/operation/Install.svelte";
 
     type SelectOption = { value: string; label: string };
 
@@ -418,10 +418,12 @@
     </div>
 </div>
 
-<InstallProgress
-    bind:open={showInstallProgress}
-    porterIdentifier={porterState?.porterIdentifier}
-    entryInput={porterState?.entryInput}
-    {configValues}
-    metadata={porterState?.metadata}
-/>
+{#if porterState}
+    <Install
+        bind:open={showInstallProgress}
+        porterIdentifier={porterState.porterIdentifier}
+        entryInput={porterState.entryInput}
+        {configValues}
+        metadata={porterState.metadata}
+    />
+{/if}

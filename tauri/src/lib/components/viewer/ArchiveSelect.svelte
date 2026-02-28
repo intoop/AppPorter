@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Button } from "$lib/components/ui/button";
-    import ArchivePreview from "./ArchivePreview.svelte";
+    import ArchivePreview from "./FileViewer.svelte";
     import { type Component } from "svelte";
 
     interface FilterOptions {

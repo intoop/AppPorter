@@ -1,6 +1,6 @@
 <script lang="ts">
     import { commands, type Scope } from "$lib/bindings";
-    import DisksSelect from "$lib/components/LibrarySelect.svelte";
+    import DisksSelect from "$lib/components/app/LibrarySelect.svelte";
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
     import { Input } from "$lib/components/ui/input";
