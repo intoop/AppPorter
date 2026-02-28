@@ -96,7 +96,7 @@ export async function config(entry_input: EntryInput) {
                     {
                         name: "executable_type",
                         label: "Executable Type",
-                        type: { select: "executable_type" },
+                        type: "executable_type",
                         default: metadata.executable_type,
                     },
                 ],
@@ -107,7 +107,7 @@ export async function config(entry_input: EntryInput) {
                     {
                         name: "scope",
                         label: "Install Scope",
-                        type: { select: "scope" },
+                        type: "scope",
                         default: "current_user",
                     },
                     {
