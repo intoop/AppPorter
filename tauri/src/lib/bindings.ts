@@ -16,12 +16,12 @@ export const commands = {
         return await TAURI_INVOKE("execute_operation", { operation });
     },
     async planPorterInstall(
-        porterIdentifier: string,
+        porterId: string,
         entryInput: EntryInput,
         configValues: Partial<{ [key in string]: JsonValue }>,
     ): Promise<InstallOperation> {
         return await TAURI_INVOKE("plan_porter_install", {
-            porterIdentifier,
+            porterId,
             entryInput,
             configValues,
         });
@@ -29,15 +29,15 @@ export const commands = {
     async getAllPorterMetadata(): Promise<Metadata[]> {
         return await TAURI_INVOKE("get_all_porter_metadata");
     },
-    async getPorterEntries(porterIdentifier: string): Promise<Entries> {
-        return await TAURI_INVOKE("get_porter_entries", { porterIdentifier });
+    async getPorterEntries(porterId: string): Promise<Entries> {
+        return await TAURI_INVOKE("get_porter_entries", { porterId });
     },
     async getPorterConfig(
-        porterIdentifier: string,
+        porterId: string,
         entryInput: EntryInput,
     ): Promise<Config> {
         return await TAURI_INVOKE("get_porter_config", {
-            porterIdentifier,
+            porterId,
             entryInput,
         });
     },
@@ -123,10 +123,6 @@ export const commands = {
 
 /** user-defined types **/
 
-export type App<M> =
-    | { "app.create": AppCreate<M> }
-    | { "app.remove": AppRemove<M> }
-    | { "app.modify": AppModify<M> };
 export type App = {
     id: string;
     timestamp_add: string;
@@ -137,40 +133,11 @@ export type App = {
     version: string | null;
     porter_id: string;
     porter_version: string;
-    porter_author: string;
     library_path: string;
     forward_tasks: Task<Forward>[];
     inverse_tasks: Task<Inverse>[];
     validation_status: AppValidationStatus;
 };
-export type AppCreate<M> = {
-    app_id?: string | null;
-    library_path: string;
-    name: string;
-    icon: string | null;
-    publisher: string | null;
-    version: string | null;
-    porter_id: string;
-    porter_version: string;
-    porter_author: string;
-    forward_tasks: Task<Forward>[];
-    inverse_tasks: Task<Inverse>[];
-};
-export type AppModify<M> = {
-    app_id: string;
-    library_path: string;
-    name: string;
-    icon: string | null;
-    publisher: string | null;
-    version: string | null;
-    porter_id: string;
-    porter_version: string;
-    porter_author: string;
-    forward_tasks: Task<Forward>[];
-    inverse_tasks: Task<Inverse>[];
-    backup_app?: string | null;
-};
-export type AppRemove<M> = { app_id: string; backup_app?: string | null };
 export type AppValidationStatus = {
     file_entries_exist: boolean;
     registry_entries_exist: boolean;
@@ -290,8 +257,10 @@ export type InputType =
     | "string"
     | "number"
     | "bool"
-    | "path"
-    | { select: SelectInput };
+    | { select: [SelectType, string[]] }
+    | "executable_type"
+    | "scope"
+    | "path";
 export type InstallOperation = {
     new_app: NewApp;
     tasks: Task<Forward>[];
@@ -394,8 +363,7 @@ export type RepairOperation = {
     tasks: Task<Forward>[];
 };
 export type Scope = "current_user" | "all_users";
-export type Section = { name: string; config: Input[] };
-export type SelectInput = "scope" | { custom: [SelectType, string[]] };
+export type Section = { name: string | null; config: Input[] };
 export type SelectType = "single" | "multiple";
 export type Settings = {
     first_run: boolean;
@@ -430,7 +398,6 @@ export type ShortcutPath =
     | "start_up"
     | { custom: string };
 export type Task<M> =
-    | App<M>
     | Archive<M>
     | Dir<M>
     | File<M>

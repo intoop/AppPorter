@@ -103,7 +103,7 @@ pub struct Config {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct Section {
-    pub name: String,
+    pub name: Option<String>,
     pub config: Vec<Input>,
 }
 
@@ -122,15 +122,11 @@ pub enum InputType {
     String,
     Number,
     Bool,
-    Path,
-    Select(SelectInput),
-}
+    Select(SelectType, Vec<String>),
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub enum SelectInput {
+    ExecutableType,
     Scope,
-    Custom(SelectType, Vec<String>),
+    Path,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]

@@ -96,7 +96,7 @@ export async function config(entry_input: EntryInput) {
                     {
                         name: "executable_type",
                         label: "Executable Type",
-                        type: "string",
+                        type: { select: "executable_type" },
                         default: metadata.executable_type,
                     },
                 ],
