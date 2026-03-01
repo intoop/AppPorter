@@ -145,13 +145,7 @@ export type AppValidationStatus = {
     shortcut_entries_exist: boolean;
 };
 export type Archive<M> = { "archive.extract": ArchiveExtract<M> };
-export type ArchiveEntry = {
-    enable_select: boolean;
-    folder_only: boolean;
-    filter_extensions: string[];
-    select_extensions: string[];
-};
-export type ArchiveEntryInput = {
+export type ArchiveEntrySource = {
     archive_path: string;
     password: string | null;
     selected_path: string | null;
@@ -186,13 +180,9 @@ export type DirDelete<M> = {
     path: string;
     path_existed_before?: boolean | null;
 };
-export type DirEntry = {
-    enable_select: boolean;
-    folder_only: boolean;
-    filter_extensions: string[];
-    select_extensions: string[];
-};
-export type DirEntryInput = { path: string };
+export type DirEntry = Record<string, never>;
+export type DirEntryInput = { path: string; source_entry: EntrySource };
+export type DirEntrySource = { path: string };
 export type DirMove<M> = {
     from: string;
     to: string;
@@ -206,20 +196,18 @@ export type Disk = {
     available_space: bigint;
     total_space: bigint;
 };
-export type Entries = {
-    archive: ArchiveEntry;
-    dir: DirEntry;
-    executable: ExecutableEntry;
-};
+export type Entries = { file: FileEntry | null; dir: DirEntry | null };
 export type EntryInput =
-    | ({ type: "archive" } & ArchiveEntryInput)
-    | ({ type: "dir" } & DirEntryInput)
-    | ({ type: "executable" } & ExecutableEntryInput);
+    | ({ type: "file" } & FileEntryInput)
+    | ({ type: "dir" } & DirEntryInput);
 export type EntryPoint = {
     name: string;
     path: string;
     executable_type: ExecutableType;
 };
+export type EntrySource =
+    | ({ type: "archive" } & ArchiveEntrySource)
+    | ({ type: "dir" } & DirEntrySource);
 export type ExeDetails = {
     name: string;
     version: string;
@@ -227,8 +215,6 @@ export type ExeDetails = {
     icon: string;
     executable_type: ExecutableType;
 };
-export type ExecutableEntry = Record<string, never>;
-export type ExecutableEntryInput = { path: string };
 export type ExecutableType = "gui" | "cli";
 export type File<M> = { "file.copy": FileCopy<M> };
 export type FileCopy<M> = {
@@ -236,6 +222,8 @@ export type FileCopy<M> = {
     to: string;
     to_existed_before?: boolean | null;
 };
+export type FileEntry = { supported_extensions: string[] };
+export type FileEntryInput = { path: string; source_entry: EntrySource };
 export type FileTreeNode = {
     key: string;
     name: string;

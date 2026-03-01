@@ -22,10 +22,8 @@ export const metadata: Metadata = {
 } as const;
 
 export const entries: Entries = {
-    archive: {
-        enable_select: true,
-        folder_only: false,
-        filter_extensions: [
+    file: {
+        supported_extensions: [
             "exe",
             "msi",
             "bat",
@@ -36,25 +34,8 @@ export const entries: Entries = {
             "com",
             "scr",
         ],
-        select_extensions: ["*"],
     },
-    dir: {
-        enable_select: true,
-        folder_only: false,
-        filter_extensions: [
-            "exe",
-            "msi",
-            "bat",
-            "cmd",
-            "ps1",
-            "vbs",
-            "wsf",
-            "com",
-            "scr",
-        ],
-        select_extensions: ["*"],
-    },
-    executable: {},
+    dir: {},
 } as const;
 
 export async function config(entry_input: EntryInput) {
@@ -62,11 +43,11 @@ export async function config(entry_input: EntryInput) {
     if (entry_input.type === "archive") {
         file_path = await extractFile(
             entry_input.archive_path,
-            entry_input.selected_path!,
+            entry_input.relative_path,
             entry_input.password,
         );
     } else {
-        file_path = entry_input.path;
+        file_path = entry_input.absolute_path;
     }
     const metadata = await getFileMetadata(file_path);
 
@@ -145,47 +126,27 @@ export async function planInstall<T extends EntryInput>(
     const app_id = generateAppId();
 
     const library_path = await getLibrary(null);
+    const app_library_path = joinPaths(library_path, app_id);
+    const contents_path = joinPaths(app_library_path, "contents");
 
-    const temp_path = joinPaths(library_path, "temp_path");
-    const contents_path = joinPaths(library_path, "contents");
-
-    if (entry_input.type === "executable") {
-        const path = entry_input.path;
-        const file_name = path.split(/[/\\]/).pop();
-        if (file_name) {
-            tasks.push({
-                "file.copy": {
-                    from: path,
-                    to: joinPaths(temp_path, file_name),
-                },
-            });
-        }
-    } else if (entry_input.type === "archive") {
+    if (entry_input.type === "archive") {
         tasks.push({
             "archive.extract": {
                 archive_path: entry_input.archive_path,
-                destination_path: temp_path,
+                destination_path: contents_path,
                 password: entry_input.password,
             },
         });
     } else if (entry_input.type === "dir") {
         tasks.push({
             "dir.copy": {
-                from: entry_input.path,
-                to: temp_path,
+                from: entry_input.absolute_path,
+                to: contents_path,
             },
         });
     }
 
-    tasks.push({
-        "dir.move": {
-            from: temp_path,
-            to: contents_path,
-        },
-    });
-
-    const exe_path = `${config_input.name}.exe`;
-    const target_path = joinPaths(contents_path, exe_path);
+    const target_path = joinPaths(contents_path, `${config_input.name}.exe`);
 
     if (config_input.desktop_shortcut) {
         tasks.push({

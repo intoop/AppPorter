@@ -36,32 +36,19 @@ pub struct Metadata {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct Entries {
-    pub archive: ArchiveEntry,
-    pub dir: DirEntry,
-    pub executable: ExecutableEntry,
+    pub file: Option<FileEntry>,
+    pub dir: Option<DirEntry>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub struct ArchiveEntry {
-    pub enable_select: bool,
-    pub folder_only: bool,
-    pub filter_extensions: Vec<String>,
-    pub select_extensions: Vec<String>,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub struct DirEntry {
-    pub enable_select: bool,
-    pub folder_only: bool,
-    pub filter_extensions: Vec<String>,
-    pub select_extensions: Vec<String>,
+pub struct FileEntry {
+    pub supported_extensions: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
 #[serde(rename_all = "snake_case")]
-pub struct ExecutableEntry {}
+pub struct DirEntry {}
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -69,28 +56,24 @@ pub struct ExecutableEntry {}
 pub enum EntryInput {
     Archive(ArchiveEntryInput),
     Dir(DirEntryInput),
-    Executable(ExecutableEntryInput),
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct ArchiveEntryInput {
+    pub relative_path: String,
     pub archive_path: String,
     pub password: Option<String>,
-    pub selected_path: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct DirEntryInput {
-    pub path: String,
+    pub relative_path: String,
+    pub absolute_path: String,
+    pub dir_path: String,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub struct ExecutableEntryInput {
-    pub path: String,
-}
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub struct Config {

@@ -8,9 +8,9 @@
 export type Archive = { "archive.extract": ArchiveExtract };
 
 export type ArchiveEntryInput = {
+    relative_path: string;
     archive_path: string;
     password: string | null;
-    selected_path: string | null;
 };
 
 export type ArchiveExtract = {
@@ -32,7 +32,13 @@ export type DirCopy = {
 
 export type DirDelete = { path: string; path_existed_before?: boolean | null };
 
-export type DirEntryInput = { path: string };
+export type DirEntry = Record<string, never>;
+
+export type DirEntryInput = {
+    relative_path: string;
+    absolute_path: string;
+    dir_path: string;
+};
 
 export type DirMove = {
     from: string;
@@ -40,18 +46,17 @@ export type DirMove = {
     to_existed_before?: boolean | null;
 };
 
+export type Entries = { file: FileEntry | null; dir: DirEntry | null };
+
 export type EntryInput =
     | ({ type: "archive" } & ArchiveEntryInput)
-    | ({ type: "dir" } & DirEntryInput)
-    | ({ type: "executable" } & ExecutableEntryInput);
+    | ({ type: "dir" } & DirEntryInput);
 
 export type EntryPoint = {
     name: string;
     path: string;
     executable_type: ExecutableType;
 };
-
-export type ExecutableEntryInput = { path: string };
 
 export type ExecutableType = "gui" | "cli";
 
@@ -63,6 +68,8 @@ export type FileCopy = {
     to_existed_before?: boolean | null;
 };
 
+export type FileEntry = { supported_extensions: string[] };
+
 export type Forward = null;
 
 export type InstallOperation = {
@@ -71,7 +78,14 @@ export type InstallOperation = {
     library_path: string;
 };
 
-export type JsPorter = { id: string };
+export type Metadata = {
+    identifier: string;
+    name: string;
+    icon: string | null;
+    version: string;
+    author: string;
+    description: string;
+};
 
 export type ModifyOperation = {
     app_id: string;
