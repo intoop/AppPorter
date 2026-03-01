@@ -106,7 +106,8 @@
                 const isArchive = archiveExtensions.includes(extension);
 
                 if (isArchive && entries.file) {
-                    const supportedExtensions = entries.file.supported_extensions;
+                    const supportedExtensions =
+                        entries.file.supported_extensions;
                     if (
                         supportedExtensions.length === 0 ||
                         supportedExtensions.includes(extension)
@@ -122,7 +123,8 @@
                     matchedEntries = entries;
                     break;
                 } else if (!isArchive && !isDirectory && entries.file) {
-                    const supportedExtensions = entries.file.supported_extensions;
+                    const supportedExtensions =
+                        entries.file.supported_extensions;
                     if (
                         supportedExtensions.length === 0 ||
                         supportedExtensions.includes(extension)
@@ -162,8 +164,7 @@
             );
             const filename =
                 lastSlash >= 0 ? input.slice(lastSlash + 1) : input;
-            const dirPath =
-                lastSlash >= 0 ? input.slice(0, lastSlash) : input;
+            const dirPath = lastSlash >= 0 ? input.slice(0, lastSlash) : input;
             entryInput = {
                 type: "dir",
                 absolute_path: input,
