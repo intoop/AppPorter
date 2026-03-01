@@ -83,6 +83,7 @@
         let detectedEntryType: EntryInput["type"] | null = null;
         let matchedPorter: Metadata | null = null;
         let matchedEntries: Entries | null = null;
+        let isFileInput = false;
 
         for (const porter of porters) {
             try {
@@ -104,11 +105,11 @@
                 ];
                 const isArchive = archiveExtensions.includes(extension);
 
-                if (isArchive && entries.archive) {
-                    const filterExtensions = entries.archive.filter_extensions;
+                if (isArchive && entries.file) {
+                    const supportedExtensions = entries.file.supported_extensions;
                     if (
-                        filterExtensions.length === 0 ||
-                        filterExtensions.includes(extension)
+                        supportedExtensions.length === 0 ||
+                        supportedExtensions.includes(extension)
                     ) {
                         detectedEntryType = "archive";
                         matchedPorter = porter;
@@ -120,11 +121,18 @@
                     matchedPorter = porter;
                     matchedEntries = entries;
                     break;
-                } else if (!isArchive && !isDirectory && extension) {
-                    detectedEntryType = "executable";
-                    matchedPorter = porter;
-                    matchedEntries = entries;
-                    break;
+                } else if (!isArchive && !isDirectory && entries.file) {
+                    const supportedExtensions = entries.file.supported_extensions;
+                    if (
+                        supportedExtensions.length === 0 ||
+                        supportedExtensions.includes(extension)
+                    ) {
+                        detectedEntryType = "dir";
+                        isFileInput = true;
+                        matchedPorter = porter;
+                        matchedEntries = entries;
+                        break;
+                    }
                 }
             } catch (error) {
                 console.error(
@@ -144,18 +152,30 @@
             entryInput = {
                 type: "archive",
                 archive_path: input,
+                relative_path: "",
                 password: null,
-                selected_path: null,
             };
-        } else if (detectedEntryType === "dir") {
+        } else if (isFileInput) {
+            const lastSlash = Math.max(
+                input.lastIndexOf("/"),
+                input.lastIndexOf("\\"),
+            );
+            const filename =
+                lastSlash >= 0 ? input.slice(lastSlash + 1) : input;
+            const dirPath =
+                lastSlash >= 0 ? input.slice(0, lastSlash) : input;
             entryInput = {
                 type: "dir",
-                path: input,
+                absolute_path: input,
+                dir_path: dirPath,
+                relative_path: filename,
             };
         } else {
             entryInput = {
-                type: "executable",
-                path: input,
+                type: "dir",
+                absolute_path: input,
+                dir_path: input,
+                relative_path: "",
             };
         }
 
@@ -166,14 +186,7 @@
             entries: matchedEntries,
         });
 
-        if (
-            detectedEntryType === "archive" &&
-            matchedEntries.archive.enable_select
-        ) {
-            goto("/install/preview");
-        } else {
-            goto("/install/config");
-        }
+        goto("/install/config");
     }
 </script>
 

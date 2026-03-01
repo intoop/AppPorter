@@ -33,9 +33,7 @@
         const entrySections =
             porterState.entryInput.type === "archive"
                 ? config.archive
-                : porterState.entryInput.type === "dir"
-                  ? config.dir
-                  : config.executable;
+                : config.dir;
         return [...config.all, ...entrySections];
     });
 
@@ -91,11 +89,7 @@
         entryType: EntryInput["type"],
     ): Section[] {
         const entrySections =
-            entryType === "archive"
-                ? result.archive
-                : entryType === "dir"
-                  ? result.dir
-                  : result.executable;
+            entryType === "archive" ? result.archive : result.dir;
         return [...result.all, ...entrySections];
     }
 
@@ -193,10 +187,7 @@
             goto("/install/home");
             return;
         }
-        if (
-            porterState.entryInput.type === "archive" &&
-            porterState.entries.archive.enable_select
-        ) {
+        if (porterState.entryInput.type === "archive") {
             goto("/install/preview");
         } else {
             goto("/install/home");

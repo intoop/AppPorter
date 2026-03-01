@@ -36,9 +36,7 @@
     let copiedIds = $state<Record<string, boolean>>({});
 
     const hasExe = $derived(
-        entryInput.type === "archive" ||
-            entryInput.type === "dir" ||
-            entryInput.type === "executable",
+        entryInput.type === "archive" || entryInput.type === "dir",
     );
 
     $effect(() => {

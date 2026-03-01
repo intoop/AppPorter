@@ -145,10 +145,10 @@ export type AppValidationStatus = {
     shortcut_entries_exist: boolean;
 };
 export type Archive<M> = { "archive.extract": ArchiveExtract<M> };
-export type ArchiveEntrySource = {
+export type ArchiveEntryInput = {
+    relative_path: string;
     archive_path: string;
     password: string | null;
-    selected_path: string | null;
 };
 export type ArchiveExtract<M> = {
     archive_path: string;
@@ -181,8 +181,11 @@ export type DirDelete<M> = {
     path_existed_before?: boolean | null;
 };
 export type DirEntry = Record<string, never>;
-export type DirEntryInput = { path: string; source_entry: EntrySource };
-export type DirEntrySource = { path: string };
+export type DirEntryInput = {
+    relative_path: string;
+    absolute_path: string;
+    dir_path: string;
+};
 export type DirMove<M> = {
     from: string;
     to: string;
@@ -198,16 +201,13 @@ export type Disk = {
 };
 export type Entries = { file: FileEntry | null; dir: DirEntry | null };
 export type EntryInput =
-    | ({ type: "file" } & FileEntryInput)
+    | ({ type: "archive" } & ArchiveEntryInput)
     | ({ type: "dir" } & DirEntryInput);
 export type EntryPoint = {
     name: string;
     path: string;
     executable_type: ExecutableType;
 };
-export type EntrySource =
-    | ({ type: "archive" } & ArchiveEntrySource)
-    | ({ type: "dir" } & DirEntrySource);
 export type ExeDetails = {
     name: string;
     version: string;
@@ -223,7 +223,6 @@ export type FileCopy<M> = {
     to_existed_before?: boolean | null;
 };
 export type FileEntry = { supported_extensions: string[] };
-export type FileEntryInput = { path: string; source_entry: EntrySource };
 export type FileTreeNode = {
     key: string;
     name: string;
