@@ -83,7 +83,15 @@
         let detectedEntryType: EntryInput["type"] | null = null;
         let matchedPorter: Metadata | null = null;
         let matchedEntries: Entries | null = null;
-        let isFileInput = false;
+        let isFileInput: boolean;
+
+        const normalizedInput = input.trim();
+        const extension = normalizedInput.split(".").pop()?.toLowerCase() || "";
+        const archiveExtensions = ["zip", "7z", "rar", "tar", "gz", "bz2", "xz"];
+        const isArchive = archiveExtensions.includes(extension);
+        const filePath = await commands.isFile(normalizedInput);
+        const isDirectory = !filePath;
+        isFileInput = Boolean(filePath);
 
         for (const porter of porters) {
             try {
@@ -91,46 +99,25 @@
                     porter.identifier,
                 );
 
-                const isDirectory =
-                    input.includes("\\") && !input.includes(".");
-                const extension = input.split(".").pop()?.toLowerCase() || "";
-                const archiveExtensions = [
-                    "zip",
-                    "7z",
-                    "rar",
-                    "tar",
-                    "gz",
-                    "bz2",
-                    "xz",
-                ];
-                const isArchive = archiveExtensions.includes(extension);
-
                 if (isArchive && entries.file) {
-                    const supportedExtensions =
-                        entries.file.supported_extensions;
-                    if (
-                        supportedExtensions.length === 0 ||
-                        supportedExtensions.includes(extension)
-                    ) {
-                        detectedEntryType = "archive";
-                        matchedPorter = porter;
-                        matchedEntries = entries;
-                        break;
-                    }
+                    detectedEntryType = "archive";
+                    matchedPorter = porter;
+                    matchedEntries = entries;
+                    break;
                 } else if (isDirectory && entries.dir) {
                     detectedEntryType = "dir";
                     matchedPorter = porter;
                     matchedEntries = entries;
                     break;
                 } else if (!isArchive && !isDirectory && entries.file) {
-                    const supportedExtensions =
-                        entries.file.supported_extensions;
+                    const supportedExtensions = entries.file.supported_extensions.map((ext) =>
+                        ext.toLowerCase().replace(/^\./, ""),
+                    );
                     if (
                         supportedExtensions.length === 0 ||
                         supportedExtensions.includes(extension)
                     ) {
                         detectedEntryType = "dir";
-                        isFileInput = true;
                         matchedPorter = porter;
                         matchedEntries = entries;
                         break;
@@ -187,7 +174,11 @@
             entries: matchedEntries,
         });
 
-        goto("/install/config");
+        if (detectedEntryType === "archive") {
+            goto("/install/preview");
+        } else {
+            goto("/install/config");
+        }
     }
 </script>
 

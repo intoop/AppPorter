@@ -1,10 +1,10 @@
 pub mod archive;
-pub mod archive_preview;
 pub mod compile;
 pub mod config_file;
 pub mod download;
 pub mod env_var;
 pub mod file;
+pub mod file_viewer;
 pub mod folder;
 pub mod icon;
 pub mod id;

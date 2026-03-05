@@ -15,34 +15,45 @@
 
     let selectedPath: string = $state("");
     let porterState: PorterInstallState | null = $state(null);
-    let filters: FilterOption[] = $state([]);
-    let selectExtensions: string[] = $state([]);
+
+    const normalizedExtensions = $derived.by(() => {
+        const fileEntry = porterState?.entries.file;
+        if (!fileEntry) {
+            return [];
+        }
+
+        return fileEntry.supported_extensions
+            .map((ext) => ext.toLowerCase().replace(/^\./, ""))
+            .filter((ext, index, list) => ext && list.indexOf(ext) === index);
+    });
+
+    const filters = $derived<FilterOption[]>(
+        normalizedExtensions.map((ext) => ({
+            name: `.${ext}`,
+            icon: File,
+            folderOnly: false,
+            filterExtensions: [ext],
+        })),
+    );
+
+    const selectExtensions = $derived(
+        normalizedExtensions.length > 0 ? normalizedExtensions : ["*"],
+    );
 
     onMount(() => {
         const stored = $installState;
-        if (!stored) {
+        if (!stored || !stored.entries.file) {
             goto("/install/home");
             return;
         }
+
         if (stored.entryInput.type !== "archive") {
             goto("/install/config");
             return;
         }
 
         porterState = stored;
-        const entry = stored.entries.archive;
-        if (entry.filter_extensions.length > 0) {
-            filters = entry.filter_extensions.map((ext) => ({
-                name: `.${ext}`,
-                icon: File,
-                folderOnly: entry.folder_only,
-                filterExtensions: [ext],
-            }));
-        }
-        selectExtensions = entry.folder_only ? ["#"] : entry.select_extensions;
-        if (stored.entryInput.type === "archive") {
-            selectedPath = stored.entryInput.selected_path ?? "";
-        }
+        selectedPath = stored.entryInput.relative_path;
     });
 
     function handleBack() {
@@ -57,7 +68,7 @@
             ...porterState,
             entryInput: {
                 ...porterState.entryInput,
-                selected_path: selectedPath || null,
+                relative_path: selectedPath,
             },
         });
         goto("/install/config");

@@ -1,4 +1,4 @@
-use appporter_utils::{archive_preview, download, icon, metadata, open, system_info, validation};
+use appporter_utils::{download, file_viewer, icon, metadata, open, system_info, validation};
 
 use crate::prelude::*;
 
@@ -20,8 +20,8 @@ pub(crate) async fn get_disk_list() -> Result<Vec<system_info::Disk>> {
 pub(crate) async fn build_file_tree(
     path: &str,
     password: Option<&str>,
-) -> Result<Vec<archive_preview::FileTreeNode>> {
-    archive_preview::build_file_tree(path, password)
+) -> Result<Vec<file_viewer::FileTreeNode>> {
+    file_viewer::build_file_tree(path, password)
         .await
         .map_cmd_err()
 }
@@ -29,18 +29,18 @@ pub(crate) async fn build_file_tree(
 #[command(async)]
 #[specta]
 pub(crate) fn toggle_node_expansion(
-    tree: Vec<archive_preview::FileTreeNode>,
+    tree: Vec<file_viewer::FileTreeNode>,
     target_key: &str,
-) -> Result<Vec<archive_preview::FileTreeNode>> {
-    archive_preview::toggle_node_expansion(tree, target_key).map_cmd_err()
+) -> Result<Vec<file_viewer::FileTreeNode>> {
+    file_viewer::toggle_node_expansion(tree, target_key).map_cmd_err()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) fn flatten_tree(
-    nodes: Vec<archive_preview::FileTreeNode>,
-) -> Result<Vec<archive_preview::FileTreeNode>> {
-    archive_preview::flatten_tree(&nodes).map_cmd_err()
+    nodes: Vec<file_viewer::FileTreeNode>,
+) -> Result<Vec<file_viewer::FileTreeNode>> {
+    file_viewer::flatten_tree(&nodes).map_cmd_err()
 }
 
 #[command(async)]

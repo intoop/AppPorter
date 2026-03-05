@@ -5,6 +5,13 @@ use tokio::process::Command;
 
 use crate::prelude::*;
 
+fn split_archive_parts(path: &str) -> Vec<&str> {
+    path.split(['\\', '/'])
+        .map(str::trim)
+        .filter(|p| !p.is_empty() && *p != "." && *p != "..")
+        .collect()
+}
+
 #[derive(Copy, Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub enum PathSource {
     Folder,
@@ -52,13 +59,13 @@ async fn build_archive_file_tree(path: &str, password: Option<&str>) -> Result<V
     let mut all_nodes = HashMap::new();
     for path in &paths {
         let mut cur = String::new();
-        let parts: Vec<_> = path.split('\\').filter(|p| !p.is_empty()).collect();
-        let Some(&last_part) = parts.last() else {
+        let parts = split_archive_parts(path);
+        if parts.is_empty() {
             continue;
-        };
-        for part in parts.iter().take_while(|&&p| p != last_part) {
+        }
+        for part in parts.iter().take(parts.len() - 1) {
             cur = if cur.is_empty() {
-                (*part).to_string()
+                (*part).to_owned()
             } else {
                 format!("{cur}\\{part}")
             };
@@ -69,7 +76,10 @@ async fn build_archive_file_tree(path: &str, password: Option<&str>) -> Result<V
         if path.trim().is_empty() {
             continue;
         }
-        let parts: Vec<&str> = path.split('\\').filter(|p| !p.is_empty()).collect();
+        let parts = split_archive_parts(&path);
+        if parts.is_empty() {
+            continue;
+        }
         let mut cur = String::new();
         for (i, &part) in parts.iter().enumerate() {
             cur = if cur.is_empty() {

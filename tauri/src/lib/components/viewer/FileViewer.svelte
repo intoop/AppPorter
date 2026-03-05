@@ -32,14 +32,30 @@
 
     let status = $state<"ready" | "loading" | "error">("loading");
     let fileTree = $state<FileTreeNode[]>([]);
-    let flattenedTree = $state<FileTreeNode[]>([]);
+    let scrollTop = $state(0);
+    let viewportHeight = $state(0);
+    let loadVersion = 0;
 
-    async function loadFileTree() {
+    const ITEM_HEIGHT = 32;
+    const OVERSCAN = 12;
+
+    function getExtension(name: string): string {
+        return name.split(".").pop()?.toLowerCase() ?? "";
+    }
+
+    async function loadFileTree(currentPath: string, version: number) {
         status = "loading";
         try {
-            fileTree = await commands.buildFileTree(path, "");
+            const tree = await commands.buildFileTree(currentPath, "");
+            if (version !== loadVersion) {
+                return;
+            }
+            fileTree = tree;
             status = "ready";
         } catch (err) {
+            if (version !== loadVersion) {
+                return;
+            }
             status = "error";
             fileTree = [];
             console.error(err);
@@ -47,86 +63,139 @@
         }
     }
 
-    async function updateFlattenedTree() {
-        if (!fileTree || fileTree.length === 0) {
-            flattenedTree = [];
-            return;
+    function collectVisibleNodes(
+        nodes: FileTreeNode[],
+        folderOnlyMode: boolean,
+        extensionFilterSet: Set<string>,
+    ): FileTreeNode[] {
+        const result: FileTreeNode[] = [];
+
+        const shouldIncludeNode = (node: FileTreeNode): boolean => {
+            if (folderOnlyMode && node.node_type !== "directory") {
+                return false;
+            }
+
+            if (
+                extensionFilterSet.size === 0 ||
+                node.node_type === "directory"
+            ) {
+                return true;
+            }
+
+            return extensionFilterSet.has(getExtension(node.name));
+        };
+
+        const walk = (items: FileTreeNode[]) => {
+            for (const item of items) {
+                if (shouldIncludeNode(item)) {
+                    result.push(item);
+                }
+
+                if (
+                    item.node_type === "directory" &&
+                    item.expanded &&
+                    item.children &&
+                    item.children.length > 0
+                ) {
+                    walk(item.children);
+                }
+            }
+        };
+        walk(nodes);
+        return result;
+    }
+
+    function toggleNodeExpansionInPlace(
+        nodes: FileTreeNode[],
+        targetKey: string,
+    ): boolean {
+        for (const node of nodes) {
+            if (node.key === targetKey) {
+                node.expanded = !node.expanded;
+                return true;
+            }
+            if (
+                node.children &&
+                node.children.length > 0 &&
+                toggleNodeExpansionInPlace(node.children, targetKey)
+            ) {
+                return true;
+            }
         }
-        try {
-            const result = await commands.flattenTree(fileTree);
-            flattenedTree = result as FileTreeNode[];
-        } catch (err) {
-            flattenedTree = [];
-            console.error(err);
-            showError(err);
-        }
+        return false;
     }
 
     $effect(() => {
-        loadFileTree();
+        const currentPath = path;
+        loadVersion += 1;
+        scrollTop = 0;
+        void loadFileTree(currentPath, loadVersion);
     });
 
-    $effect(() => {
-        updateFlattenedTree();
-    });
+    const normalizedFilterExtensions = $derived(
+        (filterExtensions ?? []).map((ext) => ext.toLowerCase()),
+    );
+    const normalizedSelectExtensions = $derived(
+        (selectExtensions ?? []).map((ext) => ext.toLowerCase()),
+    );
+    const filterExtensionSet = $derived(new Set(normalizedFilterExtensions));
+    const selectExtensionSet = $derived(new Set(normalizedSelectExtensions));
+    const canSelectDirectory = $derived(
+        folderOnly || selectExtensionSet.has("#"),
+    );
+    const canSelectAnyFile = $derived(selectExtensionSet.has("*"));
 
     const hasData = $derived(fileTree?.length > 0);
     const isEmpty = $derived(
         status === "ready" && (!fileTree || fileTree.length === 0),
     );
-
-    function shouldShowNode(node: FileTreeNode): boolean {
-        if (folderOnly && node.node_type !== "directory") {
-            return false;
-        }
-
-        if (filterExtensions && filterExtensions.length > 0) {
-            if (node.node_type === "directory") {
-                return true;
-            }
-            const fileExtension =
-                node.name.split(".").pop()?.toLowerCase() || "";
-            return filterExtensions.includes(fileExtension);
-        }
-
-        return true;
-    }
+    const visibleNodes = $derived(
+        collectVisibleNodes(fileTree, Boolean(folderOnly), filterExtensionSet),
+    );
+    const totalHeight = $derived(visibleNodes.length * ITEM_HEIGHT);
+    const startIndex = $derived(
+        Math.max(0, Math.floor(scrollTop / ITEM_HEIGHT) - OVERSCAN),
+    );
+    const endIndex = $derived(
+        Math.min(
+            visibleNodes.length,
+            Math.ceil((scrollTop + viewportHeight) / ITEM_HEIGHT) + OVERSCAN,
+        ),
+    );
+    const windowNodes = $derived(visibleNodes.slice(startIndex, endIndex));
+    const offsetY = $derived(startIndex * ITEM_HEIGHT);
 
     function handleToggleNode(node: FileTreeNode) {
-        async function toggleNodeExpansion() {
-            try {
-                const result = await commands.toggleNodeExpansion(
-                    fileTree,
-                    node.key,
-                );
-                fileTree = result as FileTreeNode[];
-            } catch (err) {
-                console.error(err);
-                showError(err);
-            }
+        if (toggleNodeExpansionInPlace(fileTree, node.key)) {
+            fileTree = [...fileTree];
         }
-        toggleNodeExpansion();
+    }
+
+    function handleScroll(event: Event) {
+        const target = event.currentTarget as HTMLDivElement;
+        scrollTop = target.scrollTop;
     }
 
     function handleSelectNode(node: FileTreeNode) {
-        if (!selectExtensions) {
+        if (normalizedSelectExtensions.length === 0) {
             return;
         }
+
         if (node.node_type === "directory") {
-            if (folderOnly || selectExtensions.includes("#")) {
+            if (canSelectDirectory) {
                 selectedPath = node.path;
             }
             handleToggleNode(node);
-        } else {
-            if (selectExtensions.includes("*")) {
-                selectedPath = node.path;
-            } else {
-                const fileExtension =
-                    node.name.split(".").pop()?.toLowerCase() || "";
-                if (selectExtensions.includes(fileExtension)) {
-                    selectedPath = node.path;
-                }
-            }
+            return;
+        }
+
+        if (canSelectAnyFile) {
+            selectedPath = node.path;
+            return;
+        }
+
+        if (selectExtensionSet.has(getExtension(node.name))) {
+            selectedPath = node.path;
         }
     }
 </script>
@@ -134,60 +203,70 @@
 <Card.Root class="flex h-full min-h-0 flex-col p-0">
     <Card.Content class="relative h-full min-h-0 flex-1 overflow-hidden p-0">
         {#if hasData && !isEmpty}
-            <div class="h-full overflow-auto p-4">
-                {#each flattenedTree as node (node.key)}
-                    {#if shouldShowNode(node)}
-                        <div class="w-full">
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                class={cn(
-                                    "flex h-8 w-full items-center justify-start rounded-md px-2 text-left transition-colors duration-150",
-                                    selectedPath === node.path
-                                        ? "bg-primary/60"
-                                        : "hover:bg-muted",
-                                )}
-                                style="padding-left: {Number(node.level) * 16 +
-                                    4}px"
-                                onclick={() => handleSelectNode(node)}
-                                title={node.path}
+            <div
+                class="h-full overflow-auto p-4"
+                onscroll={handleScroll}
+                bind:clientHeight={viewportHeight}
+            >
+                <div style="height: {totalHeight}px; position: relative;">
+                    <div style="transform: translateY({offsetY}px);">
+                        {#each windowNodes as node (node.key)}
+                            <div
+                                class="w-full"
+                                style="height: {ITEM_HEIGHT}px;"
                             >
-                                {#if node.node_type === "directory" && node.has_children}
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    class={cn(
+                                        "flex h-8 w-full items-center justify-start rounded-md px-2 text-left transition-colors duration-150",
+                                        selectedPath === node.path
+                                            ? "bg-primary/60"
+                                            : "hover:bg-muted",
+                                    )}
+                                    style="padding-left: {Number(node.level) *
+                                        16 +
+                                        4}px"
+                                    onclick={() => handleSelectNode(node)}
+                                    title={node.path}
+                                >
+                                    {#if node.node_type === "directory" && node.has_children}
+                                        <span
+                                            class="mr-2 flex h-4 w-4 items-center justify-center"
+                                        >
+                                            {#if node.expanded}
+                                                <ChevronDown class="h-4 w-4" />
+                                            {:else}
+                                                <ChevronRight class="h-4 w-4" />
+                                            {/if}
+                                        </span>
+                                    {:else}
+                                        <span class="mr-2 h-4 w-4"></span>
+                                    {/if}
+
                                     <span
                                         class="mr-2 flex h-4 w-4 items-center justify-center"
                                     >
-                                        {#if node.expanded}
-                                            <ChevronDown class="h-4 w-4" />
+                                        {#if node.node_type === "directory"}
+                                            {#if node.expanded}
+                                                <FolderOpen class="h-4 w-4" />
+                                            {:else}
+                                                <Folder class="h-4 w-4" />
+                                            {/if}
                                         {:else}
-                                            <ChevronRight class="h-4 w-4" />
+                                            <File class="h-4 w-4" />
                                         {/if}
                                     </span>
-                                {:else}
-                                    <span class="mr-2 h-4 w-4"></span>
-                                {/if}
 
-                                <span
-                                    class="mr-2 flex h-4 w-4 items-center justify-center"
-                                >
-                                    {#if node.node_type === "directory"}
-                                        {#if node.expanded}
-                                            <FolderOpen class="h-4 w-4" />
-                                        {:else}
-                                            <Folder class="h-4 w-4" />
-                                        {/if}
-                                    {:else}
-                                        <File class="h-4 w-4" />
-                                    {/if}
-                                </span>
-
-                                <span
-                                    class="max-w-[50vw] flex-1 truncate overflow-hidden text-sm text-ellipsis whitespace-nowrap"
-                                    >{node.name}</span
-                                >
-                            </Button>
-                        </div>
-                    {/if}
-                {/each}
+                                    <span
+                                        class="max-w-[50vw] flex-1 truncate overflow-hidden text-sm text-ellipsis whitespace-nowrap"
+                                        >{node.name}</span
+                                    >
+                                </Button>
+                            </div>
+                        {/each}
+                    </div>
+                </div>
             </div>
         {/if}
 
