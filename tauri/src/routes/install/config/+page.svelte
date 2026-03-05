@@ -189,6 +189,12 @@
         }
         if (porterState.entryInput.type === "archive") {
             goto("/install/preview");
+        } else if (
+            porterState.entryInput.type === "dir" &&
+            porterState.entryInput.absolute_path ===
+                porterState.entryInput.dir_path
+        ) {
+            goto("/install/preview");
         } else {
             goto("/install/home");
         }

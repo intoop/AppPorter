@@ -1,6 +1,5 @@
 <script lang="ts">
     import { commands, type FileTreeNode } from "$lib/bindings";
-    import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
     import { cn } from "$lib/utils";
     import { showError } from "$lib/utils/error";
@@ -26,7 +25,6 @@
         path,
         folderOnly,
         filterExtensions,
-        selectExtensions,
         selectedPath = $bindable(""),
     }: Props = $props();
 
@@ -41,6 +39,23 @@
 
     function getExtension(name: string): string {
         return name.split(".").pop()?.toLowerCase() ?? "";
+    }
+
+    function normalizeExtensionRule(ext: string): string {
+        const value = ext.trim().toLowerCase();
+        if (!value) {
+            return "";
+        }
+        if (value === "*") {
+            return "*";
+        }
+        if (value.startsWith("*.")) {
+            return value.slice(2);
+        }
+        if (value.startsWith(".")) {
+            return value.slice(1);
+        }
+        return value;
     }
 
     async function loadFileTree(currentPath: string, version: number) {
@@ -133,17 +148,11 @@
     });
 
     const normalizedFilterExtensions = $derived(
-        (filterExtensions ?? []).map((ext) => ext.toLowerCase()),
-    );
-    const normalizedSelectExtensions = $derived(
-        (selectExtensions ?? []).map((ext) => ext.toLowerCase()),
+        (filterExtensions ?? [])
+            .map(normalizeExtensionRule)
+            .filter((ext) => ext.length > 0),
     );
     const filterExtensionSet = $derived(new Set(normalizedFilterExtensions));
-    const selectExtensionSet = $derived(new Set(normalizedSelectExtensions));
-    const canSelectDirectory = $derived(
-        folderOnly || selectExtensionSet.has("#"),
-    );
-    const canSelectAnyFile = $derived(selectExtensionSet.has("*"));
 
     const hasData = $derived(fileTree?.length > 0);
     const isEmpty = $derived(
@@ -177,25 +186,11 @@
     }
 
     function handleSelectNode(node: FileTreeNode) {
-        if (normalizedSelectExtensions.length === 0) {
-            return;
-        }
+        selectedPath = node.path;
 
         if (node.node_type === "directory") {
-            if (canSelectDirectory) {
-                selectedPath = node.path;
-            }
             handleToggleNode(node);
             return;
-        }
-
-        if (canSelectAnyFile) {
-            selectedPath = node.path;
-            return;
-        }
-
-        if (selectExtensionSet.has(getExtension(node.name))) {
-            selectedPath = node.path;
         }
     }
 </script>
@@ -215,13 +210,12 @@
                                 class="w-full"
                                 style="height: {ITEM_HEIGHT}px;"
                             >
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
+                                <button
+                                    type="button"
                                     class={cn(
-                                        "flex h-8 w-full items-center justify-start rounded-md px-2 text-left transition-colors duration-150",
+                                        "flex h-8 w-full items-center justify-start rounded-md px-2 text-left text-sm font-medium transition-colors duration-150 outline-none",
                                         selectedPath === node.path
-                                            ? "bg-primary/60"
+                                            ? "bg-primary text-primary-foreground"
                                             : "hover:bg-muted",
                                     )}
                                     style="padding-left: {Number(node.level) *
@@ -262,7 +256,7 @@
                                         class="max-w-[50vw] flex-1 truncate overflow-hidden text-sm text-ellipsis whitespace-nowrap"
                                         >{node.name}</span
                                     >
-                                </Button>
+                                </button>
                             </div>
                         {/each}
                     </div>

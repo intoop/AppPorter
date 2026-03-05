@@ -26,7 +26,7 @@
 
     let activeFilter = $state<string | null>(null);
 
-    const currentFilter = $derived(() => {
+    const currentFilter = $derived.by(() => {
         if (!activeFilter) return undefined;
         return filterOptions.find((f) => f.name === activeFilter);
     });
@@ -64,8 +64,8 @@
     <div class="mx-4 mb-4 h-full min-h-0">
         <ArchivePreview
             {path}
-            folderOnly={currentFilter()?.folderOnly}
-            filterExtensions={currentFilter()?.filterExtensions}
+            folderOnly={currentFilter?.folderOnly}
+            filterExtensions={currentFilter?.filterExtensions}
             {selectExtensions}
             bind:selectedPath
         />

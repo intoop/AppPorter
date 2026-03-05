@@ -42,12 +42,15 @@
 
     onMount(() => {
         const stored = $installState;
-        if (!stored || !stored.entries.file) {
+        if (!stored) {
             goto("/install/home");
             return;
         }
 
-        if (stored.entryInput.type !== "archive") {
+        if (
+            stored.entryInput.type !== "archive" &&
+            stored.entryInput.type !== "dir"
+        ) {
             goto("/install/config");
             return;
         }
@@ -61,7 +64,11 @@
     }
 
     function handleSelect() {
-        if (!porterState || porterState.entryInput.type !== "archive") {
+        if (
+            !porterState ||
+            (porterState.entryInput.type !== "archive" &&
+                porterState.entryInput.type !== "dir")
+        ) {
             return;
         }
         installState.set({
@@ -77,9 +84,11 @@
 
 <div class="flex h-full flex-col">
     <div class="min-h-0 flex-1">
-        {#if porterState && porterState.entryInput.type === "archive"}
+        {#if porterState && (porterState.entryInput.type === "archive" || porterState.entryInput.type === "dir")}
             <ArchiveSelect
-                path={porterState.entryInput.archive_path}
+                path={porterState.entryInput.type === "archive"
+                    ? porterState.entryInput.archive_path
+                    : porterState.entryInput.dir_path}
                 filterOptions={filters}
                 {selectExtensions}
                 bind:selectedPath

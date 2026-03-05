@@ -87,7 +87,15 @@
 
         const normalizedInput = input.trim();
         const extension = normalizedInput.split(".").pop()?.toLowerCase() || "";
-        const archiveExtensions = ["zip", "7z", "rar", "tar", "gz", "bz2", "xz"];
+        const archiveExtensions = [
+            "zip",
+            "7z",
+            "rar",
+            "tar",
+            "gz",
+            "bz2",
+            "xz",
+        ];
         const isArchive = archiveExtensions.includes(extension);
         const filePath = await commands.isFile(normalizedInput);
         const isDirectory = !filePath;
@@ -110,9 +118,10 @@
                     matchedEntries = entries;
                     break;
                 } else if (!isArchive && !isDirectory && entries.file) {
-                    const supportedExtensions = entries.file.supported_extensions.map((ext) =>
-                        ext.toLowerCase().replace(/^\./, ""),
-                    );
+                    const supportedExtensions =
+                        entries.file.supported_extensions.map((ext) =>
+                            ext.toLowerCase().replace(/^\./, ""),
+                        );
                     if (
                         supportedExtensions.length === 0 ||
                         supportedExtensions.includes(extension)
@@ -175,6 +184,8 @@
         });
 
         if (detectedEntryType === "archive") {
+            goto("/install/preview");
+        } else if (!isFileInput) {
             goto("/install/preview");
         } else {
             goto("/install/config");
