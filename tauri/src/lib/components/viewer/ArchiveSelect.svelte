@@ -3,7 +3,7 @@
     import ArchivePreview from "./FileViewer.svelte";
     import { type Component } from "svelte";
 
-    interface FilterOptions {
+    interface FilterOption {
         name: string;
         icon?: Component;
         folderOnly: boolean;
@@ -12,7 +12,7 @@
 
     interface Props {
         path: string;
-        filterOptions?: FilterOptions[];
+        filterOptions?: FilterOption[];
         selectExtensions?: string[];
         selectedPath?: string;
     }
@@ -54,7 +54,9 @@
                     size="sm"
                     onclick={() => setActiveFilter(filter.name)}
                 >
-                    <filter.icon />
+                    {#if filter.icon}
+                        <filter.icon />
+                    {/if}
                     {filter.name}
                 </Button>
             {/each}

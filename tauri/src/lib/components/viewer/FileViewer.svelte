@@ -25,6 +25,7 @@
         path,
         folderOnly,
         filterExtensions,
+        selectExtensions,
         selectedPath = $bindable(""),
     }: Props = $props();
 
@@ -92,6 +93,7 @@
 
             if (
                 extensionFilterSet.size === 0 ||
+                extensionFilterSet.has("*") ||
                 node.node_type === "directory"
             ) {
                 return true;
@@ -153,6 +155,12 @@
             .filter((ext) => ext.length > 0),
     );
     const filterExtensionSet = $derived(new Set(normalizedFilterExtensions));
+    const normalizedSelectExtensions = $derived(
+        (selectExtensions ?? [])
+            .map(normalizeExtensionRule)
+            .filter((ext) => ext.length > 0),
+    );
+    const selectExtensionSet = $derived(new Set(normalizedSelectExtensions));
 
     const hasData = $derived(fileTree?.length > 0);
     const isEmpty = $derived(
@@ -174,6 +182,18 @@
     const windowNodes = $derived(visibleNodes.slice(startIndex, endIndex));
     const offsetY = $derived(startIndex * ITEM_HEIGHT);
 
+    function canSelectNode(node: FileTreeNode): boolean {
+        if (node.node_type === "directory") {
+            return true;
+        }
+
+        if (selectExtensionSet.size === 0 || selectExtensionSet.has("*")) {
+            return true;
+        }
+
+        return selectExtensionSet.has(getExtension(node.name));
+    }
+
     function handleToggleNode(node: FileTreeNode) {
         if (toggleNodeExpansionInPlace(fileTree, node.key)) {
             fileTree = [...fileTree];
@@ -186,12 +206,17 @@
     }
 
     function handleSelectNode(node: FileTreeNode) {
-        selectedPath = node.path;
-
         if (node.node_type === "directory") {
+            selectedPath = node.path;
             handleToggleNode(node);
             return;
         }
+
+        if (!canSelectNode(node)) {
+            return;
+        }
+
+        selectedPath = node.path;
     }
 </script>
 
@@ -217,11 +242,16 @@
                                         selectedPath === node.path
                                             ? "bg-primary text-primary-foreground"
                                             : "hover:bg-muted",
+                                        !canSelectNode(node) &&
+                                            node.node_type !== "directory"
+                                            ? "cursor-not-allowed opacity-50"
+                                            : "",
                                     )}
                                     style="padding-left: {Number(node.level) *
                                         16 +
                                         4}px"
                                     onclick={() => handleSelectNode(node)}
+                                    disabled={!canSelectNode(node)}
                                     title={node.path}
                                 >
                                     {#if node.node_type === "directory" && node.has_children}

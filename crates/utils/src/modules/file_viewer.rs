@@ -1,15 +1,53 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use futures_util::future::BoxFuture;
 use tokio::process::Command;
 
 use crate::prelude::*;
 
+const EXECUTABLE_EXTENSIONS: [&str; 6] = [".exe", ".bat", ".cmd", ".ps1", ".sh", ".jar"];
+
 fn split_archive_parts(path: &str) -> Vec<&str> {
     path.split(['\\', '/'])
         .map(str::trim)
         .filter(|p| !p.is_empty() && *p != "." && *p != "..")
         .collect()
+}
+
+fn path_depth(path: &str) -> usize {
+    path.matches('\\').count()
+}
+
+fn node_parent_key(key: &str) -> Option<&str> {
+    key.rsplit_once('\\').map(|x| x.0)
+}
+
+fn build_tree_from_node_map(mut nodes_map: HashMap<String, FileTreeNode>) -> Vec<FileTreeNode> {
+    let mut root_nodes = Vec::new();
+    let mut sorted_keys: Vec<_> = nodes_map.keys().cloned().collect();
+    sorted_keys.sort_by_key(|key| std::cmp::Reverse(path_depth(key)));
+
+    for key in sorted_keys {
+        if let Some(node) = nodes_map.remove(&key) {
+            if let Some(parent_key) = node_parent_key(&key)
+                && let Some(parent_node) = nodes_map.get_mut(parent_key)
+                && let Some(children) = &mut parent_node.children
+            {
+                children.push(node);
+                continue;
+            }
+            root_nodes.push(node);
+        }
+    }
+
+    root_nodes
+}
+
+fn is_executable_file_name(name: &str) -> bool {
+    let lower_name = name.to_ascii_lowercase();
+    EXECUTABLE_EXTENSIONS
+        .iter()
+        .any(|ext| lower_name.ends_with(ext))
 }
 
 #[derive(Copy, Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -55,8 +93,9 @@ async fn determine_path_source(path: &str) -> Result<PathSource> {
 
 async fn build_archive_file_tree(path: &str, password: Option<&str>) -> Result<Vec<FileTreeNode>> {
     let paths = get_archive_content(path, password).await?;
-    let mut dir_map = HashMap::new();
+    let mut dir_map = HashSet::new();
     let mut all_nodes = HashMap::new();
+
     for path in &paths {
         let mut cur = String::new();
         let parts = split_archive_parts(path);
@@ -69,9 +108,10 @@ async fn build_archive_file_tree(path: &str, password: Option<&str>) -> Result<V
             } else {
                 format!("{cur}\\{part}")
             };
-            dir_map.insert(cur.clone(), true);
+            dir_map.insert(cur.clone());
         }
     }
+
     for path in paths {
         if path.trim().is_empty() {
             continue;
@@ -88,15 +128,15 @@ async fn build_archive_file_tree(path: &str, password: Option<&str>) -> Result<V
                 format!("{cur}\\{part}")
             };
             let is_last = i == parts.len() - 1;
-            let is_file = is_last && !dir_map.contains_key(&cur);
+            let is_file = is_last && !dir_map.contains(&cur);
             all_nodes.entry(cur.clone()).or_insert(FileTreeNode {
                 key: cur.clone(),
                 name: part.to_owned(),
                 path: cur.clone(),
                 node_type: if is_file {
-                    "file".into()
+                    "file".to_owned()
                 } else {
-                    "directory".into()
+                    "directory".to_owned()
                 },
                 level: i,
                 children: if is_file { None } else { Some(Vec::new()) },
@@ -106,25 +146,8 @@ async fn build_archive_file_tree(path: &str, password: Option<&str>) -> Result<V
         }
     }
 
-    let mut root_nodes = Vec::new();
-    let mut nodes_map = all_nodes;
+    let mut root_nodes = build_tree_from_node_map(all_nodes);
 
-    let mut sorted_keys: Vec<_> = nodes_map.keys().cloned().collect();
-    sorted_keys.sort_by_key(|b| std::cmp::Reverse(b.matches('\\').count()));
-
-    for key in sorted_keys {
-        if let Some(node) = nodes_map.remove(&key) {
-            let parent_key = key.rsplit_once('\\').map(|x| x.0);
-            if let Some(parent_key) = parent_key
-                && let Some(parent_node) = nodes_map.get_mut(parent_key)
-                && let Some(children) = &mut parent_node.children
-            {
-                children.push(node);
-                continue;
-            }
-            root_nodes.push(node);
-        }
-    }
     set_has_children(&mut root_nodes);
     sort_nodes(&mut root_nodes);
     if root_nodes.len() == 1 && root_nodes[0].children.is_some() {
@@ -139,23 +162,7 @@ async fn build_folder_file_tree(path: &str) -> Result<Vec<FileTreeNode>> {
 
     collect_folder_nodes(&root_path, &root_path, &mut all_nodes).await?;
 
-    let mut root_nodes = Vec::new();
-    let mut sorted_keys: Vec<_> = all_nodes.keys().cloned().collect();
-    sorted_keys.sort_by_key(|b| std::cmp::Reverse(b.matches('\\').count()));
-
-    for key in sorted_keys {
-        if let Some(node) = all_nodes.remove(&key) {
-            let parent_key = key.rsplit_once('\\').map(|x| x.0);
-            if let Some(parent_key) = parent_key
-                && let Some(parent_node) = all_nodes.get_mut(parent_key)
-                && let Some(children) = &mut parent_node.children
-            {
-                children.push(node);
-                continue;
-            }
-            root_nodes.push(node);
-        }
-    }
+    let mut root_nodes = build_tree_from_node_map(all_nodes);
 
     set_has_children(&mut root_nodes);
     sort_nodes(&mut root_nodes);
@@ -190,17 +197,21 @@ fn collect_folder_nodes<'a>(
             })?;
             let relative_str = relative_path.to_string_lossy().replace('/', "\\");
 
-            let is_dir = entry_path.is_dir();
-            let level = relative_str.matches('\\').count();
+            let file_type = entry.file_type().await.with_context(|| {
+                format!("Failed to read file type for {}", entry_path.display())
+            })?;
+
+            let is_dir = file_type.is_dir();
+            let level = path_depth(&relative_str);
 
             let node = FileTreeNode {
                 key: relative_str.clone(),
-                name: entry.file_name().to_string_lossy().to_string(),
+                name: entry.file_name().to_string_lossy().into_owned(),
                 path: relative_str.clone(),
                 node_type: if is_dir {
-                    "directory".to_string()
+                    "directory".to_owned()
                 } else {
-                    "file".to_string()
+                    "file".to_owned()
                 },
                 level,
                 children: if is_dir { Some(Vec::new()) } else { None },
@@ -222,7 +233,9 @@ fn collect_folder_nodes<'a>(
 fn sort_nodes(nodes: &mut Vec<FileTreeNode>) {
     nodes.sort_by(|a, b| {
         if a.node_type == b.node_type {
-            a.name.to_lowercase().cmp(&b.name.to_lowercase())
+            a.name
+                .to_ascii_lowercase()
+                .cmp(&b.name.to_ascii_lowercase())
         } else if a.node_type == "directory" {
             std::cmp::Ordering::Less
         } else {
@@ -275,7 +288,6 @@ pub fn toggle_node_expansion(
 pub fn flatten_tree(nodes: &[FileTreeNode]) -> Result<Vec<FileTreeNode>> {
     fn flat(nodes: &[FileTreeNode]) -> Vec<FileTreeNode> {
         let mut res = Vec::new();
-        let exts = [".exe", ".bat", ".cmd", ".ps1", ".sh", ".jar"];
         let mut sorted = nodes.to_owned();
         sorted.sort_by(|a, b| {
             if a.node_type != b.node_type {
@@ -285,16 +297,20 @@ pub fn flatten_tree(nodes: &[FileTreeNode]) -> Result<Vec<FileTreeNode>> {
                     std::cmp::Ordering::Greater
                 }
             } else if a.node_type == "directory" {
-                a.name.to_lowercase().cmp(&b.name.to_lowercase())
+                a.name
+                    .to_ascii_lowercase()
+                    .cmp(&b.name.to_ascii_lowercase())
             } else {
-                let a_exec = exts.iter().any(|e| a.name.to_lowercase().ends_with(e));
-                let b_exec = exts.iter().any(|e| b.name.to_lowercase().ends_with(e));
+                let a_exec = is_executable_file_name(&a.name);
+                let b_exec = is_executable_file_name(&b.name);
                 if a_exec && !b_exec {
                     std::cmp::Ordering::Less
                 } else if !a_exec && b_exec {
                     std::cmp::Ordering::Greater
                 } else {
-                    a.name.to_lowercase().cmp(&b.name.to_lowercase())
+                    a.name
+                        .to_ascii_lowercase()
+                        .cmp(&b.name.to_ascii_lowercase())
                 }
             }
         });
@@ -314,13 +330,18 @@ pub fn flatten_tree(nodes: &[FileTreeNode]) -> Result<Vec<FileTreeNode>> {
 }
 
 pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<Vec<String>> {
+    let mut args = vec!["l".to_owned(), path.to_owned(), "-y".to_owned()];
+    if let Some(password_value) = password {
+        args.push(format!("-p{password_value}"));
+    }
+
     let output = Command::new(
         crate::archive::get_7z_path()
             .await
             .context("Failed to obtain 7-Zip path")?,
     )
-    .args(["l", path, "-y", &format!("-p{}", password.unwrap_or(""))])
-    .creation_flags(0x0800_0000)
+    .args(&args)
+    .creation_flags(crate::archive::CREATE_NO_WINDOW)
     .output()
     .await
     .context("Failed to execute archive listing command")?;

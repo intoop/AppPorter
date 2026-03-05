@@ -11,7 +11,7 @@ use tokio::{
 
 use crate::prelude::*;
 
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+pub(crate) const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const SEPARATOR_LINE: &str = "------------------------";
 const ENTRY_NAME_START: usize = 53;
 const ENTRY_ATTR_START: usize = 20;
@@ -210,7 +210,7 @@ pub async fn extract_all(
 
     let output = run_7z_output(&path_7z, &list_args)
         .await
-        .context(format!("Failed to list archive {}", archive_path.display()))?;
+        .with_context(|| format!("Failed to list archive {}", archive_path.display()))?;
 
     if !output.status.success() {
         if is_wrong_password(&output.stderr) {
@@ -382,7 +382,7 @@ pub async fn extract_file(
         if is_wrong_password(&output.stderr) {
             anyhow::bail!("Wrong archive password");
         }
-        let error_str = String::from_utf8(output.stderr.clone()).unwrap_or_default();
+        let error_str = String::from_utf8_lossy(&output.stderr);
         anyhow::bail!("Archive extraction failed: {error_str}");
     }
 
