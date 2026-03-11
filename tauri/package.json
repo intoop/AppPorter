@@ -28,7 +28,7 @@
         "knip": "5.85.0",
         "svelte": "5.53.7",
         "svelte-check": "4.4.4",
-        "svelte-sonner": "1.0.7",
+        "svelte-sonner": "1.1.0",
         "tailwind-merge": "3.4.1",
         "tailwind-variants": "3.2.2",
         "tailwindcss": "4.2.1",
