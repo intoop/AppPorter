@@ -1,8 +1,4 @@
-use appporter_core::library::{
-    Libraries,
-    app::App,
-    database::AppDatabase,
-};
+use appporter_core::library::{App, AppDatabase, Libraries};
 use appporter_utils::config_file::ConfigFile as _;
 
 use crate::prelude::*;

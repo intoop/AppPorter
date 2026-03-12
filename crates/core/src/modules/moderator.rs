@@ -1,5 +1,5 @@
-pub(crate) use inner::{Entries, is_entry_supported};
-pub use inner::{EntryInput, resolve};
+pub(crate) use inner::is_entry_supported;
+pub use inner::{Entries, EntryInput, ModeratorResponse, resolve};
 
 mod inner {
     use std::collections::HashMap;

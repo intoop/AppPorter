@@ -1,4 +1,4 @@
-pub(crate) mod get;
+pub mod get;
 mod helpers;
 mod runtime;
 #[cfg(test)]
@@ -8,6 +8,7 @@ use std::collections::HashMap;
 
 use async_trait::async_trait;
 use serde_json::Value;
+use utils::compile::to_js;
 
 use crate::{
     moderator::{Entries, EntryInput},
@@ -35,9 +36,15 @@ impl Porter for JsPorter {
             .ok_or_else(|| anyhow!("Failed to get parent directory of current executable"))?
             .join("porters")
             .join(format!("{id}.ts"));
-        let script = tokio::fs::read_to_string(&porter_path)
+        let source = tokio::fs::read_to_string(&porter_path)
             .await
             .with_context(|| format!("Failed to read porter script: {}", porter_path.display()))?;
+        let script = to_js(&source).with_context(|| {
+            format!(
+                "Failed to compile porter script to JS: {}",
+                porter_path.display()
+            )
+        })?;
 
         Ok(Self {
             id: id.to_owned(),

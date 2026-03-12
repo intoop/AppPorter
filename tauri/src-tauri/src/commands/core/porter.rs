@@ -1,43 +1,13 @@
 use std::collections::HashMap;
 
 use appporter_core::{
-    moderator::EntryInput,
+    moderator::{Entries, EntryInput},
     operation::{InstallOperation, Operation},
+    porter::{Metadata, PorterDatabase, get},
 };
 use serde_json::Value;
 
 use crate::prelude::*;
-
-#[command(async)]
-#[specta]
-pub(crate) async fn execute_operation(app_handle: AppHandle, operation: Operation) -> Result<()> {
-    let tx = forward_channel(app_handle).await?;
-    operation.execute(tx).await.map_cmd_err()
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn plan_porter_install(
-    porter_id: &str,
-    entry_input: EntryInput,
-    select_results: HashMap<String, Value>,
-    config_values: HashMap<String, Value>,
-) -> Result<InstallOperation> {
-    let porter = get_from_id(porter_id).await.map_cmd_err()?;
-
-    let mut operation = get::plan_install(&porter, entry_input, select_results, config_values)
-        .await
-        .map_cmd_err()?;
-
-    let metadata = get::metadata(&porter).await.map_cmd_err()?;
-    let entries = get::entries(&porter).await.map_cmd_err()?;
-
-    operation.new_app.porter_id = metadata.identifier;
-    operation.new_app.porter_version = metadata.version;
-    operation.new_app.porter_entries = entries;
-
-    Ok(operation)
-}
 
 #[command(async)]
 #[specta]
@@ -78,4 +48,35 @@ pub(crate) async fn get_porter_config(
     get::config(&porter, entry_input, select_results)
         .await
         .map_cmd_err()
+}
+
+#[command(async)]
+#[specta]
+pub(crate) async fn plan_porter_install(
+    porter_id: &str,
+    entry_input: EntryInput,
+    select_results: HashMap<String, Value>,
+    config_values: HashMap<String, Value>,
+) -> Result<InstallOperation> {
+    let porter = get_from_id(porter_id).await.map_cmd_err()?;
+
+    let mut operation = get::plan_install(&porter, entry_input, select_results, config_values)
+        .await
+        .map_cmd_err()?;
+
+    let metadata = get::metadata(&porter).await.map_cmd_err()?;
+    let entries = get::entries(&porter).await.map_cmd_err()?;
+
+    operation.new_app.porter_id = metadata.identifier;
+    operation.new_app.porter_version = metadata.version;
+    operation.new_app.porter_entries = entries;
+
+    Ok(operation)
+}
+
+#[command(async)]
+#[specta]
+pub(crate) async fn execute_operation(app_handle: AppHandle, operation: Operation) -> Result<()> {
+    let tx = forward_channel(app_handle).await?;
+    operation.execute(tx).await.map_cmd_err()
 }

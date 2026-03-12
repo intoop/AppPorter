@@ -6,7 +6,6 @@ use rquickjs::{
     loader::{BuiltinLoader, BuiltinResolver},
 };
 use serde::de::DeserializeOwned;
-use utils::compile::to_js;
 
 use super::helpers::{build_helper_wrappers_script, build_types_module_script, register_helpers};
 use crate::prelude::*;
@@ -92,10 +91,9 @@ pub(super) fn load_porter_module<'js>(
         promise.finish::<()>().map_js_error(js_ctx)?;
     }
 
-    let js_code = to_js(porter_script)?;
-    let mut transformed = String::with_capacity(js_code.len());
+    let mut transformed = String::with_capacity(porter_script.len());
 
-    for line in js_code.lines() {
+    for line in porter_script.lines() {
         if line.contains("porter-sdk/types")
             && let (Some(start), Some(end)) = (line.find('{'), line.rfind('}'))
         {

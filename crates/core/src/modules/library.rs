@@ -1,6 +1,6 @@
-pub(crate) use app::{App, NewApp};
+pub use app::{App, NewApp};
 pub use database::AppDatabase;
-pub(crate) use inner::Libraries;
+pub use inner::Libraries;
 
 mod app;
 mod database;
@@ -13,16 +13,16 @@ mod inner {
 
     #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
     #[serde(default)]
-    pub(crate) struct Library {
-        pub(crate) path: PathBuf,
-        pub(crate) is_primary: bool,
+    pub struct Library {
+        pub path: PathBuf,
+        pub is_primary: bool,
     }
 
     #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
     #[serde(default)]
-    pub(crate) struct Libraries(pub(crate) Vec<Library>);
+    pub struct Libraries(pub Vec<Library>);
     impl Libraries {
-        pub(crate) fn add(&mut self, library_path: PathBuf) {
+        pub fn add(&mut self, library_path: PathBuf) {
             self.push({
                 Library {
                     path: library_path,
@@ -31,7 +31,7 @@ mod inner {
             });
         }
 
-        pub(crate) fn remove(&mut self, library_path: &PathBuf) {
+        pub fn remove(&mut self, library_path: &PathBuf) {
             self.retain(|library| &library.path != library_path);
         }
     }

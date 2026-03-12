@@ -1,12 +1,17 @@
 pub use database::PorterDatabase;
-pub(crate) use inner::{Config, Metadata, Porter};
-pub(crate) use js::{JsPorter, get};
+pub(crate) use inner::{Config, Porter};
+pub use inner::{Metadata, PORTER};
+pub(crate) use js::JsPorter;
+pub use js::get;
 
 mod database;
 mod js;
 
 mod inner {
-    use std::collections::HashMap;
+    use std::{
+        collections::HashMap,
+        sync::{Arc, OnceLock, RwLock},
+    };
 
     use anyhow::Ok;
     use async_trait::async_trait;
@@ -20,6 +25,25 @@ mod inner {
         },
         prelude::*,
     };
+
+    pub struct CurrentPorter(OnceLock<RwLock<Option<Arc<dyn Porter + Send + Sync>>>>);
+
+    pub static PORTER: CurrentPorter = CurrentPorter(OnceLock::new());
+
+    impl CurrentPorter {
+        pub fn set(&self, porter: Option<Box<dyn Porter + Send + Sync>>) -> Result<()> {
+            self.0
+                .set(RwLock::new(porter.map(Arc::from)))
+                .map_err(|_| anyhow!("Failed to set progress sender"))
+        }
+
+        pub fn get(&self) -> Option<Arc<dyn Porter + Send + Sync>> {
+            self.0
+                .get_or_init(|| RwLock::new(None))
+                .read()
+                .map_or_else(|_| None, |guard| guard.clone())
+        }
+    }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]

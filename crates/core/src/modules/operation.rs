@@ -1,4 +1,4 @@
-pub(crate) use inner::{
+pub use inner::{
     InstallOperation, ModifyOperation, Operation, ReintegrateOperation, RepairOperation,
     UninstallOperation, UpdateOperation,
 };
