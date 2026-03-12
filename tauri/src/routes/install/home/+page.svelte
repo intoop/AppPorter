@@ -11,30 +11,14 @@
         X,
     } from "@lucide/svelte";
     import { open } from "@tauri-apps/plugin-dialog";
-    import { onMount } from "svelte";
     import { readText } from "@tauri-apps/plugin-clipboard-manager";
     import { commands } from "$lib/bindings";
-    import type { Entries, EntryInput, Metadata } from "$lib/bindings";
     import { installState } from "$lib/stores/install";
 
-    let porters = $state<Metadata[]>([]);
     let input = $state("");
     let inputError = $state(false);
 
     const canContinue = $derived(Boolean(input));
-
-    onMount(() => {
-        loadPorters();
-    });
-
-    async function loadPorters() {
-        try {
-            porters = await commands.getAllPorterMetadata();
-        } catch (error) {
-            console.error(error);
-            porters = [];
-        }
-    }
 
     async function handlePaste() {
         const text = await readText();
@@ -80,115 +64,32 @@
             return;
         }
 
-        let detectedEntryType: EntryInput["type"] | null = null;
-        let matchedPorter: Metadata | null = null;
-        let matchedEntries: Entries | null = null;
-        let isFileInput: boolean;
+        try {
+            const result = await commands.moderator(input.trim());
+            const matched = result.matched_porters[0];
 
-        const normalizedInput = input.trim();
-        const extension = normalizedInput.split(".").pop()?.toLowerCase() || "";
-        const archiveExtensions = [
-            "zip",
-            "7z",
-            "rar",
-            "tar",
-            "gz",
-            "bz2",
-            "xz",
-        ];
-        const isArchive = archiveExtensions.includes(extension);
-        const filePath = await commands.isFile(normalizedInput);
-        const isDirectory = !filePath;
-        isFileInput = Boolean(filePath);
-
-        for (const porter of porters) {
-            try {
-                const entries = await commands.getPorterEntries(
-                    porter.identifier,
-                );
-
-                if (isArchive && entries.file) {
-                    detectedEntryType = "archive";
-                    matchedPorter = porter;
-                    matchedEntries = entries;
-                    break;
-                } else if (isDirectory && entries.dir) {
-                    detectedEntryType = "dir";
-                    matchedPorter = porter;
-                    matchedEntries = entries;
-                    break;
-                } else if (!isArchive && !isDirectory && entries.file) {
-                    const supportedExtensions =
-                        entries.file.supported_extensions.map((ext) =>
-                            ext.toLowerCase().replace(/^\./, ""),
-                        );
-                    if (
-                        supportedExtensions.length === 0 ||
-                        supportedExtensions.includes(extension)
-                    ) {
-                        detectedEntryType = "dir";
-                        matchedPorter = porter;
-                        matchedEntries = entries;
-                        break;
-                    }
-                }
-            } catch (error) {
-                console.error(
-                    `Failed to get entries for porter ${porter.identifier}:`,
-                    error,
-                );
+            if (!matched) {
+                inputError = true;
+                return;
             }
-        }
 
-        if (!detectedEntryType || !matchedPorter || !matchedEntries) {
-            inputError = true;
-            return;
-        }
+            installState.set({
+                porterIdentifier: matched.metadata.identifier,
+                entryInput: result.entry_input,
+                metadata: matched.metadata,
+                entries: matched.entries,
+                selectResults: matched.select_results,
+            });
 
-        let entryInput: EntryInput;
-        if (detectedEntryType === "archive") {
-            entryInput = {
-                type: "archive",
-                archive_path: input,
-                relative_path: "",
-                password: null,
-            };
-        } else if (isFileInput) {
-            const lastSlash = Math.max(
-                input.lastIndexOf("/"),
-                input.lastIndexOf("\\"),
-            );
-            const filename =
-                lastSlash >= 0 ? input.slice(lastSlash + 1) : input;
-            const dirPath = lastSlash >= 0 ? input.slice(0, lastSlash) : input;
-            entryInput = {
-                type: "dir",
-                absolute_path: input,
-                dir_path: dirPath,
-                relative_path: filename,
-            };
-        } else {
-            entryInput = {
-                type: "dir",
-                absolute_path: input,
-                dir_path: input,
-                relative_path: "",
-            };
-        }
+            if (matched.requires_file_viewer) {
+                goto("/install/preview");
+                return;
+            }
 
-        installState.set({
-            porterIdentifier: matchedPorter.identifier,
-            entryInput,
-            metadata: matchedPorter,
-            entries: matchedEntries,
-        });
-
-        if (detectedEntryType === "archive") {
-            goto("/install/preview");
-        } else if (!isFileInput) {
-            goto("/install/preview");
-        } else {
             goto("/install/config");
+        } catch (error) {
+            console.error(error);
+            inputError = true;
         }
     }
 </script>

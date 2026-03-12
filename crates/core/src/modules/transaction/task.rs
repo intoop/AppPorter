@@ -1,9 +1,9 @@
-pub mod archive;
-pub mod dir;
-pub mod file;
-pub mod path_shim;
-pub mod registry;
-pub mod shortcut;
+pub(crate) mod archive;
+pub(crate) mod dir;
+pub(crate) mod file;
+pub(crate) mod path_shim;
+pub(crate) mod registry;
+pub(crate) mod shortcut;
 
 use archive::Archive;
 use async_trait::async_trait;
@@ -16,18 +16,18 @@ use shortcut::Shortcut;
 use super::progress;
 use crate::prelude::*;
 
-pub trait TaskMode {
+pub(crate) trait TaskMode {
     type Flip: TaskMode;
     type Handle: std::fmt::Debug;
 }
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
-pub struct Forward;
+pub(crate) struct Forward;
 impl TaskMode for Forward {
     type Flip = Inverse;
     type Handle = ForwardHandle;
 }
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
-pub struct Inverse;
+pub(crate) struct Inverse;
 impl TaskMode for Inverse {
     type Flip = Forward;
     type Handle = InverseHandle;
@@ -36,7 +36,7 @@ impl TaskMode for Inverse {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 #[serde(untagged)]
-pub enum Task<M: TaskMode> {
+pub(crate) enum Task<M: TaskMode> {
     Archive(Archive<M>),
     Dir(Dir<M>),
     File(File<M>),
@@ -87,13 +87,13 @@ pub(crate) trait TaskCategory<M: TaskMode> {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum TaskEnum {
+pub(crate) enum TaskEnum {
     Forward(Task<Forward>),
     Inverse(Task<Inverse>),
 }
 
 impl TaskEnum {
-    pub async fn prepare(self) -> Result<HandleEnum> {
+    pub(crate) async fn prepare(self) -> Result<HandleEnum> {
         Ok(match self {
             TaskEnum::Forward(task) => HandleEnum::Forward(task.resolve().prepare().await?),
             TaskEnum::Inverse(task) => HandleEnum::Inverse(task.resolve().prepare().await?),
@@ -176,7 +176,7 @@ impl Task<Inverse> {
 }
 
 #[derive(Debug)]
-pub enum ForwardHandle {
+pub(crate) enum ForwardHandle {
     ArchiveExtract(archive::ArchiveExtractForwardHandle),
     DirCopy(dir::DirCopyForwardHandle),
     DirMove(dir::DirMoveForwardHandle),
@@ -191,7 +191,7 @@ pub enum ForwardHandle {
 }
 
 #[derive(Debug)]
-pub enum InverseHandle {
+pub(crate) enum InverseHandle {
     ArchiveExtract(archive::ArchiveExtractInverseHandle),
     DirCopy(dir::DirCopyInverseHandle),
     DirMove(dir::DirMoveInverseHandle),
@@ -205,16 +205,16 @@ pub enum InverseHandle {
     ShortcutDelete(shortcut::ShortcutDeleteInverseHandle),
 }
 
-pub type TaskHandle<M> = <M as TaskMode>::Handle;
+pub(crate) type TaskHandle<M> = <M as TaskMode>::Handle;
 
 #[derive(Debug)]
-pub enum HandleEnum {
+pub(crate) enum HandleEnum {
     Forward(ForwardHandle),
     Inverse(InverseHandle),
 }
 
 impl HandleEnum {
-    pub async fn commit(self) -> Result<()> {
+    pub(crate) async fn commit(self) -> Result<()> {
         match self {
             HandleEnum::Forward(h) => h.resolve().commit().await,
             HandleEnum::Inverse(h) => h.resolve().commit().await,
@@ -259,7 +259,7 @@ impl InverseHandle {
 }
 
 #[async_trait]
-pub trait TaskCommit<M: TaskMode>: Send + std::fmt::Debug {
+pub(crate) trait TaskCommit<M: TaskMode>: Send + std::fmt::Debug {
     async fn commit(self: Box<Self>) -> Result<()>;
 }
 

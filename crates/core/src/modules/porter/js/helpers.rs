@@ -126,6 +126,24 @@ define_helpers! {
         impl: {
             crate::transaction::helper::generate_app_id().map_err(anyhow::Error::msg)
         }
+    },
+    selectPath(path: String) {
+        async,
+        json: false,
+        impl: {
+            crate::transaction::helper::select_path(&path)
+                .await
+                .map_err(anyhow::Error::msg)
+        }
+    },
+    archiveSelectPath(path: String) {
+        async,
+        json: false,
+        impl: {
+            crate::transaction::helper::archive_select_path(&path)
+                .await
+                .map_err(anyhow::Error::msg)
+        }
     }
 }
 

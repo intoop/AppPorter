@@ -17,6 +17,7 @@
     interface Props {
         porterIdentifier: string;
         entryInput: EntryInput;
+        selectResults: Record<string, JsonValue>;
         configValues: Record<string, JsonValue>;
         metadata?: Metadata;
         open: boolean;
@@ -25,6 +26,7 @@
     let {
         porterIdentifier,
         entryInput,
+        selectResults,
         configValues,
         metadata,
         open = $bindable(false),
@@ -50,6 +52,7 @@
             const result = await commands.planPorterInstall(
                 porterIdentifier,
                 entryInput,
+                selectResults,
                 configValues,
             );
 

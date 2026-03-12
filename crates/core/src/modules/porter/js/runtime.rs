@@ -25,7 +25,9 @@ impl<T> JsResultExt<T> for rquickjs::Result<T> {
             if matches!(err, rquickjs::Error::Exception)
                 && let Some(exception) = ctx.catch().into_object()
             {
-                let name: String = exception.get("name").unwrap_or_else(|_| "Error".to_string());
+                let name: String = exception
+                    .get("name")
+                    .unwrap_or_else(|_| "Error".to_string());
                 let message: String = exception
                     .get("message")
                     .unwrap_or_else(|_| "Unknown error".to_string());
@@ -62,21 +64,9 @@ impl JsRuntime {
     }
 }
 
-pub(super) async fn get_script(porter_name: &str) -> Result<String> {
-    let porter_path = std::env::current_exe()
-        .context("Failed to get current executable path")?
-        .parent()
-        .ok_or_else(|| anyhow!("Failed to get parent directory of current executable"))?
-        .join("porters")
-        .join(format!("{porter_name}.ts"));
-    tokio::fs::read_to_string(&porter_path)
-        .await
-        .with_context(|| format!("Failed to read porter script: {}", porter_path.display()))
-}
-
 pub(super) fn load_porter_module<'js>(
     js_ctx: &Ctx<'js>,
-    script: &str,
+    porter_script: &str,
     with_helpers: bool,
 ) -> Result<Object<'js>> {
     if with_helpers {
@@ -102,7 +92,7 @@ pub(super) fn load_porter_module<'js>(
         promise.finish::<()>().map_js_error(js_ctx)?;
     }
 
-    let js_code = to_js(script)?;
+    let js_code = to_js(porter_script)?;
     let mut transformed = String::with_capacity(js_code.len());
 
     for line in js_code.lines() {
@@ -146,8 +136,8 @@ pub(super) fn from_js_value<'js, T: DeserializeOwned>(
 }
 
 pub(super) async fn execute_porter_function<T, F>(
-    porter_name: &str,
-    script: &str,
+    porter_id: &str,
+    porter_script: &str,
     func_name: &str,
     with_helpers: bool,
     wrapper_builder: F,
@@ -160,20 +150,18 @@ where
 
     runtime
         .with(|js_ctx| {
-            let module_ns = load_porter_module(&js_ctx, script, with_helpers)
-                .with_context(|| format!("Failed to load porter '{porter_name}'"))?;
+            let module_ns = load_porter_module(&js_ctx, porter_script, with_helpers)
+                .with_context(|| format!("Failed to load porter '{porter_id}'"))?;
 
             let func: Function = module_ns
                 .get(func_name)
                 .map_js_error(&js_ctx)
-                .with_context(|| format!("Porter '{porter_name}' does not export '{func_name}'"))?;
+                .with_context(|| format!("Porter '{porter_id}' does not export '{func_name}'"))?;
 
-            let wrapper_code = wrapper_builder(porter_name);
-            let error_context = format!("Porter '{porter_name}' {func_name}() failed");
+            let wrapper_code = wrapper_builder(porter_id);
+            let error_context = format!("Porter '{porter_id}' {func_name}() failed");
 
-            let wrapper_fn: Function = js_ctx
-                .eval(wrapper_code.as_str())
-                .map_js_error(&js_ctx)?;
+            let wrapper_fn: Function = js_ctx.eval(wrapper_code.as_str()).map_js_error(&js_ctx)?;
             let result: Value = wrapper_fn.call((func,)).map_js_error(&js_ctx)?;
 
             let promise = result

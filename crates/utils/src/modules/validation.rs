@@ -4,8 +4,23 @@ use url::Url;
 use crate::prelude::*;
 
 #[must_use]
+pub fn normalize_input(input: &str) -> String {
+    let trimmed = input.trim();
+    if trimmed.len() >= 2 {
+        let bytes = trimmed.as_bytes();
+        let starts_with_quote = bytes[0] == b'"' || bytes[0] == b'\'';
+        let ends_with_quote = bytes[trimmed.len() - 1] == b'"' || bytes[trimmed.len() - 1] == b'\'';
+        if starts_with_quote && ends_with_quote {
+            return trimmed[1..trimmed.len() - 1].trim().to_owned();
+        }
+    }
+    trimmed.to_owned()
+}
+
+#[must_use]
 pub fn is_file(input: &str) -> Option<PathBuf> {
-    let input = Path::new(input);
+    let normalized = normalize_input(input);
+    let input = Path::new(&normalized);
     if input.is_file() {
         Some(input.components().collect::<PathBuf>())
     } else {
@@ -15,12 +30,87 @@ pub fn is_file(input: &str) -> Option<PathBuf> {
 
 #[must_use]
 pub fn is_folder(input: &str) -> Option<PathBuf> {
-    let input = Path::new(input);
+    let normalized = normalize_input(input);
+    let input = Path::new(&normalized);
     if input.is_dir() {
         Some(input.components().collect::<PathBuf>())
     } else {
         None
     }
+}
+
+#[must_use]
+pub fn as_display_path(path: &Path) -> String {
+    path.to_string_lossy().into_owned()
+}
+
+#[must_use]
+pub fn path_file_name(path: &Path) -> Option<String> {
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+}
+
+#[must_use]
+pub fn path_dir_name(path: &Path) -> Option<String> {
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+}
+
+#[must_use]
+pub fn path_parent(path: &Path) -> Option<String> {
+    path.parent().map(as_display_path)
+}
+
+#[must_use]
+pub fn path_extension(path: &Path) -> Option<String> {
+    path.extension()
+        .map(|ext| ext.to_string_lossy().into_owned())
+}
+
+#[must_use]
+pub fn looks_like_web_url(input: &str) -> bool {
+    let normalized = normalize_input(input);
+    if normalized.is_empty() {
+        return false;
+    }
+
+    match Url::parse(&normalized) {
+        Ok(url) => matches!(url.scheme(), "http" | "https"),
+        Err(_) => false,
+    }
+}
+
+#[must_use]
+pub fn parse_app_name(input: &str) -> Option<(String, Option<String>)> {
+    let normalized = normalize_input(input);
+    if normalized.is_empty() || looks_like_web_url(&normalized) {
+        return None;
+    }
+
+    if normalized.contains(['\\', '/']) {
+        return None;
+    }
+
+    let contains_drive_prefix = normalized.len() > 1
+        && normalized.as_bytes()[1] == b':'
+        && normalized.as_bytes()[0].is_ascii_alphabetic();
+    if contains_drive_prefix {
+        return None;
+    }
+
+    if let Some((name, version)) = normalized.rsplit_once('@') {
+        let name = name.trim();
+        let version = version.trim();
+        if !name.is_empty() && !version.is_empty() {
+            return Some((name.to_owned(), Some(version.to_owned())));
+        }
+    }
+
+    if normalized.chars().any(char::is_alphanumeric) {
+        return Some((normalized, None));
+    }
+
+    None
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -36,7 +126,8 @@ pub enum UrlStatus {
 }
 
 pub async fn check_url(url_str: &str) -> Result<UrlStatus> {
-    let url = match Url::parse(url_str) {
+    let normalized = normalize_input(url_str);
+    let url = match Url::parse(&normalized) {
         Ok(url) => url,
         Err(e) => return Ok(UrlStatus::InvalidUrl(e.to_string())),
     };

@@ -9,7 +9,7 @@ use crate::{
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum Registry<M: TaskMode> {
+pub(crate) enum Registry<M: TaskMode> {
     #[serde(rename = "registry.create")]
     Create(RegistryCreate<M>),
     #[serde(rename = "registry.remove")]
@@ -36,7 +36,7 @@ impl TaskCategory<Inverse> for Registry<Inverse> {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum RegistryKeyPath {
+pub(crate) enum RegistryKeyPath {
     Uninstall { scope: Scope, name: String },
     Custom { scope: Scope, path: String },
 }
@@ -87,7 +87,7 @@ impl RegistryKeyPath {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct RegistryCreate<M: TaskMode> {
+pub(crate) struct RegistryCreate<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     key_path: RegistryKeyPath,
@@ -133,7 +133,7 @@ impl TaskTrait<Forward> for RegistryCreate<Forward> {
 }
 
 #[derive(Debug)]
-pub struct RegistryCreateForwardHandle {
+pub(crate) struct RegistryCreateForwardHandle {
     task: RegistryCreate<Forward>,
 }
 
@@ -227,7 +227,7 @@ impl TaskTrait<Inverse> for RegistryCreate<Inverse> {
 }
 
 #[derive(Debug)]
-pub struct RegistryCreateInverseHandle {
+pub(crate) struct RegistryCreateInverseHandle {
     key_path: RegistryKeyPath,
     old_values: Vec<(String, Option<String>)>,
     key_existed_before: bool,
@@ -266,7 +266,7 @@ impl TaskCommit<Inverse> for RegistryCreateInverseHandle {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct RegistryRemove<M: TaskMode> {
+pub(crate) struct RegistryRemove<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     key_path: RegistryKeyPath,
@@ -314,7 +314,7 @@ impl TaskTrait<Forward> for RegistryRemove<Forward> {
 }
 
 #[derive(Debug)]
-pub struct RegistryRemoveForwardHandle {
+pub(crate) struct RegistryRemoveForwardHandle {
     task: RegistryRemove<Forward>,
 }
 
@@ -357,7 +357,7 @@ impl TaskTrait<Inverse> for RegistryRemove<Inverse> {
 }
 
 #[derive(Debug)]
-pub struct RegistryRemoveInverseHandle {}
+pub(crate) struct RegistryRemoveInverseHandle {}
 
 #[async_trait]
 impl TaskCommit<Inverse> for RegistryRemoveInverseHandle {

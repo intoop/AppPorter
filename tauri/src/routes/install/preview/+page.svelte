@@ -56,7 +56,10 @@
         }
 
         porterState = stored;
-        selectedPath = stored.entryInput.relative_path;
+        selectedPath =
+            typeof stored.selectResults?.child_path === "string"
+                ? stored.selectResults.child_path
+                : "";
     });
 
     function handleBack() {
@@ -73,9 +76,9 @@
         }
         installState.set({
             ...porterState,
-            entryInput: {
-                ...porterState.entryInput,
-                relative_path: selectedPath,
+            selectResults: {
+                ...(porterState.selectResults ?? {}),
+                child_path: selectedPath,
             },
         });
         goto("/install/config");
@@ -86,9 +89,7 @@
     <div class="min-h-0 flex-1">
         {#if porterState && (porterState.entryInput.type === "archive" || porterState.entryInput.type === "dir")}
             <ArchiveSelect
-                path={porterState.entryInput.type === "archive"
-                    ? porterState.entryInput.archive_path
-                    : porterState.entryInput.dir_path}
+                path={porterState.entryInput.path}
                 filterOptions={filters}
                 {selectExtensions}
                 bind:selectedPath

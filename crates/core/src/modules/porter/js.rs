@@ -1,7 +1,8 @@
-pub mod get;
-pub mod helpers;
-pub mod runtime;
-pub mod sdk;
+pub(crate) mod get;
+mod helpers;
+mod runtime;
+#[cfg(test)]
+mod sdk;
 
 use std::collections::HashMap;
 
@@ -9,170 +10,111 @@ use async_trait::async_trait;
 use serde_json::Value;
 
 use crate::{
-    porter::{
-        InstallOperation, ModifyOperation, PorterProvider, ReintegrateOperation, RepairOperation,
+    moderator::{Entries, EntryInput},
+    operation::{
+        InstallOperation, ModifyOperation, ReintegrateOperation, RepairOperation,
         UninstallOperation, UpdateOperation,
     },
+    porter::{Config, Porter},
     prelude::*,
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub struct JsPorter {
-    pub id: String,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub struct Metadata {
-    pub identifier: String,
-    pub name: String,
-    pub icon: Option<String>,
-    pub version: String,
-    pub author: String,
-    pub description: String,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub struct Entries {
-    pub file: Option<FileEntry>,
-    pub dir: Option<DirEntry>,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub struct FileEntry {
-    pub supported_extensions: Vec<String>,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
-#[serde(rename_all = "snake_case")]
-pub struct DirEntry {}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-#[serde(tag = "type")]
-pub enum EntryInput {
-    Archive(ArchiveEntryInput),
-    Dir(DirEntryInput),
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub struct ArchiveEntryInput {
-    pub relative_path: String,
-    pub archive_path: String,
-    pub password: Option<String>,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub struct DirEntryInput {
-    pub relative_path: String,
-    pub absolute_path: String,
-    pub dir_path: String,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub struct Config {
-    pub all: Vec<Section>,
-    pub archive: Vec<Section>,
-    pub dir: Vec<Section>,
-    pub executable: Vec<Section>,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub struct Section {
-    pub name: Option<String>,
-    pub config: Vec<Input>,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub struct Input {
-    pub name: String,
-    pub label: String,
-    pub r#type: InputType,
-    pub default: Option<Value>,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
-pub enum InputType {
-    String,
-    Number,
-    Bool,
-    Select(SelectType, Vec<String>),
-
-    ExecutableType,
-    Scope,
-    Path,
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
-#[serde(rename_all = "snake_case")]
-pub enum SelectType {
-    Single,
-    Multiple,
+pub(crate) struct JsPorter {
+    id: String,
+    script: String,
 }
 
 #[async_trait]
-impl PorterProvider for JsPorter {
+impl Porter for JsPorter {
+    async fn get_from_id(id: &str) -> Result<Self> {
+        let porter_path = std::env::current_exe()
+            .context("Failed to get current executable path")?
+            .parent()
+            .ok_or_else(|| anyhow!("Failed to get parent directory of current executable"))?
+            .join("porters")
+            .join(format!("{id}.ts"));
+        let script = tokio::fs::read_to_string(&porter_path)
+            .await
+            .with_context(|| format!("Failed to read porter script: {}", porter_path.display()))?;
+
+        Ok(Self {
+            id: id.to_owned(),
+            script,
+        })
+    }
+
+    fn id(&self) -> &str {
+        &self.id
+    }
+
+    fn script(&self) -> &str {
+        &self.script
+    }
+
+    async fn select(&self, entry_input: EntryInput) -> Result<HashMap<String, Value>> {
+        get::select(self, entry_input).await
+    }
+
+    async fn config(
+        &self,
+        entry_input: EntryInput,
+        select_results: HashMap<String, Value>,
+    ) -> Result<Config> {
+        get::config(&self, entry_input, select_results).await
+    }
+
     async fn plan_install(
         &self,
         entry_input: EntryInput,
         config_values: HashMap<String, Value>,
     ) -> Result<InstallOperation> {
-        get::plan_install(&self.id, entry_input, config_values).await
+        let select_results = get::select(self, entry_input.clone()).await?;
+        get::plan_install(self, entry_input, select_results, config_values).await
     }
+
     async fn plan_uninstall(&self, app_id: String) -> Result<UninstallOperation> {
         Ok(UninstallOperation {
             app_id,
             deriving: true,
-            tasks: get::plan_operation(&self.id, "uninstall").await?,
+            tasks: get::plan_operation(&self, "uninstall").await?,
         })
     }
-    async fn plan_update(
-        &self,
-        app_id: String,
-        _old_source: &(dyn PorterProvider + Send + Sync),
-    ) -> Result<UpdateOperation> {
+
+    async fn plan_update(&self, app_id: String) -> Result<UpdateOperation> {
         Ok(UpdateOperation {
             app_id,
             enabled: true,
             deriving: true,
-            tasks: get::plan_operation(&self.id, "update").await?,
+            tasks: get::plan_operation(&self, "update").await?,
         })
     }
-    async fn plan_modify(
-        &self,
-        app_id: String,
-        _old_source: &(dyn PorterProvider + Send + Sync),
-    ) -> Result<ModifyOperation> {
+
+    async fn plan_modify(&self, app_id: String) -> Result<ModifyOperation> {
         Ok(ModifyOperation {
             app_id,
             enabled: true,
             deriving: true,
-            tasks: get::plan_operation(&self.id, "modify").await?,
+            tasks: get::plan_operation(&self, "modify").await?,
         })
     }
+
     async fn plan_reintegrate(&self, app_id: String) -> Result<ReintegrateOperation> {
         Ok(ReintegrateOperation {
             app_id,
             enabled: true,
             deriving: true,
-            tasks: get::plan_operation(&self.id, "reintegrate").await?,
+            tasks: get::plan_operation(&self, "reintegrate").await?,
         })
     }
+
     async fn plan_repair(&self, app_id: String) -> Result<RepairOperation> {
         Ok(RepairOperation {
             app_id,
             enabled: true,
             deriving: true,
-            tasks: get::plan_operation(&self.id, "repair").await?,
+            tasks: get::plan_operation(&self, "repair").await?,
         })
     }
 }

@@ -6,6 +6,7 @@ export type PorterInstallState = {
     entryInput: EntryInput;
     metadata: Metadata;
     entries: Entries;
+    selectResults?: Record<string, JsonValue>;
     configValues?: Record<string, JsonValue>;
 };
 

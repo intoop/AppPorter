@@ -15,7 +15,7 @@ use crate::{
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum File<M: TaskMode> {
+pub(crate) enum File<M: TaskMode> {
     #[serde(rename = "file.copy")]
     Copy(FileCopy<M>),
 }
@@ -37,7 +37,7 @@ impl TaskCategory<Inverse> for File<Inverse> {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct FileCopy<M: TaskMode> {
+pub(crate) struct FileCopy<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     from: PathBuf,
@@ -74,7 +74,7 @@ impl TaskTrait<Forward> for FileCopy<Forward> {
 }
 
 #[derive(Debug)]
-pub struct FileCopyForwardHandle {
+pub(crate) struct FileCopyForwardHandle {
     handle: CopyHandle,
     from: PathBuf,
     to: PathBuf,
@@ -138,7 +138,7 @@ impl TaskTrait<Inverse> for FileCopy<Inverse> {
 }
 
 #[derive(Debug)]
-pub struct FileCopyInverseHandle {
+pub(crate) struct FileCopyInverseHandle {
     to: PathBuf,
     backup: Option<DeleteHandle>,
 }

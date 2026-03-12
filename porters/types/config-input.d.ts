@@ -1,3 +1,21 @@
+import type {
+    Entries,
+    EntryInput as BaseEntryInput,
+    JsonValue,
+} from "porter-sdk/types";
+
+type SelectFunction = {
+    bivarianceHack(entry: BaseEntryInput): Promise<unknown>;
+}["bivarianceHack"];
+
+type NormalizeSelectResult<T> = [Exclude<T, undefined | void>] extends [never]
+    ? Record<string, never>
+    : Exclude<T, undefined | void>;
+
+export type SelectResults<F extends SelectFunction> = NormalizeSelectResult<
+    Awaited<ReturnType<F>>
+>;
+
 type ConfigLike = {
     readonly all: readonly {
         readonly config: readonly {
@@ -49,7 +67,7 @@ type InferConfigMap<T extends ConfigLike> = {
 
 type InferConfigInput<
     TConfig extends ConfigLike,
-    TEntryType extends "archive" | "dir" | "executable",
+    TEntryType extends "archive" | "dir" | "file" | "executable",
 > = {
     [K in TConfig["all"][number]["config"][number]["name"]]: Extract<
         TConfig["all"][number]["config"][number],
@@ -69,7 +87,7 @@ type InferConfigInput<
                 { name: K }
             >["default"];
         }
-      : TEntryType extends "executable"
+      : TEntryType extends "file" | "executable"
         ? {
               [K in TConfig["executable"][number]["config"][number]["name"]]: Extract<
                   TConfig["executable"][number]["config"][number],
@@ -78,11 +96,26 @@ type InferConfigInput<
           }
         : never);
 
-export type ConfigMapFromFunction<
-    F extends (entry: EntryInput) => Promise<ConfigLike>,
-> = InferConfigMap<Awaited<ReturnType<F>>>;
+type ConfigFunction = {
+    bivarianceHack(
+        entry: BaseEntryInput,
+        selectResults?: Record<string, JsonValue>,
+    ): Promise<ConfigLike>;
+}["bivarianceHack"];
+
+export type ConfigMapFromFunction<F extends ConfigFunction> = InferConfigMap<
+    Awaited<ReturnType<F>>
+>;
 
 export type ConfigInput<
-    F extends (entry: EntryInput) => Promise<ConfigLike>,
-    E extends EntryInput,
+    F extends ConfigFunction,
+    E extends BaseEntryInput,
 > = InferConfigInput<Awaited<ReturnType<F>>, E["type"]>;
+
+type InferEntryInput<TEntries extends Partial<Entries>> = {
+    [K in keyof TEntries]-?: TEntries[K] extends null | undefined
+        ? never
+        : Extract<BaseEntryInput, { type: K & BaseEntryInput["type"] }>;
+}[keyof TEntries];
+
+export type EntryInput<E extends Partial<Entries>> = InferEntryInput<E>;

@@ -1,6 +1,10 @@
-import { ConfigInput } from "porter-sdk/config-input";
 import {
+    ConfigInput,
     EntryInput,
+    SelectResults,
+} from "porter-sdk/config-input";
+import {
+    archiveSelectPath,
     getFileMetadata,
     extractFile,
     Task,
@@ -10,6 +14,7 @@ import {
     Entries,
     generateAppId,
     InstallOperation,
+    selectPath,
 } from "porter-sdk/types";
 
 export const metadata: Metadata = {
@@ -21,7 +26,7 @@ export const metadata: Metadata = {
     description: "Managing portable apps",
 } as const;
 
-export const entries: Entries = {
+export const entries = {
     file: {
         supported_extensions: [
             "exe",
@@ -36,18 +41,35 @@ export const entries: Entries = {
         ],
     },
     dir: {},
-} as const;
+    archive: {},
+} as const satisfies Partial<Entries>;
 
-export async function config(entry_input: EntryInput) {
+export async function select(entry_input: EntryInput<typeof entries>) {
+    switch (entry_input.type) {
+        case "file":
+            return;
+        case "dir":
+            return { child_path: await selectPath(entry_input.path) };
+        case "archive":
+            return {
+                child_path: await archiveSelectPath(entry_input.path),
+            };
+    }
+}
+
+export async function config(
+    entry_input: EntryInput<typeof entries>,
+    select_results: SelectResults<typeof select>,
+) {
     let file_path: string;
     if (entry_input.type === "archive") {
         file_path = await extractFile(
-            entry_input.archive_path,
-            entry_input.relative_path,
+            entry_input.path,
+            select_results.child_path,
             entry_input.password,
         );
     } else {
-        file_path = entry_input.absolute_path;
+        file_path = entry_input.path;
     }
     const metadata = await getFileMetadata(file_path);
 
@@ -118,8 +140,9 @@ export async function config(entry_input: EntryInput) {
     } as const;
 }
 
-export async function planInstall<T extends EntryInput>(
+export async function planInstall<T extends EntryInput<typeof entries>>(
     entry_input: T,
+    select_results: SelectResults<typeof select>,
     config_input: ConfigInput<typeof config, T>,
 ): Promise<InstallOperation> {
     const tasks: Task[] = [];
@@ -129,24 +152,37 @@ export async function planInstall<T extends EntryInput>(
     const app_library_path = joinPaths(library_path, app_id);
     const contents_path = joinPaths(app_library_path, "contents");
 
-    if (entry_input.type === "archive") {
-        tasks.push({
-            "archive.extract": {
-                archive_path: entry_input.archive_path,
-                destination_path: contents_path,
-                password: entry_input.password,
-            },
-        });
-    } else if (entry_input.type === "dir") {
-        tasks.push({
-            "dir.copy": {
-                from: entry_input.absolute_path,
-                to: contents_path,
-            },
-        });
+    let target_path: string;
+    switch (entry_input.type) {
+        case "file":
+            target_path = joinPaths(contents_path, entry_input.name);
+            tasks.push({
+                "file.copy": {
+                    from: entry_input.path,
+                    to: contents_path,
+                },
+            });
+            break;
+        case "dir":
+            target_path = joinPaths(contents_path, select_results.child_path);
+            tasks.push({
+                "dir.copy": {
+                    from: entry_input.path,
+                    to: contents_path,
+                },
+            });
+            break;
+        case "archive":
+            target_path = joinPaths(contents_path, select_results.child_path);
+            tasks.push({
+                "archive.extract": {
+                    archive_path: entry_input.path,
+                    destination_path: contents_path,
+                    password: entry_input.password,
+                },
+            });
+            break;
     }
-
-    const target_path = joinPaths(contents_path, `${config_input.name}.exe`);
 
     if (config_input.desktop_shortcut) {
         tasks.push({

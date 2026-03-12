@@ -12,7 +12,7 @@ use crate::{
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum Dir<M: TaskMode> {
+pub(crate) enum Dir<M: TaskMode> {
     #[serde(rename = "dir.copy")]
     Copy(DirCopy<M>),
     #[serde(rename = "dir.move")]
@@ -42,7 +42,7 @@ impl TaskCategory<Inverse> for Dir<Inverse> {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct DirCopy<M: TaskMode> {
+pub(crate) struct DirCopy<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     from: PathBuf,
@@ -79,7 +79,7 @@ impl TaskTrait<Forward> for DirCopy<Forward> {
 }
 
 #[derive(Debug)]
-pub struct DirCopyForwardHandle {
+pub(crate) struct DirCopyForwardHandle {
     handle: CopyHandle,
     from: PathBuf,
     to: PathBuf,
@@ -143,7 +143,7 @@ impl TaskTrait<Inverse> for DirCopy<Inverse> {
 }
 
 #[derive(Debug)]
-pub struct DirCopyInverseHandle {
+pub(crate) struct DirCopyInverseHandle {
     to: PathBuf,
     backup: Option<DeleteHandle>,
 }
@@ -179,7 +179,7 @@ impl TaskCommit<Inverse> for DirCopyInverseHandle {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct DirMove<M: TaskMode> {
+pub(crate) struct DirMove<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     from: PathBuf,
@@ -216,7 +216,7 @@ impl TaskTrait<Forward> for DirMove<Forward> {
 }
 
 #[derive(Debug)]
-pub struct DirMoveForwardHandle {
+pub(crate) struct DirMoveForwardHandle {
     handle: MoveHandle,
     from: PathBuf,
     to: PathBuf,
@@ -272,7 +272,7 @@ impl TaskTrait<Inverse> for DirMove<Inverse> {
 }
 
 #[derive(Debug)]
-pub struct DirMoveInverseHandle {
+pub(crate) struct DirMoveInverseHandle {
     from: PathBuf,
     to: PathBuf,
     backup: Option<DeleteHandle>,
@@ -311,7 +311,7 @@ impl TaskCommit<Inverse> for DirMoveInverseHandle {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct DirDelete<M: TaskMode> {
+pub(crate) struct DirDelete<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     path: PathBuf,
@@ -346,7 +346,7 @@ impl TaskTrait<Forward> for DirDelete<Forward> {
 }
 
 #[derive(Debug)]
-pub struct DirDeleteForwardHandle {
+pub(crate) struct DirDeleteForwardHandle {
     handle: Option<DeleteHandle>,
     path: PathBuf,
 }
@@ -389,7 +389,7 @@ impl TaskTrait<Inverse> for DirDelete<Inverse> {
 }
 
 #[derive(Debug)]
-pub struct DirDeleteInverseHandle {
+pub(crate) struct DirDeleteInverseHandle {
     backup: Option<DeleteHandle>,
 }
 

@@ -12,17 +12,22 @@ export const commands = {
     async getAllApps(): Promise<App[]> {
         return await TAURI_INVOKE("get_all_apps");
     },
+    async moderator(input: string): Promise<ModeratorResponse> {
+        return await TAURI_INVOKE("moderator", { input });
+    },
     async executeOperation(operation: Operation): Promise<null> {
         return await TAURI_INVOKE("execute_operation", { operation });
     },
     async planPorterInstall(
         porterId: string,
         entryInput: EntryInput,
+        selectResults: Partial<{ [key in string]: JsonValue }>,
         configValues: Partial<{ [key in string]: JsonValue }>,
     ): Promise<InstallOperation> {
         return await TAURI_INVOKE("plan_porter_install", {
             porterId,
             entryInput,
+            selectResults,
             configValues,
         });
     },
@@ -32,13 +37,24 @@ export const commands = {
     async getPorterEntries(porterId: string): Promise<Entries> {
         return await TAURI_INVOKE("get_porter_entries", { porterId });
     },
+    async getPorterSelect(
+        porterId: string,
+        entryInput: EntryInput,
+    ): Promise<Partial<{ [key in string]: JsonValue }>> {
+        return await TAURI_INVOKE("get_porter_select", {
+            porterId,
+            entryInput,
+        });
+    },
     async getPorterConfig(
         porterId: string,
         entryInput: EntryInput,
+        selectResults: Partial<{ [key in string]: JsonValue }>,
     ): Promise<Config> {
         return await TAURI_INVOKE("get_porter_config", {
             porterId,
             entryInput,
+            selectResults,
         });
     },
     async readPreferences(): Promise<Preferences> {
@@ -133,11 +149,14 @@ export type App = {
     version: string | null;
     porter_id: string;
     porter_version: string;
+    porter_entries: Entries;
     library_path: string;
     forward_tasks: Task<Forward>[];
     inverse_tasks: Task<Inverse>[];
     validation_status: AppValidationStatus;
 };
+export type AppNameEntry = { supported_app_names: string[] };
+export type AppNameEntryInput = { name: string; version: string | null };
 export type AppValidationStatus = {
     file_entries_exist: boolean;
     registry_entries_exist: boolean;
@@ -145,9 +164,11 @@ export type AppValidationStatus = {
     shortcut_entries_exist: boolean;
 };
 export type Archive<M> = { "archive.extract": ArchiveExtract<M> };
+export type ArchiveEntry = Record<string, never>;
 export type ArchiveEntryInput = {
-    relative_path: string;
-    archive_path: string;
+    path: string;
+    parent_path: string;
+    name: string;
     password: string | null;
 };
 export type ArchiveExtract<M> = {
@@ -181,11 +202,7 @@ export type DirDelete<M> = {
     path_existed_before?: boolean | null;
 };
 export type DirEntry = Record<string, never>;
-export type DirEntryInput = {
-    relative_path: string;
-    absolute_path: string;
-    dir_path: string;
-};
+export type DirEntryInput = { path: string; parent_path: string; name: string };
 export type DirMove<M> = {
     from: string;
     to: string;
@@ -199,10 +216,21 @@ export type Disk = {
     available_space: bigint;
     total_space: bigint;
 };
-export type Entries = { file: FileEntry | null; dir: DirEntry | null };
+export type Entries = {
+    file: FileEntry | null;
+    dir: DirEntry | null;
+    archive: ArchiveEntry | null;
+    url: UrlEntry | null;
+    app_name: AppNameEntry | null;
+    other: OtherEntry | null;
+};
 export type EntryInput =
+    | ({ type: "file" } & FileEntryInput)
+    | ({ type: "dir" } & DirEntryInput)
     | ({ type: "archive" } & ArchiveEntryInput)
-    | ({ type: "dir" } & DirEntryInput);
+    | ({ type: "url" } & UrlEntryInput)
+    | ({ type: "app_name" } & AppNameEntryInput)
+    | ({ type: "other" } & OtherEntryInput);
 export type EntryPoint = {
     name: string;
     path: string;
@@ -223,6 +251,12 @@ export type FileCopy<M> = {
     to_existed_before?: boolean | null;
 };
 export type FileEntry = { supported_extensions: string[] };
+export type FileEntryInput = {
+    path: string;
+    parent_path: string;
+    name: string;
+    extension: string;
+};
 export type FileTreeNode = {
     key: string;
     name: string;
@@ -287,6 +321,16 @@ export type Metadata = {
     author: string;
     description: string;
 };
+export type ModeratorMatchedPorter = {
+    metadata: Metadata;
+    entries: Entries;
+    select_results: Partial<{ [key in string]: JsonValue }>;
+    requires_file_viewer: boolean;
+};
+export type ModeratorResponse = {
+    entry_input: EntryInput;
+    matched_porters: ModeratorMatchedPorter[];
+};
 export type ModifyOperation = {
     app_id: string;
     enabled: boolean;
@@ -299,6 +343,9 @@ export type NewApp = {
     icon: string | null;
     publisher: string | null;
     version: string | null;
+    porter_id: string;
+    porter_version: string;
+    porter_entries: Entries;
     entry_points: EntryPoint[];
 };
 export type Operation =
@@ -308,6 +355,8 @@ export type Operation =
     | { modify: ModifyOperation }
     | { reintegrate: ReintegrateOperation }
     | { repair: RepairOperation };
+export type OtherEntry = Record<string, never>;
+export type OtherEntryInput = { value: string };
 export type PathShim<M> =
     | { "path_shim.add": PathShimAdd<M> }
     | { "path_shim.delete": PathShimDelete<M> };
@@ -403,6 +452,8 @@ export type UpdateOperation = {
     deriving: boolean;
     tasks: Task<Forward>[];
 };
+export type UrlEntry = Record<string, never>;
+export type UrlEntryInput = { url: string };
 export type UrlStatus =
     | { Valid: string }
     | "NotDownloadable"

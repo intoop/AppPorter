@@ -12,7 +12,7 @@ use crate::{
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum Shortcut<M: TaskMode> {
+pub(crate) enum Shortcut<M: TaskMode> {
     #[serde(rename = "shortcut.create")]
     Create(ShortcutCreate<M>),
     #[serde(rename = "shortcut.delete")]
@@ -39,7 +39,7 @@ impl TaskCategory<Inverse> for Shortcut<Inverse> {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum ShortcutPath {
+pub(crate) enum ShortcutPath {
     Desktop,
     StartMenu { scope: Scope, id: String },
     Library,
@@ -71,7 +71,7 @@ impl ShortcutPath {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct ShortcutCreate<M: TaskMode> {
+pub(crate) struct ShortcutCreate<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     shortcut_dir_path: ShortcutPath,
@@ -133,7 +133,7 @@ impl TaskTrait<Forward> for ShortcutCreate<Forward> {
 }
 
 #[derive(Debug)]
-pub struct ShortcutCreateForwardHandle {
+pub(crate) struct ShortcutCreateForwardHandle {
     handle: shortcut::ShortcutHandle,
 }
 
@@ -193,7 +193,7 @@ impl TaskTrait<Inverse> for ShortcutCreate<Inverse> {
 }
 
 #[derive(Debug)]
-pub enum ShortcutCreateInverseHandle {
+pub(crate) enum ShortcutCreateInverseHandle {
     Delete { path: PathBuf },
     None,
 }
@@ -216,7 +216,7 @@ impl TaskCommit<Inverse> for ShortcutCreateInverseHandle {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct ShortcutDelete<M: TaskMode> {
+pub(crate) struct ShortcutDelete<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     shortcut_path: ShortcutPath,
@@ -273,7 +273,7 @@ impl TaskTrait<Forward> for ShortcutDelete<Forward> {
 }
 
 #[derive(Debug)]
-pub struct ShortcutDeleteForwardHandle {
+pub(crate) struct ShortcutDeleteForwardHandle {
     handle: Option<shortcut::ShortcutDeleteHandle>,
 }
 
@@ -322,7 +322,7 @@ impl TaskTrait<Inverse> for ShortcutDelete<Inverse> {
 }
 
 #[derive(Debug)]
-pub struct ShortcutDeleteInverseHandle {}
+pub(crate) struct ShortcutDeleteInverseHandle {}
 
 #[async_trait]
 impl TaskCommit<Inverse> for ShortcutDeleteInverseHandle {

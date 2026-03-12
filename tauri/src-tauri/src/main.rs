@@ -55,10 +55,12 @@ async fn run() -> Result<()> {
         .commands(tauri_specta::collect_commands![
             core::library::get_libraries,
             core::library::get_all_apps,
+            core::moderator::moderator,
             core::porter::execute_operation,
             core::porter::plan_porter_install,
             core::porter::get_all_porter_metadata,
             core::porter::get_porter_entries,
+            core::porter::get_porter_select,
             core::porter::get_porter_config,
             core::preferences::read_preferences,
             core::preferences::save_preferences,

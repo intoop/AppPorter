@@ -1,12 +1,8 @@
 use std::collections::HashMap;
 
 use appporter_core::{
+    moderator::EntryInput,
     operation::{InstallOperation, Operation},
-    porter::{
-        PorterProvider as _,
-        database::PorterDatabase,
-        js::{Config, Entries, EntryInput, JsPorter, Metadata, get},
-    },
 };
 use serde_json::Value;
 
@@ -24,14 +20,23 @@ pub(crate) async fn execute_operation(app_handle: AppHandle, operation: Operatio
 pub(crate) async fn plan_porter_install(
     porter_id: &str,
     entry_input: EntryInput,
+    select_results: HashMap<String, Value>,
     config_values: HashMap<String, Value>,
 ) -> Result<InstallOperation> {
-    JsPorter {
-        id: porter_id.to_owned(),
-    }
-    .plan_install(entry_input, config_values)
-    .await
-    .map_cmd_err()
+    let porter = get_from_id(porter_id).await.map_cmd_err()?;
+
+    let mut operation = get::plan_install(&porter, entry_input, select_results, config_values)
+        .await
+        .map_cmd_err()?;
+
+    let metadata = get::metadata(&porter).await.map_cmd_err()?;
+    let entries = get::entries(&porter).await.map_cmd_err()?;
+
+    operation.new_app.porter_id = metadata.identifier;
+    operation.new_app.porter_version = metadata.version;
+    operation.new_app.porter_entries = entries;
+
+    Ok(operation)
 }
 
 #[command(async)]
@@ -48,11 +53,29 @@ pub(crate) async fn get_all_porter_metadata() -> Result<Vec<Metadata>> {
 #[command(async)]
 #[specta]
 pub(crate) async fn get_porter_entries(porter_id: &str) -> Result<Entries> {
-    get::entries(porter_id).await.map_cmd_err()
+    let porter = JsPorter::get_from_id(porter_id).await.map_cmd_err()?;
+    get::entries(&porter).await.map_cmd_err()
 }
 
 #[command(async)]
 #[specta]
-pub(crate) async fn get_porter_config(porter_id: &str, entry_input: EntryInput) -> Result<Config> {
-    get::config(porter_id, entry_input).await.map_cmd_err()
+pub(crate) async fn get_porter_select(
+    porter_id: &str,
+    entry_input: EntryInput,
+) -> Result<HashMap<String, Value>> {
+    let porter = JsPorter::get_from_id(porter_id).await.map_cmd_err()?;
+    get::select(&porter, entry_input).await.map_cmd_err()
+}
+
+#[command(async)]
+#[specta]
+pub(crate) async fn get_porter_config(
+    porter_id: &str,
+    entry_input: EntryInput,
+    select_results: HashMap<String, Value>,
+) -> Result<Config> {
+    let porter = JsPorter::get_from_id(porter_id).await.map_cmd_err()?;
+    get::config(&porter, entry_input, select_results)
+        .await
+        .map_cmd_err()
 }

@@ -10,7 +10,7 @@ use crate::{
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum PathShim<M: TaskMode> {
+pub(crate) enum PathShim<M: TaskMode> {
     #[serde(rename = "path_shim.add")]
     Add(PathShimAdd<M>),
     #[serde(rename = "path_shim.delete")]
@@ -36,7 +36,7 @@ impl TaskCategory<Inverse> for PathShim<Inverse> {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct PathShimAdd<M: TaskMode> {
+pub(crate) struct PathShimAdd<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     scope: Scope,
@@ -92,7 +92,7 @@ impl TaskTrait<Forward> for PathShimAdd<Forward> {
 }
 
 #[derive(Debug)]
-pub struct PathShimAddForwardHandle {
+pub(crate) struct PathShimAddForwardHandle {
     init_handle: Option<InitHandle>,
     add_handle: AddHandle,
 }
@@ -158,7 +158,7 @@ impl TaskTrait<Inverse> for PathShimAdd<Inverse> {
 }
 
 #[derive(Debug)]
-pub enum PathShimAddInverseHandle {
+pub(crate) enum PathShimAddInverseHandle {
     Delete {
         scope: Scope,
         main_library_path: PathBuf,
@@ -190,7 +190,7 @@ impl TaskCommit<Inverse> for PathShimAddInverseHandle {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct PathShimDelete<M: TaskMode> {
+pub(crate) struct PathShimDelete<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     scope: Scope,
@@ -239,7 +239,7 @@ impl TaskTrait<Forward> for PathShimDelete<Forward> {
 }
 
 #[derive(Debug)]
-pub struct PathShimDeleteForwardHandle {
+pub(crate) struct PathShimDeleteForwardHandle {
     handle: DeleteHandle,
 }
 
@@ -300,7 +300,7 @@ impl TaskTrait<Inverse> for PathShimDelete<Inverse> {
 }
 
 #[derive(Debug)]
-pub enum PathShimDeleteInverseHandle {
+pub(crate) enum PathShimDeleteInverseHandle {
     Restore {
         scope: Scope,
         main_library_path: PathBuf,

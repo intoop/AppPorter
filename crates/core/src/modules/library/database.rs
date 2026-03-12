@@ -46,6 +46,9 @@ impl AppDatabase {
             CREATE TABLE IF NOT EXISTS app_index (
                 id TEXT PRIMARY KEY NOT NULL,
                 name TEXT NOT NULL,
+                porter_id TEXT NOT NULL DEFAULT '',
+                porter_version TEXT NOT NULL DEFAULT '',
+                porter_entries_json TEXT NOT NULL DEFAULT '{}',
                 manifest_path TEXT NOT NULL,
                 last_modified INTEGER NOT NULL,
                 data TEXT NOT NULL
@@ -54,6 +57,35 @@ impl AppDatabase {
         )
         .execute(&self.pool)
         .await?;
+
+        self.add_column_if_missing("app_index", "porter_id", "TEXT NOT NULL DEFAULT ''")
+            .await?;
+        self.add_column_if_missing("app_index", "porter_version", "TEXT NOT NULL DEFAULT ''")
+            .await?;
+        self.add_column_if_missing("app_index", "porter_entries_json", "TEXT NOT NULL DEFAULT '{}'")
+            .await?;
+
+        query("CREATE INDEX IF NOT EXISTS idx_app_index_porter_id ON app_index(porter_id)")
+            .execute(&self.pool)
+            .await?;
+
+        Ok(())
+    }
+
+    async fn add_column_if_missing(&self, table: &str, column: &str, definition: &str) -> Result<()> {
+        use sqlx::Row as _;
+
+        let pragma_sql = format!("PRAGMA table_info({table})");
+        let rows = query(&pragma_sql).fetch_all(&self.pool).await?;
+        let has_column = rows.iter().any(|row| {
+            row.get::<String, _>(1)
+                .eq_ignore_ascii_case(column)
+        });
+
+        if !has_column {
+            let alter_sql = format!("ALTER TABLE {table} ADD COLUMN {column} {definition}");
+            query(&alter_sql).execute(&self.pool).await?;
+        }
 
         Ok(())
     }
@@ -97,6 +129,7 @@ impl AppDatabase {
 
         let content = std::fs::read_to_string(manifest_path)?;
         let app: App = serde_json::from_str(&content)?;
+        let porter_entries_json = serde_json::to_string(&app.porter_entries)?;
 
         let existing: Option<(String, i64)> =
             query("SELECT id, last_modified FROM app_index WHERE id = ?")
@@ -115,11 +148,14 @@ impl AppDatabase {
             query(
                 "
                 UPDATE app_index
-                SET name = ?, manifest_path = ?, last_modified = ?, data = ?
+                SET name = ?, porter_id = ?, porter_version = ?, porter_entries_json = ?, manifest_path = ?, last_modified = ?, data = ?
                 WHERE id = ?
                 ",
             )
             .bind(&app.name)
+            .bind(&app.porter_id)
+            .bind(&app.porter_version)
+            .bind(&porter_entries_json)
             .bind(manifest_path_str)
             .bind(last_modified)
             .bind(&content)
@@ -129,12 +165,24 @@ impl AppDatabase {
         } else {
             query(
                 "
-                INSERT INTO app_index (id, name, manifest_path, last_modified, data)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO app_index (
+                    id,
+                    name,
+                    porter_id,
+                    porter_version,
+                    porter_entries_json,
+                    manifest_path,
+                    last_modified,
+                    data
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ",
             )
             .bind(&app.id)
             .bind(&app.name)
+            .bind(&app.porter_id)
+            .bind(&app.porter_version)
+            .bind(&porter_entries_json)
             .bind(manifest_path_str)
             .bind(last_modified)
             .bind(&content)

@@ -2,6 +2,7 @@ use appporter_utils::{id, types::ExecutableType};
 use utils::config_file::ConfigFile as _;
 
 use crate::{
+    moderator::Entries,
     preferences::Preferences,
     prelude::*,
     transaction::task::{Forward, Inverse, Task},
@@ -21,6 +22,7 @@ pub struct App {
 
     pub porter_id: String,
     pub porter_version: String,
+    pub porter_entries: Entries,
 
     pub library_path: PathBuf,
 
@@ -42,6 +44,9 @@ impl App {
             icon: new_app.icon,
             publisher: new_app.publisher,
             version: new_app.version,
+            porter_id: new_app.porter_id,
+            porter_version: new_app.porter_version,
+            porter_entries: new_app.porter_entries,
             library_path: preferences.install_preferences.library_path,
             ..Default::default()
         };
@@ -138,6 +143,9 @@ pub struct NewApp {
     pub icon: Option<String>,
     pub publisher: Option<String>,
     pub version: Option<String>,
+    pub porter_id: String,
+    pub porter_version: String,
+    pub porter_entries: Entries,
 
     pub entry_points: Vec<EntryPoint>,
 }

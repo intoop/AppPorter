@@ -20,6 +20,7 @@
 
     let porterState: PorterInstallState | null = $state(null);
     let config: Config | null = $state(null);
+    let selectResults: Record<string, JsonValue> = $state({});
     let configValues: Record<string, JsonValue> = $state({});
     let loading = $state(true);
     let loadError = $state<string | null>(null);
@@ -33,7 +34,9 @@
         const entrySections =
             porterState.entryInput.type === "archive"
                 ? config.archive
-                : config.dir;
+                : porterState.entryInput.type === "dir"
+                  ? config.dir
+                  : config.executable;
         return [...config.all, ...entrySections];
     });
 
@@ -51,16 +54,37 @@
         if (!ready || !porterState) {
             return;
         }
-        installState.set({ ...porterState, configValues });
+        installState.set({ ...porterState, selectResults, configValues });
     });
 
     async function loadConfig(state: PorterInstallState) {
         loading = true;
         loadError = null;
         try {
+            const selected =
+                state.selectResults ??
+                (await commands.getPorterSelect(
+                    state.porterIdentifier,
+                    state.entryInput,
+                ));
+            selectResults = selected;
+
+            const requiresFileViewer =
+                (state.entryInput.type === "archive" ||
+                    state.entryInput.type === "dir") &&
+                (typeof selected.child_path !== "string" ||
+                    selected.child_path.trim().length === 0);
+
+            if (requiresFileViewer) {
+                installState.set({ ...state, selectResults: selected });
+                goto("/install/preview");
+                return;
+            }
+
             const result = await commands.getPorterConfig(
                 state.porterIdentifier,
                 state.entryInput,
+                selected,
             );
             config = result;
 
@@ -77,6 +101,7 @@
             console.error(error);
             loadError = "Failed to load configuration";
             config = null;
+            selectResults = {};
             configValues = {};
             ready = false;
         } finally {
@@ -89,7 +114,11 @@
         entryType: EntryInput["type"],
     ): Section[] {
         const entrySections =
-            entryType === "archive" ? result.archive : result.dir;
+            entryType === "archive"
+                ? result.archive
+                : entryType === "dir"
+                  ? result.dir
+                  : result.executable;
         return [...result.all, ...entrySections];
     }
 
@@ -187,13 +216,14 @@
             goto("/install/home");
             return;
         }
-        if (porterState.entryInput.type === "archive") {
-            goto("/install/preview");
-        } else if (
-            porterState.entryInput.type === "dir" &&
-            porterState.entryInput.absolute_path ===
-                porterState.entryInput.dir_path
-        ) {
+
+        const requiresFileViewer =
+            (porterState.entryInput.type === "archive" ||
+                porterState.entryInput.type === "dir") &&
+            (typeof selectResults.child_path !== "string" ||
+                selectResults.child_path.trim().length === 0);
+
+        if (requiresFileViewer) {
             goto("/install/preview");
         } else {
             goto("/install/home");
@@ -204,7 +234,7 @@
         if (!porterState) {
             return;
         }
-        installState.set({ ...porterState, configValues });
+        installState.set({ ...porterState, selectResults, configValues });
         showInstallProgress = true;
     }
 </script>
@@ -257,6 +287,7 @@
         bind:open={showInstallProgress}
         porterIdentifier={porterState.porterIdentifier}
         entryInput={porterState.entryInput}
+        {selectResults}
         {configValues}
         metadata={porterState.metadata}
     />

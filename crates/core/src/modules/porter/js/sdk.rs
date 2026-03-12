@@ -8,10 +8,10 @@ fn export() {
 
     types
         .register::<crate::transaction::task::Task<crate::transaction::task::Forward>>()
-        .register::<crate::porter::js::Metadata>()
+        .register::<crate::porter::Metadata>()
         .register::<crate::porter::js::Entries>()
         .register::<crate::porter::js::EntryInput>()
-        .register::<crate::library::app::NewApp>()
+        .register::<crate::library::NewApp>()
         .register::<crate::operation::Operation>();
 
     specta_typescript::Typescript::default()
@@ -46,12 +46,14 @@ fn export() {
         crate::transaction::helper::get_library,
         crate::transaction::helper::join_paths,
         crate::transaction::helper::generate_app_id,
+        crate::transaction::helper::select_path,
+        crate::transaction::helper::archive_select_path,
     ](&mut types);
 
     export_functions_to_dts(&functions, "../../porters/types/types.d.ts").unwrap();
 }
 
-pub fn export_functions_to_dts<P: AsRef<std::path::Path>>(
+fn export_functions_to_dts<P: AsRef<std::path::Path>>(
     functions: &[Function],
     output_path: P,
 ) -> anyhow::Result<()> {

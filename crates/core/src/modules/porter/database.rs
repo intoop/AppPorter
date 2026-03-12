@@ -1,10 +1,20 @@
-use sqlx::{query, sqlite::SqlitePool};
-use tokio::sync::OnceCell;
+use {
+    sqlx::{query, sqlite::SqlitePool},
+    tokio::sync::OnceCell,
+};
 
 use crate::{
-    porter::js::{Metadata, get},
+    moderator::{Entries, EntryInput, is_entry_supported},
+    porter::{JsPorter, Metadata, Porter as _, get},
     prelude::*,
 };
+
+#[derive(Debug, Clone)]
+pub struct PorterEntriesRecord {
+    pub identifier: String,
+    pub version: String,
+    pub entries: Entries,
+}
 
 #[derive(Debug, Clone)]
 pub struct PorterDatabase {
@@ -47,6 +57,7 @@ impl PorterDatabase {
                 version TEXT NOT NULL,
                 author TEXT NOT NULL,
                 description TEXT NOT NULL,
+                entries_json TEXT NOT NULL DEFAULT '{}',
                 file_path TEXT NOT NULL,
                 last_modified INTEGER NOT NULL
             )
@@ -54,6 +65,35 @@ impl PorterDatabase {
         )
         .execute(&self.pool)
         .await?;
+
+        self.add_column_if_missing(
+            "porter_metadata",
+            "entries_json",
+            "TEXT NOT NULL DEFAULT '{}'",
+        )
+        .await?;
+
+        Ok(())
+    }
+
+    async fn add_column_if_missing(
+        &self,
+        table: &str,
+        column: &str,
+        definition: &str,
+    ) -> Result<()> {
+        use sqlx::Row as _;
+
+        let pragma_sql = format!("PRAGMA table_info({table})");
+        let rows = query(&pragma_sql).fetch_all(&self.pool).await?;
+        let has_column = rows
+            .iter()
+            .any(|row| row.get::<String, _>(1).eq_ignore_ascii_case(column));
+
+        if !has_column {
+            let alter_sql = format!("ALTER TABLE {table} ADD COLUMN {column} {definition}");
+            query(&alter_sql).execute(&self.pool).await?;
+        }
 
         Ok(())
     }
@@ -95,7 +135,10 @@ impl PorterDatabase {
             .and_then(|s| s.to_str())
             .context("Invalid file name")?;
 
-        let metadata = get::metadata(file_name).await?;
+        let porter = JsPorter::get_from_id(file_name).await?;
+        let metadata = get::metadata(&porter).await?;
+        let entries = get::entries(&porter).await?;
+        let entries_json = serde_json::to_string(&entries)?;
 
         let existing: Option<(String, i64)> =
             query("SELECT identifier, last_modified FROM porter_metadata WHERE identifier = ?")
@@ -112,14 +155,25 @@ impl PorterDatabase {
 
         query(
             "
-            INSERT INTO porter_metadata (identifier, name, icon, version, author, description, file_path, last_modified)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO porter_metadata (
+                identifier,
+                name,
+                icon,
+                version,
+                author,
+                description,
+                entries_json,
+                file_path,
+                last_modified
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(identifier) DO UPDATE SET
                 name = excluded.name,
                 icon = excluded.icon,
                 version = excluded.version,
                 author = excluded.author,
                 description = excluded.description,
+                entries_json = excluded.entries_json,
                 file_path = excluded.file_path,
                 last_modified = excluded.last_modified
             ",
@@ -130,6 +184,7 @@ impl PorterDatabase {
         .bind(&metadata.version)
         .bind(&metadata.author)
         .bind(&metadata.description)
+        .bind(entries_json)
         .bind(file_path_str)
         .bind(last_modified)
         .execute(&self.pool)
@@ -204,6 +259,50 @@ impl PorterDatabase {
                 },
             )
             .collect())
+    }
+
+    pub async fn get_entries(&self, identifier: &str) -> Result<Option<Entries>> {
+        use sqlx::Row as _;
+
+        let entries_json: Option<String> =
+            query("SELECT entries_json FROM porter_metadata WHERE identifier = ?")
+                .bind(identifier)
+                .fetch_optional(&self.pool)
+                .await?
+                .map(|row| row.get::<String, _>(0));
+
+        entries_json
+            .map(|value| serde_json::from_str::<Entries>(&value).map_err(Into::into))
+            .transpose()
+    }
+
+    pub async fn get_matching_porters(
+        &self,
+        entry_input: &EntryInput,
+    ) -> Result<Vec<PorterEntriesRecord>> {
+        use sqlx::Row as _;
+
+        let rows = query("SELECT identifier, version, entries_json FROM porter_metadata")
+            .fetch_all(&self.pool)
+            .await?;
+        let mut matched = Vec::new();
+
+        for row in rows {
+            let identifier: String = row.get(0);
+            let version: String = row.get(1);
+            let entries_json: String = row.get(2);
+            let entries: Entries = serde_json::from_str(&entries_json)?;
+
+            if is_entry_supported(&entries, entry_input) {
+                matched.push(PorterEntriesRecord {
+                    identifier,
+                    version,
+                    entries,
+                });
+            }
+        }
+
+        Ok(matched)
     }
 }
 

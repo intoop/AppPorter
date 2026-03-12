@@ -9,7 +9,7 @@ use crate::{
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum Archive<M: TaskMode> {
+pub(crate) enum Archive<M: TaskMode> {
     #[serde(rename = "archive.extract")]
     Extract(ArchiveExtract<M>),
 }
@@ -31,7 +31,7 @@ impl TaskCategory<Inverse> for Archive<Inverse> {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub struct ArchiveExtract<M: TaskMode> {
+pub(crate) struct ArchiveExtract<M: TaskMode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     archive_path: PathBuf,
@@ -69,7 +69,7 @@ impl TaskTrait<Forward> for ArchiveExtract<Forward> {
 }
 
 #[derive(Debug)]
-pub struct ArchiveExtractForwardHandle {
+pub(crate) struct ArchiveExtractForwardHandle {
     handle: archive::ExtractHandle,
 }
 
@@ -127,7 +127,7 @@ impl TaskTrait<Inverse> for ArchiveExtract<Inverse> {
 }
 
 #[derive(Debug)]
-pub struct ArchiveExtractInverseHandle {
+pub(crate) struct ArchiveExtractInverseHandle {
     destination_path: PathBuf,
     existed_before: bool,
 }
