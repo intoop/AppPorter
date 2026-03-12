@@ -14,17 +14,17 @@ use crate::prelude::*;
 pub(crate) async fn get_all_porter_metadata() -> Result<Vec<Metadata>> {
     PorterDatabase::global()
         .await
-        .map_cmd_err()?
+        .e()?
         .get_all_metadata()
         .await
-        .map_cmd_err()
+        .e()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn get_porter_entries(porter_id: &str) -> Result<Entries> {
-    let porter = JsPorter::get_from_id(porter_id).await.map_cmd_err()?;
-    get::entries(&porter).await.map_cmd_err()
+    let porter = JsPorter::get_from_id(porter_id).await.e()?;
+    get::entries(&porter).await.e()
 }
 
 #[command(async)]
@@ -33,8 +33,8 @@ pub(crate) async fn get_porter_select(
     porter_id: &str,
     entry_input: EntryInput,
 ) -> Result<HashMap<String, Value>> {
-    let porter = JsPorter::get_from_id(porter_id).await.map_cmd_err()?;
-    get::select(&porter, entry_input).await.map_cmd_err()
+    let porter = JsPorter::get_from_id(porter_id).await.e()?;
+    get::select(&porter, entry_input).await.e()
 }
 
 #[command(async)]
@@ -44,10 +44,8 @@ pub(crate) async fn get_porter_config(
     entry_input: EntryInput,
     select_results: HashMap<String, Value>,
 ) -> Result<Config> {
-    let porter = JsPorter::get_from_id(porter_id).await.map_cmd_err()?;
-    get::config(&porter, entry_input, select_results)
-        .await
-        .map_cmd_err()
+    let porter = JsPorter::get_from_id(porter_id).await.e()?;
+    get::config(&porter, entry_input, select_results).await.e()
 }
 
 #[command(async)]
@@ -58,14 +56,14 @@ pub(crate) async fn plan_porter_install(
     select_results: HashMap<String, Value>,
     config_values: HashMap<String, Value>,
 ) -> Result<InstallOperation> {
-    let porter = get_from_id(porter_id).await.map_cmd_err()?;
+    let porter = get_from_id(porter_id).await.e()?;
 
     let mut operation = get::plan_install(&porter, entry_input, select_results, config_values)
         .await
-        .map_cmd_err()?;
+        .e()?;
 
-    let metadata = get::metadata(&porter).await.map_cmd_err()?;
-    let entries = get::entries(&porter).await.map_cmd_err()?;
+    let metadata = get::metadata(&porter).await.e()?;
+    let entries = get::entries(&porter).await.e()?;
 
     operation.new_app.porter_id = metadata.identifier;
     operation.new_app.porter_version = metadata.version;
@@ -78,5 +76,5 @@ pub(crate) async fn plan_porter_install(
 #[specta]
 pub(crate) async fn execute_operation(app_handle: AppHandle, operation: Operation) -> Result<()> {
     let tx = forward_channel(app_handle).await?;
-    operation.execute(tx).await.map_cmd_err()
+    operation.execute(tx).await.e()
 }

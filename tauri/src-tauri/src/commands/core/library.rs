@@ -6,7 +6,7 @@ use crate::prelude::*;
 #[command(async)]
 #[specta]
 pub(crate) async fn get_libraries() -> Result<Libraries> {
-    Libraries::read().await.map_cmd_err()
+    Libraries::read().await.e()
 }
 
 #[command(async)]
@@ -14,8 +14,8 @@ pub(crate) async fn get_libraries() -> Result<Libraries> {
 pub(crate) async fn get_all_apps() -> Result<Vec<App>> {
     AppDatabase::global()
         .await
-        .map_cmd_err()?
+        .e()?
         .get_all_apps()
         .await
-        .map_cmd_err()
+        .e()
 }

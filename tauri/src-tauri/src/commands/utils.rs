@@ -6,13 +6,13 @@ use crate::prelude::*;
 #[specta]
 pub(crate) async fn download_from_url(url: &str, app_handle: AppHandle) -> Result<PathBuf> {
     let tx = forward_channel_with_name(app_handle, "download-progress".to_owned()).await?;
-    download::from_url(url, &tx).await.map_cmd_err()
+    download::from_url(url, &tx).await.e()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn get_disk_list() -> Result<Vec<system_info::Disk>> {
-    system_info::get_disk_list().map_cmd_err()
+    system_info::get_disk_list().e()
 }
 
 #[command(async)]
@@ -21,9 +21,7 @@ pub(crate) async fn build_file_tree(
     path: &str,
     password: Option<&str>,
 ) -> Result<Vec<file_viewer::FileTreeNode>> {
-    file_viewer::build_file_tree(path, password)
-        .await
-        .map_cmd_err()
+    file_viewer::build_file_tree(path, password).await.e()
 }
 
 #[command(async)]
@@ -32,7 +30,7 @@ pub(crate) fn toggle_node_expansion(
     tree: Vec<file_viewer::FileTreeNode>,
     target_key: &str,
 ) -> Result<Vec<file_viewer::FileTreeNode>> {
-    file_viewer::toggle_node_expansion(tree, target_key).map_cmd_err()
+    file_viewer::toggle_node_expansion(tree, target_key).e()
 }
 
 #[command(async)]
@@ -40,7 +38,7 @@ pub(crate) fn toggle_node_expansion(
 pub(crate) fn flatten_tree(
     nodes: Vec<file_viewer::FileTreeNode>,
 ) -> Result<Vec<file_viewer::FileTreeNode>> {
-    file_viewer::flatten_tree(&nodes).map_cmd_err()
+    file_viewer::flatten_tree(&nodes).e()
 }
 
 #[command(async)]
@@ -52,19 +50,19 @@ pub(crate) fn is_file(input: &str) -> Option<PathBuf> {
 #[command(async)]
 #[specta]
 pub(crate) async fn check_url(url_str: &str) -> Result<validation::UrlStatus> {
-    validation::check_url(url_str).await.map_cmd_err()
+    validation::check_url(url_str).await.e()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn icon_to_base64(path: &str) -> Result<String> {
-    icon::into_base64(path).await.map_cmd_err()
+    icon::into_base64(path).await.e()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn get_metadata(input: &str) -> Result<metadata::ExeDetails> {
-    metadata::get(input).await.map_cmd_err()
+    metadata::get(input).await.e()
 }
 
 #[command(async)]
@@ -78,5 +76,5 @@ pub(crate) async fn open_program_from_archive(
     let tx = forward_channel_with_name(app_handle, "extract-progress".to_owned()).await?;
     open::program_from_archive(Path::new(archive_path), executable_path, password, &tx)
         .await
-        .map_cmd_err()
+        .e()
 }

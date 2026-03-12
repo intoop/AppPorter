@@ -6,11 +6,11 @@ use crate::prelude::*;
 #[command(async)]
 #[specta]
 pub(crate) async fn read_preferences() -> Result<Preferences> {
-    Preferences::read().await.map_cmd_err()
+    Preferences::read().await.e()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn save_preferences(preferences: Preferences) -> Result<()> {
-    preferences.save().await.map_cmd_err()
+    preferences.save().await.e()
 }

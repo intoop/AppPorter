@@ -11,14 +11,14 @@ pub enum CommandError {
 pub(crate) type CommandResult<T> = std::result::Result<T, Box<CommandError>>;
 
 pub(crate) trait MapCommandError<T> {
-    fn map_cmd_err(self) -> CommandResult<T>;
+    fn e(self) -> CommandResult<T>;
 }
 
 impl<T, E> MapCommandError<T> for std::result::Result<T, E>
 where
     CommandError: From<E>,
 {
-    fn map_cmd_err(self) -> CommandResult<T> {
+    fn e(self) -> CommandResult<T> {
         self.map_err(|e| Box::new(CommandError::from(e)))
     }
 }

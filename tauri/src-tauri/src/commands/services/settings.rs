@@ -6,7 +6,7 @@ use crate::prelude::*;
 #[command(async)]
 #[specta]
 pub(crate) async fn read_settings() -> Result<Settings> {
-    Settings::read().await.map_cmd_err()
+    Settings::read().await.e()
 }
 
 #[command(async)]

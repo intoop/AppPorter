@@ -23,32 +23,32 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
 }
 
 async fn run() -> Result<()> {
-    settings::Settings::initialize().await.map_cmd_err()?;
+    settings::Settings::initialize().await.e()?;
     library::database::AppDatabase::global()
         .await
-        .map_cmd_err()?
+        .e()?
         .index_apps()
         .await
-        .map_cmd_err()?;
+        .e()?;
     let exe_path = std::env::current_exe()
         .map_err(|e| CommandError::Other(format!("Failed to get executable path: {e}")))
-        .map_cmd_err()?;
+        .e()?;
     let exe_parent = exe_path
         .parent()
         .ok_or_else(|| CommandError::Other("Executable has no parent directory".to_owned()))
-        .map_cmd_err()?;
+        .e()?;
     let porters_path = exe_parent.join("porters");
     let porters_path_str = porters_path
         .to_str()
         .ok_or_else(|| CommandError::Other("Porters path contains invalid UTF-8".to_owned()))
-        .map_cmd_err()?;
+        .e()?;
 
     porter::database::PorterDatabase::global()
         .await
-        .map_cmd_err()?
+        .e()?
         .index_porters(porters_path_str)
         .await
-        .map_cmd_err()?;
+        .e()?;
 
     let builder = tauri_specta::Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
