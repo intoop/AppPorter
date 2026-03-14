@@ -1,22 +1,25 @@
-use std::sync::{OnceLock, RwLock, atomic::AtomicUsize};
+use std::sync::{RwLock, atomic::AtomicUsize};
 
 use crate::prelude::*;
 
 pub(crate) struct GlobalSender {
-    pub(crate) sender: OnceLock<RwLock<OptionalSender<(String, f32)>>>,
+    pub(crate) sender: RwLock<OptionalSender<(String, f32)>>,
     pub(crate) index: AtomicUsize,
 }
 
 pub(super) static SENDER: GlobalSender = GlobalSender {
-    sender: OnceLock::new(),
+    sender: RwLock::new(OptionalSender(None)),
     index: AtomicUsize::new(0),
 };
 
 impl GlobalSender {
     pub(super) fn set_sender(&self, sender: OptionalSender<(String, f32)>) -> Result<()> {
-        self.sender
-            .set(RwLock::new(sender))
-            .map_err(|_| anyhow!("Failed to set progress sender"))
+        let mut guard = self
+            .sender
+            .write()
+            .map_err(|_| anyhow!("Failed to set progress sender"))?;
+        *guard = sender;
+        Ok(())
     }
 
     pub(super) fn set_index(&self, index: usize) {
@@ -43,7 +46,6 @@ impl GlobalSender {
 
     pub(super) fn get_full(&self) -> OptionalSender<(String, f32)> {
         self.sender
-            .get_or_init(|| RwLock::new(None.into()))
             .read()
             .map_or_else(|_| None.into(), |guard| guard.clone())
     }

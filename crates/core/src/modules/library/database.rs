@@ -62,8 +62,12 @@ impl AppDatabase {
             .await?;
         self.add_column_if_missing("app_index", "porter_version", "TEXT NOT NULL DEFAULT ''")
             .await?;
-        self.add_column_if_missing("app_index", "porter_entries_json", "TEXT NOT NULL DEFAULT '{}'")
-            .await?;
+        self.add_column_if_missing(
+            "app_index",
+            "porter_entries_json",
+            "TEXT NOT NULL DEFAULT '{}'",
+        )
+        .await?;
 
         query("CREATE INDEX IF NOT EXISTS idx_app_index_porter_id ON app_index(porter_id)")
             .execute(&self.pool)
@@ -72,15 +76,19 @@ impl AppDatabase {
         Ok(())
     }
 
-    async fn add_column_if_missing(&self, table: &str, column: &str, definition: &str) -> Result<()> {
+    async fn add_column_if_missing(
+        &self,
+        table: &str,
+        column: &str,
+        definition: &str,
+    ) -> Result<()> {
         use sqlx::Row as _;
 
         let pragma_sql = format!("PRAGMA table_info({table})");
         let rows = query(&pragma_sql).fetch_all(&self.pool).await?;
-        let has_column = rows.iter().any(|row| {
-            row.get::<String, _>(1)
-                .eq_ignore_ascii_case(column)
-        });
+        let has_column = rows
+            .iter()
+            .any(|row| row.get::<String, _>(1).eq_ignore_ascii_case(column));
 
         if !has_column {
             let alter_sql = format!("ALTER TABLE {table} ADD COLUMN {column} {definition}");

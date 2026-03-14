@@ -9,8 +9,8 @@ fn export() {
     types
         .register::<crate::transaction::task::Task<crate::transaction::task::Forward>>()
         .register::<crate::porter::Metadata>()
-        .register::<crate::porter::js::Entries>()
-        .register::<crate::porter::js::EntryInput>()
+        .register::<crate::moderator::Entries>()
+        .register::<crate::moderator::EntryInput>()
         .register::<crate::library::NewApp>()
         .register::<crate::operation::Operation>();
 

@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 
 use appporter_core::{
-    moderator::{Entries, EntryInput},
+    moderator::EntryInput,
     operation::{InstallOperation, Operation},
-    porter::{Metadata, PorterDatabase, get},
+    porter::{CURRENT_PORTER, Config, Metadata, PorterDatabase},
 };
 use serde_json::Value;
 
@@ -22,54 +22,37 @@ pub(crate) async fn get_all_porter_metadata() -> Result<Vec<Metadata>> {
 
 #[command(async)]
 #[specta]
-pub(crate) async fn get_porter_entries(porter_id: &str) -> Result<Entries> {
-    let porter = JsPorter::get_from_id(porter_id).await.e()?;
-    get::entries(&porter).await.e()
+pub(crate) async fn porter_select(entry_input: EntryInput) -> Result<HashMap<String, Value>> {
+    let porter = CURRENT_PORTER
+        .get()
+        .ok_or_else(|| anyhow::anyhow!("No porter loaded"))
+        .e()?;
+    let mut porter = porter.lock().await;
+    porter.select(entry_input).await.e()
 }
 
 #[command(async)]
 #[specta]
-pub(crate) async fn get_porter_select(
-    porter_id: &str,
-    entry_input: EntryInput,
-) -> Result<HashMap<String, Value>> {
-    let porter = JsPorter::get_from_id(porter_id).await.e()?;
-    get::select(&porter, entry_input).await.e()
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn get_porter_config(
-    porter_id: &str,
-    entry_input: EntryInput,
-    select_results: HashMap<String, Value>,
-) -> Result<Config> {
-    let porter = JsPorter::get_from_id(porter_id).await.e()?;
-    get::config(&porter, entry_input, select_results).await.e()
+pub(crate) async fn get_porter_config() -> Result<Config> {
+    let porter = CURRENT_PORTER
+        .get()
+        .ok_or_else(|| anyhow::anyhow!("No porter loaded"))
+        .e()?;
+    let mut porter = porter.lock().await;
+    porter.config().await.e()
 }
 
 #[command(async)]
 #[specta]
 pub(crate) async fn plan_porter_install(
-    porter_id: &str,
-    entry_input: EntryInput,
-    select_results: HashMap<String, Value>,
     config_values: HashMap<String, Value>,
 ) -> Result<InstallOperation> {
-    let porter = get_from_id(porter_id).await.e()?;
-
-    let mut operation = get::plan_install(&porter, entry_input, select_results, config_values)
-        .await
+    let porter = CURRENT_PORTER
+        .get()
+        .ok_or_else(|| anyhow::anyhow!("No porter loaded"))
         .e()?;
-
-    let metadata = get::metadata(&porter).await.e()?;
-    let entries = get::entries(&porter).await.e()?;
-
-    operation.new_app.porter_id = metadata.identifier;
-    operation.new_app.porter_version = metadata.version;
-    operation.new_app.porter_entries = entries;
-
-    Ok(operation)
+    let mut porter = porter.lock().await;
+    porter.plan_install(config_values).await.e()
 }
 
 #[command(async)]

@@ -24,7 +24,7 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
 
 async fn run() -> Result<()> {
     settings::Settings::initialize().await.e()?;
-    library::database::AppDatabase::global()
+    library::AppDatabase::global()
         .await
         .e()?
         .index_apps()
@@ -43,7 +43,7 @@ async fn run() -> Result<()> {
         .ok_or_else(|| CommandError::Other("Porters path contains invalid UTF-8".to_owned()))
         .e()?;
 
-    porter::database::PorterDatabase::global()
+    porter::PorterDatabase::global()
         .await
         .e()?
         .index_porters(porters_path_str)
@@ -56,12 +56,11 @@ async fn run() -> Result<()> {
             core::library::get_libraries,
             core::library::get_all_apps,
             core::moderator::moderator,
-            core::porter::execute_operation,
-            core::porter::plan_porter_install,
             core::porter::get_all_porter_metadata,
-            core::porter::get_porter_entries,
-            core::porter::get_porter_select,
+            core::porter::porter_select,
             core::porter::get_porter_config,
+            core::porter::plan_porter_install,
+            core::porter::execute_operation,
             core::preferences::read_preferences,
             core::preferences::save_preferences,
             services::integration::cli,

@@ -1,11 +1,12 @@
-use {
-    sqlx::{query, sqlite::SqlitePool},
-    tokio::sync::OnceCell,
-};
+use sqlx::{query, sqlite::SqlitePool};
+use tokio::sync::OnceCell;
 
 use crate::{
     moderator::{Entries, EntryInput, is_entry_supported},
-    porter::{JsPorter, Metadata, Porter as _, get},
+    porter::{
+        Metadata, Porter as _,
+        js::{JsPorter, get},
+    },
     prelude::*,
 };
 
@@ -22,7 +23,7 @@ pub struct PorterDatabase {
 }
 
 impl PorterDatabase {
-    pub async fn global() -> Result<&'static PorterDatabase> {
+    pub async fn global() -> Result<&'static Self> {
         PORTER_DATABASE.get_or_try_init(Self::init).await
     }
 

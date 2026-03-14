@@ -4,15 +4,13 @@ use rquickjs::Value;
 use serde::de::DeserializeOwned;
 use serde_json::Value as JsonValue;
 
-use super::{
-    Config, Entries, EntryInput,
-    runtime::{
-        JsResultExt as _, JsRuntime, execute_porter_function, from_js_value, load_porter_module,
-    },
+use super::runtime::{
+    JsResultExt as _, JsRuntime, execute_porter_function, from_js_value, load_porter_module,
 };
 use crate::{
+    moderator::{Entries, EntryInput},
     operation::InstallOperation,
-    porter::{Metadata, Porter as _, js::JsPorter},
+    porter::{Config, Metadata, Porter as _, js::JsPorter},
     prelude::*,
     transaction::task::{Forward, Task},
 };
@@ -88,13 +86,18 @@ pub(crate) async fn select(
     .await
 }
 
-pub(crate) async fn config<S: ::std::hash::BuildHasher>(
-    porter: &JsPorter,
-    entry_input: EntryInput,
-    select_results: HashMap<String, JsonValue, S>,
-) -> Result<Config> {
-    let entry_json = stringify_for_json_parse(&entry_input)?;
-    let select_json = stringify_for_json_parse(&select_results)?;
+pub(crate) async fn config(porter: &JsPorter) -> Result<Config> {
+    let entry_input = porter
+        .entry_input
+        .as_ref()
+        .ok_or_else(|| anyhow!("Missing entry input for getting config"))?;
+    let select_results = porter
+        .select_results
+        .as_ref()
+        .ok_or_else(|| anyhow!("Missing select results for getting config"))?;
+
+    let entry_json = stringify_for_json_parse(entry_input)?;
+    let select_json = stringify_for_json_parse(select_results)?;
     let call_expr = format!("await fn(JSON.parse({entry_json}), JSON.parse({select_json}))");
 
     execute_porter_function(&porter.id, porter.script(), "config", true, move |_| {
@@ -103,15 +106,23 @@ pub(crate) async fn config<S: ::std::hash::BuildHasher>(
     .await
 }
 
-pub(crate) async fn plan_install<S1: ::std::hash::BuildHasher, S2: ::std::hash::BuildHasher>(
-    porter: &JsPorter,
-    entry_input: EntryInput,
-    select_results: HashMap<String, JsonValue, S1>,
-    config_values: HashMap<String, JsonValue, S2>,
-) -> Result<InstallOperation> {
-    let entry_json = stringify_for_json_parse(&entry_input)?;
-    let select_json = stringify_for_json_parse(&select_results)?;
-    let config_json = stringify_for_json_parse(&config_values)?;
+pub(crate) async fn plan_install(porter: &JsPorter) -> Result<InstallOperation> {
+    let entry_input = porter
+        .entry_input
+        .as_ref()
+        .ok_or_else(|| anyhow!("Missing entry input for planning install"))?;
+    let select_results = porter
+        .select_results
+        .as_ref()
+        .ok_or_else(|| anyhow!("Missing select results for planning install"))?;
+    let config_values = porter
+        .config_values
+        .as_ref()
+        .ok_or_else(|| anyhow!("Missing config values for planning install"))?;
+
+    let entry_json = stringify_for_json_parse(entry_input)?;
+    let select_json = stringify_for_json_parse(select_results)?;
+    let config_json = stringify_for_json_parse(config_values)?;
     let call_expr = format!(
         "await fn(JSON.parse({entry_json}), JSON.parse({select_json}), JSON.parse({config_json}))"
     );

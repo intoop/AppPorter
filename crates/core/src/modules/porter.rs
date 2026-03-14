@@ -1,21 +1,19 @@
 pub use database::PorterDatabase;
-pub(crate) use inner::{Config, Porter};
-pub use inner::{Metadata, PORTER};
-pub(crate) use js::JsPorter;
-pub use js::get;
+pub use inner::{CURRENT_PORTER, Config, Metadata, Porter};
 
 mod database;
-mod js;
+pub mod js;
 
 mod inner {
     use std::{
         collections::HashMap,
-        sync::{Arc, OnceLock, RwLock},
+        sync::{Arc, RwLock},
     };
 
     use anyhow::Ok;
     use async_trait::async_trait;
     use serde_json::Value;
+    use tokio::sync::Mutex;
 
     use crate::{
         moderator::EntryInput,
@@ -26,22 +24,31 @@ mod inner {
         prelude::*,
     };
 
-    pub struct CurrentPorter(OnceLock<RwLock<Option<Arc<dyn Porter + Send + Sync>>>>);
+    impl std::fmt::Debug for dyn Porter + Send + Sync {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("Porter(..)")
+        }
+    }
 
-    pub static PORTER: CurrentPorter = CurrentPorter(OnceLock::new());
+    type DynPorter = Box<dyn Porter + Send + Sync>;
+
+    #[derive(Debug)]
+    pub struct CurrentPorter(RwLock<Option<Arc<Mutex<DynPorter>>>>);
+
+    pub static CURRENT_PORTER: CurrentPorter = CurrentPorter(RwLock::new(None));
 
     impl CurrentPorter {
-        pub fn set(&self, porter: Option<Box<dyn Porter + Send + Sync>>) -> Result<()> {
-            self.0
-                .set(RwLock::new(porter.map(Arc::from)))
-                .map_err(|_| anyhow!("Failed to set progress sender"))
+        pub fn set(&self, porter: Option<DynPorter>) -> Result<()> {
+            let mut guard = self
+                .0
+                .write()
+                .map_err(|_| anyhow!("Failed to set current porter"))?;
+            *guard = porter.map(|porter| Arc::new(Mutex::new(porter)));
+            Ok(())
         }
 
-        pub fn get(&self) -> Option<Arc<dyn Porter + Send + Sync>> {
-            self.0
-                .get_or_init(|| RwLock::new(None))
-                .read()
-                .map_or_else(|_| None, |guard| guard.clone())
+        pub fn get(&self) -> Option<Arc<Mutex<DynPorter>>> {
+            self.0.read().map_or_else(|_| None, |guard| guard.clone())
         }
     }
 
@@ -56,7 +63,7 @@ mod inner {
         pub description: String,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
     pub struct Config {
         pub all: Vec<Section>,
@@ -111,17 +118,12 @@ mod inner {
 
         fn script(&self) -> &str;
 
-        async fn select(&self, entry_input: EntryInput) -> Result<HashMap<String, Value>>;
+        async fn select(&mut self, entry_input: EntryInput) -> Result<HashMap<String, Value>>;
 
-        async fn config(
-            &self,
-            entry_input: EntryInput,
-            select_results: HashMap<String, Value>,
-        ) -> Result<Config>;
+        async fn config(&mut self) -> Result<Config>;
 
         async fn plan_install(
-            &self,
-            entry_input: EntryInput,
+            &mut self,
             config_values: HashMap<String, Value>,
         ) -> Result<InstallOperation>;
 

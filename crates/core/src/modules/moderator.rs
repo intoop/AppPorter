@@ -7,7 +7,7 @@ mod inner {
     use serde_json::Value as JsonValue;
 
     use crate::{
-        porter::{JsPorter, Metadata, Porter, PorterDatabase},
+        porter::{Metadata, Porter, PorterDatabase, js::JsPorter},
         prelude::*,
     };
 
@@ -269,7 +269,7 @@ mod inner {
 
         let mut response_porters = Vec::with_capacity(matched_porters.len());
 
-        for porter in matched_porters {
+        for mut porter in matched_porters {
             let porter_id = porter.id().to_owned();
 
             let metadata = db
