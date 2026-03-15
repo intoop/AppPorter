@@ -21,8 +21,7 @@ pub async fn get(file_path: &str) -> Result<ExeDetails> {
         anyhow::bail!("File not found: {}", file.display());
     }
 
-    let raw_icon =
-        get_icon(file_path, 64).map_err(|e| anyhow::anyhow!("Failed to extract icon: {e:?}"))?;
+    let raw_icon = get_icon(file_path, 64).map_err(|e| anyhow!("Failed to extract icon: {e:?}"))?;
     let icon = format!("data:image/png;base64,{}", STANDARD.encode(&raw_icon));
 
     let safe_path_for_ps = file_path.replace('\'', "''");

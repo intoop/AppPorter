@@ -73,7 +73,7 @@ pub async fn into_base64(path: &str) -> Result<String> {
     match extension.as_str() {
         "exe" => {
             let raw_icon = systemicons::get_icon(&path.to_string_lossy(), 64)
-                .map_err(|e| anyhow::anyhow!("Failed to extract icon from executable: {e:?}"))?;
+                .map_err(|e| anyhow!("Failed to extract icon from executable: {e:?}"))?;
             Ok(format!(
                 "data:image/png;base64,{}",
                 STANDARD.encode(&raw_icon)

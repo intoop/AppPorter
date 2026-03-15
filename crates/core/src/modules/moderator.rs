@@ -249,7 +249,7 @@ mod inner {
             Vec::with_capacity(matched.len());
 
         for porter in matched {
-            let js_porter = JsPorter::get_from_id(&porter.identifier).await?;
+            let js_porter = JsPorter::from_id(&porter.identifier).await?;
             matched_porters.push(Box::new(js_porter));
         }
 

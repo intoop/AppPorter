@@ -16,14 +16,14 @@ use crate::{
 };
 
 async fn module_export<T: DeserializeOwned + Send + Sync + 'static>(
-    porter: &JsPorter,
+    script: &str,
     export_name: &str,
 ) -> Result<T> {
     let runtime = JsRuntime::new().await?;
 
     runtime
         .with(|js_ctx| {
-            let module_ns = load_porter_module(&js_ctx, porter.script(), false)?;
+            let module_ns = load_porter_module(&js_ctx, script, false)?;
             let export_value: Value = module_ns.get(export_name).map_js_error(&js_ctx)?;
             from_js_value(&js_ctx, export_value)
         })
@@ -52,12 +52,12 @@ fn build_safe_wrapper(call_expr: &str) -> String {
     )
 }
 
-pub(crate) async fn metadata(porter: &JsPorter) -> Result<Metadata> {
-    module_export(porter, "metadata").await
+pub(crate) async fn metadata(script: &str) -> Result<Metadata> {
+    module_export(script, "metadata").await
 }
 
-pub(crate) async fn entries(porter: &JsPorter) -> Result<Entries> {
-    module_export(porter, "entries").await
+pub(crate) async fn entries(script: &str) -> Result<Entries> {
+    module_export(script, "entries").await
 }
 
 pub(crate) async fn select(

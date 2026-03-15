@@ -10,7 +10,7 @@ pub async fn get_executable_type(file_path: &Path) -> Result<ExecutableType> {
     let optional_header = pe
         .header
         .optional_header
-        .ok_or(anyhow::anyhow!("PE file does not have an optional header"))?;
+        .ok_or(anyhow!("PE file does not have an optional header"))?;
 
     let subsystem = optional_header.windows_fields.subsystem;
 

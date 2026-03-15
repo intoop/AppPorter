@@ -25,7 +25,7 @@ pub(crate) async fn get_all_porter_metadata() -> Result<Vec<Metadata>> {
 pub(crate) async fn porter_select(entry_input: EntryInput) -> Result<HashMap<String, Value>> {
     let porter = CURRENT_PORTER
         .get()
-        .ok_or_else(|| anyhow::anyhow!("No porter loaded"))
+        .ok_or_else(|| anyhow!("No porter loaded"))
         .e()?;
     let mut porter = porter.lock().await;
     porter.select(entry_input).await.e()
@@ -36,7 +36,7 @@ pub(crate) async fn porter_select(entry_input: EntryInput) -> Result<HashMap<Str
 pub(crate) async fn get_porter_config() -> Result<Config> {
     let porter = CURRENT_PORTER
         .get()
-        .ok_or_else(|| anyhow::anyhow!("No porter loaded"))
+        .ok_or_else(|| anyhow!("No porter loaded"))
         .e()?;
     let mut porter = porter.lock().await;
     porter.config().await.e()
@@ -49,7 +49,7 @@ pub(crate) async fn plan_porter_install(
 ) -> Result<InstallOperation> {
     let porter = CURRENT_PORTER
         .get()
-        .ok_or_else(|| anyhow::anyhow!("No porter loaded"))
+        .ok_or_else(|| anyhow!("No porter loaded"))
         .e()?;
     let mut porter = porter.lock().await;
     porter.plan_install(config_values).await.e()

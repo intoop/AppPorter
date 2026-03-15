@@ -1,6 +1,6 @@
 pub use inner::JsPorter;
 
-pub(crate) mod get;
+mod get;
 mod helpers;
 mod runtime;
 #[cfg(test)]
@@ -14,12 +14,12 @@ mod inner {
     use utils::compile::to_js;
 
     use crate::{
-        moderator::EntryInput,
+        moderator::{Entries, EntryInput},
         operation::{
             InstallOperation, ModifyOperation, ReintegrateOperation, RepairOperation,
             UninstallOperation, UpdateOperation,
         },
-        porter::{Config, Porter, js::get},
+        porter::{Config, Metadata, Porter, js::get},
         prelude::*,
     };
 
@@ -28,6 +28,8 @@ mod inner {
     pub struct JsPorter {
         pub(crate) id: String,
         pub(crate) script: String,
+        pub(crate) metadata: Metadata,
+        pub(crate) entries: Entries,
 
         pub(crate) entry_input: Option<EntryInput>,
         pub(crate) select_results: Option<HashMap<String, JsonValue>>,
@@ -36,7 +38,7 @@ mod inner {
 
     #[async_trait]
     impl Porter for JsPorter {
-        async fn get_from_id(id: &str) -> Result<Self> {
+        async fn from_id(id: &str) -> Result<Self> {
             let porter_path = std::env::current_exe()
                 .context("Failed to get current executable path")?
                 .parent()
@@ -57,7 +59,9 @@ mod inner {
 
             Ok(Self {
                 id: id.to_owned(),
-                script,
+                script: script.clone(),
+                metadata: get::metadata(&script).await?,
+                entries: get::entries(&script).await?,
                 entry_input: None,
                 select_results: None,
                 config_values: None,
@@ -70,6 +74,14 @@ mod inner {
 
         fn script(&self) -> &str {
             &self.script
+        }
+
+        fn metadata(&self) -> Metadata {
+            self.metadata.clone()
+        }
+
+        fn entries(&self) -> Entries {
+            self.entries.clone()
         }
 
         async fn select(&mut self, entry_input: EntryInput) -> Result<HashMap<String, Value>> {

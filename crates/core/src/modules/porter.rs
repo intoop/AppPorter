@@ -16,7 +16,7 @@ mod inner {
     use tokio::sync::Mutex;
 
     use crate::{
-        moderator::EntryInput,
+        moderator::{Entries, EntryInput},
         operation::{
             InstallOperation, ModifyOperation, ReintegrateOperation, RepairOperation,
             UninstallOperation, UpdateOperation,
@@ -110,13 +110,17 @@ mod inner {
 
     #[async_trait]
     pub trait Porter {
-        async fn get_from_id(id: &str) -> Result<Self>
+        async fn from_id(id: &str) -> Result<Self>
         where
             Self: Sized;
 
         fn id(&self) -> &str;
 
         fn script(&self) -> &str;
+
+        fn metadata(&self) -> Metadata;
+
+        fn entries(&self) -> Entries;
 
         async fn select(&mut self, entry_input: EntryInput) -> Result<HashMap<String, Value>>;
 
