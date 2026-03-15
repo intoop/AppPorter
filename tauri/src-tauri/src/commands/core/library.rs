@@ -12,10 +12,5 @@ pub(crate) async fn get_libraries() -> Result<Libraries> {
 #[command(async)]
 #[specta]
 pub(crate) async fn get_all_apps() -> Result<Vec<App>> {
-    AppDatabase::global()
-        .await
-        .e()?
-        .get_all_apps()
-        .await
-        .e()
+    AppDatabase::global().await.e()?.get_all_apps().await.e()
 }

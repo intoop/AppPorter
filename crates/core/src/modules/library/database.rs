@@ -7,7 +7,7 @@ use crate::prelude::*;
 
 #[derive(Debug, Clone)]
 pub struct AppDatabase {
-    pub pool: SqlitePool,
+    pub(crate) pool: SqlitePool,
 }
 
 impl AppDatabase {

@@ -12,14 +12,14 @@ use crate::{
 
 #[derive(Debug, Clone)]
 pub struct PorterEntriesRecord {
-    pub identifier: String,
-    pub version: String,
-    pub entries: Entries,
+    pub(crate) identifier: String,
+    pub(crate) version: String,
+    pub(crate) entries: Entries,
 }
 
 #[derive(Debug, Clone)]
 pub struct PorterDatabase {
-    pub pool: SqlitePool,
+    pub(crate) pool: SqlitePool,
 }
 
 impl PorterDatabase {

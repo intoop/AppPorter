@@ -55,42 +55,42 @@ mod inner {
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct Metadata {
-        pub identifier: String,
-        pub name: String,
-        pub icon: Option<String>,
-        pub version: String,
-        pub author: String,
-        pub description: String,
+        pub(crate) identifier: String,
+        pub(crate) name: String,
+        pub(crate) icon: Option<String>,
+        pub(crate) version: String,
+        pub(crate) author: String,
+        pub(crate) description: String,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
     pub struct Config {
-        pub all: Vec<Section>,
-        pub archive: Vec<Section>,
-        pub dir: Vec<Section>,
-        pub executable: Vec<Section>,
+        pub(crate) all: Vec<Section>,
+        pub(crate) archive: Vec<Section>,
+        pub(crate) dir: Vec<Section>,
+        pub(crate) executable: Vec<Section>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
-    pub struct Section {
-        pub name: Option<String>,
-        pub config: Vec<Input>,
+    pub(crate) struct Section {
+        pub(crate) name: Option<String>,
+        pub(crate) config: Vec<Input>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
-    pub struct Input {
-        pub name: String,
-        pub label: String,
-        pub r#type: InputType,
-        pub default: Option<Value>,
+    pub(crate) struct Input {
+        pub(crate) name: String,
+        pub(crate) label: String,
+        pub(crate) r#type: InputType,
+        pub(crate) default: Option<Value>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
-    pub enum InputType {
+    pub(crate) enum InputType {
         String,
         Number,
         Bool,
@@ -103,7 +103,7 @@ mod inner {
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
     #[serde(rename_all = "snake_case")]
-    pub enum SelectType {
+    pub(crate) enum SelectType {
         Single,
         Multiple,
     }

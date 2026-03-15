@@ -11,25 +11,25 @@ use crate::{
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct App {
-    pub id: String,
-    pub timestamp_add: String,
-    pub timestamp_update: String,
+    pub(crate) id: String,
+    pub(crate) timestamp_add: String,
+    pub(crate) timestamp_update: String,
 
-    pub name: String,
-    pub icon: Option<String>,
-    pub publisher: Option<String>,
-    pub version: Option<String>,
+    pub(crate) name: String,
+    pub(crate) icon: Option<String>,
+    pub(crate) publisher: Option<String>,
+    pub(crate) version: Option<String>,
 
-    pub porter_id: String,
-    pub porter_version: String,
-    pub porter_entries: Entries,
+    pub(crate) porter_id: String,
+    pub(crate) porter_version: String,
+    pub(crate) porter_entries: Entries,
 
-    pub library_path: PathBuf,
+    pub(crate) library_path: PathBuf,
 
-    pub forward_tasks: Vec<Task<Forward>>,
-    pub inverse_tasks: Vec<Task<Inverse>>,
+    pub(crate) forward_tasks: Vec<Task<Forward>>,
+    pub(crate) inverse_tasks: Vec<Task<Inverse>>,
 
-    pub validation_status: AppValidationStatus,
+    pub(crate) validation_status: AppValidationStatus,
 }
 
 impl App {
@@ -137,32 +137,32 @@ impl App {
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
 pub struct NewApp {
-    pub id: String,
+    pub(crate) id: String,
 
-    pub name: String,
-    pub icon: Option<String>,
-    pub publisher: Option<String>,
-    pub version: Option<String>,
-    pub porter_id: String,
-    pub porter_version: String,
-    pub porter_entries: Entries,
+    pub(crate) name: String,
+    pub(crate) icon: Option<String>,
+    pub(crate) publisher: Option<String>,
+    pub(crate) version: Option<String>,
+    pub(crate) porter_id: String,
+    pub(crate) porter_version: String,
+    pub(crate) porter_entries: Entries,
 
-    pub entry_points: Vec<EntryPoint>,
+    pub(crate) entry_points: Vec<EntryPoint>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
-pub struct EntryPoint {
-    pub name: String,
-    pub path: PathBuf,
-    pub executable_type: ExecutableType,
+pub(crate) struct EntryPoint {
+    pub(crate) name: String,
+    pub(crate) path: PathBuf,
+    pub(crate) executable_type: ExecutableType,
 }
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type, Copy)]
 #[serde(default)]
-pub struct AppValidationStatus {
-    pub file_entries_exist: bool,
-    pub registry_entries_exist: bool,
-    pub path_entries_exist: bool,
-    pub shortcut_entries_exist: bool,
+pub(crate) struct AppValidationStatus {
+    pub(crate) file_entries_exist: bool,
+    pub(crate) registry_entries_exist: bool,
+    pub(crate) path_entries_exist: bool,
+    pub(crate) shortcut_entries_exist: bool,
 }

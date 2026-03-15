@@ -14,13 +14,13 @@ mod inner {
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
     pub struct Entries {
-        pub file: Option<FileEntry>,
-        pub dir: Option<DirEntry>,
-        pub archive: Option<ArchiveEntry>,
-        pub url: Option<UrlEntry>,
-        pub app_name: Option<AppNameEntry>,
+        pub(crate) file: Option<FileEntry>,
+        pub(crate) dir: Option<DirEntry>,
+        pub(crate) archive: Option<ArchiveEntry>,
+        pub(crate) url: Option<UrlEntry>,
+        pub(crate) app_name: Option<AppNameEntry>,
 
-        pub other: Option<OtherEntry>,
+        pub(crate) other: Option<OtherEntry>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -38,47 +38,47 @@ mod inner {
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
-    pub struct ModeratorMatchedPorter {
-        pub metadata: Metadata,
-        pub entries: Entries,
-        pub select_results: HashMap<String, JsonValue>,
-        pub requires_file_viewer: bool,
+    pub(crate) struct ModeratorMatchedPorter {
+        pub(crate) metadata: Metadata,
+        pub(crate) entries: Entries,
+        pub(crate) select_results: HashMap<String, JsonValue>,
+        pub(crate) requires_file_viewer: bool,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct ModeratorResponse {
-        pub entry_input: EntryInput,
-        pub matched_porters: Vec<ModeratorMatchedPorter>,
+        pub(crate) entry_input: EntryInput,
+        pub(crate) matched_porters: Vec<ModeratorMatchedPorter>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
-    pub struct FileEntry {
-        pub supported_extensions: Vec<String>,
+    pub(crate) struct FileEntry {
+        pub(crate) supported_extensions: Vec<String>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy, Default)]
     #[serde(rename_all = "snake_case")]
-    pub struct DirEntry {}
+    pub(crate) struct DirEntry {}
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy, Default)]
     #[serde(rename_all = "snake_case")]
-    pub struct ArchiveEntry {}
+    pub(crate) struct ArchiveEntry {}
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy, Default)]
     #[serde(rename_all = "snake_case")]
-    pub struct UrlEntry {}
+    pub(crate) struct UrlEntry {}
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
-    pub struct AppNameEntry {
-        pub supported_app_names: Vec<String>,
+    pub(crate) struct AppNameEntry {
+        pub(crate) supported_app_names: Vec<String>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy, Default)]
     #[serde(rename_all = "snake_case")]
-    pub struct OtherEntry {}
+    pub(crate) struct OtherEntry {}
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
@@ -96,46 +96,46 @@ mod inner {
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct FileEntryInput {
-        pub path: String,
-        pub parent_path: String,
-        pub name: String,
-        pub extension: String,
+        pub(crate) path: String,
+        pub(crate) parent_path: String,
+        pub(crate) name: String,
+        pub(crate) extension: String,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct ArchiveEntryInput {
-        pub path: String,
-        pub parent_path: String,
-        pub name: String,
-        pub password: Option<String>,
+        pub(crate) path: String,
+        pub(crate) parent_path: String,
+        pub(crate) name: String,
+        pub(crate) password: Option<String>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct DirEntryInput {
-        pub path: String,
-        pub parent_path: String,
-        pub name: String,
+        pub(crate) path: String,
+        pub(crate) parent_path: String,
+        pub(crate) name: String,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct UrlEntryInput {
-        pub url: String,
+        pub(crate) url: String,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct AppNameEntryInput {
-        pub name: String,
-        pub version: Option<String>,
+        pub(crate) name: String,
+        pub(crate) version: Option<String>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct OtherEntryInput {
-        pub value: String,
+        pub(crate) value: String,
     }
 
     fn is_archive_extension(extension: &str) -> bool {

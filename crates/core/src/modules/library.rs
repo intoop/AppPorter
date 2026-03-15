@@ -14,8 +14,8 @@ mod inner {
     #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
     #[serde(default)]
     pub struct Library {
-        pub path: PathBuf,
-        pub is_primary: bool,
+        pub(crate) path: PathBuf,
+        pub(crate) is_primary: bool,
     }
 
     #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]

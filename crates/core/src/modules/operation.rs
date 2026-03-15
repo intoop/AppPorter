@@ -155,52 +155,52 @@ mod inner {
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct InstallOperation {
-        pub new_app: NewApp,
-        pub tasks: Vec<Task<Forward>>,
-        pub library_path: PathBuf,
+        pub(crate) new_app: NewApp,
+        pub(crate) tasks: Vec<Task<Forward>>,
+        pub(crate) library_path: PathBuf,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct UninstallOperation {
-        pub app_id: String,
-        pub deriving: bool,
-        pub tasks: Vec<Task<Forward>>,
+        pub(crate) app_id: String,
+        pub(crate) deriving: bool,
+        pub(crate) tasks: Vec<Task<Forward>>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct UpdateOperation {
-        pub app_id: String,
-        pub enabled: bool,
-        pub deriving: bool,
-        pub tasks: Vec<Task<Forward>>,
+        pub(crate) app_id: String,
+        pub(crate) enabled: bool,
+        pub(crate) deriving: bool,
+        pub(crate) tasks: Vec<Task<Forward>>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct ModifyOperation {
-        pub app_id: String,
-        pub enabled: bool,
-        pub deriving: bool,
-        pub tasks: Vec<Task<Forward>>,
+        pub(crate) app_id: String,
+        pub(crate) enabled: bool,
+        pub(crate) deriving: bool,
+        pub(crate) tasks: Vec<Task<Forward>>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct ReintegrateOperation {
-        pub app_id: String,
-        pub enabled: bool,
-        pub deriving: bool,
-        pub tasks: Vec<Task<Forward>>,
+        pub(crate) app_id: String,
+        pub(crate) enabled: bool,
+        pub(crate) deriving: bool,
+        pub(crate) tasks: Vec<Task<Forward>>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct RepairOperation {
-        pub app_id: String,
-        pub enabled: bool,
-        pub deriving: bool,
-        pub tasks: Vec<Task<Forward>>,
+        pub(crate) app_id: String,
+        pub(crate) enabled: bool,
+        pub(crate) deriving: bool,
+        pub(crate) tasks: Vec<Task<Forward>>,
     }
 }

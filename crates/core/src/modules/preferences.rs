@@ -8,7 +8,7 @@ mod inner {
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(default)]
     pub struct Preferences {
-        pub install_preferences: DefaultInstallPreferences,
+        pub(crate) install_preferences: DefaultInstallPreferences,
     }
 
     #[async_trait::async_trait]
@@ -52,19 +52,19 @@ mod inner {
 
     #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
     #[serde(default)]
-    pub struct DefaultInstallPreferences {
-        pub library_path: PathBuf,
-        pub scope: Scope,
-        pub all_users: InstallOptions,
-        pub current_user: InstallOptions,
+    pub(crate) struct DefaultInstallPreferences {
+        pub(crate) library_path: PathBuf,
+        pub(crate) scope: Scope,
+        pub(crate) all_users: InstallOptions,
+        pub(crate) current_user: InstallOptions,
     }
 
     #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type, Copy)]
     #[serde(default)]
-    pub struct InstallOptions {
-        pub desktop_shortcut: bool,
-        pub registry_key: bool,
-        pub start_menu_shortcut: bool,
-        pub path_entries: bool,
+    pub(crate) struct InstallOptions {
+        pub(crate) desktop_shortcut: bool,
+        pub(crate) registry_key: bool,
+        pub(crate) start_menu_shortcut: bool,
+        pub(crate) path_entries: bool,
     }
 }
