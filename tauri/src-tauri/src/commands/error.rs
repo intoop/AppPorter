@@ -1,7 +1,7 @@
 use crate::prelude::*;
 
 #[derive(Debug, Error)]
-pub enum CommandError {
+pub(crate) enum CommandError {
     #[error("{0}")]
     Anyhow(#[from] anyhow::Error),
     #[error("{0}")]

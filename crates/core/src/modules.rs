@@ -3,4 +3,4 @@ pub mod moderator;
 pub mod operation;
 pub mod porter;
 pub mod preferences;
-pub mod transaction;
+pub(crate) mod transaction;

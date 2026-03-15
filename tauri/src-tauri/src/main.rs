@@ -11,13 +11,13 @@ use prelude::*;
 use tauri::Manager as _;
 use tauri_plugin_autostart::ManagerExt as _;
 
-use crate::commands::{core, services, utils};
+use crate::commands::{app, core, utils};
 
 #[tokio::main]
 async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     if let Err(e) = run().await {
         eprintln!("Application error: {e}");
-        let _ = services::integration::exit(1).await;
+        let _ = app::integration::exit(1).await;
     }
     Ok(())
 }
@@ -60,17 +60,17 @@ async fn run() -> Result<()> {
             core::porter::porter_select,
             core::porter::get_porter_config,
             core::porter::plan_porter_install,
-            core::porter::execute_operation,
+            core::operation::execute_operation,
             core::preferences::read_preferences,
             core::preferences::save_preferences,
-            services::integration::cli,
-            services::integration::elevate,
-            services::integration::exit,
-            services::integration::get_accent_color,
-            services::integration::register_context_menu,
-            services::integration::unregister_context_menu,
-            services::settings::read_settings,
-            services::settings::save_settings,
+            app::integration::cli,
+            app::integration::elevate,
+            app::integration::exit,
+            app::integration::get_accent_color,
+            app::integration::register_context_menu,
+            app::integration::unregister_context_menu,
+            app::settings::read_settings,
+            app::settings::save_settings,
             utils::build_file_tree,
             utils::check_url,
             utils::download_from_url,
@@ -131,7 +131,7 @@ async fn run() -> Result<()> {
                 }
             });
 
-            tokio::spawn(services::integration::cli(app_handle.clone()));
+            tokio::spawn(app::integration::cli(app_handle.clone()));
 
             let window = app
                 .get_webview_window("main")

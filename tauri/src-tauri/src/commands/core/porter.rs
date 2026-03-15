@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use appporter_core::{
     moderator::EntryInput,
-    operation::{InstallOperation, Operation},
+    operation::InstallOperation,
     porter::{CURRENT_PORTER, Config, Metadata, PorterDatabase},
 };
 use serde_json::Value;
@@ -53,11 +53,4 @@ pub(crate) async fn plan_porter_install(
         .e()?;
     let mut porter = porter.lock().await;
     porter.plan_install(config_values).await.e()
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn execute_operation(app_handle: AppHandle, operation: Operation) -> Result<()> {
-    let tx = forward_channel(app_handle).await?;
-    operation.execute(tx).await.e()
 }

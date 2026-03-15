@@ -1,6 +1,6 @@
-pub mod helper;
-pub mod progress;
-pub mod task;
+pub(crate) mod helper;
+pub(crate) mod progress;
+pub(crate) mod task;
 
 pub(crate) use inner::Transaction;
 mod inner {
