@@ -1,13 +1,5 @@
 pub mod shim {
-    use std::{
-        env,
-        ffi::OsStr,
-        mem::size_of,
-        os::windows::ffi::OsStrExt as _,
-        path::{Path, PathBuf},
-        process::exit,
-        ptr,
-    };
+    use std::{env, ffi::OsStr, mem::size_of, os::windows::ffi::OsStrExt as _, path::PathBuf, ptr};
 
     use windows_sys::Win32::{
         Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0},
@@ -42,6 +34,10 @@ pub mod shim {
         s.as_ref().encode_wide().chain(std::iter::once(0)).collect()
     }
 
+    fn size_of_u32<T>() -> Result<u32, String> {
+        u32::try_from(size_of::<T>()).map_err(|_| "Structure size exceeds u32".to_owned())
+    }
+
     fn quote_arg(arg: &str) -> String {
         if arg.is_empty() {
             return "\"\"".to_string();
@@ -73,7 +69,7 @@ pub mod shim {
             match c {
                 '\\' => bs += 1,
                 '"' => {
-                    for _ in 0..bs * 2 + 1 {
+                    for _ in 0..=(bs * 2) {
                         res.push('\\');
                     }
                     res.push('"');
@@ -133,7 +129,7 @@ pub mod shim {
             let s = target.to_string_lossy();
             if let Some(s) = s.strip_prefix(r"\\?\") {
                 PathBuf::from(if let Some(u) = s.strip_prefix(r"UNC\") {
-                    format!(r"\\{}", u)
+                    format!(r"\\{u}")
                 } else {
                     s.to_string()
                 })
@@ -174,7 +170,7 @@ pub mod shim {
         }
 
         let mut si: STARTUPINFOW = unsafe { std::mem::zeroed() };
-        si.cb = size_of::<STARTUPINFOW>() as u32;
+        si.cb = size_of_u32::<STARTUPINFOW>()?;
         let std_h = [
             unsafe { GetStdHandle(STD_INPUT_HANDLE) },
             unsafe { GetStdHandle(STD_OUTPUT_HANDLE) },
@@ -211,8 +207,8 @@ pub mod shim {
                 SetInformationJobObject(
                     job,
                     JobObjectExtendedLimitInformation,
-                    &info as *const _ as *const _,
-                    size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+                    (&raw const info).cast(),
+                    size_of_u32::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>()?,
                 );
             }
         }
@@ -225,16 +221,12 @@ pub mod shim {
                 wide_cmd.as_mut_ptr(),
                 ptr::null(),
                 ptr::null(),
-                if si.dwFlags & STARTF_USESTDHANDLES != 0 {
-                    1
-                } else {
-                    0
-                },
+                i32::from(si.dwFlags & STARTF_USESTDHANDLES != 0),
                 CREATE_SUSPENDED,
                 ptr::null(),
-                wd.as_ref().map_or(ptr::null(), |v| v.as_ptr()),
-                &si,
-                &mut pi,
+                wd.as_ref().map_or(ptr::null(), Vec::as_ptr),
+                &raw const si,
+                &raw mut pi,
             )
         };
 
@@ -254,8 +246,8 @@ pub mod shim {
         }
         if unsafe { WaitForSingleObject(pi.hProcess, INFINITE) } == WAIT_OBJECT_0 {
             let mut code = 0u32;
-            if unsafe { GetExitCodeProcess(pi.hProcess, &mut code) } != 0 {
-                return Ok(code as i32);
+            if unsafe { GetExitCodeProcess(pi.hProcess, &raw mut code) } != 0 {
+                return Ok(code.cast_signed());
             }
         }
         Err("Wait failed".into())

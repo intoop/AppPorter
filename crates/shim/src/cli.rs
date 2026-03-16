@@ -4,6 +4,7 @@ use std::{
 };
 
 use appporter_shim::shim;
+use windows_sys as _;
 
 fn main() {
     match shim::run() {
