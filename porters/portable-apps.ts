@@ -1,8 +1,4 @@
-import {
-    ConfigInput,
-    EntryInput,
-    SelectResults,
-} from "porter-sdk/config-input";
+import { ConfigInput, EntryInput, SelectResults } from "porter-sdk/config-input";
 import {
     archiveSelectPath,
     getFileMetadata,
@@ -28,17 +24,7 @@ export const metadata: Metadata = {
 
 export const entries = {
     file: {
-        supported_extensions: [
-            "exe",
-            "msi",
-            "bat",
-            "cmd",
-            "ps1",
-            "vbs",
-            "wsf",
-            "com",
-            "scr",
-        ],
+        supported_extensions: ["exe", "msi", "bat", "cmd", "ps1", "vbs", "wsf", "com", "scr"],
     },
     dir: {},
     archive: {},

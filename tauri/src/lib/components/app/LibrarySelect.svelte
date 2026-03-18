@@ -10,8 +10,7 @@
         selectedLibrary: string;
     }
 
-    let { open = $bindable(false), selectedLibrary = $bindable() }: Props =
-        $props();
+    let { open = $bindable(false), selectedLibrary = $bindable() }: Props = $props();
 
     let disks = $state<Disk[]>([]);
     let selectedDisk = $state<Disk | null>(null);
@@ -88,23 +87,17 @@
                     <HardDrive class="size-4" />
                     Select Library Location
                 </Drawer.Title>
-                <Drawer.Description
-                    >Choose a location for your library</Drawer.Description
-                >
+                <Drawer.Description>Choose a location for your library</Drawer.Description>
             </Drawer.Header>
 
             <div class="flex-1 overflow-y-auto px-4">
                 {#if loading}
                     <div class="flex h-full items-center justify-center">
-                        <div class="text-muted-foreground">
-                            Loading locations...
-                        </div>
+                        <div class="text-muted-foreground">Loading locations...</div>
                     </div>
                 {:else if disks.length === 0}
                     <div class="flex h-full items-center justify-center">
-                        <div class="text-muted-foreground">
-                            No locations found
-                        </div>
+                        <div class="text-muted-foreground">No locations found</div>
                     </div>
                 {:else}
                     <div class="space-y-2 pb-4">
@@ -117,15 +110,11 @@
                                 onclick={() => (selectedDisk = disk)}
                             >
                                 <div class="flex items-center gap-3">
-                                    <HardDrive
-                                        class="text-muted-foreground size-5"
-                                    />
+                                    <HardDrive class="text-muted-foreground size-5" />
                                     <div class="flex-1">
                                         <div class="flex items-center gap-2">
                                             <span class="font-medium"
-                                                >{formatLibraryPath(
-                                                    disk.mount_point,
-                                                )}</span
+                                                >{formatLibraryPath(disk.mount_point)}</span
                                             >
                                             {#if disk.removable}
                                                 <span
@@ -135,16 +124,13 @@
                                                 </span>
                                             {/if}
                                         </div>
-                                        <div
-                                            class="text-muted-foreground mt-1 text-sm"
-                                        >
+                                        <div class="text-muted-foreground mt-1 text-sm">
                                             {disk.file_system} • {disk.disk_type}
                                         </div>
-                                        <div
-                                            class="text-muted-foreground mt-1 text-sm"
-                                        >
-                                            {formatSize(disk.available_space)} free
-                                            of {formatSize(disk.total_space)}
+                                        <div class="text-muted-foreground mt-1 text-sm">
+                                            {formatSize(disk.available_space)} free of {formatSize(
+                                                disk.total_space,
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -156,12 +142,8 @@
 
             <div class="p-4">
                 <div class="flex justify-between gap-2">
-                    <Button variant="outline" onclick={handleCancel}
-                        >Cancel</Button
-                    >
-                    <Button disabled={!selectedDisk} onclick={handleSelect}
-                        >Select</Button
-                    >
+                    <Button variant="outline" onclick={handleCancel}>Cancel</Button>
+                    <Button disabled={!selectedDisk} onclick={handleSelect}>Select</Button>
                 </div>
             </div>
         </div>

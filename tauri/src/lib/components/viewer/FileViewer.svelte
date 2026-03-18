@@ -122,10 +122,7 @@
         return result;
     }
 
-    function toggleNodeExpansionInPlace(
-        nodes: FileTreeNode[],
-        targetKey: string,
-    ): boolean {
+    function toggleNodeExpansionInPlace(nodes: FileTreeNode[], targetKey: string): boolean {
         for (const node of nodes) {
             if (node.key === targetKey) {
                 node.expanded = !node.expanded;
@@ -150,29 +147,21 @@
     });
 
     const normalizedFilterExtensions = $derived(
-        (filterExtensions ?? [])
-            .map(normalizeExtensionRule)
-            .filter((ext) => ext.length > 0),
+        (filterExtensions ?? []).map(normalizeExtensionRule).filter((ext) => ext.length > 0),
     );
     const filterExtensionSet = $derived(new Set(normalizedFilterExtensions));
     const normalizedSelectExtensions = $derived(
-        (selectExtensions ?? [])
-            .map(normalizeExtensionRule)
-            .filter((ext) => ext.length > 0),
+        (selectExtensions ?? []).map(normalizeExtensionRule).filter((ext) => ext.length > 0),
     );
     const selectExtensionSet = $derived(new Set(normalizedSelectExtensions));
 
     const hasData = $derived(fileTree?.length > 0);
-    const isEmpty = $derived(
-        status === "ready" && (!fileTree || fileTree.length === 0),
-    );
+    const isEmpty = $derived(status === "ready" && (!fileTree || fileTree.length === 0));
     const visibleNodes = $derived(
         collectVisibleNodes(fileTree, Boolean(folderOnly), filterExtensionSet),
     );
     const totalHeight = $derived(visibleNodes.length * ITEM_HEIGHT);
-    const startIndex = $derived(
-        Math.max(0, Math.floor(scrollTop / ITEM_HEIGHT) - OVERSCAN),
-    );
+    const startIndex = $derived(Math.max(0, Math.floor(scrollTop / ITEM_HEIGHT) - OVERSCAN));
     const endIndex = $derived(
         Math.min(
             visibleNodes.length,
@@ -231,10 +220,7 @@
                 <div style="height: {totalHeight}px; position: relative;">
                     <div style="transform: translateY({offsetY}px);">
                         {#each windowNodes as node (node.key)}
-                            <div
-                                class="w-full"
-                                style="height: {ITEM_HEIGHT}px;"
-                            >
+                            <div class="w-full" style="height: {ITEM_HEIGHT}px;">
                                 <button
                                     type="button"
                                     class={cn(
@@ -242,22 +228,17 @@
                                         selectedPath === node.path
                                             ? "bg-primary text-primary-foreground"
                                             : "hover:bg-muted",
-                                        !canSelectNode(node) &&
-                                            node.node_type !== "directory"
+                                        !canSelectNode(node) && node.node_type !== "directory"
                                             ? "cursor-not-allowed opacity-50"
                                             : "",
                                     )}
-                                    style="padding-left: {Number(node.level) *
-                                        16 +
-                                        4}px"
+                                    style="padding-left: {Number(node.level) * 16 + 4}px"
                                     onclick={() => handleSelectNode(node)}
                                     disabled={!canSelectNode(node)}
                                     title={node.path}
                                 >
                                     {#if node.node_type === "directory" && node.has_children}
-                                        <span
-                                            class="mr-2 flex h-4 w-4 items-center justify-center"
-                                        >
+                                        <span class="mr-2 flex h-4 w-4 items-center justify-center">
                                             {#if node.expanded}
                                                 <ChevronDown class="h-4 w-4" />
                                             {:else}
@@ -268,9 +249,7 @@
                                         <span class="mr-2 h-4 w-4"></span>
                                     {/if}
 
-                                    <span
-                                        class="mr-2 flex h-4 w-4 items-center justify-center"
-                                    >
+                                    <span class="mr-2 flex h-4 w-4 items-center justify-center">
                                         {#if node.node_type === "directory"}
                                             {#if node.expanded}
                                                 <FolderOpen class="h-4 w-4" />

@@ -1,10 +1,6 @@
 {
     "$schema": "https://unpkg.com/knip@5/schema.json",
-    "ignore": [
-        "src-tauri/**",
-        "src/lib/components/ui/**/*",
-        "src/lib/bindings.ts"
-    ],
+    "ignore": ["src-tauri/**", "src/lib/components/ui/**/*", "src/lib/bindings.ts"],
     "rules": {
         "files": "warn",
         "exports": "warn"

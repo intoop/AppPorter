@@ -1,13 +1,7 @@
 <script lang="ts">
     import { page } from "$app/stores";
     import * as Sidebar from "$lib/components/ui/sidebar/index.js";
-    import {
-        CircleFadingArrowUp,
-        Info,
-        LibraryBig,
-        MonitorDown,
-        Settings,
-    } from "@lucide/svelte";
+    import { CircleFadingArrowUp, Info, LibraryBig, MonitorDown, Settings } from "@lucide/svelte";
 
     const mainItems = $derived([
         {
@@ -84,17 +78,10 @@
                                         ></div>
                                     {/if}
                                     <Sidebar.MenuButton
-                                        isActive={isCurrentRoute(
-                                            item.url,
-                                            item.include_all,
-                                        )}
+                                        isActive={isCurrentRoute(item.url, item.include_all)}
                                     >
                                         {#snippet child({ props })}
-                                            <a
-                                                href={item.url}
-                                                {...props}
-                                                style="cursor: default"
-                                            >
+                                            <a href={item.url} {...props} style="cursor: default">
                                                 <item.icon />
                                                 <span>{item.title}</span>
                                             </a>
@@ -120,17 +107,10 @@
                                         ></div>
                                     {/if}
                                     <Sidebar.MenuButton
-                                        isActive={isCurrentRoute(
-                                            item.url,
-                                            item.include_all,
-                                        )}
+                                        isActive={isCurrentRoute(item.url, item.include_all)}
                                     >
                                         {#snippet child({ props })}
-                                            <a
-                                                href={item.url}
-                                                {...props}
-                                                style="cursor: default"
-                                            >
+                                            <a href={item.url} {...props} style="cursor: default">
                                                 <item.icon />
                                                 <span>{item.title}</span>
                                             </a>

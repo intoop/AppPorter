@@ -3,13 +3,7 @@
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
     import { Input } from "$lib/components/ui/input";
-    import {
-        ChevronRight,
-        Clipboard,
-        File,
-        FolderOpen,
-        X,
-    } from "@lucide/svelte";
+    import { ChevronRight, Clipboard, File, FolderOpen, X } from "@lucide/svelte";
     import { open } from "@tauri-apps/plugin-dialog";
     import { readText } from "@tauri-apps/plugin-clipboard-manager";
     import { commands } from "$lib/bindings";
@@ -94,15 +88,11 @@
     }
 </script>
 
-<div
-    class="flex h-full flex-col items-center justify-center overflow-y-auto p-8"
->
+<div class="flex h-full flex-col items-center justify-center overflow-y-auto p-8">
     <div class="flex w-full max-w-4xl flex-col gap-6">
         <Card.Root>
             <Card.Header class="space-y-2 pb-6">
-                <Card.Title class="text-2xl font-bold"
-                    >Install Application</Card.Title
-                >
+                <Card.Title class="text-2xl font-bold">Install Application</Card.Title>
                 <p class="text-muted-foreground text-sm">
                     Provide an input source to automatically detect and install
                 </p>

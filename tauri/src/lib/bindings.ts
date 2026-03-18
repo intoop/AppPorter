@@ -87,10 +87,7 @@ export const commands = {
     async saveSettings(settings: Settings): Promise<null> {
         return await TAURI_INVOKE("save_settings", { settings });
     },
-    async buildFileTree(
-        path: string,
-        password: string | null,
-    ): Promise<FileTreeNode[]> {
+    async buildFileTree(path: string, password: string | null): Promise<FileTreeNode[]> {
         return await TAURI_INVOKE("build_file_tree", { path, password });
     },
     async checkUrl(urlStr: string): Promise<UrlStatus> {
@@ -125,10 +122,7 @@ export const commands = {
             password,
         });
     },
-    async toggleNodeExpansion(
-        tree: FileTreeNode[],
-        targetKey: string,
-    ): Promise<FileTreeNode[]> {
+    async toggleNodeExpansion(tree: FileTreeNode[], targetKey: string): Promise<FileTreeNode[]> {
         return await TAURI_INVOKE("toggle_node_expansion", { tree, targetKey });
     },
 };
@@ -301,16 +295,7 @@ export type JsonValue =
     | string
     | JsonValue[]
     | Partial<{ [key in string]: JsonValue }>;
-export type LanguageType =
-    | "en"
-    | "zh-hans"
-    | "zh-hant"
-    | "fr"
-    | "de"
-    | "es"
-    | "ja"
-    | "ko"
-    | "ru";
+export type LanguageType = "en" | "zh-hans" | "zh-hant" | "fr" | "de" | "es" | "ja" | "ko" | "ru";
 export type Libraries = Library[];
 export type Library = { path: string; is_primary: boolean };
 export type Metadata = {
@@ -433,13 +418,7 @@ export type ShortcutPath =
     | "library"
     | "start_up"
     | { custom: string };
-export type Task<M> =
-    | Archive<M>
-    | Dir<M>
-    | File<M>
-    | PathShim<M>
-    | Registry<M>
-    | Shortcut<M>;
+export type Task<M> = Archive<M> | Dir<M> | File<M> | PathShim<M> | Registry<M> | Shortcut<M>;
 export type ThemeType = "system" | "light" | "dark";
 export type UninstallOperation = {
     app_id: string;
@@ -466,32 +445,21 @@ export type UrlStatus =
 
 /** tauri-specta globals **/
 
-import {
-    invoke as TAURI_INVOKE,
-    Channel as TAURI_CHANNEL,
-} from "@tauri-apps/api/core";
+import { invoke as TAURI_INVOKE, Channel as TAURI_CHANNEL } from "@tauri-apps/api/core";
 import * as TAURI_API_EVENT from "@tauri-apps/api/event";
 import { type WebviewWindow as __WebviewWindow__ } from "@tauri-apps/api/webviewWindow";
 
 type __EventObj__<T> = {
-    listen: (
-        cb: TAURI_API_EVENT.EventCallback<T>,
-    ) => ReturnType<typeof TAURI_API_EVENT.listen<T>>;
-    once: (
-        cb: TAURI_API_EVENT.EventCallback<T>,
-    ) => ReturnType<typeof TAURI_API_EVENT.once<T>>;
+    listen: (cb: TAURI_API_EVENT.EventCallback<T>) => ReturnType<typeof TAURI_API_EVENT.listen<T>>;
+    once: (cb: TAURI_API_EVENT.EventCallback<T>) => ReturnType<typeof TAURI_API_EVENT.once<T>>;
     emit: null extends T
         ? (payload?: T) => ReturnType<typeof TAURI_API_EVENT.emit>
         : (payload: T) => ReturnType<typeof TAURI_API_EVENT.emit>;
 };
 
-export type Result<T, E> =
-    | { status: "ok"; data: T }
-    | { status: "error"; error: E };
+export type Result<T, E> = { status: "ok"; data: T } | { status: "error"; error: E };
 
-function __makeEvents__<T extends Record<string, any>>(
-    mappings: Record<keyof T, string>,
-) {
+function __makeEvents__<T extends Record<string, any>>(mappings: Record<keyof T, string>) {
     return new Proxy(
         {} as unknown as {
             [K in keyof T]: __EventObj__<T[K]> & {
@@ -511,14 +479,11 @@ function __makeEvents__<T extends Record<string, any>>(
                     get: (_, command: keyof __EventObj__<any>) => {
                         switch (command) {
                             case "listen":
-                                return (arg: any) =>
-                                    TAURI_API_EVENT.listen(name, arg);
+                                return (arg: any) => TAURI_API_EVENT.listen(name, arg);
                             case "once":
-                                return (arg: any) =>
-                                    TAURI_API_EVENT.once(name, arg);
+                                return (arg: any) => TAURI_API_EVENT.once(name, arg);
                             case "emit":
-                                return (arg: any) =>
-                                    TAURI_API_EVENT.emit(name, arg);
+                                return (arg: any) => TAURI_API_EVENT.emit(name, arg);
                         }
                     },
                 });

@@ -63,15 +63,11 @@
         try {
             const selected =
                 state.selectResults ??
-                (await commands.getPorterSelect(
-                    state.porterIdentifier,
-                    state.entryInput,
-                ));
+                (await commands.getPorterSelect(state.porterIdentifier, state.entryInput));
             selectResults = selected;
 
             const requiresFileViewer =
-                (state.entryInput.type === "archive" ||
-                    state.entryInput.type === "dir") &&
+                (state.entryInput.type === "archive" || state.entryInput.type === "dir") &&
                 (typeof selected.child_path !== "string" ||
                     selected.child_path.trim().length === 0);
 
@@ -88,14 +84,9 @@
             );
             config = result;
 
-            const availableSections = getSections(
-                result,
-                state.entryInput.type,
-            );
+            const availableSections = getSections(result, state.entryInput.type);
             const defaults = buildDefaultValues(availableSections);
-            configValues = state.configValues
-                ? { ...defaults, ...state.configValues }
-                : defaults;
+            configValues = state.configValues ? { ...defaults, ...state.configValues } : defaults;
             ready = true;
         } catch (error) {
             console.error(error);
@@ -109,10 +100,7 @@
         }
     }
 
-    function getSections(
-        result: Config,
-        entryType: EntryInput["type"],
-    ): Section[] {
+    function getSections(result: Config, entryType: EntryInput["type"]): Section[] {
         const entrySections =
             entryType === "archive"
                 ? result.archive
@@ -137,19 +125,13 @@
         if (inputType === "executable_type") {
             return "single";
         }
-        if (
-            typeof inputType === "object" &&
-            inputType !== null &&
-            "select" in inputType
-        ) {
+        if (typeof inputType === "object" && inputType !== null && "select" in inputType) {
             return inputType.select[0];
         }
         return "single";
     }
 
-    function getSelectOptions(
-        inputType: InputType,
-    ): { value: string; label: string }[] {
+    function getSelectOptions(inputType: InputType): { value: string; label: string }[] {
         if (inputType === "scope") {
             return [
                 { value: "current_user", label: "Current User" },
@@ -162,11 +144,7 @@
                 { value: "cli", label: "CLI" },
             ];
         }
-        if (
-            typeof inputType === "object" &&
-            inputType !== null &&
-            "select" in inputType
-        ) {
+        if (typeof inputType === "object" && inputType !== null && "select" in inputType) {
             return inputType.select[1].map((option) => ({
                 value: option,
                 label: option,
@@ -218,8 +196,7 @@
         }
 
         const requiresFileViewer =
-            (porterState.entryInput.type === "archive" ||
-                porterState.entryInput.type === "dir") &&
+            (porterState.entryInput.type === "archive" || porterState.entryInput.type === "dir") &&
             (typeof selectResults.child_path !== "string" ||
                 selectResults.child_path.trim().length === 0);
 
@@ -264,11 +241,7 @@
     </div>
 
     <div class="flex items-center justify-between border-t p-4">
-        <Button
-            onclick={handleBack}
-            variant="outline"
-            class="flex items-center gap-2"
-        >
+        <Button onclick={handleBack} variant="outline" class="flex items-center gap-2">
             <ArrowLeft class="size-4" />
             Back
         </Button>

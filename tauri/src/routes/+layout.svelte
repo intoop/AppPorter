@@ -59,18 +59,11 @@
         const handleRejection = (event: PromiseRejectionEvent) => {
             showError(event.reason);
         };
-        globalThis.window.addEventListener(
-            "unhandledrejection",
-            handleRejection,
-        );
+        globalThis.window.addEventListener("unhandledrejection", handleRejection);
 
         const applySystemTheme = async () => {
             const accentColor = await commands.getAccentColor();
-            if (
-                accentColor &&
-                typeof accentColor === "string" &&
-                accentColor.startsWith("#")
-            ) {
+            if (accentColor && typeof accentColor === "string" && accentColor.startsWith("#")) {
                 applyTheme(accentColor);
             }
         };
@@ -81,10 +74,7 @@
 
         const observer = new MutationObserver((mutations) => {
             mutations.forEach((mutation) => {
-                if (
-                    mutation.type === "attributes" &&
-                    mutation.attributeName === "class"
-                ) {
+                if (mutation.type === "attributes" && mutation.attributeName === "class") {
                     applySystemTheme();
                 }
             });
@@ -129,10 +119,7 @@
         return () => {
             document.removeEventListener("auxclick", handleAuxClick);
             globalThis.window.removeEventListener("error", handleError);
-            globalThis.window.removeEventListener(
-                "unhandledrejection",
-                handleRejection,
-            );
+            globalThis.window.removeEventListener("unhandledrejection", handleRejection);
             observer.disconnect();
             if (unlistenThemeChange) {
                 unlistenThemeChange();
@@ -158,9 +145,7 @@
         <AppHeader />
         <div class="flex flex-1 overflow-hidden">
             <AppSidebar />
-            <div
-                class="bg-background flex size-full flex-col rounded-tl-lg border-t border-l"
-            >
+            <div class="bg-background flex size-full flex-col rounded-tl-lg border-t border-l">
                 <div class="border-b p-4">
                     <h1 class="text-xl font-semibold">{currentTitle}</h1>
                 </div>
@@ -177,17 +162,14 @@
         <Dialog.Header>
             <Dialog.Title>Installation in Progress</Dialog.Title>
             <Dialog.Description>
-                An installation is currently in progress. Are you sure you want
-                to close the application? This may cause the installation to
-                fail or leave the system in an inconsistent state.
+                An installation is currently in progress. Are you sure you want to close the
+                application? This may cause the installation to fail or leave the system in an
+                inconsistent state.
             </Dialog.Description>
         </Dialog.Header>
         <div class="flex justify-end gap-2">
-            <Button variant="outline" onclick={handleCancelClose}>Cancel</Button
-            >
-            <Button variant="destructive" onclick={handleForceClose}
-                >Force Close</Button
-            >
+            <Button variant="outline" onclick={handleCancelClose}>Cancel</Button>
+            <Button variant="destructive" onclick={handleForceClose}>Force Close</Button>
         </div>
     </Dialog.Content>
 </Dialog.Root>

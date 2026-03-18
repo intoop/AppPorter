@@ -47,10 +47,7 @@
             return;
         }
 
-        if (
-            stored.entryInput.type !== "archive" &&
-            stored.entryInput.type !== "dir"
-        ) {
+        if (stored.entryInput.type !== "archive" && stored.entryInput.type !== "dir") {
             goto("/install/config");
             return;
         }
@@ -69,8 +66,7 @@
     function handleSelect() {
         if (
             !porterState ||
-            (porterState.entryInput.type !== "archive" &&
-                porterState.entryInput.type !== "dir")
+            (porterState.entryInput.type !== "archive" && porterState.entryInput.type !== "dir")
         ) {
             return;
         }
@@ -99,9 +95,7 @@
 
     <div class="px-4 pb-4">
         <div class="flex justify-between gap-2">
-            <Button variant="outline" onclick={handleBack} class="h-8 text-sm"
-                >Back</Button
-            >
+            <Button variant="outline" onclick={handleBack} class="h-8 text-sm">Back</Button>
 
             <div class="flex gap-2">
                 <Button

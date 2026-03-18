@@ -11,15 +11,7 @@
         Link,
         CheckCircle2,
     } from "@lucide/svelte";
-    import type {
-        Archive,
-        Dir,
-        PathShim,
-        Shortcut,
-        Task,
-        File,
-        Forward,
-    } from "$lib/bindings";
+    import type { Archive, Dir, PathShim, Shortcut, Task, File, Forward } from "$lib/bindings";
 
     interface Props {
         open: boolean;
@@ -32,11 +24,9 @@
 
     function getTaskIcon(task: Task<Forward>) {
         if ("archive.extract" in task) return ArchiveIcon;
-        if ("dir.copy" in task || "dir.move" in task || "dir.delete" in task)
-            return Folder;
+        if ("dir.copy" in task || "dir.move" in task || "dir.delete" in task) return Folder;
         if ("file.copy" in task) return FileIcon;
-        if ("path_shim.add" in task || "path_shim.delete" in task)
-            return Terminal;
+        if ("path_shim.add" in task || "path_shim.delete" in task) return Terminal;
         if ("registry.create" in task || "registry.remove" in task) return Key;
         if ("shortcut.create" in task || "shortcut.delete" in task) return Link;
         return CheckCircle2;
@@ -121,8 +111,8 @@
         <Dialog.Header>
             <Dialog.Title>Confirm Installation</Dialog.Title>
             <Dialog.Description>
-                The following operations will be executed. Please review
-                carefully before confirming.
+                The following operations will be executed. Please review carefully before
+                confirming.
             </Dialog.Description>
         </Dialog.Header>
 
@@ -139,9 +129,7 @@
                                     <Icon class="size-4" />
                                 </div>
                                 <div class="min-w-0 flex-1">
-                                    <div
-                                        class="mb-1 flex items-center justify-between"
-                                    >
+                                    <div class="mb-1 flex items-center justify-between">
                                         <h4 class="text-sm font-semibold">
                                             {getTaskType(task)}
                                         </h4>
@@ -151,9 +139,7 @@
                                             Step {index + 1}
                                         </span>
                                     </div>
-                                    <p
-                                        class="text-muted-foreground text-sm break-all"
-                                    >
+                                    <p class="text-muted-foreground text-sm break-all">
                                         {getTaskDescription(task)}
                                     </p>
                                 </div>

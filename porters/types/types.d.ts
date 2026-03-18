@@ -26,10 +26,7 @@ export type ArchiveExtract = {
     password: string | null;
 };
 
-export type Dir =
-    | { "dir.copy": DirCopy }
-    | { "dir.move": DirMove }
-    | { "dir.delete": DirDelete };
+export type Dir = { "dir.copy": DirCopy } | { "dir.move": DirMove } | { "dir.delete": DirDelete };
 
 export type DirCopy = {
     from: string;
@@ -136,9 +133,7 @@ export type OtherEntry = Record<string, never>;
 
 export type OtherEntryInput = { value: string };
 
-export type PathShim =
-    | { "path_shim.add": PathShimAdd }
-    | { "path_shim.delete": PathShimDelete };
+export type PathShim = { "path_shim.add": PathShimAdd } | { "path_shim.delete": PathShimDelete };
 
 export type PathShimAdd = {
     scope: Scope;

@@ -44,10 +44,7 @@
             <img src="/appporter.svg" class="size-6" alt="AppPorter" />
             <span class="font-semibold">AppPorter</span>
         </div>
-        <div
-            class="fixed top-0 right-0 flex h-7"
-            style="-webkit-app-region: no-drag"
-        >
+        <div class="fixed top-0 right-0 flex h-7" style="-webkit-app-region: no-drag">
             <Button
                 class="flex h-10 w-11 items-center justify-center rounded-none hover:bg-[#e9e9e9] dark:hover:bg-[#2d2d2d]"
                 variant="ghost"

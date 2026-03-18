@@ -48,9 +48,7 @@
             </Button>
             {#each filterOptions as filter (filter.name)}
                 <Button
-                    variant={activeFilter === filter.name
-                        ? "default"
-                        : "outline"}
+                    variant={activeFilter === filter.name ? "default" : "outline"}
                     size="sm"
                     onclick={() => setActiveFilter(filter.name)}
                 >

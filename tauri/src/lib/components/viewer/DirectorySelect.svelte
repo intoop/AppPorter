@@ -57,12 +57,8 @@
 
             <div class="p-4">
                 <div class="flex justify-between gap-2">
-                    <Button variant="outline" onclick={handleCancel}
-                        >Cancel</Button
-                    >
-                    <Button disabled={!selectedPath} onclick={handleSelect}
-                        >Select</Button
-                    >
+                    <Button variant="outline" onclick={handleCancel}>Cancel</Button>
+                    <Button disabled={!selectedPath} onclick={handleSelect}>Select</Button>
                 </div>
             </div>
         </div>

@@ -1,8 +1,4 @@
-import type {
-    Entries,
-    EntryInput as BaseEntryInput,
-    JsonValue,
-} from "porter-sdk/types";
+import type { Entries, EntryInput as BaseEntryInput, JsonValue } from "porter-sdk/types";
 
 type SelectFunction = {
     bivarianceHack(entry: BaseEntryInput): Promise<unknown>;
@@ -12,9 +8,7 @@ type NormalizeSelectResult<T> = [Exclude<T, undefined | void>] extends [never]
     ? Record<string, never>
     : Exclude<T, undefined | void>;
 
-export type SelectResults<F extends SelectFunction> = NormalizeSelectResult<
-    Awaited<ReturnType<F>>
->;
+export type SelectResults<F extends SelectFunction> = NormalizeSelectResult<Awaited<ReturnType<F>>>;
 
 type ConfigLike = {
     readonly all: readonly {
@@ -107,10 +101,10 @@ export type ConfigMapFromFunction<F extends ConfigFunction> = InferConfigMap<
     Awaited<ReturnType<F>>
 >;
 
-export type ConfigInput<
-    F extends ConfigFunction,
-    E extends BaseEntryInput,
-> = InferConfigInput<Awaited<ReturnType<F>>, E["type"]>;
+export type ConfigInput<F extends ConfigFunction, E extends BaseEntryInput> = InferConfigInput<
+    Awaited<ReturnType<F>>,
+    E["type"]
+>;
 
 type InferEntryInput<TEntries extends Partial<Entries>> = {
     [K in keyof TEntries]-?: TEntries[K] extends null | undefined

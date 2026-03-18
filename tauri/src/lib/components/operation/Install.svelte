@@ -37,9 +37,7 @@
     let operation = $state<Operation | null>(null);
     let copiedIds = $state<Record<string, boolean>>({});
 
-    const hasExe = $derived(
-        entryInput.type === "archive" || entryInput.type === "dir",
-    );
+    const hasExe = $derived(entryInput.type === "archive" || entryInput.type === "dir");
 
     $effect(() => {
         if (open && !plannedOperation) {
@@ -122,35 +120,23 @@
                         <Button
                             variant="outline"
                             size="sm"
-                            onclick={() =>
-                                handleCopy(
-                                    plannedOperation!.library_path,
-                                    "install",
-                                )}
+                            onclick={() => handleCopy(plannedOperation!.library_path, "install")}
                         >
                             {#if copiedIds["install"]}
-                                <CheckCircle
-                                    class="mr-1 size-3 text-green-600"
-                                />
+                                <CheckCircle class="mr-1 size-3 text-green-600" />
                                 Copied
                             {:else}
                                 <Copy class="mr-1 size-3" />
                                 Copy
                             {/if}
                         </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onclick={handleOpenInstallFolder}
-                        >
+                        <Button variant="outline" size="sm" onclick={handleOpenInstallFolder}>
                             <Folder class="mr-1 size-3" />
                             Open Folder
                         </Button>
                     </div>
                 </div>
-                <p
-                    class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
-                >
+                <p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
                     {plannedOperation.library_path}
                 </p>
             </div>
@@ -159,24 +145,16 @@
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <Play class="size-4" />
-                        <span class="text-sm font-medium"
-                            >{plannedOperation.new_app.name} ID</span
-                        >
+                        <span class="text-sm font-medium">{plannedOperation.new_app.name} ID</span>
                     </div>
                     <div class="flex items-center gap-1">
                         <Button
                             variant="outline"
                             size="sm"
-                            onclick={() =>
-                                handleCopy(
-                                    plannedOperation!.new_app.id,
-                                    "app-id",
-                                )}
+                            onclick={() => handleCopy(plannedOperation!.new_app.id, "app-id")}
                         >
                             {#if copiedIds["app-id"]}
-                                <CheckCircle
-                                    class="mr-1 size-3 text-green-600"
-                                />
+                                <CheckCircle class="mr-1 size-3 text-green-600" />
                                 Copied
                             {:else}
                                 <Copy class="mr-1 size-3" />
@@ -185,9 +163,7 @@
                         </Button>
                     </div>
                 </div>
-                <p
-                    class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
-                >
+                <p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
                     {plannedOperation.new_app.id}
                 </p>
             </div>
@@ -206,16 +182,10 @@
                                 <Button
                                     variant="outline"
                                     size="sm"
-                                    onclick={() =>
-                                        handleCopy(
-                                            entryPoint.path,
-                                            `entry-point-${i}`,
-                                        )}
+                                    onclick={() => handleCopy(entryPoint.path, `entry-point-${i}`)}
                                 >
                                     {#if copiedIds[`entry-point-${i}`]}
-                                        <CheckCircle
-                                            class="mr-1 size-3 text-green-600"
-                                        />
+                                        <CheckCircle class="mr-1 size-3 text-green-600" />
                                         Copied
                                     {:else}
                                         <Copy class="mr-1 size-3" />
@@ -234,9 +204,7 @@
                                 {/if}
                             </div>
                         </div>
-                        <p
-                            class="bg-muted rounded p-2 text-sm font-medium break-all select-text"
-                        >
+                        <p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
                             {entryPoint.path}
                         </p>
                     </div>

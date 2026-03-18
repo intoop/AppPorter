@@ -153,9 +153,7 @@
 </script>
 
 {#if open}
-    <div
-        class="bg-background fixed inset-0 z-50 flex items-center justify-center"
-    >
+    <div class="bg-background fixed inset-0 z-50 flex items-center justify-center">
         <div class="flex h-full w-full flex-col">
             <div class="border-b px-6 py-4">
                 <div class="flex items-center gap-2">
@@ -203,24 +201,18 @@
                                                 alt="App Icon"
                                             />
                                         {:else}
-                                            <Image
-                                                class="text-muted-foreground size-8"
-                                            />
+                                            <Image class="text-muted-foreground size-8" />
                                         {/if}
                                     </div>
                                     <div class="min-w-0 flex-1">
                                         <h3 class="text-lg font-semibold">
                                             {metadata?.name || "Application"}
                                         </h3>
-                                        <p
-                                            class="text-muted-foreground mt-1 text-sm"
-                                        >
+                                        <p class="text-muted-foreground mt-1 text-sm">
                                             {metadata?.version || ""}
                                         </p>
                                         {#if metadata?.author}
-                                            <p
-                                                class="text-muted-foreground mt-0.5 text-sm"
-                                            >
+                                            <p class="text-muted-foreground mt-0.5 text-sm">
                                                 {metadata.author}
                                             </p>
                                         {/if}
@@ -246,9 +238,7 @@
                 <div class="flex items-center justify-end">
                     <Button
                         disabled={!progress.canClose}
-                        variant={progress.isFinished
-                            ? "default"
-                            : "destructive"}
+                        variant={progress.isFinished ? "default" : "destructive"}
                         size="sm"
                         class="w-28"
                         onclick={handleClose}

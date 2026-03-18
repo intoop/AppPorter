@@ -7,12 +7,7 @@
     import * as Select from "$lib/components/ui/select";
     import { FolderOpen, Settings } from "@lucide/svelte";
     import { open } from "@tauri-apps/plugin-dialog";
-    import type {
-        JsonValue,
-        SelectType,
-        Section,
-        InputType,
-    } from "$lib/bindings";
+    import type { JsonValue, SelectType, Section, InputType } from "$lib/bindings";
 
     type SelectOption = { value: string; label: string };
 
@@ -31,11 +26,7 @@
         if (inputType === "executable_type") {
             return "single";
         }
-        if (
-            typeof inputType === "object" &&
-            inputType !== null &&
-            "select" in inputType
-        ) {
+        if (typeof inputType === "object" && inputType !== null && "select" in inputType) {
             return inputType.select[0];
         }
         return "single";
@@ -54,11 +45,7 @@
                 { value: "cli", label: "CLI" },
             ];
         }
-        if (
-            typeof inputType === "object" &&
-            inputType !== null &&
-            "select" in inputType
-        ) {
+        if (typeof inputType === "object" && inputType !== null && "select" in inputType) {
             return inputType.select[1].map((option) => ({
                 value: option,
                 label: option,
@@ -80,18 +67,12 @@
                 return "Select options";
             }
             const labels = value
-                .map(
-                    (item) =>
-                        options.find((option) => option.value === item)?.label,
-                )
+                .map((item) => options.find((option) => option.value === item)?.label)
                 .filter((label): label is string => Boolean(label));
             return labels.length > 0 ? labels.join(", ") : "Select options";
         }
         if (typeof value === "string") {
-            return (
-                options.find((option) => option.value === value)?.label ??
-                "Select option"
-            );
+            return options.find((option) => option.value === value)?.label ?? "Select option";
         }
         return "Select option";
     }
@@ -123,9 +104,7 @@
     {#each sections as section (section.name)}
         <Card.Root>
             <Card.Header>
-                <Card.Title
-                    class="flex items-center gap-2 text-lg font-semibold"
-                >
+                <Card.Title class="flex items-center gap-2 text-lg font-semibold">
                     <Settings class="mr-2 size-4" />
                     {section.name}
                 </Card.Title>
@@ -138,44 +117,30 @@
                             {#if input.type === "string"}
                                 <Input
                                     class="flex-1"
-                                    bind:value={
-                                        configValues[input.name] as string
-                                    }
+                                    bind:value={configValues[input.name] as string}
                                 />
                             {:else if input.type === "number"}
                                 <Input
                                     type="number"
                                     class="flex-1"
-                                    value={String(
-                                        configValues[input.name] ?? "",
-                                    )}
+                                    value={String(configValues[input.name] ?? "")}
                                     oninput={(event) => {
                                         const nextValue = Number(
-                                            (
-                                                event.currentTarget as HTMLInputElement
-                                            ).value,
+                                            (event.currentTarget as HTMLInputElement).value,
                                         );
                                         updateValue(
                                             input.name,
-                                            Number.isNaN(nextValue)
-                                                ? 0
-                                                : nextValue,
+                                            Number.isNaN(nextValue) ? 0 : nextValue,
                                         );
                                     }}
                                 />
                             {:else if input.type === "bool"}
-                                <Switch
-                                    bind:checked={
-                                        configValues[input.name] as boolean
-                                    }
-                                />
+                                <Switch bind:checked={configValues[input.name] as boolean} />
                             {:else if input.type === "path"}
                                 <div class="flex flex-1 gap-2">
                                     <Input
                                         class="flex-1"
-                                        bind:value={
-                                            configValues[input.name] as string
-                                        }
+                                        bind:value={configValues[input.name] as string}
                                     />
                                     <Button
                                         variant="outline"
@@ -190,9 +155,7 @@
                                 {@const options = getSelectOptions(input.type)}
                                 {#if selectType === "multiple"}
                                     <Select.Root
-                                        bind:value={
-                                            configValues[input.name] as string[]
-                                        }
+                                        bind:value={configValues[input.name] as string[]}
                                         type="multiple"
                                     >
                                         <Select.Trigger class="w-full">
@@ -215,9 +178,7 @@
                                     </Select.Root>
                                 {:else}
                                     <Select.Root
-                                        bind:value={
-                                            configValues[input.name] as string
-                                        }
+                                        bind:value={configValues[input.name] as string}
                                         type="single"
                                     >
                                         <Select.Trigger class="w-full">

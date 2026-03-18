@@ -5,13 +5,7 @@
     import { Input } from "$lib/components/ui/input";
     import * as Select from "$lib/components/ui/select";
     import * as Card from "$lib/components/ui/card";
-    import {
-        ArrowDown,
-        ArrowUp,
-        Package,
-        RefreshCw,
-        Search,
-    } from "@lucide/svelte";
+    import { ArrowDown, ArrowUp, Package, RefreshCw, Search } from "@lucide/svelte";
     import { commands } from "$lib/bindings";
 
     type PorterMetadata = {
@@ -60,9 +54,7 @@
         { label: "Version", value: "version" },
         { label: "Author", value: "author" },
     ];
-    const sortTriggerContent = $derived(
-        sortOptions.find((o) => o.value === sortKey)?.label,
-    );
+    const sortTriggerContent = $derived(sortOptions.find((o) => o.value === sortKey)?.label);
 
     function getSortValue(item: PorterMetadata, key: SortOption): string {
         switch (key) {
@@ -129,10 +121,7 @@
                     </Select.Trigger>
                     <Select.Content>
                         {#each sortOptions as option (option.value)}
-                            <Select.Item
-                                value={option.value}
-                                label={option.label}
-                            >
+                            <Select.Item value={option.value} label={option.label}>
                                 {option.label}
                             </Select.Item>
                         {/each}
@@ -165,20 +154,14 @@
                 <Search
                     class="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
                 />
-                <Input
-                    bind:value={searchValue}
-                    placeholder="Search"
-                    class="h-8 pl-9 text-sm"
-                />
+                <Input bind:value={searchValue} placeholder="Search" class="h-8 pl-9 text-sm" />
             </div>
         </div>
 
         {#if loading}
             <div class="flex justify-center p-8">
                 <div class="text-center">
-                    <RefreshCw
-                        class="text-muted-foreground mx-auto size-8 animate-spin"
-                    />
+                    <RefreshCw class="text-muted-foreground mx-auto size-8 animate-spin" />
                     <p class="text-muted-foreground mt-2 text-sm">Loading...</p>
                 </div>
             </div>
@@ -186,9 +169,7 @@
             <div class="flex flex-1 flex-col items-center justify-center py-8">
                 <Package class="text-muted-foreground/30 size-16" />
                 <p class="mt-2 text-center">{loadError}</p>
-                <Button variant="outline" class="mt-4" onclick={loadPorters}>
-                    Retry
-                </Button>
+                <Button variant="outline" class="mt-4" onclick={loadPorters}>Retry</Button>
             </div>
         {:else if allItems().length === 0}
             <div class="flex flex-1 flex-col items-center justify-center py-8">
@@ -204,9 +185,7 @@
                     <Card.Root class="w-full p-3">
                         <Card.Content class="p-0">
                             <div class="flex items-center p-2">
-                                <div
-                                    class="mr-4 flex items-center justify-center"
-                                >
+                                <div class="mr-4 flex items-center justify-center">
                                     <div
                                         class="bg-muted flex size-10 items-center justify-center overflow-hidden rounded-lg"
                                     >
@@ -224,9 +203,7 @@
 
                                 <div class="min-w-0 flex-1">
                                     <div class="mb-2 flex flex-col">
-                                        <span
-                                            class="truncate text-sm font-medium"
-                                            >{item.name}</span
+                                        <span class="truncate text-sm font-medium">{item.name}</span
                                         >
                                         <div
                                             class="text-muted-foreground flex items-center gap-1 text-xs"
@@ -237,9 +214,7 @@
                                         </div>
                                     </div>
 
-                                    <div
-                                        class="text-muted-foreground line-clamp-2 text-xs"
-                                    >
+                                    <div class="text-muted-foreground line-clamp-2 text-xs">
                                         {item.description}
                                     </div>
                                 </div>
@@ -247,16 +222,11 @@
                                 <div class="ml-4 flex items-center gap-2">
                                     <Button
                                         size="sm"
-                                        onclick={() =>
-                                            installPorter(item.identifier)}
-                                        disabled={installing.has(
-                                            item.identifier,
-                                        )}
+                                        onclick={() => installPorter(item.identifier)}
+                                        disabled={installing.has(item.identifier)}
                                     >
                                         {#if installing.has(item.identifier)}
-                                            <RefreshCw
-                                                class="mr-2 size-3 animate-spin"
-                                            />
+                                            <RefreshCw class="mr-2 size-3 animate-spin" />
                                             Installing
                                         {:else}
                                             Install
