@@ -5,7 +5,7 @@ use crate::{
     moderator::Entries,
     preferences::Preferences,
     prelude::*,
-    transaction::task::{Forward, Inverse, Task},
+    transaction::task::{Forward, Inverse, CategoryEnum},
 };
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
@@ -26,8 +26,8 @@ pub struct App {
 
     pub(crate) library_path: PathBuf,
 
-    pub(crate) forward_tasks: Vec<Task<Forward>>,
-    pub(crate) inverse_tasks: Vec<Task<Inverse>>,
+    pub(crate) forward_tasks: Vec<CategoryEnum<Forward>>,
+    pub(crate) inverse_tasks: Vec<CategoryEnum<Inverse>>,
 
     pub(crate) validation_status: AppValidationStatus,
 }

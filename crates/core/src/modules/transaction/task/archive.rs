@@ -1,29 +1,29 @@
 use async_trait::async_trait;
 use utils::archive;
 
-use super::{Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskTrait, progress};
+use super::{Forward, HandleForwardEnum, Inverse, HandleInverseEnum, Task, TaskCommit, progress};
 use crate::{
     prelude::*,
-    transaction::task::{Task, TaskCategory, TaskHandle, TaskMode},
+    transaction::task::{Category, CategoryEnum, Handle, Mode},
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum Archive<M: TaskMode> {
+pub(crate) enum Archive<M: Mode> {
     #[serde(rename = "archive.extract")]
-    Extract(ArchiveExtract<M>),
+    Extract(Extract<M>),
 }
 
-impl TaskCategory<Forward> for Archive<Forward> {
-    fn resolve(self) -> Box<dyn TaskTrait<Forward> + Send> {
+impl Category<Forward> for Archive<Forward> {
+    fn resolve(self) -> Box<dyn Task<Forward>> {
         match self {
             Archive::Extract(task) => Box::new(task),
         }
     }
 }
 
-impl TaskCategory<Inverse> for Archive<Inverse> {
-    fn resolve(self) -> Box<dyn TaskTrait<Inverse> + Send> {
+impl Category<Inverse> for Archive<Inverse> {
+    fn resolve(self) -> Box<dyn Task<Inverse>> {
         match self {
             Archive::Extract(task) => Box::new(task),
         }
@@ -31,7 +31,7 @@ impl TaskCategory<Inverse> for Archive<Inverse> {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct ArchiveExtract<M: TaskMode> {
+pub(crate) struct Extract<M: Mode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     archive_path: PathBuf,
@@ -40,20 +40,20 @@ pub(crate) struct ArchiveExtract<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskTrait<Forward> for ArchiveExtract<Forward> {
+impl Task<Forward> for Extract<Forward> {
     fn progress(&self) -> bool {
         true
     }
-    async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
+    async fn get_rollback_task(&self) -> Result<CategoryEnum<Inverse>> {
         let existed_before = self.destination_path.exists();
-        Ok(Task::Archive(Archive::Extract(ArchiveExtract {
+        Ok(CategoryEnum::Archive(Archive::Extract(Extract {
             task_mode: std::marker::PhantomData,
             archive_path: PathBuf::default(),
             destination_path: self.destination_path.clone(),
             password: Some(serde_json::to_string(&existed_before)?),
         })))
     }
-    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
+    async fn prepare(&self) -> Result<Handle<Forward>> {
         let handle = archive::extract_all(
             &self.archive_path,
             &self.destination_path,
@@ -62,19 +62,19 @@ impl TaskTrait<Forward> for ArchiveExtract<Forward> {
         )
         .await
         .with_context(|| format!("Failed to extract archive {}", self.archive_path.display()))?;
-        Ok(ForwardHandle::ArchiveExtract(ArchiveExtractForwardHandle {
+        Ok(HandleForwardEnum::ArchiveExtract(ExtractForwardHandle {
             handle,
         }))
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct ArchiveExtractForwardHandle {
+pub(crate) struct ExtractForwardHandle {
     handle: archive::ExtractHandle,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for ArchiveExtractForwardHandle {
+impl TaskCommit<Forward> for ExtractForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle
             .commit()
@@ -85,11 +85,11 @@ impl TaskCommit<Forward> for ArchiveExtractForwardHandle {
 }
 
 #[async_trait]
-impl TaskTrait<Inverse> for ArchiveExtract<Inverse> {
+impl Task<Inverse> for Extract<Inverse> {
     fn progress(&self) -> bool {
         false
     }
-    async fn get_rollback_task(&self) -> Result<Task<Forward>> {
+    async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
         let existed_before = self
             .password
             .as_deref()
@@ -97,14 +97,14 @@ impl TaskTrait<Inverse> for ArchiveExtract<Inverse> {
             .unwrap_or(false);
 
         if existed_before {
-            Ok(Task::Archive(Archive::Extract(ArchiveExtract {
+            Ok(CategoryEnum::Archive(Archive::Extract(Extract {
                 task_mode: std::marker::PhantomData,
                 archive_path: self.archive_path.clone(),
                 destination_path: self.destination_path.clone(),
                 password: None,
             })))
         } else {
-            Ok(Task::Archive(Archive::Extract(ArchiveExtract {
+            Ok(CategoryEnum::Archive(Archive::Extract(Extract {
                 task_mode: std::marker::PhantomData,
                 archive_path: PathBuf::default(),
                 destination_path: PathBuf::default(),
@@ -113,13 +113,13 @@ impl TaskTrait<Inverse> for ArchiveExtract<Inverse> {
         }
     }
 
-    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
+    async fn prepare(&self) -> Result<Handle<Inverse>> {
         let existed_before = self
             .password
             .as_deref()
             .and_then(|s| serde_json::from_str::<bool>(s).ok())
             .unwrap_or(true);
-        Ok(InverseHandle::ArchiveExtract(ArchiveExtractInverseHandle {
+        Ok(HandleInverseEnum::ArchiveExtract(ExtractInverseHandle {
             existed_before,
             destination_path: self.destination_path.clone(),
         }))
@@ -127,13 +127,13 @@ impl TaskTrait<Inverse> for ArchiveExtract<Inverse> {
 }
 
 #[derive(Debug)]
-pub(crate) struct ArchiveExtractInverseHandle {
+pub(crate) struct ExtractInverseHandle {
     destination_path: PathBuf,
     existed_before: bool,
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for ArchiveExtractInverseHandle {
+impl TaskCommit<Inverse> for ExtractInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if !self.existed_before && self.destination_path.exists() {
             let path = self.destination_path.clone();

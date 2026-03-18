@@ -4,23 +4,23 @@ use utils::{
     system_info::{get_system_drive_letter, get_username},
 };
 
-use super::{Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskTrait};
+use super::{Forward, HandleForwardEnum, HandleInverseEnum, Inverse, Task, TaskCommit};
 use crate::{
     prelude::*,
-    transaction::task::{Task, TaskCategory, TaskHandle, TaskMode},
+    transaction::task::{Category, CategoryEnum, Handle, Mode},
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum Shortcut<M: TaskMode> {
+pub(crate) enum Shortcut<M: Mode> {
     #[serde(rename = "shortcut.create")]
-    Create(ShortcutCreate<M>),
+    Create(Create<M>),
     #[serde(rename = "shortcut.delete")]
-    Delete(ShortcutDelete<M>),
+    Delete(Delete<M>),
 }
 
-impl TaskCategory<Forward> for Shortcut<Forward> {
-    fn resolve(self) -> Box<dyn TaskTrait<Forward> + Send> {
+impl Category<Forward> for Shortcut<Forward> {
+    fn resolve(self) -> Box<dyn Task<Forward>> {
         match self {
             Shortcut::Create(task) => Box::new(task),
             Shortcut::Delete(task) => Box::new(task),
@@ -28,8 +28,8 @@ impl TaskCategory<Forward> for Shortcut<Forward> {
     }
 }
 
-impl TaskCategory<Inverse> for Shortcut<Inverse> {
-    fn resolve(self) -> Box<dyn TaskTrait<Inverse> + Send> {
+impl Category<Inverse> for Shortcut<Inverse> {
+    fn resolve(self) -> Box<dyn Task<Inverse>> {
         match self {
             Shortcut::Create(task) => Box::new(task),
             Shortcut::Delete(task) => Box::new(task),
@@ -71,7 +71,7 @@ impl ShortcutPath {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct ShortcutCreate<M: TaskMode> {
+pub(crate) struct Create<M: Mode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     shortcut_dir_path: ShortcutPath,
@@ -84,12 +84,12 @@ pub(crate) struct ShortcutCreate<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskTrait<Forward> for ShortcutCreate<Forward> {
+impl Task<Forward> for Create<Forward> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
+    async fn get_rollback_task(&self) -> Result<CategoryEnum<Inverse>> {
         let path = self
             .shortcut_dir_path
             .resolve()
@@ -97,7 +97,7 @@ impl TaskTrait<Forward> for ShortcutCreate<Forward> {
             .join(format!("{}.lnk", self.shortcut_name));
         let existed_before = path.exists();
 
-        Ok(Task::Shortcut(Shortcut::Create(ShortcutCreate {
+        Ok(CategoryEnum::Shortcut(Shortcut::Create(Create {
             task_mode: std::marker::PhantomData,
             shortcut_dir_path: self.shortcut_dir_path.clone(),
             shortcut_name: self.shortcut_name.clone(),
@@ -107,7 +107,7 @@ impl TaskTrait<Forward> for ShortcutCreate<Forward> {
         })))
     }
 
-    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
+    async fn prepare(&self) -> Result<Handle<Forward>> {
         let resolved_dir = self
             .shortcut_dir_path
             .resolve()
@@ -126,19 +126,19 @@ impl TaskTrait<Forward> for ShortcutCreate<Forward> {
                 resolved_dir.display()
             )
         })?;
-        Ok(ForwardHandle::ShortcutCreate(Box::new(
-            ShortcutCreateForwardHandle { handle },
+        Ok(HandleForwardEnum::ShortcutCreate(Box::new(
+            CreateForwardHandle { handle },
         )))
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct ShortcutCreateForwardHandle {
+pub(crate) struct CreateForwardHandle {
     handle: shortcut::ShortcutHandle,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for ShortcutCreateForwardHandle {
+impl TaskCommit<Forward> for CreateForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle.commit().context("Failed to create shortcut")?;
         Ok(())
@@ -146,15 +146,15 @@ impl TaskCommit<Forward> for ShortcutCreateForwardHandle {
 }
 
 #[async_trait]
-impl TaskTrait<Inverse> for ShortcutCreate<Inverse> {
+impl Task<Inverse> for Create<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<Task<Forward>> {
+    async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
         let existed = self.existed_before.unwrap_or(false);
         if existed {
-            Ok(Task::Shortcut(Shortcut::Create(ShortcutCreate {
+            Ok(CategoryEnum::Shortcut(Shortcut::Create(Create {
                 task_mode: std::marker::PhantomData,
                 shortcut_dir_path: self.shortcut_dir_path.clone(),
                 shortcut_name: self.shortcut_name.clone(),
@@ -163,7 +163,7 @@ impl TaskTrait<Inverse> for ShortcutCreate<Inverse> {
                 existed_before: None,
             })))
         } else {
-            Ok(Task::Shortcut(Shortcut::Delete(ShortcutDelete {
+            Ok(CategoryEnum::Shortcut(Shortcut::Delete(Delete {
                 task_mode: std::marker::PhantomData,
                 shortcut_path: self.shortcut_dir_path.clone(),
                 shortcut_name: self.shortcut_name.clone(),
@@ -173,14 +173,12 @@ impl TaskTrait<Inverse> for ShortcutCreate<Inverse> {
         }
     }
 
-    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
+    async fn prepare(&self) -> Result<Handle<Inverse>> {
         if self.existed_before.unwrap_or(false) {
-            Ok(InverseHandle::ShortcutCreate(
-                ShortcutCreateInverseHandle::None,
-            ))
+            Ok(HandleInverseEnum::ShortcutCreate(CreateInverseHandle::None))
         } else {
-            Ok(InverseHandle::ShortcutCreate(
-                ShortcutCreateInverseHandle::Delete {
+            Ok(HandleInverseEnum::ShortcutCreate(
+                CreateInverseHandle::Delete {
                     path: self
                         .shortcut_dir_path
                         .resolve()
@@ -193,30 +191,30 @@ impl TaskTrait<Inverse> for ShortcutCreate<Inverse> {
 }
 
 #[derive(Debug)]
-pub(crate) enum ShortcutCreateInverseHandle {
+pub(crate) enum CreateInverseHandle {
     Delete { path: PathBuf },
     None,
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for ShortcutCreateInverseHandle {
+impl TaskCommit<Inverse> for CreateInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
-            ShortcutCreateInverseHandle::Delete { path } => {
+            CreateInverseHandle::Delete { path } => {
                 if path.exists() {
                     tokio::fs::remove_file(&path).await.with_context(|| {
                         format!("Failed to delete shortcut at {}", path.display())
                     })?;
                 }
             }
-            ShortcutCreateInverseHandle::None => {}
+            CreateInverseHandle::None => {}
         }
         Ok(())
     }
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct ShortcutDelete<M: TaskMode> {
+pub(crate) struct Delete<M: Mode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     shortcut_path: ShortcutPath,
@@ -230,12 +228,12 @@ pub(crate) struct ShortcutDelete<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskTrait<Forward> for ShortcutDelete<Forward> {
+impl Task<Forward> for Delete<Forward> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
+    async fn get_rollback_task(&self) -> Result<CategoryEnum<Inverse>> {
         let path = self
             .shortcut_path
             .resolve()
@@ -248,7 +246,7 @@ impl TaskTrait<Forward> for ShortcutDelete<Forward> {
             None
         };
 
-        Ok(Task::Shortcut(Shortcut::Delete(ShortcutDelete {
+        Ok(CategoryEnum::Shortcut(Shortcut::Delete(Delete {
             task_mode: std::marker::PhantomData,
             shortcut_path: self.shortcut_path.clone(),
             shortcut_name: self.shortcut_name.clone(),
@@ -257,7 +255,7 @@ impl TaskTrait<Forward> for ShortcutDelete<Forward> {
         })))
     }
 
-    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
+    async fn prepare(&self) -> Result<Handle<Forward>> {
         let handle = shortcut::delete(
             &self
                 .shortcut_path
@@ -266,19 +264,19 @@ impl TaskTrait<Forward> for ShortcutDelete<Forward> {
             &self.shortcut_name,
         )
         .context("Failed to prepare shortcut deletion")?;
-        Ok(ForwardHandle::ShortcutDelete(ShortcutDeleteForwardHandle {
+        Ok(HandleForwardEnum::ShortcutDelete(DeleteForwardHandle {
             handle,
         }))
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct ShortcutDeleteForwardHandle {
+pub(crate) struct DeleteForwardHandle {
     handle: Option<shortcut::ShortcutDeleteHandle>,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for ShortcutDeleteForwardHandle {
+impl TaskCommit<Forward> for DeleteForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(h) = self.handle {
             h.commit().await.context("Failed to delete shortcut")?;
@@ -288,14 +286,14 @@ impl TaskCommit<Forward> for ShortcutDeleteForwardHandle {
 }
 
 #[async_trait]
-impl TaskTrait<Inverse> for ShortcutDelete<Inverse> {
+impl Task<Inverse> for Delete<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<Task<Forward>> {
+    async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
         if self.restore_target_path.is_some() {
-            Ok(Task::Shortcut(Shortcut::Create(ShortcutCreate {
+            Ok(CategoryEnum::Shortcut(Shortcut::Create(Create {
                 task_mode: std::marker::PhantomData,
                 shortcut_dir_path: self.shortcut_path.clone(),
                 shortcut_name: self.shortcut_name.clone(),
@@ -304,7 +302,7 @@ impl TaskTrait<Inverse> for ShortcutDelete<Inverse> {
                 existed_before: None,
             })))
         } else {
-            Ok(Task::Shortcut(Shortcut::Delete(ShortcutDelete {
+            Ok(CategoryEnum::Shortcut(Shortcut::Delete(Delete {
                 task_mode: std::marker::PhantomData,
                 shortcut_path: self.shortcut_path.clone(),
                 shortcut_name: self.shortcut_name.clone(),
@@ -314,18 +312,16 @@ impl TaskTrait<Inverse> for ShortcutDelete<Inverse> {
         }
     }
 
-    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
-        Ok(InverseHandle::ShortcutDelete(
-            ShortcutDeleteInverseHandle {},
-        ))
+    async fn prepare(&self) -> Result<Handle<Inverse>> {
+        Ok(HandleInverseEnum::ShortcutDelete(DeleteInverseHandle {}))
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct ShortcutDeleteInverseHandle {}
+pub(crate) struct DeleteInverseHandle {}
 
 #[async_trait]
-impl TaskCommit<Inverse> for ShortcutDeleteInverseHandle {
+impl TaskCommit<Inverse> for DeleteInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         Ok(())
     }

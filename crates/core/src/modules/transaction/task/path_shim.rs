@@ -2,23 +2,23 @@ use async_trait::async_trait;
 use path_shim::{AddHandle, DeleteHandle, InitHandle};
 use utils::path_shim;
 
-use super::{Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskTrait};
+use super::{Forward, HandleForwardEnum, Inverse, HandleInverseEnum, Task, TaskCommit};
 use crate::{
     prelude::*,
-    transaction::task::{Task, TaskCategory, TaskHandle, TaskMode},
+    transaction::task::{Category, CategoryEnum, Handle, Mode},
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum PathShim<M: TaskMode> {
+pub(crate) enum PathShim<M: Mode> {
     #[serde(rename = "path_shim.add")]
-    Add(PathShimAdd<M>),
+    Add(Add<M>),
     #[serde(rename = "path_shim.delete")]
-    Delete(PathShimDelete<M>),
+    Delete(Delete<M>),
 }
 
-impl TaskCategory<Forward> for PathShim<Forward> {
-    fn resolve(self) -> Box<dyn TaskTrait<Forward> + Send> {
+impl Category<Forward> for PathShim<Forward> {
+    fn resolve(self) -> Box<dyn Task<Forward>> {
         match self {
             PathShim::Add(task) => Box::new(task),
             PathShim::Delete(task) => Box::new(task),
@@ -26,8 +26,8 @@ impl TaskCategory<Forward> for PathShim<Forward> {
     }
 }
 
-impl TaskCategory<Inverse> for PathShim<Inverse> {
-    fn resolve(self) -> Box<dyn TaskTrait<Inverse> + Send> {
+impl Category<Inverse> for PathShim<Inverse> {
+    fn resolve(self) -> Box<dyn Task<Inverse>> {
         match self {
             PathShim::Add(task) => Box::new(task),
             PathShim::Delete(task) => Box::new(task),
@@ -36,7 +36,7 @@ impl TaskCategory<Inverse> for PathShim<Inverse> {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct PathShimAdd<M: TaskMode> {
+pub(crate) struct Add<M: Mode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     scope: Scope,
@@ -50,16 +50,16 @@ pub(crate) struct PathShimAdd<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskTrait<Forward> for PathShimAdd<Forward> {
+impl Task<Forward> for Add<Forward> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
+    async fn get_rollback_task(&self) -> Result<CategoryEnum<Inverse>> {
         let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
             .context("Failed to check path shim state")?;
         let existed_before = handle.bin_path.exists();
-        Ok(Task::PathShim(PathShim::Add(PathShimAdd {
+        Ok(CategoryEnum::PathShim(PathShim::Add(Add {
             task_mode: std::marker::PhantomData,
             scope: self.scope,
             main_library_path: self.main_library_path.clone(),
@@ -70,7 +70,7 @@ impl TaskTrait<Forward> for PathShimAdd<Forward> {
         })))
     }
 
-    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
+    async fn prepare(&self) -> Result<Handle<Forward>> {
         let init_handle = path_shim::init(self.scope, &self.main_library_path)
             .context("Failed to add to path shim")?;
 
@@ -84,7 +84,7 @@ impl TaskTrait<Forward> for PathShimAdd<Forward> {
         .await
         .context("Failed to add to path shim")?;
 
-        Ok(ForwardHandle::PathShimAdd(PathShimAddForwardHandle {
+        Ok(HandleForwardEnum::PathShimAdd(AddForwardHandle {
             init_handle,
             add_handle,
         }))
@@ -92,13 +92,13 @@ impl TaskTrait<Forward> for PathShimAdd<Forward> {
 }
 
 #[derive(Debug)]
-pub(crate) struct PathShimAddForwardHandle {
+pub(crate) struct AddForwardHandle {
     init_handle: Option<InitHandle>,
     add_handle: AddHandle,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for PathShimAddForwardHandle {
+impl TaskCommit<Forward> for AddForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(init_handle) = self.init_handle {
             init_handle.commit().context("Failed to add to path shim")?;
@@ -113,14 +113,14 @@ impl TaskCommit<Forward> for PathShimAddForwardHandle {
 }
 
 #[async_trait]
-impl TaskTrait<Inverse> for PathShimAdd<Inverse> {
+impl Task<Inverse> for Add<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<Task<Forward>> {
+    async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
         if self.existed_before.unwrap_or(true) {
-            Ok(Task::PathShim(PathShim::Add(PathShimAdd {
+            Ok(CategoryEnum::PathShim(PathShim::Add(Add {
                 task_mode: std::marker::PhantomData,
                 scope: self.scope,
                 main_library_path: self.main_library_path.clone(),
@@ -130,7 +130,7 @@ impl TaskTrait<Inverse> for PathShimAdd<Inverse> {
                 existed_before: None,
             })))
         } else {
-            Ok(Task::PathShim(PathShim::Add(PathShimAdd {
+            Ok(CategoryEnum::PathShim(PathShim::Add(Add {
                 task_mode: std::marker::PhantomData,
                 scope: self.scope,
                 main_library_path: PathBuf::default(),
@@ -142,23 +142,21 @@ impl TaskTrait<Inverse> for PathShimAdd<Inverse> {
         }
     }
 
-    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
+    async fn prepare(&self) -> Result<Handle<Inverse>> {
         if self.existed_before.unwrap_or(true) {
-            Ok(InverseHandle::PathShimAdd(PathShimAddInverseHandle::None))
+            Ok(HandleInverseEnum::PathShimAdd(AddInverseHandle::None))
         } else {
-            Ok(InverseHandle::PathShimAdd(
-                PathShimAddInverseHandle::Delete {
-                    scope: self.scope,
-                    main_library_path: self.main_library_path.clone(),
-                    name: self.name.clone(),
-                },
-            ))
+            Ok(HandleInverseEnum::PathShimAdd(AddInverseHandle::Delete {
+                scope: self.scope,
+                main_library_path: self.main_library_path.clone(),
+                name: self.name.clone(),
+            }))
         }
     }
 }
 
 #[derive(Debug)]
-pub(crate) enum PathShimAddInverseHandle {
+pub(crate) enum AddInverseHandle {
     Delete {
         scope: Scope,
         main_library_path: PathBuf,
@@ -168,10 +166,10 @@ pub(crate) enum PathShimAddInverseHandle {
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for PathShimAddInverseHandle {
+impl TaskCommit<Inverse> for AddInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
-            PathShimAddInverseHandle::Delete {
+            AddInverseHandle::Delete {
                 scope,
                 main_library_path,
                 name,
@@ -183,14 +181,14 @@ impl TaskCommit<Inverse> for PathShimAddInverseHandle {
                     .await
                     .context("Failed to add to path shim")?;
             }
-            PathShimAddInverseHandle::None => {}
+            AddInverseHandle::None => {}
         }
         Ok(())
     }
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct PathShimDelete<M: TaskMode> {
+pub(crate) struct Delete<M: Mode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     scope: Scope,
@@ -202,12 +200,12 @@ pub(crate) struct PathShimDelete<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskTrait<Forward> for PathShimDelete<Forward> {
+impl Task<Forward> for Delete<Forward> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
+    async fn get_rollback_task(&self) -> Result<CategoryEnum<Inverse>> {
         let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
             .context("Failed to check path shim state")?;
 
@@ -220,7 +218,7 @@ impl TaskTrait<Forward> for PathShimDelete<Forward> {
             None
         };
 
-        Ok(Task::PathShim(PathShim::Delete(PathShimDelete {
+        Ok(CategoryEnum::PathShim(PathShim::Delete(Delete {
             task_mode: std::marker::PhantomData,
             scope: self.scope,
             main_library_path: self.main_library_path.clone(),
@@ -229,22 +227,22 @@ impl TaskTrait<Forward> for PathShimDelete<Forward> {
         })))
     }
 
-    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
+    async fn prepare(&self) -> Result<Handle<Forward>> {
         let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
             .context("Failed to add to path shim")?;
-        Ok(ForwardHandle::PathShimDelete(PathShimDeleteForwardHandle {
+        Ok(HandleForwardEnum::PathShimDelete(DeleteForwardHandle {
             handle,
         }))
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct PathShimDeleteForwardHandle {
+pub(crate) struct DeleteForwardHandle {
     handle: DeleteHandle,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for PathShimDeleteForwardHandle {
+impl TaskCommit<Forward> for DeleteForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle
             .commit()
@@ -255,14 +253,14 @@ impl TaskCommit<Forward> for PathShimDeleteForwardHandle {
 }
 
 #[async_trait]
-impl TaskTrait<Inverse> for PathShimDelete<Inverse> {
+impl Task<Inverse> for Delete<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<Task<Forward>> {
+    async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
         if let Some((target_path_str, is_gui)) = &self.restore_info {
-            Ok(Task::PathShim(PathShim::Delete(PathShimDelete {
+            Ok(CategoryEnum::PathShim(PathShim::Delete(Delete {
                 task_mode: std::marker::PhantomData,
                 scope: self.scope,
                 main_library_path: self.main_library_path.clone(),
@@ -270,7 +268,7 @@ impl TaskTrait<Inverse> for PathShimDelete<Inverse> {
                 restore_info: Some((target_path_str.clone(), *is_gui)),
             })))
         } else {
-            Ok(Task::PathShim(PathShim::Delete(PathShimDelete {
+            Ok(CategoryEnum::PathShim(PathShim::Delete(Delete {
                 task_mode: std::marker::PhantomData,
                 scope: Scope::CurrentUser,
                 main_library_path: PathBuf::default(),
@@ -280,10 +278,10 @@ impl TaskTrait<Inverse> for PathShimDelete<Inverse> {
         }
     }
 
-    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
+    async fn prepare(&self) -> Result<Handle<Inverse>> {
         if let Some((target_path_str, is_gui)) = &self.restore_info {
-            Ok(InverseHandle::PathShimDelete(
-                PathShimDeleteInverseHandle::Restore {
+            Ok(HandleInverseEnum::PathShimDelete(
+                DeleteInverseHandle::Restore {
                     scope: self.scope,
                     main_library_path: self.main_library_path.clone(),
                     name: self.name.clone(),
@@ -292,15 +290,13 @@ impl TaskTrait<Inverse> for PathShimDelete<Inverse> {
                 },
             ))
         } else {
-            Ok(InverseHandle::PathShimDelete(
-                PathShimDeleteInverseHandle::None,
-            ))
+            Ok(HandleInverseEnum::PathShimDelete(DeleteInverseHandle::None))
         }
     }
 }
 
 #[derive(Debug)]
-pub(crate) enum PathShimDeleteInverseHandle {
+pub(crate) enum DeleteInverseHandle {
     Restore {
         scope: Scope,
         main_library_path: PathBuf,
@@ -312,10 +308,10 @@ pub(crate) enum PathShimDeleteInverseHandle {
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for PathShimDeleteInverseHandle {
+impl TaskCommit<Inverse> for DeleteInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
-            PathShimDeleteInverseHandle::Restore {
+            DeleteInverseHandle::Restore {
                 scope,
                 main_library_path,
                 name,
@@ -330,7 +326,7 @@ impl TaskCommit<Inverse> for PathShimDeleteInverseHandle {
                     .await
                     .context("Failed to add to path shim")?;
             }
-            PathShimDeleteInverseHandle::None => {}
+            DeleteInverseHandle::None => {}
         }
         Ok(())
     }

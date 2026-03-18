@@ -4,32 +4,32 @@ use utils::{
     folder::{DeleteHandle, delete},
 };
 
-use super::{Forward, ForwardHandle, Inverse, InverseHandle, TaskCommit, TaskTrait};
+use super::{Forward, HandleForwardEnum, HandleInverseEnum, Inverse, Task, TaskCommit};
 use crate::{
     prelude::*,
     transaction::{
         progress,
-        task::{Task, TaskCategory, TaskHandle, TaskMode},
+        task::{Category, CategoryEnum, Handle, Mode},
     },
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum File<M: TaskMode> {
+pub(crate) enum File<M: Mode> {
     #[serde(rename = "file.copy")]
-    Copy(FileCopy<M>),
+    Copy(Copy<M>),
 }
 
-impl TaskCategory<Forward> for File<Forward> {
-    fn resolve(self) -> Box<dyn TaskTrait<Forward> + Send> {
+impl Category<Forward> for File<Forward> {
+    fn resolve(self) -> Box<dyn Task<Forward>> {
         match self {
             File::Copy(task) => Box::new(task),
         }
     }
 }
 
-impl TaskCategory<Inverse> for File<Inverse> {
-    fn resolve(self) -> Box<dyn TaskTrait<Inverse> + Send> {
+impl Category<Inverse> for File<Inverse> {
+    fn resolve(self) -> Box<dyn Task<Inverse>> {
         match self {
             File::Copy(task) => Box::new(task),
         }
@@ -37,7 +37,7 @@ impl TaskCategory<Inverse> for File<Inverse> {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct FileCopy<M: TaskMode> {
+pub(crate) struct Copy<M: Mode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     from: PathBuf,
@@ -48,14 +48,14 @@ pub(crate) struct FileCopy<M: TaskMode> {
 }
 
 #[async_trait]
-impl TaskTrait<Forward> for FileCopy<Forward> {
+impl Task<Forward> for Copy<Forward> {
     fn progress(&self) -> bool {
         true
     }
 
-    async fn get_rollback_task(&self) -> Result<Task<Inverse>> {
+    async fn get_rollback_task(&self) -> Result<CategoryEnum<Inverse>> {
         let to_existed_before = self.to.exists();
-        Ok(Task::File(File::Copy(FileCopy {
+        Ok(CategoryEnum::File(File::Copy(Copy {
             task_mode: std::marker::PhantomData,
             from: PathBuf::default(),
             to: self.to.clone(),
@@ -63,9 +63,9 @@ impl TaskTrait<Forward> for FileCopy<Forward> {
         })))
     }
 
-    async fn prepare(&self) -> Result<TaskHandle<Forward>> {
+    async fn prepare(&self) -> Result<Handle<Forward>> {
         let handle = copy(&self.from, &self.to, &progress::SENDER.get()).await?;
-        Ok(ForwardHandle::FileCopy(FileCopyForwardHandle {
+        Ok(HandleForwardEnum::FileCopy(CopyForwardHandle {
             handle,
             from: self.from.clone(),
             to: self.to.clone(),
@@ -74,14 +74,14 @@ impl TaskTrait<Forward> for FileCopy<Forward> {
 }
 
 #[derive(Debug)]
-pub(crate) struct FileCopyForwardHandle {
+pub(crate) struct CopyForwardHandle {
     handle: CopyHandle,
     from: PathBuf,
     to: PathBuf,
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for FileCopyForwardHandle {
+impl TaskCommit<Forward> for CopyForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
@@ -100,21 +100,21 @@ impl TaskCommit<Forward> for FileCopyForwardHandle {
 }
 
 #[async_trait]
-impl TaskTrait<Inverse> for FileCopy<Inverse> {
+impl Task<Inverse> for Copy<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<Task<Forward>> {
+    async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
         if self.to_existed_before.unwrap_or(false) {
-            Ok(Task::File(File::Copy(FileCopy {
+            Ok(CategoryEnum::File(File::Copy(Copy {
                 task_mode: std::marker::PhantomData,
                 from: self.from.clone(),
                 to: self.to.clone(),
                 to_existed_before: None,
             })))
         } else {
-            Ok(Task::File(File::Copy(FileCopy {
+            Ok(CategoryEnum::File(File::Copy(Copy {
                 task_mode: std::marker::PhantomData,
                 from: PathBuf::default(),
                 to: PathBuf::default(),
@@ -123,14 +123,14 @@ impl TaskTrait<Inverse> for FileCopy<Inverse> {
         }
     }
 
-    async fn prepare(&self) -> Result<TaskHandle<Inverse>> {
+    async fn prepare(&self) -> Result<Handle<Inverse>> {
         let backup = if self.to_existed_before.unwrap_or(false) {
             delete(&self.to)
                 .with_context(|| format!("Failed to backup file {}", self.to.display()))?
         } else {
             None
         };
-        Ok(InverseHandle::FileCopy(FileCopyInverseHandle {
+        Ok(HandleInverseEnum::FileCopy(CopyInverseHandle {
             to: self.to.clone(),
             backup,
         }))
@@ -138,13 +138,13 @@ impl TaskTrait<Inverse> for FileCopy<Inverse> {
 }
 
 #[derive(Debug)]
-pub(crate) struct FileCopyInverseHandle {
+pub(crate) struct CopyInverseHandle {
     to: PathBuf,
     backup: Option<DeleteHandle>,
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for FileCopyInverseHandle {
+impl TaskCommit<Inverse> for CopyInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if self.to.exists() {
             tokio::task::spawn_blocking({

@@ -12,7 +12,7 @@ use crate::{
     operation::InstallOperation,
     porter::{Config, Metadata, Porter as _, js::JsPorter},
     prelude::*,
-    transaction::task::{Forward, Task},
+    transaction::task::{Forward, CategoryEnum},
 };
 
 async fn module_export<T: DeserializeOwned + Send + Sync + 'static>(
@@ -140,7 +140,7 @@ pub(crate) async fn plan_install(porter: &JsPorter) -> Result<InstallOperation> 
 pub(crate) async fn plan_operation(
     porter: &JsPorter,
     func_name: &str,
-) -> Result<Vec<Task<Forward>>> {
+) -> Result<Vec<CategoryEnum<Forward>>> {
     execute_porter_function(&porter.id, porter.script(), func_name, true, |_| {
         build_safe_wrapper("await fn()")
     })

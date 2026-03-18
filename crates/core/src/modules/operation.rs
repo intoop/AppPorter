@@ -9,7 +9,7 @@ mod inner {
         prelude::*,
         transaction::{
             Transaction,
-            task::{Forward, Task, TaskEnum},
+            task::{CategoryEnum, Forward, TaskEnum},
         },
     };
 
@@ -156,7 +156,7 @@ mod inner {
     #[serde(rename_all = "snake_case")]
     pub struct InstallOperation {
         pub(crate) new_app: NewApp,
-        pub(crate) tasks: Vec<Task<Forward>>,
+        pub(crate) tasks: Vec<CategoryEnum<Forward>>,
         pub(crate) library_path: PathBuf,
     }
 
@@ -165,7 +165,7 @@ mod inner {
     pub struct UninstallOperation {
         pub(crate) app_id: String,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<Task<Forward>>,
+        pub(crate) tasks: Vec<CategoryEnum<Forward>>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -174,7 +174,7 @@ mod inner {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<Task<Forward>>,
+        pub(crate) tasks: Vec<CategoryEnum<Forward>>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -183,7 +183,7 @@ mod inner {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<Task<Forward>>,
+        pub(crate) tasks: Vec<CategoryEnum<Forward>>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -192,7 +192,7 @@ mod inner {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<Task<Forward>>,
+        pub(crate) tasks: Vec<CategoryEnum<Forward>>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -201,6 +201,6 @@ mod inner {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<Task<Forward>>,
+        pub(crate) tasks: Vec<CategoryEnum<Forward>>,
     }
 }
