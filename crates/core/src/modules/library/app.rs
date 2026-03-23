@@ -2,7 +2,7 @@ use appporter_utils::{id, types::ExecutableType};
 use utils::config_file::ConfigFile as _;
 
 use crate::{
-    moderator::Entries,
+    entry::Entries,
     preferences::Preferences,
     prelude::*,
     transaction::task::{Forward, Inverse, CategoryEnum},

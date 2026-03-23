@@ -53,9 +53,10 @@ async fn run() -> Result<()> {
     let builder = tauri_specta::Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
         .commands(tauri_specta::collect_commands![
+            core::entry::get_entry_input,
+            core::entry::get_matching_porters,
             core::library::get_libraries,
             core::library::get_all_apps,
-            core::moderator::moderator,
             core::porter::get_all_porter_metadata,
             core::porter::porter_select,
             core::porter::get_porter_config,

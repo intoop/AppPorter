@@ -1,13 +1,9 @@
 pub(crate) use inner::is_entry_supported;
-pub use inner::{Entries, EntryInput, ModeratorResponse, resolve};
+pub use inner::{Entries, EntryInput, get_entry_input, get_matching_porters};
 
 mod inner {
-    use std::collections::HashMap;
-
-    use serde_json::Value as JsonValue;
-
     use crate::{
-        porter::{Metadata, Porter, PorterDatabase, js::JsPorter},
+        porter::{Porter as _, PorterDatabase, PorterDto, js::JsPorter},
         prelude::*,
     };
 
@@ -21,35 +17,6 @@ mod inner {
         pub(crate) app_name: Option<AppNameEntry>,
 
         pub(crate) other: Option<OtherEntry>,
-    }
-
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
-    #[serde(tag = "type")]
-    pub enum Entry {
-        File(FileEntry),
-        Dir(DirEntry),
-        Archive(ArchiveEntry),
-        Url(UrlEntry),
-        AppName(AppNameEntry),
-
-        Other(OtherEntry),
-    }
-
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
-    pub(crate) struct ModeratorMatchedPorter {
-        pub(crate) metadata: Metadata,
-        pub(crate) entries: Entries,
-        pub(crate) select_results: HashMap<String, JsonValue>,
-        pub(crate) requires_file_viewer: bool,
-    }
-
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
-    pub struct ModeratorResponse {
-        pub(crate) entry_input: EntryInput,
-        pub(crate) matched_porters: Vec<ModeratorMatchedPorter>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
@@ -138,18 +105,11 @@ mod inner {
         pub(crate) value: String,
     }
 
-    fn is_archive_extension(extension: &str) -> bool {
-        matches!(
-            extension.to_ascii_lowercase().as_str(),
-            "zip" | "7z" | "rar" | "tar" | "gz" | "bz2" | "xz" | "tgz" | "tbz2" | "txz"
-        )
-    }
-
-    fn normalize_token(value: &str) -> String {
-        value.trim().trim_start_matches('.').to_ascii_lowercase()
-    }
-
     pub(crate) fn is_entry_supported(entries: &Entries, input: &EntryInput) -> bool {
+        fn normalize_token(value: &str) -> String {
+            value.trim().trim_start_matches('.').to_ascii_lowercase()
+        }
+
         match input {
             EntryInput::File(file_input) => entries.file.as_ref().is_some_and(|file| {
                 if file.supported_extensions.is_empty() {
@@ -179,20 +139,27 @@ mod inner {
         }
     }
 
-    async fn get_entry_input(input: &str) -> Result<EntryInput> {
+    pub async fn get_entry_input(input: &str) -> Option<EntryInput> {
+        fn is_archive_extension(extension: &str) -> bool {
+            matches!(
+                extension.to_ascii_lowercase().as_str(),
+                "zip" | "7z" | "rar" | "tar" | "gz" | "bz2" | "xz" | "tgz" | "tbz2" | "txz"
+            )
+        }
+
         let normalized = utils::validation::normalize_input(input);
         if normalized.is_empty() {
-            return Err(anyhow!("Input is empty"));
+            return None;
         }
 
         if let Some(path) = utils::validation::is_file(&normalized) {
             let path_text = utils::validation::as_display_path(&path);
-            let parent_path = utils::validation::path_parent(&path).unwrap_or_default();
-            let name = utils::validation::path_file_name(&path).unwrap_or_default();
-            let extension = utils::validation::path_extension(&path).unwrap_or_default();
+            let parent_path = utils::validation::path_parent(&path)?;
+            let name = utils::validation::path_file_name(&path)?;
+            let extension = utils::validation::path_extension(&path)?;
 
             if is_archive_extension(&extension) {
-                return Ok(EntryInput::Archive(ArchiveEntryInput {
+                return Some(EntryInput::Archive(ArchiveEntryInput {
                     path: path_text,
                     parent_path,
                     name,
@@ -200,7 +167,7 @@ mod inner {
                 }));
             }
 
-            return Ok(EntryInput::File(FileEntryInput {
+            return Some(EntryInput::File(FileEntryInput {
                 path: path_text,
                 parent_path,
                 name,
@@ -210,10 +177,10 @@ mod inner {
 
         if let Some(path) = utils::validation::is_folder(&normalized) {
             let path_text = utils::validation::as_display_path(&path);
-            let parent_path = utils::validation::path_parent(&path).unwrap_or_default();
-            let name = utils::validation::path_dir_name(&path).unwrap_or_default();
+            let parent_path = utils::validation::path_parent(&path)?;
+            let name = utils::validation::path_dir_name(&path)?;
 
-            return Ok(EntryInput::Dir(DirEntryInput {
+            return Some(EntryInput::Dir(DirEntryInput {
                 path: path_text,
                 parent_path,
                 name,
@@ -221,83 +188,37 @@ mod inner {
         }
 
         if utils::validation::looks_like_web_url(&normalized) {
-            let url_status = utils::validation::check_url(&normalized).await?;
+            let url_status = utils::validation::check_url(&normalized).await.ok()?;
             let url = if let utils::validation::UrlStatus::Valid(valid_url) = url_status {
                 valid_url
             } else {
                 normalized.clone()
             };
-            return Ok(EntryInput::Url(UrlEntryInput { url }));
+            return Some(EntryInput::Url(UrlEntryInput { url }));
         }
 
         if let Some((name, version)) = utils::validation::parse_app_name(&normalized) {
-            return Ok(EntryInput::AppName(AppNameEntryInput { name, version }));
+            return Some(EntryInput::AppName(AppNameEntryInput { name, version }));
         }
 
-        Ok(EntryInput::Other(OtherEntryInput { value: normalized }))
+        None
     }
 
-    async fn moderator(input: &str) -> Result<(EntryInput, Vec<Box<dyn Porter + Send + Sync>>)> {
-        let entry_input = get_entry_input(input).await?;
-
+    pub async fn get_matching_porters(entry_input: EntryInput) -> Option<Vec<PorterDto>> {
         let matched = PorterDatabase::global()
-            .await?
+            .await
+            .ok()?
             .get_matching_porters(&entry_input)
-            .await?;
+            .await
+            .ok()?;
 
-        let mut matched_porters: Vec<Box<dyn Porter + Send + Sync>> =
-            Vec::with_capacity(matched.len());
+        let mut matched_porters: Vec<PorterDto> = Vec::with_capacity(matched.len());
 
         for porter in matched {
-            let js_porter = JsPorter::from_id(&porter.identifier).await?;
-            matched_porters.push(Box::new(js_porter));
+            let js_porter = JsPorter::from_id(&porter.identifier).await.ok()?;
+            matched_porters.push(js_porter.to_dto());
         }
 
-        Ok((entry_input, matched_porters))
-    }
-
-    fn has_select_child_path(select_results: &HashMap<String, JsonValue>) -> bool {
-        select_results
-            .get("child_path")
-            .and_then(JsonValue::as_str)
-            .is_some_and(|value| !value.trim().is_empty())
-    }
-
-    pub async fn resolve(input: &str) -> Result<ModeratorResponse> {
-        let (entry_input, matched_porters) = moderator(input).await?;
-        let db = PorterDatabase::global().await?;
-
-        let mut response_porters = Vec::with_capacity(matched_porters.len());
-
-        for mut porter in matched_porters {
-            let porter_id = porter.id().to_owned();
-
-            let metadata = db
-                .get_metadata(&porter_id)
-                .await?
-                .ok_or_else(|| anyhow!("Porter '{porter_id}' metadata not found"))?;
-
-            let entries = db
-                .get_entries(&porter_id)
-                .await?
-                .ok_or_else(|| anyhow!("Porter '{porter_id}' entries not found"))?;
-
-            let select_results = porter.select(entry_input.clone()).await?;
-
-            let needs_select = matches!(entry_input, EntryInput::Archive(_) | EntryInput::Dir(_));
-            let requires_file_viewer = needs_select && !has_select_child_path(&select_results);
-
-            response_porters.push(ModeratorMatchedPorter {
-                metadata,
-                entries,
-                select_results,
-                requires_file_viewer,
-            });
-        }
-
-        Ok(ModeratorResponse {
-            entry_input,
-            matched_porters: response_porters,
-        })
+        Some(matched_porters)
     }
 }

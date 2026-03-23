@@ -2,7 +2,7 @@ use sqlx::{query, sqlite::SqlitePool};
 use tokio::sync::OnceCell;
 
 use crate::{
-    moderator::{Entries, EntryInput, is_entry_supported},
+    entry::{Entries, EntryInput, is_entry_supported},
     porter::{Metadata, Porter as _, js::JsPorter},
     prelude::*,
 };

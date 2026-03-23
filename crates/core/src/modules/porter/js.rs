@@ -14,7 +14,7 @@ mod inner {
     use utils::compile::to_js;
 
     use crate::{
-        moderator::{Entries, EntryInput},
+        entry::{Entries, EntryInput},
         operation::{
             InstallOperation, ModifyOperation, ReintegrateOperation, RepairOperation,
             UninstallOperation, UpdateOperation,
@@ -27,12 +27,16 @@ mod inner {
     #[serde(rename_all = "snake_case")]
     pub struct JsPorter {
         pub(crate) id: String,
+        #[serde(skip)]
         pub(crate) script: String,
         pub(crate) metadata: Metadata,
         pub(crate) entries: Entries,
 
+        #[serde(skip)]
         pub(crate) entry_input: Option<EntryInput>,
+        #[serde(skip)]
         pub(crate) select_results: Option<HashMap<String, JsonValue>>,
+        #[serde(skip)]
         pub(crate) config_values: Option<HashMap<String, Value>>,
     }
 

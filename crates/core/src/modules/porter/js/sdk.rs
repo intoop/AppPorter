@@ -9,8 +9,8 @@ fn export() {
     types
         .register::<crate::transaction::task::CategoryEnum<crate::transaction::task::Forward>>()
         .register::<crate::porter::Metadata>()
-        .register::<crate::moderator::Entries>()
-        .register::<crate::moderator::EntryInput>()
+        .register::<crate::entry::Entries>()
+        .register::<crate::entry::EntryInput>()
         .register::<crate::library::NewApp>()
         .register::<crate::operation::Operation>();
 

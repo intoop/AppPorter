@@ -8,7 +8,7 @@ use super::runtime::{
     JsResultExt as _, JsRuntime, execute_porter_function, from_js_value, load_porter_module,
 };
 use crate::{
-    moderator::{Entries, EntryInput},
+    entry::{Entries, EntryInput},
     operation::InstallOperation,
     porter::{Config, Metadata, Porter as _, js::JsPorter},
     prelude::*,

@@ -1,5 +1,5 @@
 pub use database::PorterDatabase;
-pub use inner::{CURRENT_PORTER, Config, Metadata, Porter};
+pub use inner::{CURRENT_PORTER, Config, DynPorter, Metadata, Porter, PorterDto};
 
 mod database;
 pub mod js;
@@ -7,6 +7,7 @@ pub mod js;
 mod inner {
     use std::{
         collections::HashMap,
+        fmt::Debug,
         sync::{Arc, RwLock},
     };
 
@@ -16,21 +17,13 @@ mod inner {
     use tokio::sync::Mutex;
 
     use crate::{
-        moderator::{Entries, EntryInput},
+        entry::{Entries, EntryInput},
         operation::{
             InstallOperation, ModifyOperation, ReintegrateOperation, RepairOperation,
             UninstallOperation, UpdateOperation,
         },
         prelude::*,
     };
-
-    impl std::fmt::Debug for dyn Porter + Send + Sync {
-        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str("Porter(..)")
-        }
-    }
-
-    type DynPorter = Box<dyn Porter + Send + Sync>;
 
     #[derive(Debug)]
     pub struct CurrentPorter(RwLock<Option<Arc<Mutex<DynPorter>>>>);
@@ -61,6 +54,13 @@ mod inner {
         pub(crate) version: String,
         pub(crate) author: String,
         pub(crate) description: String,
+    }
+
+    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+    #[serde(rename_all = "snake_case")]
+    pub struct PorterDto {
+        pub(crate) metadata: Metadata,
+        pub(crate) entries: Entries,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
@@ -109,7 +109,7 @@ mod inner {
     }
 
     #[async_trait]
-    pub trait Porter {
+    pub trait Porter: Send + Sync + Debug {
         async fn from_id(id: &str) -> Result<Self>
         where
             Self: Sized;
@@ -121,6 +121,13 @@ mod inner {
         fn metadata(&self) -> Metadata;
 
         fn entries(&self) -> Entries;
+
+        fn to_dto(&self) -> PorterDto {
+            PorterDto {
+                metadata: self.metadata(),
+                entries: self.entries(),
+            }
+        }
 
         async fn select(&mut self, entry_input: EntryInput) -> Result<HashMap<String, Value>>;
 
@@ -175,4 +182,6 @@ mod inner {
             })
         }
     }
+
+    pub type DynPorter = Box<dyn Porter>;
 }

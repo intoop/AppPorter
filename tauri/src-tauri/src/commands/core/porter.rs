@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use appporter_core::{
-    moderator::EntryInput,
+    entry::EntryInput,
     operation::InstallOperation,
     porter::{CURRENT_PORTER, Config, Metadata, PorterDatabase},
 };
