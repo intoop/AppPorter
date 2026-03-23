@@ -1,18 +1,11 @@
-use sqlx::{query, sqlite::SqlitePool};
+use sqlx::{Row as _, query, sqlite::SqlitePool};
 use tokio::sync::OnceCell;
 
 use crate::{
     entry::{Entries, EntryInput, is_entry_supported},
-    porter::{Metadata, Porter as _, js::JsPorter},
+    porter::{Metadata, Porter as _, PorterDto, js::JsPorter},
     prelude::*,
 };
-
-#[derive(Debug, Clone)]
-pub struct PorterEntriesRecord {
-    pub(crate) identifier: String,
-    pub(crate) version: String,
-    pub(crate) entries: Entries,
-}
 
 #[derive(Debug, Clone)]
 pub struct PorterDatabase {
@@ -80,8 +73,6 @@ impl PorterDatabase {
         column: &str,
         definition: &str,
     ) -> Result<()> {
-        use sqlx::Row as _;
-
         let pragma_sql = format!("PRAGMA table_info({table})");
         let rows = query(&pragma_sql).fetch_all(&self.pool).await?;
         let has_column = rows
@@ -117,8 +108,6 @@ impl PorterDatabase {
     }
 
     async fn index_porter(&self, file_path: &Path) -> Result<()> {
-        use sqlx::Row as _;
-
         let file_path_str = file_path.to_str().context("Invalid file path")?;
 
         let metadata_result = std::fs::metadata(file_path)?;
@@ -192,8 +181,6 @@ impl PorterDatabase {
     }
 
     pub async fn get_metadata(&self, identifier: &str) -> Result<Option<Metadata>> {
-        use sqlx::Row as _;
-
         let row: Option<(String, String, Option<String>, String, String, String)> = query(
             "SELECT identifier, name, icon, version, author, description FROM porter_metadata WHERE identifier = ?",
         )
@@ -224,8 +211,6 @@ impl PorterDatabase {
     }
 
     pub async fn get_all_metadata(&self) -> Result<Vec<Metadata>> {
-        use sqlx::Row as _;
-
         let rows: Vec<(String, String, Option<String>, String, String, String)> = query(
             "SELECT identifier, name, icon, version, author, description FROM porter_metadata",
         )
@@ -260,8 +245,6 @@ impl PorterDatabase {
     }
 
     pub async fn get_entries(&self, identifier: &str) -> Result<Option<Entries>> {
-        use sqlx::Row as _;
-
         let entries_json: Option<String> =
             query("SELECT entries_json FROM porter_metadata WHERE identifier = ?")
                 .bind(identifier)
@@ -274,33 +257,24 @@ impl PorterDatabase {
             .transpose()
     }
 
-    pub async fn get_matching_porters(
-        &self,
-        entry_input: &EntryInput,
-    ) -> Result<Vec<PorterEntriesRecord>> {
-        use sqlx::Row as _;
-
+    pub async fn get_matching_porters(&self, entry_input: &EntryInput) -> Option<Vec<PorterDto>> {
         let rows = query("SELECT identifier, version, entries_json FROM porter_metadata")
             .fetch_all(&self.pool)
-            .await?;
+            .await
+            .ok()?;
         let mut matched = Vec::new();
 
         for row in rows {
             let identifier: String = row.get(0);
-            let version: String = row.get(1);
             let entries_json: String = row.get(2);
-            let entries: Entries = serde_json::from_str(&entries_json)?;
+            let entries: Entries = serde_json::from_str(&entries_json).ok()?;
 
             if is_entry_supported(&entries, entry_input) {
-                matched.push(PorterEntriesRecord {
-                    identifier,
-                    version,
-                    entries,
-                });
+                matched.push(JsPorter::from_id(&identifier).await.ok()?.to_dto());
             }
         }
 
-        Ok(matched)
+        Some(matched)
     }
 }
 

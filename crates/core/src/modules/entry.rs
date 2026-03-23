@@ -1,11 +1,8 @@
 pub(crate) use inner::is_entry_supported;
-pub use inner::{Entries, EntryInput, get_entry_input, get_matching_porters};
+pub use inner::{Entries, EntryInput, get_entry_input};
 
 mod inner {
-    use crate::{
-        porter::{Porter as _, PorterDatabase, PorterDto, js::JsPorter},
-        prelude::*,
-    };
+    use crate::prelude::*;
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
@@ -202,23 +199,5 @@ mod inner {
         }
 
         None
-    }
-
-    pub async fn get_matching_porters(entry_input: EntryInput) -> Option<Vec<PorterDto>> {
-        let matched = PorterDatabase::global()
-            .await
-            .ok()?
-            .get_matching_porters(&entry_input)
-            .await
-            .ok()?;
-
-        let mut matched_porters: Vec<PorterDto> = Vec::with_capacity(matched.len());
-
-        for porter in matched {
-            let js_porter = JsPorter::from_id(&porter.identifier).await.ok()?;
-            matched_porters.push(js_porter.to_dto());
-        }
-
-        Some(matched_porters)
     }
 }
