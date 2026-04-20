@@ -12,9 +12,9 @@ use crate::{
 #[serde(rename_all = "snake_case")]
 pub(crate) enum PathShim<M: Mode> {
     #[serde(rename = "path_shim.add")]
-    Add(Add<M>),
+    Add(PathShimAdd<M>),
     #[serde(rename = "path_shim.delete")]
-    Delete(Delete<M>),
+    Delete(PathShimDelete<M>),
 }
 
 impl Category<Forward> for PathShim<Forward> {
@@ -36,7 +36,7 @@ impl Category<Inverse> for PathShim<Inverse> {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct Add<M: Mode> {
+pub(crate) struct PathShimAdd<M: Mode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     scope: Scope,
@@ -50,7 +50,7 @@ pub(crate) struct Add<M: Mode> {
 }
 
 #[async_trait]
-impl Task<Forward> for Add<Forward> {
+impl Task<Forward> for PathShimAdd<Forward> {
     fn progress(&self) -> bool {
         false
     }
@@ -59,7 +59,7 @@ impl Task<Forward> for Add<Forward> {
         let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
             .context("Failed to check path shim state")?;
         let existed_before = handle.bin_path.exists();
-        Ok(CategoryEnum::PathShim(PathShim::Add(Add {
+        Ok(CategoryEnum::PathShim(PathShim::Add(PathShimAdd {
             task_mode: std::marker::PhantomData,
             scope: self.scope,
             main_library_path: self.main_library_path.clone(),
@@ -113,14 +113,14 @@ impl TaskCommit<Forward> for AddForwardHandle {
 }
 
 #[async_trait]
-impl Task<Inverse> for Add<Inverse> {
+impl Task<Inverse> for PathShimAdd<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
     async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
         if self.existed_before.unwrap_or(true) {
-            Ok(CategoryEnum::PathShim(PathShim::Add(Add {
+            Ok(CategoryEnum::PathShim(PathShim::Add(PathShimAdd {
                 task_mode: std::marker::PhantomData,
                 scope: self.scope,
                 main_library_path: self.main_library_path.clone(),
@@ -130,7 +130,7 @@ impl Task<Inverse> for Add<Inverse> {
                 existed_before: None,
             })))
         } else {
-            Ok(CategoryEnum::PathShim(PathShim::Add(Add {
+            Ok(CategoryEnum::PathShim(PathShim::Add(PathShimAdd {
                 task_mode: std::marker::PhantomData,
                 scope: self.scope,
                 main_library_path: PathBuf::default(),
@@ -188,7 +188,7 @@ impl TaskCommit<Inverse> for AddInverseHandle {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct Delete<M: Mode> {
+pub(crate) struct PathShimDelete<M: Mode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     scope: Scope,
@@ -200,7 +200,7 @@ pub(crate) struct Delete<M: Mode> {
 }
 
 #[async_trait]
-impl Task<Forward> for Delete<Forward> {
+impl Task<Forward> for PathShimDelete<Forward> {
     fn progress(&self) -> bool {
         false
     }
@@ -218,7 +218,7 @@ impl Task<Forward> for Delete<Forward> {
             None
         };
 
-        Ok(CategoryEnum::PathShim(PathShim::Delete(Delete {
+        Ok(CategoryEnum::PathShim(PathShim::Delete(PathShimDelete {
             task_mode: std::marker::PhantomData,
             scope: self.scope,
             main_library_path: self.main_library_path.clone(),
@@ -253,14 +253,14 @@ impl TaskCommit<Forward> for DeleteForwardHandle {
 }
 
 #[async_trait]
-impl Task<Inverse> for Delete<Inverse> {
+impl Task<Inverse> for PathShimDelete<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
     async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
         if let Some((target_path_str, is_gui)) = &self.restore_info {
-            Ok(CategoryEnum::PathShim(PathShim::Delete(Delete {
+            Ok(CategoryEnum::PathShim(PathShim::Delete(PathShimDelete {
                 task_mode: std::marker::PhantomData,
                 scope: self.scope,
                 main_library_path: self.main_library_path.clone(),
@@ -268,7 +268,7 @@ impl Task<Inverse> for Delete<Inverse> {
                 restore_info: Some((target_path_str.clone(), *is_gui)),
             })))
         } else {
-            Ok(CategoryEnum::PathShim(PathShim::Delete(Delete {
+            Ok(CategoryEnum::PathShim(PathShim::Delete(PathShimDelete {
                 task_mode: std::marker::PhantomData,
                 scope: Scope::CurrentUser,
                 main_library_path: PathBuf::default(),

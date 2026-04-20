@@ -111,14 +111,6 @@ export const commands = {
 
 /** user-defined types **/
 
-export type Add<M> = {
-    scope: Scope;
-    main_library_path: string;
-    name: string;
-    target_path: string;
-    is_gui: boolean;
-    existed_before?: boolean | null;
-};
 export type App = {
     id: string;
     timestamp_add: string;
@@ -159,41 +151,21 @@ export type CategoryEnum<M> =
     | Registry<M>
     | Shortcut<M>;
 export type Config = { all: Section[]; archive: Section[]; dir: Section[]; executable: Section[] };
-export type Copy<M> = { from: string; to: string; to_existed_before?: boolean | null };
-export type Copy<M> = { from: string; to: string; to_existed_before?: boolean | null };
-export type Create<M> = {
-    shortcut_dir_path: ShortcutPath;
-    shortcut_name: string;
-    shortcut_icon_path: string | null;
-    target_path: string;
-    existed_before?: boolean | null;
-};
-export type Create<M> = { key_path: RegistryKeyPath; value: [string, string][] };
 export type DefaultInstallPreferences = {
     library_path: string;
     scope: Scope;
     all_users: InstallOptions;
     current_user: InstallOptions;
 };
-export type Delete<M> = { path: string; path_existed_before?: boolean | null };
-export type Delete<M> = {
-    scope: Scope;
-    main_library_path: string;
-    name: string;
-    restore_info?: [string, boolean] | null;
-};
-export type Delete<M> = {
-    shortcut_path: ShortcutPath;
-    shortcut_name: string;
-    restore_target_path?: string | null;
-    restore_icon_path?: string | null;
-};
 export type Dir<M> =
-    | { "dir.copy": Copy<M> }
-    | { "dir.move": Move<M> }
-    | { "dir.delete": Delete<M> };
+    | { "dir.copy": DirCopy<M> }
+    | { "dir.move": DirMove<M> }
+    | { "dir.delete": DirDelete<M> };
+export type DirCopy<M> = { from: string; to: string; to_existed_before?: boolean | null };
+export type DirDelete<M> = { path: string; path_existed_before?: boolean | null };
 export type DirEntry = Record<string, never>;
 export type DirEntryInput = { path: string; parent_path: string; name: string };
+export type DirMove<M> = { from: string; to: string; to_existed_before?: boolean | null };
 export type Disk = {
     mount_point: string;
     disk_type: string;
@@ -231,7 +203,8 @@ export type Extract<M> = {
     destination_path: string;
     password: string | null;
 };
-export type File<M> = { "file.copy": Copy<M> };
+export type File<M> = { "file.copy": FileCopy<M> };
+export type FileCopy<M> = { from: string; to: string; to_existed_before?: boolean | null };
 export type FileEntry = { supported_extensions: string[] };
 export type FileEntryInput = { path: string; parent_path: string; name: string; extension: string };
 export type FileTreeNode = {
@@ -290,7 +263,6 @@ export type ModifyOperation = {
     deriving: boolean;
     tasks: CategoryEnum<Forward>[];
 };
-export type Move<M> = { from: string; to: string; to_existed_before?: boolean | null };
 export type NewApp = {
     id: string;
     name: string;
@@ -311,10 +283,29 @@ export type Operation =
     | { repair: RepairOperation };
 export type OtherEntry = Record<string, never>;
 export type OtherEntryInput = { value: string };
-export type PathShim<M> = { "path_shim.add": Add<M> } | { "path_shim.delete": Delete<M> };
+export type PathShim<M> =
+    | { "path_shim.add": PathShimAdd<M> }
+    | { "path_shim.delete": PathShimDelete<M> };
+export type PathShimAdd<M> = {
+    scope: Scope;
+    main_library_path: string;
+    name: string;
+    target_path: string;
+    is_gui: boolean;
+    existed_before?: boolean | null;
+};
+export type PathShimDelete<M> = {
+    scope: Scope;
+    main_library_path: string;
+    name: string;
+    restore_info?: [string, boolean] | null;
+};
 export type PorterDto = { metadata: Metadata; entries: Entries };
 export type Preferences = { install_preferences: DefaultInstallPreferences };
-export type Registry<M> = { "registry.create": Create<M> } | { "registry.remove": Remove<M> };
+export type Registry<M> =
+    | { "registry.create": RegistryCreate<M> }
+    | { "registry.remove": Remove<M> };
+export type RegistryCreate<M> = { key_path: RegistryKeyPath; value: [string, string][] };
 export type RegistryKeyPath =
     | { uninstall: { scope: Scope; name: string } }
     | { custom: { scope: Scope; path: string } };
@@ -344,7 +335,22 @@ export type Settings = {
     color: string;
     run_as_admin: boolean;
 };
-export type Shortcut<M> = { "shortcut.create": Create<M> } | { "shortcut.delete": Delete<M> };
+export type Shortcut<M> =
+    | { "shortcut.create": ShortcutCreate<M> }
+    | { "shortcut.delete": ShortcutDelete<M> };
+export type ShortcutCreate<M> = {
+    shortcut_dir_path: ShortcutPath;
+    shortcut_name: string;
+    shortcut_icon_path: string | null;
+    target_path: string;
+    existed_before?: boolean | null;
+};
+export type ShortcutDelete<M> = {
+    shortcut_path: ShortcutPath;
+    shortcut_name: string;
+    restore_target_path?: string | null;
+    restore_icon_path?: string | null;
+};
 export type ShortcutPath =
     | "desktop"
     | { start_menu: { scope: Scope; id: string } }

@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
-use super::{Forward, HandleForwardEnum, Inverse, HandleInverseEnum, Task, TaskCommit};
+use super::{Forward, HandleForwardEnum, HandleInverseEnum, Inverse, Task, TaskCommit};
 use crate::{
     prelude::*,
     transaction::task::{Category, CategoryEnum, Handle, Mode},
@@ -11,7 +11,7 @@ use crate::{
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Registry<M: Mode> {
     #[serde(rename = "registry.create")]
-    Create(Create<M>),
+    Create(RegistryCreate<M>),
     #[serde(rename = "registry.remove")]
     Remove(Remove<M>),
 }
@@ -87,7 +87,7 @@ impl RegistryKeyPath {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct Create<M: Mode> {
+pub(crate) struct RegistryCreate<M: Mode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     key_path: RegistryKeyPath,
@@ -95,7 +95,7 @@ pub(crate) struct Create<M: Mode> {
 }
 
 #[async_trait]
-impl Task<Forward> for Create<Forward> {
+impl Task<Forward> for RegistryCreate<Forward> {
     fn progress(&self) -> bool {
         false
     }
@@ -112,7 +112,7 @@ impl Task<Forward> for Create<Forward> {
             }
         }
 
-        Ok(CategoryEnum::Registry(Registry::Create(Create {
+        Ok(CategoryEnum::Registry(Registry::Create(RegistryCreate {
             task_mode: std::marker::PhantomData,
             key_path: self.key_path.clone(),
             value: vec![
@@ -134,13 +134,13 @@ impl Task<Forward> for Create<Forward> {
 
 #[derive(Debug)]
 pub(crate) struct CreateForwardHandle {
-    task: Create<Forward>,
+    task: RegistryCreate<Forward>,
 }
 
 #[async_trait]
 impl TaskCommit<Forward> for CreateForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        let Create {
+        let RegistryCreate {
             task_mode: _,
             key_path,
             value,
@@ -164,7 +164,7 @@ impl TaskCommit<Forward> for CreateForwardHandle {
 }
 
 #[async_trait]
-impl Task<Inverse> for Create<Inverse> {
+impl Task<Inverse> for RegistryCreate<Inverse> {
     fn progress(&self) -> bool {
         false
     }
@@ -190,7 +190,7 @@ impl Task<Inverse> for Create<Inverse> {
                 .filter_map(|(k, v)| v.map(|val| (k, val)))
                 .collect();
 
-            Ok(CategoryEnum::Registry(Registry::Create(Create {
+            Ok(CategoryEnum::Registry(Registry::Create(RegistryCreate {
                 task_mode: std::marker::PhantomData,
                 key_path: self.key_path.clone(),
                 value: restore_values,
@@ -293,7 +293,7 @@ impl Task<Forward> for Remove<Forward> {
             }
         }
 
-        Ok(CategoryEnum::Registry(Registry::Create(Create {
+        Ok(CategoryEnum::Registry(Registry::Create(RegistryCreate {
             task_mode: std::marker::PhantomData,
             key_path: self.key_path.clone(),
             value: vec![

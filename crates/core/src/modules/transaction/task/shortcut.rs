@@ -14,9 +14,9 @@ use crate::{
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Shortcut<M: Mode> {
     #[serde(rename = "shortcut.create")]
-    Create(Create<M>),
+    Create(ShortcutCreate<M>),
     #[serde(rename = "shortcut.delete")]
-    Delete(Delete<M>),
+    Delete(ShortcutDelete<M>),
 }
 
 impl Category<Forward> for Shortcut<Forward> {
@@ -71,7 +71,7 @@ impl ShortcutPath {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct Create<M: Mode> {
+pub(crate) struct ShortcutCreate<M: Mode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     shortcut_dir_path: ShortcutPath,
@@ -84,7 +84,7 @@ pub(crate) struct Create<M: Mode> {
 }
 
 #[async_trait]
-impl Task<Forward> for Create<Forward> {
+impl Task<Forward> for ShortcutCreate<Forward> {
     fn progress(&self) -> bool {
         false
     }
@@ -97,7 +97,7 @@ impl Task<Forward> for Create<Forward> {
             .join(format!("{}.lnk", self.shortcut_name));
         let existed_before = path.exists();
 
-        Ok(CategoryEnum::Shortcut(Shortcut::Create(Create {
+        Ok(CategoryEnum::Shortcut(Shortcut::Create(ShortcutCreate {
             task_mode: std::marker::PhantomData,
             shortcut_dir_path: self.shortcut_dir_path.clone(),
             shortcut_name: self.shortcut_name.clone(),
@@ -146,7 +146,7 @@ impl TaskCommit<Forward> for CreateForwardHandle {
 }
 
 #[async_trait]
-impl Task<Inverse> for Create<Inverse> {
+impl Task<Inverse> for ShortcutCreate<Inverse> {
     fn progress(&self) -> bool {
         false
     }
@@ -154,7 +154,7 @@ impl Task<Inverse> for Create<Inverse> {
     async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
         let existed = self.existed_before.unwrap_or(false);
         if existed {
-            Ok(CategoryEnum::Shortcut(Shortcut::Create(Create {
+            Ok(CategoryEnum::Shortcut(Shortcut::Create(ShortcutCreate {
                 task_mode: std::marker::PhantomData,
                 shortcut_dir_path: self.shortcut_dir_path.clone(),
                 shortcut_name: self.shortcut_name.clone(),
@@ -163,7 +163,7 @@ impl Task<Inverse> for Create<Inverse> {
                 existed_before: None,
             })))
         } else {
-            Ok(CategoryEnum::Shortcut(Shortcut::Delete(Delete {
+            Ok(CategoryEnum::Shortcut(Shortcut::Delete(ShortcutDelete {
                 task_mode: std::marker::PhantomData,
                 shortcut_path: self.shortcut_dir_path.clone(),
                 shortcut_name: self.shortcut_name.clone(),
@@ -214,7 +214,7 @@ impl TaskCommit<Inverse> for CreateInverseHandle {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct Delete<M: Mode> {
+pub(crate) struct ShortcutDelete<M: Mode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     shortcut_path: ShortcutPath,
@@ -228,7 +228,7 @@ pub(crate) struct Delete<M: Mode> {
 }
 
 #[async_trait]
-impl Task<Forward> for Delete<Forward> {
+impl Task<Forward> for ShortcutDelete<Forward> {
     fn progress(&self) -> bool {
         false
     }
@@ -246,7 +246,7 @@ impl Task<Forward> for Delete<Forward> {
             None
         };
 
-        Ok(CategoryEnum::Shortcut(Shortcut::Delete(Delete {
+        Ok(CategoryEnum::Shortcut(Shortcut::Delete(ShortcutDelete {
             task_mode: std::marker::PhantomData,
             shortcut_path: self.shortcut_path.clone(),
             shortcut_name: self.shortcut_name.clone(),
@@ -286,14 +286,14 @@ impl TaskCommit<Forward> for DeleteForwardHandle {
 }
 
 #[async_trait]
-impl Task<Inverse> for Delete<Inverse> {
+impl Task<Inverse> for ShortcutDelete<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
     async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
         if self.restore_target_path.is_some() {
-            Ok(CategoryEnum::Shortcut(Shortcut::Create(Create {
+            Ok(CategoryEnum::Shortcut(Shortcut::Create(ShortcutCreate {
                 task_mode: std::marker::PhantomData,
                 shortcut_dir_path: self.shortcut_path.clone(),
                 shortcut_name: self.shortcut_name.clone(),
@@ -302,7 +302,7 @@ impl Task<Inverse> for Delete<Inverse> {
                 existed_before: None,
             })))
         } else {
-            Ok(CategoryEnum::Shortcut(Shortcut::Delete(Delete {
+            Ok(CategoryEnum::Shortcut(Shortcut::Delete(ShortcutDelete {
                 task_mode: std::marker::PhantomData,
                 shortcut_path: self.shortcut_path.clone(),
                 shortcut_name: self.shortcut_name.clone(),

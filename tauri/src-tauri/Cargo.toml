@@ -28,8 +28,8 @@
     tauri = { version = "2.10.3", features = [
     ] }
     tauri-plugin-clipboard-manager = "2.3.2"
-    tauri-plugin-dialog = "2.6.0"
-    tauri-plugin-prevent-default = "4.0.4"
+    tauri-plugin-dialog = "2.7.0"
+    tauri-plugin-prevent-default = "5.0.0"
     tauri-plugin-window-state = "2.4.1"
     tauri-specta = { version = "2.0.0-rc.21", features = [
         "derive",
@@ -38,7 +38,7 @@
 
 [target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
     tauri-plugin-autostart = "2.5.1"
-    tauri-plugin-single-instance = "2.4.0"
+    tauri-plugin-single-instance = "2.4.1"
 
 [lints]
     workspace = true

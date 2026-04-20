@@ -17,7 +17,7 @@ use crate::{
 #[serde(rename_all = "snake_case")]
 pub(crate) enum File<M: Mode> {
     #[serde(rename = "file.copy")]
-    Copy(Copy<M>),
+    Copy(FileCopy<M>),
 }
 
 impl Category<Forward> for File<Forward> {
@@ -37,7 +37,7 @@ impl Category<Inverse> for File<Inverse> {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct Copy<M: Mode> {
+pub(crate) struct FileCopy<M: Mode> {
     #[serde(skip)]
     task_mode: std::marker::PhantomData<M>,
     from: PathBuf,
@@ -48,14 +48,14 @@ pub(crate) struct Copy<M: Mode> {
 }
 
 #[async_trait]
-impl Task<Forward> for Copy<Forward> {
+impl Task<Forward> for FileCopy<Forward> {
     fn progress(&self) -> bool {
         true
     }
 
     async fn get_rollback_task(&self) -> Result<CategoryEnum<Inverse>> {
         let to_existed_before = self.to.exists();
-        Ok(CategoryEnum::File(File::Copy(Copy {
+        Ok(CategoryEnum::File(File::Copy(FileCopy {
             task_mode: std::marker::PhantomData,
             from: PathBuf::default(),
             to: self.to.clone(),
@@ -100,21 +100,21 @@ impl TaskCommit<Forward> for CopyForwardHandle {
 }
 
 #[async_trait]
-impl Task<Inverse> for Copy<Inverse> {
+impl Task<Inverse> for FileCopy<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
     async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
         if self.to_existed_before.unwrap_or(false) {
-            Ok(CategoryEnum::File(File::Copy(Copy {
+            Ok(CategoryEnum::File(File::Copy(FileCopy {
                 task_mode: std::marker::PhantomData,
                 from: self.from.clone(),
                 to: self.to.clone(),
                 to_existed_before: None,
             })))
         } else {
-            Ok(CategoryEnum::File(File::Copy(Copy {
+            Ok(CategoryEnum::File(File::Copy(FileCopy {
                 task_mode: std::marker::PhantomData,
                 from: PathBuf::default(),
                 to: PathBuf::default(),
