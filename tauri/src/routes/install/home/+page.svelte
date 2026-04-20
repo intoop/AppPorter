@@ -2,7 +2,7 @@
     import { goto } from "$app/navigation";
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
-    import * as Dialog from "$lib/components/ui/dialog/index.js";
+    import PorterSelect from "$lib/components/PorterSelect.svelte";
     import { Input } from "$lib/components/ui/input";
     import { ChevronRight, Clipboard, File, FolderOpen, X } from "@lucide/svelte";
     import { open } from "@tauri-apps/plugin-dialog";
@@ -18,11 +18,6 @@
     let selectedPorterIdentifier = $state("");
 
     const canContinue = $derived(Boolean(input.trim()));
-
-    const selectedPorter = $derived(
-        matchedPorters.find((porter) => porter.metadata.identifier === selectedPorterIdentifier) ??
-            null,
-    );
 
     async function handlePaste() {
         const text = await readText();
@@ -82,6 +77,17 @@
                 return;
             }
 
+            if (porters.length === 1) {
+                installState.set({
+                    porterIdentifier: porters[0].metadata.identifier,
+                    entryInput,
+                    metadata: porters[0].metadata,
+                    entries: porters[0].entries,
+                });
+                goto("/install/config");
+                return;
+            }
+
             pendingEntryInput = entryInput;
             selectedPorterIdentifier = porters[0].metadata.identifier;
             porterDialogOpen = true;
@@ -99,16 +105,10 @@
         selectedPorterIdentifier = "";
     }
 
-    function handlePorterConfirm() {
+    function handlePorterConfirm(matched: PorterDto) {
         if (!pendingEntryInput) {
             inputError = "Missing entry input. Please try again.";
             porterDialogOpen = false;
-            return;
-        }
-
-        const matched = selectedPorter;
-        if (!matched) {
-            inputError = "Please select a porter.";
             return;
         }
 
@@ -200,44 +200,10 @@
     </div>
 </div>
 
-<Dialog.Root bind:open={porterDialogOpen}>
-    <Dialog.Content>
-        <Dialog.Header>
-            <Dialog.Title>Select Porter</Dialog.Title>
-            <Dialog.Description>
-                Multiple porters can handle this input. Choose one to continue.
-            </Dialog.Description>
-        </Dialog.Header>
-
-        <div class="max-h-80 space-y-2 overflow-y-auto pr-1">
-            {#each matchedPorters as porter (porter.metadata.identifier)}
-                <button
-                    type="button"
-                    class="hover:bg-muted w-full rounded-md border p-3 text-left transition-colors {selectedPorterIdentifier ===
-                    porter.metadata.identifier
-                        ? 'border-primary bg-muted'
-                        : 'border-border'}"
-                    onclick={() => (selectedPorterIdentifier = porter.metadata.identifier)}
-                >
-                    <div class="font-medium">{porter.metadata.name}</div>
-                    <div class="text-muted-foreground text-xs">
-                        {porter.metadata.author} • {porter.metadata.version}
-                    </div>
-                    <div class="text-muted-foreground mt-1 text-xs">
-                        {porter.metadata.identifier}
-                    </div>
-                    {#if porter.metadata.description}
-                        <div class="text-muted-foreground mt-1 text-sm">
-                            {porter.metadata.description}
-                        </div>
-                    {/if}
-                </button>
-            {/each}
-        </div>
-
-        <Dialog.Footer>
-            <Button variant="outline" onclick={handlePorterDialogCancel}>Cancel</Button>
-            <Button onclick={handlePorterConfirm} disabled={!selectedPorter}>Continue</Button>
-        </Dialog.Footer>
-    </Dialog.Content>
-</Dialog.Root>
+<PorterSelect
+    bind:open={porterDialogOpen}
+    bind:selectedPorterIdentifier
+    porters={matchedPorters}
+    onCancel={handlePorterDialogCancel}
+    onConfirm={handlePorterConfirm}
+/>

@@ -57,13 +57,25 @@
         installState.set({ ...porterState, selectResults, configValues });
     });
 
+    function normalizeSelectResults(
+        values: Partial<Record<string, JsonValue>>,
+    ): Record<string, JsonValue> {
+        const normalized: Record<string, JsonValue> = {};
+        for (const [key, value] of Object.entries(values)) {
+            if (value !== undefined) {
+                normalized[key] = value;
+            }
+        }
+        return normalized;
+    }
+
     async function loadConfig(state: PorterInstallState) {
         loading = true;
         loadError = null;
         try {
-            const selected =
-                state.selectResults ??
-                (await commands.getPorterSelect(state.porterIdentifier, state.entryInput));
+            const selectedRaw =
+                state.selectResults ?? (await commands.porterSelect(state.entryInput));
+            const selected = normalizeSelectResults(selectedRaw);
             selectResults = selected;
 
             const requiresFileViewer =
@@ -77,11 +89,7 @@
                 return;
             }
 
-            const result = await commands.getPorterConfig(
-                state.porterIdentifier,
-                state.entryInput,
-                selected,
-            );
+            const result = await commands.getPorterConfig();
             config = result;
 
             const availableSections = getSections(result, state.entryInput.type);
@@ -258,9 +266,7 @@
 {#if porterState}
     <Install
         bind:open={showInstallProgress}
-        porterIdentifier={porterState.porterIdentifier}
         entryInput={porterState.entryInput}
-        {selectResults}
         {configValues}
         metadata={porterState.metadata}
     />

@@ -8,31 +8,22 @@
         type EntryInput,
         type JsonValue,
         type Metadata,
-        type Task,
-        type Forward,
         type InstallOperation,
         type Operation,
+        type CategoryEnum,
+        type Forward,
     } from "$lib/bindings";
 
     interface Props {
-        porterIdentifier: string;
         entryInput: EntryInput;
-        selectResults: Record<string, JsonValue>;
         configValues: Record<string, JsonValue>;
         metadata?: Metadata;
         open: boolean;
     }
 
-    let {
-        porterIdentifier,
-        entryInput,
-        selectResults,
-        configValues,
-        metadata,
-        open = $bindable(false),
-    }: Props = $props();
+    let { entryInput, configValues, metadata, open = $bindable(false) }: Props = $props();
 
-    let operationTasks = $state<Task<Forward>[]>([]);
+    let operationTasks = $state<CategoryEnum<Forward>[]>([]);
     let plannedOperation = $state<InstallOperation | null>(null);
     let operation = $state<Operation | null>(null);
     let copiedIds = $state<Record<string, boolean>>({});
@@ -47,12 +38,7 @@
 
     async function planInstall() {
         try {
-            const result = await commands.planPorterInstall(
-                porterIdentifier,
-                entryInput,
-                selectResults,
-                configValues,
-            );
+            const result = await commands.planPorterInstall(configValues);
 
             if (result) {
                 plannedOperation = result;
