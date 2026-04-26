@@ -3,7 +3,7 @@ use tokio::sync::OnceCell;
 
 use crate::{
     entry::{Entries, EntryInput, is_entry_supported},
-    porter::{Metadata, Porter as _, PorterDto, js::JsPorter},
+    porter::{Metadata, Porter, PorterDto},
     prelude::*,
 };
 
@@ -122,7 +122,7 @@ impl PorterDatabase {
             .and_then(|s| s.to_str())
             .context("Invalid file name")?;
 
-        let porter = JsPorter::from_id(file_name).await?;
+        let porter = Porter::from_id(file_name).await?;
         let metadata = porter.metadata();
         let entries = porter.entries();
         let entries_json = serde_json::to_string(&entries)?;
@@ -270,7 +270,7 @@ impl PorterDatabase {
             let entries: Entries = serde_json::from_str(&entries_json).ok()?;
 
             if is_entry_supported(&entries, entry_input) {
-                matched.push(JsPorter::from_id(&identifier).await.ok()?.to_dto());
+                matched.push(Porter::from_id(&identifier).await.ok()?.to_dto());
             }
         }
 

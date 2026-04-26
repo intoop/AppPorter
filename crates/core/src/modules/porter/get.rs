@@ -10,9 +10,9 @@ use super::runtime::{
 use crate::{
     entry::{Entries, EntryInput},
     operation::InstallOperation,
-    porter::{Config, Metadata, Porter as _, js::JsPorter},
+    porter::{Config, Metadata, Porter},
     prelude::*,
-    transaction::task::{Forward, CategoryEnum},
+    transaction::task::{CategoryEnum, Forward},
 };
 
 async fn module_export<T: DeserializeOwned + Send + Sync + 'static>(
@@ -61,7 +61,7 @@ pub(crate) async fn entries(script: &str) -> Result<Entries> {
 }
 
 pub(crate) async fn select(
-    porter: &JsPorter,
+    porter: &Porter,
     entry_input: EntryInput,
 ) -> Result<HashMap<String, JsonValue>> {
     let runtime = JsRuntime::new().await?;
@@ -86,7 +86,7 @@ pub(crate) async fn select(
     .await
 }
 
-pub(crate) async fn config(porter: &JsPorter) -> Result<Config> {
+pub(crate) async fn config(porter: &Porter) -> Result<Config> {
     let entry_input = porter
         .entry_input
         .as_ref()
@@ -106,7 +106,7 @@ pub(crate) async fn config(porter: &JsPorter) -> Result<Config> {
     .await
 }
 
-pub(crate) async fn plan_install(porter: &JsPorter) -> Result<InstallOperation> {
+pub(crate) async fn plan_install(porter: &Porter) -> Result<InstallOperation> {
     let entry_input = porter
         .entry_input
         .as_ref()
@@ -138,7 +138,7 @@ pub(crate) async fn plan_install(porter: &JsPorter) -> Result<InstallOperation> 
 }
 
 pub(crate) async fn plan_operation(
-    porter: &JsPorter,
+    porter: &Porter,
     func_name: &str,
 ) -> Result<Vec<CategoryEnum<Forward>>> {
     execute_porter_function(&porter.id, porter.script(), func_name, true, |_| {
