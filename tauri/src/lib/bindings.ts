@@ -21,6 +21,9 @@ export const commands = {
     async getAllPorterMetadata(): Promise<Metadata[]> {
         return await TAURI_INVOKE("get_all_porter_metadata");
     },
+    async setCurrentPorter(porterId: string): Promise<null> {
+        return await TAURI_INVOKE("set_current_porter", { porterId });
+    },
     async porterSelect(entryInput: EntryInput): Promise<Partial<{ [key in string]: JsonValue }>> {
         return await TAURI_INVOKE("porter_select", { entryInput });
     },

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use appporter_core::{
     entry::EntryInput,
     operation::InstallOperation,
-    porter::{CURRENT_PORTER, Config, Metadata, PorterDatabase},
+    porter::{CURRENT_PORTER, Config, Metadata, Porter, PorterDatabase},
 };
 use serde_json::Value;
 
@@ -18,6 +18,13 @@ pub(crate) async fn get_all_porter_metadata() -> Result<Vec<Metadata>> {
         .get_all_metadata()
         .await
         .e()
+}
+
+#[command(async)]
+#[specta]
+pub(crate) async fn set_current_porter(porter_id: String) -> Result<()> {
+    let porter = Porter::from_id(&porter_id).await.e()?;
+    CURRENT_PORTER.set(Some(porter)).e()
 }
 
 #[command(async)]

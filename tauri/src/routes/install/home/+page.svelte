@@ -12,7 +12,7 @@
 
     let input = $state("");
     let inputError = $state("");
-    let porterDialogOpen = $state(false);
+    let porterSelectOpen = $state(false);
     let pendingEntryInput = $state<EntryInput | null>(null);
     let matchedPorters = $state<PorterDto[]>([]);
     let selectedPorterIdentifier = $state("");
@@ -78,50 +78,57 @@
             }
 
             if (porters.length === 1) {
+                const porter = porters[0];
                 installState.set({
-                    porterIdentifier: porters[0].metadata.identifier,
+                    porterIdentifier: porter.metadata.identifier,
                     entryInput,
-                    metadata: porters[0].metadata,
-                    entries: porters[0].entries,
+                    metadata: porter.metadata,
+                    entries: porter.entries,
                 });
+                await commands.setCurrentPorter(porter.metadata.identifier);
                 goto("/install/config");
-                return;
+            } else {
+                pendingEntryInput = entryInput;
+                matchedPorters = porters;
+                selectedPorterIdentifier = "";
+                porterSelectOpen = true;
             }
-
-            pendingEntryInput = entryInput;
-            selectedPorterIdentifier = porters[0].metadata.identifier;
-            porterDialogOpen = true;
-            matchedPorters = [...porters];
         } catch (error) {
             console.error(error);
             inputError = "Failed to detect installer source. Please try again.";
         }
     }
 
-    function handlePorterDialogCancel() {
-        porterDialogOpen = false;
-        pendingEntryInput = null;
-        matchedPorters = [];
-        selectedPorterIdentifier = "";
-    }
+    $effect(() => {
+        if (porterSelectOpen || !pendingEntryInput) return;
 
-    function handlePorterConfirm(matched: PorterDto) {
-        if (!pendingEntryInput) {
-            inputError = "Missing entry input. Please try again.";
-            porterDialogOpen = false;
-            return;
+        if (selectedPorterIdentifier) {
+            const porter = matchedPorters.find(
+                (p) => p.metadata.identifier === selectedPorterIdentifier,
+            );
+            if (!porter) return;
+
+            const entryInput = pendingEntryInput;
+            pendingEntryInput = null;
+            matchedPorters = [];
+            selectedPorterIdentifier = "";
+
+            installState.set({
+                porterIdentifier: porter.metadata.identifier,
+                entryInput,
+                metadata: porter.metadata,
+                entries: porter.entries,
+            });
+
+            (async () => {
+                await commands.setCurrentPorter(porter.metadata.identifier);
+                goto("/install/config");
+            })();
+        } else {
+            pendingEntryInput = null;
+            matchedPorters = [];
         }
-
-        installState.set({
-            porterIdentifier: matched.metadata.identifier,
-            entryInput: pendingEntryInput,
-            metadata: matched.metadata,
-            entries: matched.entries,
-        });
-
-        handlePorterDialogCancel();
-        goto("/install/config");
-    }
+    });
 </script>
 
 <div class="flex h-full flex-col items-center justify-center overflow-y-auto p-8">
@@ -201,9 +208,7 @@
 </div>
 
 <PorterSelect
-    bind:open={porterDialogOpen}
+    bind:open={porterSelectOpen}
     bind:selectedPorterIdentifier
     porters={matchedPorters}
-    onCancel={handlePorterDialogCancel}
-    onConfirm={handlePorterConfirm}
 />

@@ -7,16 +7,12 @@
         open: boolean;
         porters: PorterDto[];
         selectedPorterIdentifier: string;
-        onCancel?: () => void;
-        onConfirm?: (porter: PorterDto) => void;
     };
 
     let {
         open = $bindable(false),
         porters,
         selectedPorterIdentifier = $bindable(""),
-        onCancel,
-        onConfirm,
     }: Props = $props();
 
     const selectedPorter = $derived(
@@ -24,14 +20,13 @@
     );
 
     function handleCancel() {
-        onCancel?.();
+        selectedPorterIdentifier = "";
+        open = false;
     }
 
     function handleConfirm() {
-        if (!selectedPorter) {
-            return;
-        }
-        onConfirm?.(selectedPorter);
+        if (!selectedPorter) return;
+        open = false;
     }
 </script>
 
