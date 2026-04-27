@@ -127,7 +127,7 @@ pub(super) fn from_js_value<'js, T: DeserializeOwned>(
     let json_str = js_ctx
         .json_stringify(value)
         .map_js_error(js_ctx)?
-        .ok_or_else(|| anyhow!("Failed to stringify JS value"))?
+        .ok_or_else(|| anyhow!("Porter function returned undefined — it must return a JSON-serializable value"))?
         .to_string()
         .map_js_error(js_ctx)?;
     serde_json::from_str(&json_str).with_context(|| format!("Failed to parse: {json_str}"))
