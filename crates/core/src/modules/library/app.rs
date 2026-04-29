@@ -5,7 +5,7 @@ use crate::{
     entry::Entries,
     preferences::Preferences,
     prelude::*,
-    transaction::task::{Forward, Inverse, CategoryEnum},
+    transaction::task::{CategoryEnum, Forward, Inverse},
 };
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]

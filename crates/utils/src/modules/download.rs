@@ -14,9 +14,9 @@ pub struct DownloadProgress {
 
 pub async fn from_url(url: &str, tx: &OptionalSender<DownloadProgress>) -> Result<PathBuf> {
     let temp_dir = std::env::temp_dir().join("AppPorter").join("Downloads");
-    tokio::fs::create_dir_all(&temp_dir).await.with_context(|| {
-        format!("Failed to create download directory {}", temp_dir.display())
-    })?;
+    tokio::fs::create_dir_all(&temp_dir)
+        .await
+        .with_context(|| format!("Failed to create download directory {}", temp_dir.display()))?;
 
     let url_path = url
         .split('/')
@@ -31,9 +31,9 @@ pub async fn from_url(url: &str, tx: &OptionalSender<DownloadProgress>) -> Resul
         .content_length()
         .context("Failed to get content length")?;
 
-    let mut file = tokio::fs::File::create(&file_path).await.with_context(|| {
-        format!("Failed to create file {}", file_path.display())
-    })?;
+    let mut file = tokio::fs::File::create(&file_path)
+        .await
+        .with_context(|| format!("Failed to create file {}", file_path.display()))?;
     let mut downloaded: u64 = 0;
     let mut stream = res.bytes_stream();
 

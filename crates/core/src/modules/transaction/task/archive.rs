@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use utils::archive;
 
-use super::{Forward, HandleForwardEnum, Inverse, HandleInverseEnum, Task, TaskCommit, progress};
+use super::{Forward, HandleForwardEnum, HandleInverseEnum, Inverse, Task, TaskCommit, progress};
 use crate::{
     prelude::*,
     transaction::task::{Category, CategoryEnum, Handle, Mode},

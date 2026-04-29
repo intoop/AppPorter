@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use path_shim::{AddHandle, DeleteHandle, InitHandle};
 use utils::path_shim;
 
-use super::{Forward, HandleForwardEnum, Inverse, HandleInverseEnum, Task, TaskCommit};
+use super::{Forward, HandleForwardEnum, HandleInverseEnum, Inverse, Task, TaskCommit};
 use crate::{
     prelude::*,
     transaction::task::{Category, CategoryEnum, Handle, Mode},
