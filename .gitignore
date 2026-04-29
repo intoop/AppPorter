@@ -14,6 +14,7 @@
 .windsurf
 .idea
 CLAUDE.md
+AGENTS.md
 
 **/target/
 **/src-tauri/gen
