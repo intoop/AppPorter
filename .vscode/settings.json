@@ -1,5 +1,4 @@
 {
     "eslint.validate": ["javascript", "typescript", "svelte"],
-    "knip.configFilePath": "./tauri/knip.json",
-    "rust-analyzer.cargo.target": "x86_64-pc-windows-msvc"
+    "knip.configFilePath": "./tauri/knip.json"
 }

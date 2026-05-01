@@ -2,7 +2,7 @@ use std::process::Stdio;
 
 use tokio::process::Command;
 
-use crate::{archive::extract_all, prelude::*};
+use crate::{archive::extract_all, prelude::*, types::Scoop};
 
 pub async fn program(path: &Path) -> Result<()> {
     let output = Command::new(path)

@@ -1,6 +1,6 @@
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
-use crate::prelude::*;
+use crate::{prelude::*, types::Scoop};
 
 pub fn read(scope: &Scope, var: &str) -> Result<String> {
     let key = resolve_scope(*scope)?;

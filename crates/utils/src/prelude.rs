@@ -5,4 +5,4 @@ pub(crate) use async_trait::async_trait;
 pub(crate) use serde::{Deserialize, Serialize};
 pub(crate) use specta::Type;
 
-pub(crate) use crate::{mpsc::OptionalSender, types::Scope};
+pub(crate) use crate::mpsc::OptionalSender;
