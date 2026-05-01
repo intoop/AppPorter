@@ -2,6 +2,8 @@ pub(crate) use std::path::{Path, PathBuf};
 
 pub(crate) use anyhow::{Context, Result, anyhow};
 pub(crate) use appporter_utils as utils;
-pub(crate) use appporter_utils::{mpsc::OptionalSender, types::Scope};
+pub(crate) use appporter_utils::mpsc::OptionalSender;
+#[cfg(windows)]
+pub(crate) use appporter_utils::windows::types::Scope;
 pub(crate) use serde::{Deserialize, Serialize};
 pub(crate) use specta::Type;

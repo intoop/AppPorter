@@ -9,7 +9,7 @@ use crate::{
     prelude::*,
     transaction::{
         progress,
-        task::{Category, CategoryEnum, Handle, Mode},
+        tasks::{Category, CategoryEnum, Handle, Mode},
     },
 };
 

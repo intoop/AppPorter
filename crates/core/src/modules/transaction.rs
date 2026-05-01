@@ -1,6 +1,6 @@
 pub(crate) mod helper;
 pub(crate) mod progress;
-pub(crate) mod task;
+pub(crate) mod tasks;
 
 pub(crate) use inner::Transaction;
 mod inner {
@@ -8,7 +8,7 @@ mod inner {
         prelude::*,
         transaction::{
             progress,
-            task::{HandleEnum, TaskEnum},
+            tasks::{HandleEnum, TaskEnum},
         },
     };
 

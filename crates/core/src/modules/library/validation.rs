@@ -1,7 +1,7 @@
 use crate::{
     library::{app::AppValidationStatus, database::AppDatabase},
     prelude::*,
-    transaction::task::{CategoryEnum, Forward},
+    transaction::tasks::{CategoryEnum, Forward},
 };
 
 impl AppDatabase {

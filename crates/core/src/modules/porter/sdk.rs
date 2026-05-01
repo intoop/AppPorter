@@ -7,7 +7,7 @@ fn export() {
     let mut types = specta::TypeCollection::default();
 
     types
-        .register::<crate::transaction::task::CategoryEnum<crate::transaction::task::Forward>>()
+        .register::<crate::transaction::tasks::CategoryEnum<crate::transaction::tasks::Forward>>()
         .register::<crate::porter::Metadata>()
         .register::<crate::entry::Entries>()
         .register::<crate::entry::EntryInput>()
@@ -40,15 +40,19 @@ fn export() {
         .export_to("../../porters/types/types.d.ts", &types)
         .unwrap();
 
+    #[cfg(windows)]
     let functions = specta::function::collect_functions![
-        crate::transaction::helper::get_file_metadata,
-        crate::transaction::helper::extract_file,
-        crate::transaction::helper::get_library,
-        crate::transaction::helper::join_paths,
-        crate::transaction::helper::generate_app_id,
-        crate::transaction::helper::select_path,
-        crate::transaction::helper::archive_select_path,
+        crate::transaction::helper::definitions::get_file_metadata,
+        crate::transaction::helper::definitions::extract_file,
+        crate::transaction::helper::definitions::get_library,
+        crate::transaction::helper::definitions::join_paths,
+        crate::transaction::helper::definitions::generate_app_id,
+        crate::transaction::helper::definitions::select_path,
+        crate::transaction::helper::definitions::archive_select_path,
     ](&mut types);
+
+    #[cfg(not(windows))]
+    let functions = specta::function::collect_functions![](&mut types);
 
     export_functions_to_dts(&functions, "../../porters/types/types.d.ts").unwrap();
 }

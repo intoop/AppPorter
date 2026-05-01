@@ -1,7 +1,9 @@
 pub use inner::Preferences;
 
 mod inner {
-    use utils::{config_file::ConfigFile, system_info::get_system_drive_letter};
+    use utils::config_file::ConfigFile;
+    #[cfg(windows)]
+    use utils::system_info::get_system_drive_letter;
 
     use crate::prelude::*;
 
@@ -27,11 +29,20 @@ mod inner {
         fn default() -> Self {
             Self {
                 install_preferences: DefaultInstallPreferences {
-                    library_path: PathBuf::from(format!(
-                        r"{}:\{}",
-                        get_system_drive_letter(),
-                        "AppPorter-Library"
-                    )),
+                    library_path: {
+                        #[cfg(windows)]
+                        {
+                            PathBuf::from(format!(
+                                r"{}:\{}",
+                                get_system_drive_letter(),
+                                "AppPorter-Library"
+                            ))
+                        }
+
+                        #[cfg(not(windows))]
+                        PathBuf::new()
+                    },
+                    #[cfg(windows)]
                     scope: Scope::CurrentUser,
                     all_users: InstallOptions {
                         desktop_shortcut: false,
@@ -54,6 +65,7 @@ mod inner {
     #[serde(default)]
     pub(crate) struct DefaultInstallPreferences {
         pub(crate) library_path: PathBuf,
+        #[cfg(windows)]
         pub(crate) scope: Scope,
         pub(crate) all_users: InstallOptions,
         pub(crate) current_user: InstallOptions,

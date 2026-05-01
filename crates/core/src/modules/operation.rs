@@ -9,7 +9,7 @@ mod inner {
         prelude::*,
         transaction::{
             Transaction,
-            task::{CategoryEnum, Forward, TaskEnum},
+            tasks::{CategoryEnum, Forward, TaskEnum},
         },
     };
 

@@ -6,8 +6,12 @@ use rquickjs::{
     loader::{BuiltinLoader, BuiltinResolver},
 };
 
-use super::helpers::{build_helper_wrappers_script, build_types_module_script, register_helpers};
-use crate::prelude::*;
+use crate::{
+    porter::helpers::{
+        build_helper_wrappers_script, build_types_module_script, definitions::register_helpers,
+    },
+    prelude::*,
+};
 
 pub(super) struct JsRuntime {
     pub(super) context: AsyncContext,

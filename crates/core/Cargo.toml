@@ -22,6 +22,8 @@
     specta-typescript = { workspace = true }
     sqlx = { workspace = true }
     tokio = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
     windows-registry = { workspace = true }
 
 [lints]

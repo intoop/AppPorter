@@ -10,7 +10,7 @@ use crate::{
     operation::InstallOperation,
     porter::{Config, Metadata, Porter},
     prelude::*,
-    transaction::task::{CategoryEnum, Forward},
+    transaction::tasks::{CategoryEnum, Forward},
 };
 
 pub(crate) async fn metadata(script: &str) -> Result<Metadata> {

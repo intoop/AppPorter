@@ -1,6 +1,15 @@
+#[cfg(windows)]
+#[path = "helpers/windows.rs"]
+pub(super) mod definitions;
+
+#[cfg(not(windows))]
+pub(super) mod definitions {
+    crate::porter::helpers::define_helpers! {}
+}
+
 use std::{fmt::Write as _, future::Future};
 
-use rquickjs::{Ctx, Exception, Function, Object, Value};
+use rquickjs::{Ctx, Exception, Value};
 
 use crate::prelude::*;
 
@@ -18,13 +27,14 @@ macro_rules! is_async_bool {
         false
     };
 }
+use is_async_bool;
 
 macro_rules! register_helper_internal {
     (async, $name:ident, $js_ctx:expr, ($($arg:ident : $ty:ty),*), $body:expr) => {
         $js_ctx.globals().set(
             stringify!($name),
             Function::new($js_ctx.clone(), move |ctx: Ctx<'_>, $($arg: $ty),*| -> rquickjs::Result<String> {
-                run_async_helper(ctx.clone(), async move {
+                crate::porter::helpers::run_async_helper(ctx.clone(), async move {
                     $body
                 })
             })?
@@ -37,14 +47,15 @@ macro_rules! register_helper_internal {
                 let res: Result<String> = { $body };
                 res.map_err(|e: anyhow::Error| {
                     ctx.throw(
-                        Exception::from_message(ctx.clone(), &e.to_string())
-                            .map_or_else(|_| Value::new_undefined(ctx.clone()), Exception::into_value),
+                        rquickjs::Exception::from_message(ctx.clone(), &e.to_string())
+                            .map_or_else(|_| rquickjs::Value::new_undefined(ctx.clone()), rquickjs::Exception::into_value),
                     )
                 })
             })?
         )?;
     };
 }
+use register_helper_internal;
 
 macro_rules! define_helpers {
     (
@@ -56,101 +67,37 @@ macro_rules! define_helpers {
             }
         ),* $(,)?
     ) => {
-        const JS_HELPERS: &[JsHelperDescriptor] = &[
+        pub(super) const JS_HELPERS: &[crate::porter::helpers::JsHelperDescriptor] = &[
             $(
-                JsHelperDescriptor {
+                crate::porter::helpers::JsHelperDescriptor {
                     js_name: stringify!($name),
                     parse_json_result: $is_json,
-                    is_async: is_async_bool!($kind),
+                    is_async: crate::porter::helpers::is_async_bool!($kind),
                 },
             )*
         ];
 
-        pub(super) fn register_helpers(js_ctx: &Ctx<'_>) -> Result<()> {
+        pub(crate) fn register_helpers(js_ctx: &rquickjs::Ctx<'_>) -> anyhow::Result<()> {
             let globals = js_ctx.globals();
 
-            let console = Object::new(js_ctx.clone())?;
-            console.set("log", Function::new(js_ctx.clone(), |_msg: String| {})?)?;
+            let console = rquickjs::Object::new(js_ctx.clone())?;
+            console.set("log", rquickjs::Function::new(js_ctx.clone(), |_msg: String| {})?)?;
             globals.set("console", console)?;
 
             $(
-                register_helper_internal!($kind, $name, js_ctx, ($($arg : $ty),*), $body);
+                crate::porter::helpers::register_helper_internal!($kind, $name, js_ctx, ($($arg : $ty),*), $body);
             )*
 
             Ok(())
         }
     };
 }
-
-define_helpers! {
-    getFileMetadata(path: String) {
-        async,
-        json: true,
-        impl: {
-            crate::transaction::helper::get_file_metadata(&path)
-                .await
-                .map(|metadata| serde_json::to_string(&metadata).unwrap_or_else(|_| "{}".to_string()))
-                .map_err(anyhow::Error::msg)
-        }
-    },
-    extractFile(archive_path: String, selected_path: String, password: Option<String>) {
-        async,
-        json: false,
-        impl: {
-            crate::transaction::helper::extract_file(&archive_path, &selected_path, password.as_deref())
-                .await
-                .map(|path| path.to_string_lossy().to_string())
-                .map_err(anyhow::Error::msg)
-        }
-    },
-    getLibrary(library_id: Option<String>) {
-        async,
-        json: false,
-        impl: {
-            crate::transaction::helper::get_library(library_id.as_deref())
-                .await
-                .map(|path| path.to_string_lossy().to_string())
-                .map_err(anyhow::Error::msg)
-        }
-    },
-    joinPaths(path1: String, path2: String) {
-        sync,
-        json: false,
-        impl: {
-            Ok(crate::transaction::helper::join_paths(&path1, &path2).to_string_lossy().to_string())
-        }
-    },
-    generateAppId() {
-        sync,
-        json: false,
-        impl: {
-            crate::transaction::helper::generate_app_id().map_err(anyhow::Error::msg)
-        }
-    },
-    selectPath(path: String) {
-        async,
-        json: false,
-        impl: {
-            crate::transaction::helper::select_path(&path)
-                .await
-                .map_err(anyhow::Error::msg)
-        }
-    },
-    archiveSelectPath(path: String) {
-        async,
-        json: false,
-        impl: {
-            crate::transaction::helper::archive_select_path(&path)
-                .await
-                .map_err(anyhow::Error::msg)
-        }
-    }
-}
+use define_helpers;
 
 fn run_async_helper<T, E, F>(ctx: Ctx<'_>, future: F) -> rquickjs::Result<T>
 where
     E: std::fmt::Display,
-    F: Future<Output = std::result::Result<T, E>>,
+    F: Future<Output = Result<T, E>>,
 {
     tokio::task::block_in_place(|| {
         tokio::runtime::Handle::current().block_on(async move {
@@ -167,7 +114,7 @@ where
 pub(super) fn build_helper_wrappers_script() -> String {
     let mut script = String::new();
 
-    for helper in JS_HELPERS {
+    for helper in definitions::JS_HELPERS {
         let _ = writeln!(
             script,
             "const __original{0} = globalThis.{0};",
@@ -196,7 +143,7 @@ pub(super) fn build_helper_wrappers_script() -> String {
 pub(super) fn build_types_module_script() -> String {
     let mut script = String::new();
 
-    for helper in JS_HELPERS {
+    for helper in definitions::JS_HELPERS {
         let _ = writeln!(
             script,
             "export const {0} = (...args) => globalThis.{0}(...args);",

@@ -7,7 +7,7 @@ use utils::{
 use super::{Forward, HandleForwardEnum, HandleInverseEnum, Inverse, Task, TaskCommit};
 use crate::{
     prelude::*,
-    transaction::task::{Category, CategoryEnum, Handle, Mode},
+    transaction::tasks::{Category, CategoryEnum, Handle, Mode},
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
