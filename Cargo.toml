@@ -1,7 +1,4 @@
 [workspace]
-    exclude = [
-        "crates/shim",
-    ]
     members = [
         "crates/*",
         "tauri/src-tauri",
