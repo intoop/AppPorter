@@ -1,5 +1,5 @@
 use tokio::process::Command;
-use utils::system_info::get_user_sid;
+use utils::windows::system_info::get_user_sid;
 
 use crate::prelude::*;
 
