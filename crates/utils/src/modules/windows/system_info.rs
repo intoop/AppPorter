@@ -15,9 +15,7 @@ pub fn get_elevated() -> Result<bool> {
 
 #[must_use]
 pub fn get_system_drive_letter() -> String {
-    std::env::var("windir")
-        .map(|s| s[..1].to_owned())
-        .unwrap_or("C".to_owned())
+    std::env::var("windir").map_or("C".to_owned(), |s| s[..1].to_owned())
 }
 
 pub fn get_username() -> Result<String> {

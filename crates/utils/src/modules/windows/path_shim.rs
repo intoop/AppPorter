@@ -1,7 +1,10 @@
-use crate::{env_var, prelude::*};
+use crate::{
+    prelude::*,
+    windows::{env_var, types::Scope},
+};
 
-const SHIM_CLI_BIN: &[u8] = include_bytes!("../../resources/appporter-shim-cli.exe");
-const SHIM_GUI_BIN: &[u8] = include_bytes!("../../resources/appporter-shim-gui.exe");
+const SHIM_CLI_BIN: &[u8] = include_bytes!("../../../resources/appporter-shim-cli.exe");
+const SHIM_GUI_BIN: &[u8] = include_bytes!("../../../resources/appporter-shim-gui.exe");
 
 #[derive(Debug)]
 pub struct InitHandle {

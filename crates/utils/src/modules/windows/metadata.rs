@@ -3,7 +3,7 @@ use serde_json::Value;
 use systemicons::get_icon;
 use tokio::process::Command;
 
-use crate::{pe, prelude::*, types::ExecutableType};
+use crate::{prelude::*, types::ExecutableType, windows::pe};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub struct ExeDetails {

@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use futures_util::future::BoxFuture;
 use tokio::process::Command;
 
-use crate::prelude::*;
+use crate::{prelude::*, windows::archive};
 
 const EXECUTABLE_EXTENSIONS: [&str; 6] = [".exe", ".bat", ".cmd", ".ps1", ".sh", ".jar"];
 
@@ -336,12 +336,12 @@ pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<V
     }
 
     let output = Command::new(
-        crate::archive::get_7z_path()
+        archive::get_7z_path()
             .await
             .context("Failed to obtain 7-Zip path")?,
     )
     .args(&args)
-    .creation_flags(crate::archive::CREATE_NO_WINDOW)
+    .creation_flags(archive::CREATE_NO_WINDOW)
     .output()
     .await
     .context("Failed to execute archive listing command")?;
@@ -355,6 +355,6 @@ pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<V
     }
 
     let output_str = String::from_utf8_lossy(&output.stdout);
-    let paths = crate::archive::parse_7z_output(&output_str);
+    let paths = archive::parse_7z_output(&output_str);
     Ok(paths)
 }
