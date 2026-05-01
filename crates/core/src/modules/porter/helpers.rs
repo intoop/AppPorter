@@ -1,6 +1,7 @@
 #[cfg(windows)]
-#[path = "helpers/windows.rs"]
-pub(crate) mod definitions;
+pub(crate) mod windows;
+#[cfg(windows)]
+use windows as definitions;
 
 #[cfg(not(windows))]
 pub(crate) mod definitions {
