@@ -3,7 +3,7 @@ pub use inner::Preferences;
 mod inner {
     use utils::config_file::ConfigFile;
     #[cfg(windows)]
-    use utils::system_info::get_system_drive_letter;
+    use utils::windows::system_info::get_system_drive_letter;
 
     use crate::prelude::*;
 

@@ -1,4 +1,3 @@
-pub(crate) mod helper;
 pub(crate) mod progress;
 pub(crate) mod tasks;
 

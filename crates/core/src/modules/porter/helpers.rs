@@ -1,9 +1,9 @@
 #[cfg(windows)]
 #[path = "helpers/windows.rs"]
-pub(super) mod definitions;
+pub(crate) mod definitions;
 
 #[cfg(not(windows))]
-pub(super) mod definitions {
+pub(crate) mod definitions {
     crate::porter::helpers::define_helpers! {}
 }
 
@@ -14,9 +14,65 @@ use rquickjs::{Ctx, Exception, Value};
 use crate::prelude::*;
 
 struct JsHelperDescriptor {
-    js_name: &'static str,
+    rust_name: &'static str,
     parse_json_result: bool,
     is_async: bool,
+}
+
+trait HelperTextResult {
+    fn into_helper_text(self) -> String;
+}
+
+impl HelperTextResult for String {
+    fn into_helper_text(self) -> String {
+        self
+    }
+}
+
+impl HelperTextResult for PathBuf {
+    fn into_helper_text(self) -> String {
+        self.to_string_lossy().into_owned()
+    }
+}
+
+fn serialize_helper_result<T, E>(result: std::result::Result<T, E>) -> Result<String>
+where
+    T: Serialize,
+    E: std::fmt::Display,
+{
+    result
+        .map_err(|e| anyhow!(e.to_string()))
+        .and_then(|value| serde_json::to_string(&value).map_err(anyhow::Error::from))
+}
+
+fn stringify_helper_result<T, E>(result: std::result::Result<T, E>) -> Result<String>
+where
+    T: HelperTextResult,
+    E: std::fmt::Display,
+{
+    result
+        .map(HelperTextResult::into_helper_text)
+        .map_err(|e| anyhow!(e.to_string()))
+}
+
+fn helper_js_name(rust_name: &str) -> String {
+    let mut result = String::new();
+    let mut next_upper = false;
+
+    for (i, c) in rust_name.chars().enumerate() {
+        if c == '_' {
+            next_upper = true;
+        } else if next_upper {
+            result.push(c.to_ascii_uppercase());
+            next_upper = false;
+        } else if i == 0 {
+            result.push(c.to_ascii_lowercase());
+        } else {
+            result.push(c);
+        }
+    }
+
+    result
 }
 
 macro_rules! is_async_bool {
@@ -29,30 +85,74 @@ macro_rules! is_async_bool {
 }
 use is_async_bool;
 
-macro_rules! register_helper_internal {
-    (async, $name:ident, $js_ctx:expr, ($($arg:ident : $ty:ty),*), $body:expr) => {
-        $js_ctx.globals().set(
-            stringify!($name),
-            Function::new($js_ctx.clone(), move |ctx: Ctx<'_>, $($arg: $ty),*| -> rquickjs::Result<String> {
-                crate::porter::helpers::run_async_helper(ctx.clone(), async move {
-                    $body
-                })
-            })?
-        )?;
+macro_rules! is_json_bool {
+    (json) => {
+        true
     };
-    (sync, $name:ident, $js_ctx:expr, ($($arg:ident : $ty:ty),*), $body:expr) => {
-        $js_ctx.globals().set(
-            stringify!($name),
-            Function::new($js_ctx.clone(), move |ctx: Ctx<'_>, $($arg: $ty),*| -> rquickjs::Result<String> {
-                let res: Result<String> = { $body };
-                res.map_err(|e: anyhow::Error| {
-                    ctx.throw(
-                        rquickjs::Exception::from_message(ctx.clone(), &e.to_string())
-                            .map_or_else(|_| rquickjs::Value::new_undefined(ctx.clone()), rquickjs::Exception::into_value),
-                    )
-                })
-            })?
-        )?;
+    (text) => {
+        false
+    };
+}
+use is_json_bool;
+
+macro_rules! define_helper_function {
+    (
+        async fn $name:ident ( $($arg:ident : $ty:ty),* $(,)? ) -> $ret:ty $body:block
+    ) => {
+        #[specta::specta]
+        pub(crate) async fn $name($($arg: $ty),*) -> $ret $body
+    };
+    (
+        sync fn $name:ident ( $($arg:ident : $ty:ty),* $(,)? ) -> $ret:ty $body:block
+    ) => {
+        #[specta::specta]
+        pub(crate) fn $name($($arg: $ty),*) -> $ret $body
+    };
+}
+use define_helper_function;
+
+macro_rules! adapt_helper_result {
+    (json, $result:expr) => {
+        crate::porter::helpers::serialize_helper_result($result)
+    };
+    (text, $result:expr) => {
+        crate::porter::helpers::stringify_helper_result($result)
+    };
+}
+use adapt_helper_result;
+
+macro_rules! register_helper_internal {
+    (async, $format:ident, $name:ident, $js_ctx:expr, ($($arg:ident : $ty:ty),*)) => {
+        {
+            let js_name = crate::porter::helpers::helper_js_name(stringify!($name));
+            $js_ctx.globals().set(
+                js_name.as_str(),
+                rquickjs::Function::new($js_ctx.clone(), move |ctx: rquickjs::Ctx<'_>, $($arg: $ty),*| -> rquickjs::Result<String> {
+                    crate::porter::helpers::run_async_helper(ctx.clone(), async move {
+                        let result = $name($($arg),*).await;
+                        crate::porter::helpers::adapt_helper_result!($format, result)
+                    })
+                })?
+            )?;
+        }
+    };
+    (sync, $format:ident, $name:ident, $js_ctx:expr, ($($arg:ident : $ty:ty),*)) => {
+        {
+            let js_name = crate::porter::helpers::helper_js_name(stringify!($name));
+            $js_ctx.globals().set(
+                js_name.as_str(),
+                rquickjs::Function::new($js_ctx.clone(), move |ctx: rquickjs::Ctx<'_>, $($arg: $ty),*| -> rquickjs::Result<String> {
+                    let result = $name($($arg),*);
+                    let res: Result<String> = crate::porter::helpers::adapt_helper_result!($format, result);
+                    res.map_err(|e: anyhow::Error| {
+                        ctx.throw(
+                            rquickjs::Exception::from_message(ctx.clone(), &e.to_string())
+                                .map_or_else(|_| rquickjs::Value::new_undefined(ctx.clone()), rquickjs::Exception::into_value),
+                        )
+                    })
+                })?
+            )?;
+        }
     };
 }
 use register_helper_internal;
@@ -60,18 +160,21 @@ use register_helper_internal;
 macro_rules! define_helpers {
     (
         $(
-            $name:ident ( $($arg:ident : $ty:ty),* ) {
-                $kind:ident,
-                json: $is_json:literal,
-                impl: $body:expr
-            }
+            #[$format:ident]
+            $kind:ident fn $name:ident ( $($arg:ident : $ty:ty),* $(,)? ) -> $ret:ty $body:block
         ),* $(,)?
     ) => {
+        $(
+            crate::porter::helpers::define_helper_function! {
+                $kind fn $name($($arg: $ty),*) -> $ret $body
+            }
+        )*
+
         pub(super) const JS_HELPERS: &[crate::porter::helpers::JsHelperDescriptor] = &[
             $(
                 crate::porter::helpers::JsHelperDescriptor {
-                    js_name: stringify!($name),
-                    parse_json_result: $is_json,
+                    rust_name: stringify!($name),
+                    parse_json_result: crate::porter::helpers::is_json_bool!($format),
                     is_async: crate::porter::helpers::is_async_bool!($kind),
                 },
             )*
@@ -85,10 +188,16 @@ macro_rules! define_helpers {
             globals.set("console", console)?;
 
             $(
-                crate::porter::helpers::register_helper_internal!($kind, $name, js_ctx, ($($arg : $ty),*), $body);
+                crate::porter::helpers::register_helper_internal!($kind, $format, $name, js_ctx, ($($arg : $ty),*));
             )*
 
             Ok(())
+        }
+
+        pub(crate) fn collect_functions(
+            types: &mut specta::TypeCollection,
+        ) -> Vec<specta::datatype::Function> {
+            specta::function::collect_functions![$($name),*](types)
         }
     };
 }
@@ -115,11 +224,8 @@ pub(super) fn build_helper_wrappers_script() -> String {
     let mut script = String::new();
 
     for helper in definitions::JS_HELPERS {
-        let _ = writeln!(
-            script,
-            "const __original{0} = globalThis.{0};",
-            helper.js_name
-        );
+        let js_name = helper_js_name(helper.rust_name);
+        let _ = writeln!(script, "const __original{0} = globalThis.{0};", js_name);
 
         let async_prefix = if helper.is_async { "async " } else { "" };
         let parse_wrapper = if helper.parse_json_result {
@@ -133,7 +239,7 @@ pub(super) fn build_helper_wrappers_script() -> String {
         let _ = writeln!(
             script,
             "globalThis.{0} = {1}function(...args) {{ return {2}{3}__original{0}(...args){4}; }};",
-            helper.js_name, async_prefix, parse_wrapper, await_prefix, parse_closer
+            js_name, async_prefix, parse_wrapper, await_prefix, parse_closer
         );
     }
 
@@ -144,10 +250,11 @@ pub(super) fn build_types_module_script() -> String {
     let mut script = String::new();
 
     for helper in definitions::JS_HELPERS {
+        let js_name = helper_js_name(helper.rust_name);
         let _ = writeln!(
             script,
             "export const {0} = (...args) => globalThis.{0}(...args);",
-            helper.js_name
+            js_name
         );
     }
 

@@ -1,68 +1,104 @@
-use rquickjs::{Ctx, Function, Object};
+use appporter_utils::id;
+use utils::config_file::ConfigFile as _;
 
 use crate::{porter::helpers::define_helpers, prelude::*};
 
+fn is_preferred_executable(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    [
+        ".exe", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".wsf", ".com", ".scr",
+    ]
+    .iter()
+    .any(|ext| lower.ends_with(ext))
+}
+
+fn choose_default_child_path(
+    nodes: &[utils::windows::file_viewer::FileTreeNode],
+) -> Option<String> {
+    let flat = utils::windows::file_viewer::flatten_tree(nodes).ok()?;
+
+    flat.iter()
+        .find(|node| node.node_type == "file" && is_preferred_executable(&node.path))
+        .map(|node| node.path.clone())
+        .or_else(|| {
+            flat.iter()
+                .find(|node| node.node_type == "file")
+                .map(|node| node.path.clone())
+        })
+        .or_else(|| {
+            flat.iter()
+                .find(|node| node.node_type == "directory")
+                .map(|node| node.path.clone())
+        })
+}
+
 define_helpers! {
-    getFileMetadata(path: String) {
-        async,
-        json: true,
-        impl: {
-            crate::transaction::helper::get_file_metadata(&path)
+    #[json]
+    async fn get_file_metadata(
+        path: String,
+    ) -> std::result::Result<utils::windows::metadata::ExeDetails, String> {
+        utils::windows::metadata::get(&path)
+            .await
+            .map_err(|e| e.to_string())
+    },
+    #[text]
+    async fn extract_file(
+        archive_path: String,
+        selected_path: String,
+        password: Option<String>,
+    ) -> std::result::Result<PathBuf, String> {
+        let target_path = Path::new("");
+
+        utils::windows::archive::extract_file(
+            Path::new(&archive_path),
+            &selected_path,
+            target_path,
+            password.as_deref(),
+        )
+        .await
+        .map_err(|e| e.to_string())?
+        .commit()
+        .await
+        .map_err(|e| e.to_string())?;
+
+        Ok(target_path.to_owned())
+    },
+    #[text]
+    async fn get_library(library_path: Option<String>) -> std::result::Result<PathBuf, String> {
+        if let Some(path) = library_path {
+            Ok(PathBuf::from(path))
+        } else {
+            let preferences = crate::preferences::Preferences::read()
                 .await
-                .map(|metadata| serde_json::to_string(&metadata).unwrap_or_else(|_| "{}".to_string()))
-                .map_err(anyhow::Error::msg)
+                .map_err(|e| e.to_string())?;
+
+            Ok(preferences.install_preferences.library_path)
         }
     },
-    extractFile(archive_path: String, selected_path: String, password: Option<String>) {
-        async,
-        json: false,
-        impl: {
-            crate::transaction::helper::extract_file(&archive_path, &selected_path, password.as_deref())
-                .await
-                .map(|path| path.to_string_lossy().to_string())
-                .map_err(anyhow::Error::msg)
-        }
+    #[text]
+    sync fn join_paths(path1: String, path2: String) -> std::result::Result<PathBuf, String> {
+        Ok(Path::new(&path1).join(path2))
     },
-    getLibrary(library_id: Option<String>) {
-        async,
-        json: false,
-        impl: {
-            crate::transaction::helper::get_library(library_id.as_deref())
-                .await
-                .map(|path| path.to_string_lossy().to_string())
-                .map_err(anyhow::Error::msg)
-        }
+    #[text]
+    sync fn generate_app_id() -> std::result::Result<String, String> {
+        id::generate().map_err(|e| e.to_string())
     },
-    joinPaths(path1: String, path2: String) {
-        sync,
-        json: false,
-        impl: {
-            Ok(crate::transaction::helper::join_paths(&path1, &path2).to_string_lossy().to_string())
-        }
+    #[text]
+    async fn select_path(path: String) -> std::result::Result<String, String> {
+        let nodes = utils::windows::file_viewer::build_file_tree(&path, None)
+            .await
+            .map_err(|e| e.to_string())?;
+
+        choose_default_child_path(&nodes)
+            .ok_or_else(|| format!("No selectable child path found in '{path}'"))
     },
-    generateAppId() {
-        sync,
-        json: false,
-        impl: {
-            crate::transaction::helper::generate_app_id().map_err(anyhow::Error::msg)
-        }
-    },
-    selectPath(path: String) {
-        async,
-        json: false,
-        impl: {
-            crate::transaction::helper::select_path(&path)
-                .await
-                .map_err(anyhow::Error::msg)
-        }
-    },
-    archiveSelectPath(path: String) {
-        async,
-        json: false,
-        impl: {
-            crate::transaction::helper::archive_select_path(&path)
-                .await
-                .map_err(anyhow::Error::msg)
-        }
+    #[text]
+    async fn archive_select_path(path: String) -> std::result::Result<String, String> {
+        let nodes = utils::windows::file_viewer::build_file_tree(&path, None)
+            .await
+            .map_err(|e| e.to_string())?;
+
+        choose_default_child_path(&nodes)
+            .ok_or_else(|| format!("No selectable child path found in archive '{path}'"))
     }
 }
