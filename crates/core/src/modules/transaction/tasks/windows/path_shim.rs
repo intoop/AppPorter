@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use path_shim::{AddHandle, DeleteHandle, InitHandle};
-use utils::path_shim;
+use utils::windows::path_shim;
 
 use crate::{
     prelude::*,

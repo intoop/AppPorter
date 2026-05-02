@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use utils::{
+use utils::windows::{
     shortcut,
     system_info::{get_system_drive_letter, get_username},
 };

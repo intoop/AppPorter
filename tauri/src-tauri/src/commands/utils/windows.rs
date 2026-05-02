@@ -1,4 +1,4 @@
-use appporter_utils::{file_viewer, icon, metadata, open, system_info};
+use appporter_utils::windows::{file_viewer, icon, metadata, open, system_info};
 
 use crate::prelude::*;
 

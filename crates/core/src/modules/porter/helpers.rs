@@ -1,7 +1,7 @@
 #[cfg(windows)]
 pub(crate) mod windows;
 #[cfg(windows)]
-use windows as definitions;
+pub(crate) use windows as definitions;
 
 #[cfg(not(windows))]
 pub(crate) mod definitions {

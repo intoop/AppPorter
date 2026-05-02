@@ -6,7 +6,7 @@ pub(crate) mod utils;
 use crate::prelude::*;
 
 macro_rules! universal_commands {
-    ($($platform_command:path),* $(,)?) => {
+    ($($platform_command:ident $(:: $platform_command_segment:ident)*),* $(,)?) => {
         tauri_specta::Builder::<tauri::Wry>::new()
             .error_handling(tauri_specta::ErrorHandlingMode::Throw)
             .commands(tauri_specta::collect_commands![
@@ -29,7 +29,7 @@ macro_rules! universal_commands {
                 utils::check_url,
                 utils::download_from_url,
                 utils::is_file,
-                $($platform_command,)*
+                $($platform_command $(:: $platform_command_segment)*,)*
             ])
     };
 }

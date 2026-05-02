@@ -1,4 +1,4 @@
-use appporter_app::integration::{cli, context_menu, elevate, exit, theme};
+use appporter_app::integration::windows::{context_menu, elevate, theme};
 
 use crate::prelude::*;
 
