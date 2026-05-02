@@ -5,6 +5,57 @@ pub(crate) mod error;
 pub(crate) mod utils;
 use crate::prelude::*;
 
+macro_rules! universal_commands {
+    ($($platform_command:path),* $(,)?) => {
+        tauri_specta::Builder::<tauri::Wry>::new()
+            .error_handling(tauri_specta::ErrorHandlingMode::Throw)
+            .commands(tauri_specta::collect_commands![
+                core::entry::get_entry_input,
+                core::entry::get_matching_porters,
+                core::library::get_libraries,
+                core::library::get_all_apps,
+                core::porter::get_all_porter_metadata,
+                core::porter::set_current_porter,
+                core::porter::porter_select,
+                core::porter::get_porter_config,
+                core::porter::plan_porter_install,
+                core::operation::execute_operation,
+                core::preferences::read_preferences,
+                core::preferences::save_preferences,
+                app::integration::cli,
+                app::integration::exit,
+                app::settings::read_settings,
+                app::settings::save_settings,
+                utils::check_url,
+                utils::download_from_url,
+                utils::is_file,
+                $($platform_command,)*
+            ])
+    };
+}
+
+#[cfg(not(windows))]
+pub(super) fn build() -> tauri_specta::Builder<tauri::Wry> {
+    universal_commands![]
+}
+
+#[cfg(windows)]
+pub(super) fn build() -> tauri_specta::Builder<tauri::Wry> {
+    universal_commands![
+        app::integration::windows::elevate,
+        app::integration::windows::get_accent_color,
+        app::integration::windows::register_context_menu,
+        app::integration::windows::unregister_context_menu,
+        utils::windows::build_file_tree,
+        utils::windows::flatten_tree,
+        utils::windows::get_disk_list,
+        utils::windows::get_metadata,
+        utils::windows::icon_to_base64,
+        utils::windows::open_program_from_archive,
+        utils::windows::toggle_node_expansion,
+    ]
+}
+
 pub(crate) async fn forward_channel<
     T1: 'static + Send + AsRef<str>,
     T2: 'static + Clone + Send + serde::Serialize,

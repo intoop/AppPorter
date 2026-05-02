@@ -1,9 +1,11 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod commands;
 pub(crate) mod prelude;
 
-use appporter_app::{integration::theme, settings};
+#[cfg(windows)]
+use appporter_app::integration::windows::theme;
+use appporter_app::settings;
 use appporter_core::{library, porter};
 use appporter_utils::config_file::ConfigFile as _;
 use commands::error::CommandError;
@@ -11,7 +13,7 @@ use prelude::*;
 use tauri::Manager as _;
 use tauri_plugin_autostart::ManagerExt as _;
 
-use crate::commands::{app, core, utils};
+use crate::commands::app;
 
 #[tokio::main]
 async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
@@ -50,40 +52,7 @@ async fn run() -> Result<()> {
         .await
         .e()?;
 
-    let builder = tauri_specta::Builder::<tauri::Wry>::new()
-        .error_handling(tauri_specta::ErrorHandlingMode::Throw)
-        .commands(tauri_specta::collect_commands![
-            core::entry::get_entry_input,
-            core::entry::get_matching_porters,
-            core::library::get_libraries,
-            core::library::get_all_apps,
-            core::porter::get_all_porter_metadata,
-            core::porter::set_current_porter,
-            core::porter::porter_select,
-            core::porter::get_porter_config,
-            core::porter::plan_porter_install,
-            core::operation::execute_operation,
-            core::preferences::read_preferences,
-            core::preferences::save_preferences,
-            app::integration::cli,
-            app::integration::elevate,
-            app::integration::exit,
-            app::integration::get_accent_color,
-            app::integration::register_context_menu,
-            app::integration::unregister_context_menu,
-            app::settings::read_settings,
-            app::settings::save_settings,
-            utils::build_file_tree,
-            utils::check_url,
-            utils::download_from_url,
-            utils::flatten_tree,
-            utils::get_disk_list,
-            utils::get_metadata,
-            utils::icon_to_base64,
-            utils::is_file,
-            utils::open_program_from_archive,
-            utils::toggle_node_expansion,
-        ]);
+    let builder = commands::build();
 
     #[cfg(debug_assertions)]
     if let Err(e) = builder.export(
@@ -139,18 +108,21 @@ async fn run() -> Result<()> {
                 .get_webview_window("main")
                 .ok_or("Failed to get main window")?;
 
-            if let Ok(native) = window.hwnd() {
-                let (tx, mut rx) = tokio::sync::mpsc::channel(100);
+            #[cfg(windows)]
+            {
+                if let Ok(native) = window.hwnd() {
+                    let (tx, mut rx) = tokio::sync::mpsc::channel(100);
 
-                let app_handle = app_handle.clone();
+                    let app_handle = app_handle.clone();
 
-                tokio::spawn(async move {
-                    while let Some(color) = rx.recv().await {
-                        let _ = app_handle.emit("theme-color-changed", color);
-                    }
-                });
+                    tokio::spawn(async move {
+                        while let Some(color) = rx.recv().await {
+                            let _ = app_handle.emit("theme-color-changed", color);
+                        }
+                    });
 
-                theme::init_theme(native.0, OptionalSender(Some(tx)));
+                    theme::init_theme(native.0, OptionalSender(Some(tx)));
+                }
             }
 
             let args: Vec<String> = std::env::args().collect();
