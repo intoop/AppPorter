@@ -7,7 +7,7 @@ fn export() {
     let mut types = specta::TypeCollection::default();
 
     types
-        .register::<crate::transaction::tasks::CategoryEnum<crate::transaction::tasks::Forward>>()
+        .register::<crate::transaction::tasks::CategoryList<crate::transaction::tasks::Forward>>()
         .register::<crate::porter::Metadata>()
         .register::<crate::entry::Entries>()
         .register::<crate::entry::EntryInput>()

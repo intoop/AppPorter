@@ -7,13 +7,13 @@ mod inner {
         prelude::*,
         transaction::{
             progress,
-            tasks::{HandleEnum, TaskEnum},
+            tasks::{Handle, Task},
         },
     };
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+    #[derive(Debug)]
     pub(crate) struct Transaction {
-        tasks: Vec<TaskEnum>,
+        tasks: Vec<Box<dyn Task>>,
         stage: Stage,
     }
 
@@ -27,7 +27,7 @@ mod inner {
 
     impl Transaction {
         pub(crate) fn new(
-            tasks: Vec<TaskEnum>,
+            tasks: Vec<Box<dyn Task>>,
             progress_sender: OptionalSender<(String, f32)>,
         ) -> Result<Self> {
             progress::SENDER
@@ -41,44 +41,22 @@ mod inner {
 
         pub(crate) async fn execute(&mut self) -> Result<()> {
             let task_count = self.tasks.len();
-            let mut rollback_tasks: Vec<TaskEnum> = Vec::with_capacity(task_count);
-            let mut handles: Vec<HandleEnum> = Vec::with_capacity(task_count);
+            let mut rollback_tasks: Vec<Box<dyn Task>> = Vec::with_capacity(task_count);
+            let mut handles: Vec<Box<dyn Handle>> = Vec::with_capacity(task_count);
 
-            let mut total_progress = 0.0;
             for (index, task) in self.tasks.iter().enumerate() {
-                let is_progress = match task {
-                    TaskEnum::Forward(task) => task.clone().resolve().progress(),
-                    TaskEnum::Inverse(task) => task.clone().resolve().progress(),
-                };
-                if is_progress {
-                    total_progress += 100.0;
-                } else {
-                    total_progress += 1.0;
-                }
+                progress::SENDER.set_index(index);
+                rollback_tasks.push(task.get_rollback_task().await?);
             }
 
             for (index, task) in self.tasks.iter().enumerate() {
-                match task {
-                    TaskEnum::Forward(task) => {
-                        progress::SENDER.set_index(index);
-                        let rollback_task = task.clone().resolve().get_rollback_task().await?;
-                        rollback_tasks.push(TaskEnum::Inverse(rollback_task));
-                        let execute_handle = task.clone().resolve().prepare().await?;
-                        handles.push(HandleEnum::Forward(execute_handle));
-                    }
-                    TaskEnum::Inverse(task) => {
-                        progress::SENDER.set_index(index);
-                        let rollback_task = task.clone().resolve().get_rollback_task().await?;
-                        rollback_tasks.push(TaskEnum::Forward(rollback_task));
-                        let execute_handle = task.clone().resolve().prepare().await?;
-                        handles.push(HandleEnum::Inverse(execute_handle));
-                    }
-                }
+                progress::SENDER.set_index(index);
+                handles.push(task.prepare().await?);
             }
 
             for (index, handle) in handles.into_iter().enumerate() {
                 if let Err(e) = handle.commit().await {
-                    let mut rollback_handles = Vec::with_capacity(index + 1);
+                    let mut rollback_handles: Vec<Box<dyn Handle>> = Vec::with_capacity(index + 1);
                     for i in (0..=index).rev() {
                         let rollback_handle = rollback_tasks.remove(i).prepare().await?;
                         rollback_handles.push(rollback_handle);

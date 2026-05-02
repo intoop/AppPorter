@@ -5,7 +5,7 @@ use crate::{
     entry::Entries,
     preferences::Preferences,
     prelude::*,
-    transaction::tasks::{CategoryEnum, Forward, Inverse},
+    transaction::tasks::{CategoryList, Forward, Inverse},
 };
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
@@ -26,8 +26,8 @@ pub struct App {
 
     pub(crate) library_path: PathBuf,
 
-    pub(crate) forward_tasks: Vec<CategoryEnum<Forward>>,
-    pub(crate) inverse_tasks: Vec<CategoryEnum<Inverse>>,
+    pub(crate) forward_tasks: Vec<CategoryList<Forward>>,
+    pub(crate) inverse_tasks: Vec<CategoryList<Inverse>>,
 
     pub(crate) validation_status: AppValidationStatus,
 }

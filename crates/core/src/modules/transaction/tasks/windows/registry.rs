@@ -1,10 +1,9 @@
 use async_trait::async_trait;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
-use super::{Forward, HandleForwardEnum, HandleInverseEnum, Inverse, Task, TaskCommit};
 use crate::{
     prelude::*,
-    transaction::tasks::{Category, CategoryEnum, Handle, Mode},
+    transaction::tasks::{Forward, Handle, Inverse, Mode, Task, impl_category},
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -15,24 +14,7 @@ pub(crate) enum Registry<M: Mode> {
     #[serde(rename = "registry.remove")]
     Remove(Remove<M>),
 }
-
-impl Category<Forward> for Registry<Forward> {
-    fn resolve(self) -> Box<dyn Task<Forward>> {
-        match self {
-            Registry::Create(task) => Box::new(task),
-            Registry::Remove(task) => Box::new(task),
-        }
-    }
-}
-
-impl Category<Inverse> for Registry<Inverse> {
-    fn resolve(self) -> Box<dyn Task<Inverse>> {
-        match self {
-            Registry::Create(task) => Box::new(task),
-            Registry::Remove(task) => Box::new(task),
-        }
-    }
-}
+impl_category!(Registry<M> { Create, Remove });
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -95,12 +77,12 @@ pub(crate) struct RegistryCreate<M: Mode> {
 }
 
 #[async_trait]
-impl Task<Forward> for RegistryCreate<Forward> {
+impl Task for RegistryCreate<Forward> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<CategoryEnum<Inverse>> {
+    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
         let key_opt = self.key_path.open();
         let mut old_values = Vec::new();
         let key_existed_before = key_opt.is_some();
@@ -112,8 +94,8 @@ impl Task<Forward> for RegistryCreate<Forward> {
             }
         }
 
-        Ok(CategoryEnum::Registry(Registry::Create(RegistryCreate {
-            task_mode: std::marker::PhantomData,
+        Ok(Box::new(Registry::Create(RegistryCreate {
+            task_mode: std::marker::PhantomData::<Inverse>,
             key_path: self.key_path.clone(),
             value: vec![
                 ("__key_existed".to_string(), key_existed_before.to_string()),
@@ -125,10 +107,8 @@ impl Task<Forward> for RegistryCreate<Forward> {
         })))
     }
 
-    async fn prepare(&self) -> Result<Handle<Forward>> {
-        Ok(HandleForwardEnum::RegistryCreate(CreateForwardHandle {
-            task: self.clone(),
-        }))
+    async fn prepare(&self) -> Result<Box<dyn Handle>> {
+        Ok(Box::new(CreateForwardHandle { task: self.clone() }))
     }
 }
 
@@ -138,7 +118,7 @@ pub(crate) struct CreateForwardHandle {
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for CreateForwardHandle {
+impl Handle for CreateForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let RegistryCreate {
             task_mode: _,
@@ -164,12 +144,12 @@ impl TaskCommit<Forward> for CreateForwardHandle {
 }
 
 #[async_trait]
-impl Task<Inverse> for RegistryCreate<Inverse> {
+impl Task for RegistryCreate<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
+    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
         let key_existed_before = self
             .value
             .iter()
@@ -190,20 +170,20 @@ impl Task<Inverse> for RegistryCreate<Inverse> {
                 .filter_map(|(k, v)| v.map(|val| (k, val)))
                 .collect();
 
-            Ok(CategoryEnum::Registry(Registry::Create(RegistryCreate {
-                task_mode: std::marker::PhantomData,
+            Ok(Box::new(Registry::Create(RegistryCreate {
+                task_mode: std::marker::PhantomData::<Forward>,
                 key_path: self.key_path.clone(),
                 value: restore_values,
             })))
         } else {
-            Ok(CategoryEnum::Registry(Registry::Remove(Remove {
-                task_mode: std::marker::PhantomData,
+            Ok(Box::new(Registry::Remove(Remove {
+                task_mode: std::marker::PhantomData::<Forward>,
                 key_path: self.key_path.clone(),
             })))
         }
     }
 
-    async fn prepare(&self) -> Result<Handle<Inverse>> {
+    async fn prepare(&self) -> Result<Box<dyn Handle>> {
         let key_existed_before = self
             .value
             .iter()
@@ -218,7 +198,7 @@ impl Task<Inverse> for RegistryCreate<Inverse> {
             .and_then(|(_, v)| serde_json::from_str(v).ok())
             .unwrap_or_default();
 
-        Ok(HandleInverseEnum::RegistryCreate(CreateInverseHandle {
+        Ok(Box::new(CreateInverseHandle {
             key_path: self.key_path.clone(),
             old_values,
             key_existed_before,
@@ -234,7 +214,7 @@ pub(crate) struct CreateInverseHandle {
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for CreateInverseHandle {
+impl Handle for CreateInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if self.key_existed_before {
             let key = self
@@ -273,12 +253,12 @@ pub(crate) struct Remove<M: Mode> {
 }
 
 #[async_trait]
-impl Task<Forward> for Remove<Forward> {
+impl Task for Remove<Forward> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<CategoryEnum<Inverse>> {
+    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
         let key_opt = self.key_path.open();
         let mut old_values = Vec::new();
         let key_existed_before = key_opt.is_some();
@@ -293,8 +273,8 @@ impl Task<Forward> for Remove<Forward> {
             }
         }
 
-        Ok(CategoryEnum::Registry(Registry::Create(RegistryCreate {
-            task_mode: std::marker::PhantomData,
+        Ok(Box::new(Registry::Create(RegistryCreate {
+            task_mode: std::marker::PhantomData::<Inverse>,
             key_path: self.key_path.clone(),
             value: vec![
                 ("__key_existed".to_string(), key_existed_before.to_string()),
@@ -306,10 +286,8 @@ impl Task<Forward> for Remove<Forward> {
         })))
     }
 
-    async fn prepare(&self) -> Result<Handle<Forward>> {
-        Ok(HandleForwardEnum::RegistryRemove(RemoveForwardHandle {
-            task: self.clone(),
-        }))
+    async fn prepare(&self) -> Result<Box<dyn Handle>> {
+        Ok(Box::new(RemoveForwardHandle { task: self.clone() }))
     }
 }
 
@@ -319,7 +297,7 @@ pub(crate) struct RemoveForwardHandle {
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for RemoveForwardHandle {
+impl Handle for RemoveForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let Remove {
             task_mode: _,
@@ -337,20 +315,20 @@ impl TaskCommit<Forward> for RemoveForwardHandle {
 }
 
 #[async_trait]
-impl Task<Inverse> for Remove<Inverse> {
+impl Task for Remove<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
-        Ok(CategoryEnum::Registry(Registry::Remove(Remove {
-            task_mode: std::marker::PhantomData,
+    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
+        Ok(Box::new(Registry::Remove(Remove {
+            task_mode: std::marker::PhantomData::<Forward>,
             key_path: self.key_path.clone(),
         })))
     }
 
-    async fn prepare(&self) -> Result<Handle<Inverse>> {
-        Ok(HandleInverseEnum::RegistryRemove(RemoveInverseHandle {}))
+    async fn prepare(&self) -> Result<Box<dyn Handle>> {
+        Ok(Box::new(RemoveInverseHandle {}))
     }
 }
 
@@ -358,7 +336,7 @@ impl Task<Inverse> for Remove<Inverse> {
 pub(crate) struct RemoveInverseHandle {}
 
 #[async_trait]
-impl TaskCommit<Inverse> for RemoveInverseHandle {
+impl Handle for RemoveInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         Ok(())
     }

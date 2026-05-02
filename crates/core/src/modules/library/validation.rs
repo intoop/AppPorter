@@ -1,7 +1,7 @@
 use crate::{
     library::{app::AppValidationStatus, database::AppDatabase},
     prelude::*,
-    transaction::tasks::{CategoryEnum, Forward},
+    transaction::tasks::{CategoryList, Forward},
 };
 
 impl AppDatabase {
@@ -41,30 +41,30 @@ impl AppDatabase {
     }
 }
 
-fn validate_file_tasks(tasks: &[CategoryEnum<Forward>]) -> bool {
+fn validate_file_tasks(tasks: &[CategoryList<Forward>]) -> bool {
     for task in tasks {
-        if let CategoryEnum::File(_) = task {}
+        if let CategoryList::File(_) = task {}
     }
     true
 }
 
-fn validate_registry_tasks(tasks: &[CategoryEnum<Forward>]) -> bool {
+fn validate_registry_tasks(tasks: &[CategoryList<Forward>]) -> bool {
     for task in tasks {
-        if let CategoryEnum::Registry(_) = task {}
+        if let CategoryList::Registry(_) = task {}
     }
     true
 }
 
-fn validate_path_tasks(tasks: &[CategoryEnum<Forward>]) -> bool {
+fn validate_path_tasks(tasks: &[CategoryList<Forward>]) -> bool {
     for task in tasks {
-        if let CategoryEnum::PathShim(_) = task {}
+        if let CategoryList::PathShim(_) = task {}
     }
     true
 }
 
-fn validate_shortcut_tasks(tasks: &[CategoryEnum<Forward>]) -> bool {
+fn validate_shortcut_tasks(tasks: &[CategoryList<Forward>]) -> bool {
     for task in tasks {
-        if let CategoryEnum::Shortcut(_) = task {}
+        if let CategoryList::Shortcut(_) = task {}
     }
     true
 }

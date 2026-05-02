@@ -126,8 +126,8 @@ export type App = {
     porter_version: string;
     porter_entries: Entries;
     library_path: string;
-    forward_tasks: CategoryEnum<Forward>[];
-    inverse_tasks: CategoryEnum<Inverse>[];
+    forward_tasks: CategoryList<Forward>[];
+    inverse_tasks: CategoryList<Inverse>[];
     validation_status: AppValidationStatus;
 };
 export type AppNameEntry = { supported_app_names: string[] };
@@ -146,7 +146,7 @@ export type ArchiveEntryInput = {
     name: string;
     password: string | null;
 };
-export type CategoryEnum<M> =
+export type CategoryList<M> =
     | Archive<M>
     | Dir<M>
     | File<M>
@@ -232,7 +232,7 @@ export type InputType =
     | "path";
 export type InstallOperation = {
     new_app: NewApp;
-    tasks: CategoryEnum<Forward>[];
+    tasks: CategoryList<Forward>[];
     library_path: string;
 };
 export type InstallOptions = {
@@ -264,7 +264,7 @@ export type ModifyOperation = {
     app_id: string;
     enabled: boolean;
     deriving: boolean;
-    tasks: CategoryEnum<Forward>[];
+    tasks: CategoryList<Forward>[];
 };
 export type NewApp = {
     id: string;
@@ -316,14 +316,14 @@ export type ReintegrateOperation = {
     app_id: string;
     enabled: boolean;
     deriving: boolean;
-    tasks: CategoryEnum<Forward>[];
+    tasks: CategoryList<Forward>[];
 };
 export type Remove<M> = { key_path: RegistryKeyPath };
 export type RepairOperation = {
     app_id: string;
     enabled: boolean;
     deriving: boolean;
-    tasks: CategoryEnum<Forward>[];
+    tasks: CategoryList<Forward>[];
 };
 export type Scope = "current_user" | "all_users";
 export type Section = { name: string | null; config: Input[] };
@@ -364,13 +364,13 @@ export type ThemeType = "system" | "light" | "dark";
 export type UninstallOperation = {
     app_id: string;
     deriving: boolean;
-    tasks: CategoryEnum<Forward>[];
+    tasks: CategoryList<Forward>[];
 };
 export type UpdateOperation = {
     app_id: string;
     enabled: boolean;
     deriving: boolean;
-    tasks: CategoryEnum<Forward>[];
+    tasks: CategoryList<Forward>[];
 };
 export type UrlEntry = Record<string, never>;
 export type UrlEntryInput = { url: string };

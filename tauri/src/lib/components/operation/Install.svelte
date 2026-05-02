@@ -10,7 +10,7 @@
         type Metadata,
         type InstallOperation,
         type Operation,
-        type CategoryEnum,
+        type CategoryList,
         type Forward,
     } from "$lib/bindings";
 
@@ -23,7 +23,7 @@
 
     let { entryInput, configValues, metadata, open = $bindable(false) }: Props = $props();
 
-    let operationTasks = $state<CategoryEnum<Forward>[]>([]);
+    let operationTasks = $state<CategoryList<Forward>[]>([]);
     let plannedOperation = $state<InstallOperation | null>(null);
     let operation = $state<Operation | null>(null);
     let copiedIds = $state<Record<string, boolean>>({});

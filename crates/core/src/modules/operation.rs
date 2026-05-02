@@ -1,3 +1,4 @@
+#![allow(clippy::redundant_closure_for_method_calls)]
 pub use inner::{
     InstallOperation, ModifyOperation, Operation, ReintegrateOperation, RepairOperation,
     UninstallOperation, UpdateOperation,
@@ -9,7 +10,7 @@ mod inner {
         prelude::*,
         transaction::{
             Transaction,
-            tasks::{CategoryEnum, Forward, TaskEnum},
+            tasks::{CategoryList, Forward, Task},
         },
     };
 
@@ -62,12 +63,12 @@ mod inner {
 
     impl Operation {
         pub async fn execute(&self, tx: OptionalSender<(String, f32)>) -> Result<()> {
-            let tasks: Vec<TaskEnum> = match self {
+            let tasks: Vec<Box<dyn Task>> = match self {
                 Operation::Install(operation) => operation
                     .tasks
                     .clone()
                     .into_iter()
-                    .map(Into::into)
+                    .map(|task| task.into_task())
                     .collect(),
                 Operation::Uninstall(operation) => {
                     if operation.deriving {
@@ -76,19 +77,25 @@ mod inner {
                             .get_app_info(&operation.app_id)
                             .await?
                             .context("App not found for uninstall operation")?;
-                        let mut tasks: Vec<TaskEnum> = app
+                        let mut tasks: Vec<Box<dyn Task>> = app
                             .inverse_tasks
                             .into_iter()
-                            .map(TaskEnum::Inverse)
+                            .map(|task| task.into_task())
                             .collect();
-                        tasks.extend(operation.tasks.clone().into_iter().map(Into::into));
+                        tasks.extend(
+                            operation
+                                .tasks
+                                .clone()
+                                .into_iter()
+                                .map(|task| task.into_task()),
+                        );
                         tasks
                     } else {
                         operation
                             .tasks
                             .clone()
                             .into_iter()
-                            .map(Into::into)
+                            .map(|task| task.into_task())
                             .collect()
                     }
                 }
@@ -108,19 +115,25 @@ mod inner {
                             .get_app_info(&operation.app_id)
                             .await?
                             .context("App not found for repair operation")?;
-                        let mut tasks: Vec<TaskEnum> = app
+                        let mut tasks: Vec<Box<dyn Task>> = app
                             .forward_tasks
                             .into_iter()
-                            .map(TaskEnum::Forward)
+                            .map(|task| task.into_task())
                             .collect();
-                        tasks.extend(operation.tasks.clone().into_iter().map(Into::into));
+                        tasks.extend(
+                            operation
+                                .tasks
+                                .clone()
+                                .into_iter()
+                                .map(|task| task.into_task()),
+                        );
                         tasks
                     } else {
                         operation
                             .tasks
                             .clone()
                             .into_iter()
-                            .map(Into::into)
+                            .map(|task| task.into_task())
                             .collect()
                     }
                 }
@@ -156,7 +169,7 @@ mod inner {
     #[serde(rename_all = "snake_case")]
     pub struct InstallOperation {
         pub(crate) new_app: NewApp,
-        pub(crate) tasks: Vec<CategoryEnum<Forward>>,
+        pub(crate) tasks: Vec<CategoryList<Forward>>,
         pub(crate) library_path: PathBuf,
     }
 
@@ -165,7 +178,7 @@ mod inner {
     pub struct UninstallOperation {
         pub(crate) app_id: String,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<CategoryEnum<Forward>>,
+        pub(crate) tasks: Vec<CategoryList<Forward>>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -174,7 +187,7 @@ mod inner {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<CategoryEnum<Forward>>,
+        pub(crate) tasks: Vec<CategoryList<Forward>>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -183,7 +196,7 @@ mod inner {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<CategoryEnum<Forward>>,
+        pub(crate) tasks: Vec<CategoryList<Forward>>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -192,7 +205,7 @@ mod inner {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<CategoryEnum<Forward>>,
+        pub(crate) tasks: Vec<CategoryList<Forward>>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -201,6 +214,6 @@ mod inner {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<CategoryEnum<Forward>>,
+        pub(crate) tasks: Vec<CategoryList<Forward>>,
     }
 }

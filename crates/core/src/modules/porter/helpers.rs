@@ -226,7 +226,7 @@ pub(super) fn build_helper_wrappers_script() -> String {
 
     for helper in definitions::JS_HELPERS {
         let js_name = helper_js_name(helper.rust_name);
-        let _ = writeln!(script, "const __original{0} = globalThis.{0};", js_name);
+        let _ = writeln!(script, "const __original{js_name} = globalThis.{js_name};");
 
         let async_prefix = if helper.is_async { "async " } else { "" };
         let parse_wrapper = if helper.parse_json_result {
@@ -239,8 +239,7 @@ pub(super) fn build_helper_wrappers_script() -> String {
 
         let _ = writeln!(
             script,
-            "globalThis.{0} = {1}function(...args) {{ return {2}{3}__original{0}(...args){4}; }};",
-            js_name, async_prefix, parse_wrapper, await_prefix, parse_closer
+            "globalThis.{js_name} = {async_prefix}function(...args) {{ return {parse_wrapper}{await_prefix}__original{js_name}(...args){parse_closer}; }};"
         );
     }
 
@@ -254,8 +253,7 @@ pub(super) fn build_types_module_script() -> String {
         let js_name = helper_js_name(helper.rust_name);
         let _ = writeln!(
             script,
-            "export const {0} = (...args) => globalThis.{0}(...args);",
-            js_name
+            "export const {js_name} = (...args) => globalThis.{js_name}(...args);"
         );
     }
 

@@ -1,12 +1,11 @@
 use async_trait::async_trait;
 use utils::folder::{CopyHandle, DeleteHandle, MoveHandle, copy, delete, r#move};
 
-use super::{Forward, HandleForwardEnum, HandleInverseEnum, Inverse, Task, TaskCommit};
 use crate::{
     prelude::*,
     transaction::{
         progress,
-        tasks::{Category, CategoryEnum, Handle, Mode},
+        tasks::{Forward, Handle, Inverse, Mode, Task, impl_category},
     },
 };
 
@@ -20,26 +19,7 @@ pub(crate) enum Dir<M: Mode> {
     #[serde(rename = "dir.delete")]
     Delete(DirDelete<M>),
 }
-
-impl Category<Forward> for Dir<Forward> {
-    fn resolve(self) -> Box<dyn Task<Forward>> {
-        match self {
-            Dir::Copy(task) => Box::new(task),
-            Dir::Move(task) => Box::new(task),
-            Dir::Delete(task) => Box::new(task),
-        }
-    }
-}
-
-impl Category<Inverse> for Dir<Inverse> {
-    fn resolve(self) -> Box<dyn Task<Inverse>> {
-        match self {
-            Dir::Copy(task) => Box::new(task),
-            Dir::Move(task) => Box::new(task),
-            Dir::Delete(task) => Box::new(task),
-        }
-    }
-}
+impl_category!(Dir<M> { Copy, Move, Delete });
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) struct DirCopy<M: Mode> {
@@ -53,24 +33,24 @@ pub(crate) struct DirCopy<M: Mode> {
 }
 
 #[async_trait]
-impl Task<Forward> for DirCopy<Forward> {
+impl Task for DirCopy<Forward> {
     fn progress(&self) -> bool {
         true
     }
 
-    async fn get_rollback_task(&self) -> Result<CategoryEnum<Inverse>> {
+    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
         let to_existed_before = self.to.exists();
-        Ok(CategoryEnum::Dir(Dir::Copy(DirCopy {
-            task_mode: std::marker::PhantomData,
+        Ok(Box::new(DirCopy {
+            task_mode: std::marker::PhantomData::<Inverse>,
             from: PathBuf::default(),
             to: self.to.clone(),
             to_existed_before: Some(to_existed_before),
-        })))
+        }))
     }
 
-    async fn prepare(&self) -> Result<Handle<Forward>> {
+    async fn prepare(&self) -> Result<Box<dyn Handle>> {
         let handle = copy(&self.from, &self.to, &progress::SENDER.get()).await?;
-        Ok(HandleForwardEnum::DirCopy(CopyForwardHandle {
+        Ok(Box::new(CopyForwardHandle {
             handle,
             from: self.from.clone(),
             to: self.to.clone(),
@@ -86,7 +66,7 @@ pub(crate) struct CopyForwardHandle {
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for CopyForwardHandle {
+impl Handle for CopyForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
@@ -105,37 +85,37 @@ impl TaskCommit<Forward> for CopyForwardHandle {
 }
 
 #[async_trait]
-impl Task<Inverse> for DirCopy<Inverse> {
+impl Task for DirCopy<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
+    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
         if self.to_existed_before.unwrap_or(false) {
-            Ok(CategoryEnum::Dir(Dir::Copy(DirCopy {
-                task_mode: std::marker::PhantomData,
+            Ok(Box::new(DirCopy {
+                task_mode: std::marker::PhantomData::<Forward>,
                 from: self.from.clone(),
                 to: self.to.clone(),
                 to_existed_before: None,
-            })))
+            }))
         } else {
-            Ok(CategoryEnum::Dir(Dir::Copy(DirCopy {
-                task_mode: std::marker::PhantomData,
+            Ok(Box::new(DirCopy {
+                task_mode: std::marker::PhantomData::<Forward>,
                 from: PathBuf::default(),
                 to: PathBuf::default(),
                 to_existed_before: None,
-            })))
+            }))
         }
     }
 
-    async fn prepare(&self) -> Result<Handle<Inverse>> {
+    async fn prepare(&self) -> Result<Box<dyn Handle>> {
         let backup = if self.to_existed_before.unwrap_or(false) {
             delete(&self.to)
                 .with_context(|| format!("Failed to backup directory {}", self.to.display()))?
         } else {
             None
         };
-        Ok(HandleInverseEnum::DirCopy(CopyInverseHandle {
+        Ok(Box::new(CopyInverseHandle {
             to: self.to.clone(),
             backup,
         }))
@@ -149,7 +129,7 @@ pub(crate) struct CopyInverseHandle {
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for CopyInverseHandle {
+impl Handle for CopyInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if self.to.exists() {
             tokio::task::spawn_blocking({
@@ -190,24 +170,24 @@ pub(crate) struct DirMove<M: Mode> {
 }
 
 #[async_trait]
-impl Task<Forward> for DirMove<Forward> {
+impl Task for DirMove<Forward> {
     fn progress(&self) -> bool {
         true
     }
 
-    async fn get_rollback_task(&self) -> Result<CategoryEnum<Inverse>> {
+    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
         let to_existed_before = self.to.exists();
-        Ok(CategoryEnum::Dir(Dir::Move(DirMove {
-            task_mode: std::marker::PhantomData,
+        Ok(Box::new(DirMove {
+            task_mode: std::marker::PhantomData::<Inverse>,
             from: self.from.clone(),
             to: self.to.clone(),
             to_existed_before: Some(to_existed_before),
-        })))
+        }))
     }
 
-    async fn prepare(&self) -> Result<Handle<Forward>> {
+    async fn prepare(&self) -> Result<Box<dyn Handle>> {
         let handle = r#move(&self.from, &self.to, &progress::SENDER.get()).await?;
-        Ok(HandleForwardEnum::DirMove(MoveForwardHandle {
+        Ok(Box::new(MoveForwardHandle {
             handle,
             from: self.from.clone(),
             to: self.to.clone(),
@@ -223,7 +203,7 @@ pub(crate) struct MoveForwardHandle {
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for MoveForwardHandle {
+impl Handle for MoveForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
@@ -242,28 +222,28 @@ impl TaskCommit<Forward> for MoveForwardHandle {
 }
 
 #[async_trait]
-impl Task<Inverse> for DirMove<Inverse> {
+impl Task for DirMove<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
-        Ok(CategoryEnum::Dir(Dir::Move(DirMove {
-            task_mode: std::marker::PhantomData,
+    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
+        Ok(Box::new(DirMove {
+            task_mode: std::marker::PhantomData::<Forward>,
             from: self.to.clone(),
             to: self.from.clone(),
             to_existed_before: None,
-        })))
+        }))
     }
 
-    async fn prepare(&self) -> Result<Handle<Inverse>> {
+    async fn prepare(&self) -> Result<Box<dyn Handle>> {
         let backup = if self.to_existed_before.unwrap_or(false) {
             delete(&self.to)
                 .with_context(|| format!("Failed to backup directory {}", self.to.display()))?
         } else {
             None
         };
-        Ok(HandleInverseEnum::DirMove(MoveInverseHandle {
+        Ok(Box::new(MoveInverseHandle {
             from: self.from.clone(),
             to: self.to.clone(),
             backup,
@@ -279,7 +259,7 @@ pub(crate) struct MoveInverseHandle {
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for MoveInverseHandle {
+impl Handle for MoveInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if self.to.exists() {
             tokio::task::spawn_blocking({
@@ -321,24 +301,24 @@ pub(crate) struct DirDelete<M: Mode> {
 }
 
 #[async_trait]
-impl Task<Forward> for DirDelete<Forward> {
+impl Task for DirDelete<Forward> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<CategoryEnum<Inverse>> {
+    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
         let path_existed_before = self.path.exists();
-        Ok(CategoryEnum::Dir(Dir::Delete(DirDelete {
-            task_mode: std::marker::PhantomData,
+        Ok(Box::new(DirDelete {
+            task_mode: std::marker::PhantomData::<Inverse>,
             path: self.path.clone(),
             path_existed_before: Some(path_existed_before),
-        })))
+        }))
     }
 
-    async fn prepare(&self) -> Result<Handle<Forward>> {
+    async fn prepare(&self) -> Result<Box<dyn Handle>> {
         let path_c = self.path.clone();
         let handle = tokio::task::spawn_blocking(move || delete(&path_c)).await??;
-        Ok(HandleForwardEnum::DirDelete(DeleteForwardHandle {
+        Ok(Box::new(DeleteForwardHandle {
             handle,
             path: self.path.clone(),
         }))
@@ -352,7 +332,7 @@ pub(crate) struct DeleteForwardHandle {
 }
 
 #[async_trait]
-impl TaskCommit<Forward> for DeleteForwardHandle {
+impl Handle for DeleteForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(h) = self.handle {
             tokio::task::spawn_blocking(move || h.commit())
@@ -364,27 +344,27 @@ impl TaskCommit<Forward> for DeleteForwardHandle {
 }
 
 #[async_trait]
-impl Task<Inverse> for DirDelete<Inverse> {
+impl Task for DirDelete<Inverse> {
     fn progress(&self) -> bool {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<CategoryEnum<Forward>> {
-        Ok(CategoryEnum::Dir(Dir::Delete(DirDelete {
-            task_mode: std::marker::PhantomData,
+    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
+        Ok(Box::new(DirDelete {
+            task_mode: std::marker::PhantomData::<Forward>,
             path: self.path.clone(),
             path_existed_before: None,
-        })))
+        }))
     }
 
-    async fn prepare(&self) -> Result<Handle<Inverse>> {
+    async fn prepare(&self) -> Result<Box<dyn Handle>> {
         let backup = if self.path_existed_before.unwrap_or(false) {
             delete(&self.path)
                 .with_context(|| format!("Failed to backup directory {}", self.path.display()))?
         } else {
             None
         };
-        Ok(HandleInverseEnum::DirDelete(DeleteInverseHandle { backup }))
+        Ok(Box::new(DeleteInverseHandle { backup }))
     }
 }
 
@@ -394,7 +374,7 @@ pub(crate) struct DeleteInverseHandle {
 }
 
 #[async_trait]
-impl TaskCommit<Inverse> for DeleteInverseHandle {
+impl Handle for DeleteInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(handle) = self.backup {
             let path = handle.original_path.clone();

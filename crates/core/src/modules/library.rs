@@ -4,7 +4,7 @@ pub use inner::Libraries;
 
 mod app;
 mod database;
-mod validation;
+//mod validation;
 
 mod inner {
     use utils::config_file::ConfigFile;
