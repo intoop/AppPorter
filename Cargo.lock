@@ -137,6 +137,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "appporter-sdk"
+version = "0.4.0"
+dependencies = [
+ "appporter-core",
+]
+
+[[package]]
 name = "appporter-utils"
 version = "0.4.0"
 dependencies = [

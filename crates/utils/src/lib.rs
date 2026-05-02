@@ -1,4 +1,18 @@
-mod modules;
+mod modules {
+    pub mod compile;
+    pub mod config_file;
+    pub mod download;
+    pub mod file;
+    pub mod folder;
+    pub mod id;
+    pub mod mpsc;
+    pub mod size;
+    pub mod types;
+    pub mod validation;
+
+    #[cfg(windows)]
+    pub mod windows;
+}
 pub(crate) mod prelude;
 
 pub use modules::*;

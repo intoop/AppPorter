@@ -5,8 +5,7 @@ mod database;
 mod get;
 mod helpers;
 mod runtime;
-#[cfg(test)]
-mod sdk;
+pub mod sdk;
 
 mod inner {
     use std::{

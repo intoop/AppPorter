@@ -2,6 +2,7 @@
     members = [
         "crates/*",
         "tauri/src-tauri",
+        "tools/sdk",
     ]
     resolver = "2"
 

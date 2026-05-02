@@ -1,9 +1,10 @@
+#![allow(clippy::unwrap_used)]
+
 use std::io::Write as _;
 
 use specta::datatype::Function;
 
-#[test]
-fn export() {
+pub fn export() {
     let mut types = specta::TypeCollection::default();
 
     types
