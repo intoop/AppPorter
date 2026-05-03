@@ -77,6 +77,14 @@ define_helpers! {
     },
     #[text]
     sync fn join_paths(path1: String, path2: String) -> std::result::Result<PathBuf, String> {
+        if path1.is_empty() {
+            return Err("path1 cannot be empty".to_owned());
+        }
+
+        if path2.is_empty() {
+            return Err("path2 cannot be empty".to_owned());
+        }
+
         Ok(Path::new(&path1).join(path2))
     },
     #[text]
