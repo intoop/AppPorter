@@ -11,16 +11,16 @@
         "eslint": "eslint ."
     },
     "devDependencies": {
-        "globals": "17.5.0",
+        "globals": "17.6.0",
         "@eslint/compat": "2.0.5",
         "@eslint/js": "10.0.1",
-        "eslint": "10.2.1",
+        "eslint": "10.3.0",
         "eslint-config-prettier": "10.1.8",
-        "eslint-plugin-svelte": "3.17.0",
+        "eslint-plugin-svelte": "3.17.1",
         "prettier": "3.8.3",
         "prettier-plugin-svelte": "3.5.1",
-        "prettier-plugin-tailwindcss": "0.7.2",
-        "typescript-eslint": "8.58.2"
+        "prettier-plugin-tailwindcss": "0.8.0",
+        "typescript-eslint": "8.59.1"
     },
     "pnpm": {
         "onlyBuiltDependencies": [
