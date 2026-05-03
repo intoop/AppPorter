@@ -2,16 +2,20 @@ use async_trait::async_trait;
 
 use crate::{
     prelude::*,
-    transaction::tasks::{Forward, Handle, Inverse, Mode, Task, impl_category, impl_category_list},
+    transaction::tasks::{Handle, Task, impl_category, impl_category_list},
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum PhantomData<M: Mode> {
-    PhantomData(std::marker::PhantomData<M>),
+pub(crate) enum PhantomTask {
+    PhantomData(PhantomData),
 }
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+pub(crate) struct PhantomData;
+
 #[async_trait]
-impl Task for std::marker::PhantomData<Forward> {
+impl Task for PhantomData {
     fn progress(&self) -> bool {
         todo!()
     }
@@ -22,25 +26,13 @@ impl Task for std::marker::PhantomData<Forward> {
         todo!()
     }
 }
-#[async_trait]
-impl Task for std::marker::PhantomData<Inverse> {
-    fn progress(&self) -> bool {
-        todo!()
-    }
-    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
-        todo!()
-    }
-    async fn prepare(&self) -> Result<Box<dyn Handle>> {
-        todo!()
-    }
-}
-impl_category!(PhantomData<M> { PhantomData });
+impl_category!(PhantomTask { PhantomData });
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(untagged)]
 #[specta(rename = "Task")]
-pub(crate) enum CategoryList<M: Mode> {
-    PhantomData(PhantomData<M>),
+pub(crate) enum CategoryList {
+    PhantomData(PhantomTask),
 }
 impl_category_list! {
     CategoryList {

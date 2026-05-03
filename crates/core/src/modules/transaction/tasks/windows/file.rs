@@ -8,22 +8,23 @@ use crate::{
     prelude::*,
     transaction::{
         progress,
-        tasks::{Forward, Handle, Inverse, Mode, Task, impl_category},
+        tasks::{Handle, Task, TaskDirection, impl_category},
     },
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum File<M: Mode> {
+pub(crate) enum File {
     #[serde(rename = "file.copy")]
-    Copy(FileCopy<M>),
+    Copy(FileCopy),
 }
-impl_category!(File<M> { Copy });
+impl_category!(File { Copy });
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct FileCopy<M: Mode> {
-    #[serde(skip)]
-    task_mode: std::marker::PhantomData<M>,
+pub(crate) struct FileCopy {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
+    direction: Option<TaskDirection>,
     from: PathBuf,
     to: PathBuf,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -32,28 +33,65 @@ pub(crate) struct FileCopy<M: Mode> {
 }
 
 #[async_trait]
-impl Task for FileCopy<Forward> {
+impl Task for FileCopy {
     fn progress(&self) -> bool {
-        true
+        self.direction.unwrap_or_default() == TaskDirection::Forward
     }
 
     async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
-        let to_existed_before = self.to.exists();
-        Ok(Box::new(FileCopy {
-            task_mode: std::marker::PhantomData::<Inverse>,
-            from: PathBuf::default(),
-            to: self.to.clone(),
-            to_existed_before: Some(to_existed_before),
-        }))
+        match self.direction.unwrap_or_default() {
+            TaskDirection::Forward => {
+                let to_existed_before = self.to.exists();
+                Ok(Box::new(FileCopy {
+                    direction: Some(TaskDirection::Inverse),
+                    from: PathBuf::default(),
+                    to: self.to.clone(),
+                    to_existed_before: Some(to_existed_before),
+                }))
+            }
+            TaskDirection::Inverse => {
+                if self.to_existed_before.unwrap_or(false) {
+                    Ok(Box::new(FileCopy {
+                        direction: None,
+                        from: self.from.clone(),
+                        to: self.to.clone(),
+                        to_existed_before: None,
+                    }))
+                } else {
+                    Ok(Box::new(FileCopy {
+                        direction: None,
+                        from: PathBuf::default(),
+                        to: PathBuf::default(),
+                        to_existed_before: None,
+                    }))
+                }
+            }
+        }
     }
 
     async fn prepare(&self) -> Result<Box<dyn Handle>> {
-        let handle = copy(&self.from, &self.to, &progress::SENDER.get()).await?;
-        Ok(Box::new(CopyForwardHandle {
-            handle,
-            from: self.from.clone(),
-            to: self.to.clone(),
-        }))
+        match self.direction.unwrap_or_default() {
+            TaskDirection::Forward => {
+                let handle = copy(&self.from, &self.to, &progress::SENDER.get()).await?;
+                Ok(Box::new(CopyForwardHandle {
+                    handle,
+                    from: self.from.clone(),
+                    to: self.to.clone(),
+                }))
+            }
+            TaskDirection::Inverse => {
+                let backup = if self.to_existed_before.unwrap_or(false) {
+                    delete(&self.to)
+                        .with_context(|| format!("Failed to backup file {}", self.to.display()))?
+                } else {
+                    None
+                };
+                Ok(Box::new(CopyInverseHandle {
+                    to: self.to.clone(),
+                    backup,
+                }))
+            }
+        }
     }
 }
 
@@ -80,44 +118,6 @@ impl Handle for CopyForwardHandle {
         })
         .await??;
         Ok(())
-    }
-}
-
-#[async_trait]
-impl Task for FileCopy<Inverse> {
-    fn progress(&self) -> bool {
-        false
-    }
-
-    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
-        if self.to_existed_before.unwrap_or(false) {
-            Ok(Box::new(FileCopy {
-                task_mode: std::marker::PhantomData::<Forward>,
-                from: self.from.clone(),
-                to: self.to.clone(),
-                to_existed_before: None,
-            }))
-        } else {
-            Ok(Box::new(FileCopy {
-                task_mode: std::marker::PhantomData::<Forward>,
-                from: PathBuf::default(),
-                to: PathBuf::default(),
-                to_existed_before: None,
-            }))
-        }
-    }
-
-    async fn prepare(&self) -> Result<Box<dyn Handle>> {
-        let backup = if self.to_existed_before.unwrap_or(false) {
-            delete(&self.to)
-                .with_context(|| format!("Failed to backup file {}", self.to.display()))?
-        } else {
-            None
-        };
-        Ok(Box::new(CopyInverseHandle {
-            to: self.to.clone(),
-            backup,
-        }))
     }
 }
 

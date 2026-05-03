@@ -4,23 +4,24 @@ use utils::windows::path_shim;
 
 use crate::{
     prelude::*,
-    transaction::tasks::{Forward, Handle, Inverse, Mode, Task, impl_category},
+    transaction::tasks::{Handle, Task, TaskDirection, impl_category},
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum PathShim<M: Mode> {
+pub(crate) enum PathShim {
     #[serde(rename = "path_shim.add")]
-    Add(PathShimAdd<M>),
+    Add(PathShimAdd),
     #[serde(rename = "path_shim.delete")]
-    Delete(PathShimDelete<M>),
+    Delete(PathShimDelete),
 }
-impl_category!(PathShim<M> { Add, Delete });
+impl_category!(PathShim { Add, Delete });
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct PathShimAdd<M: Mode> {
-    #[serde(skip)]
-    task_mode: std::marker::PhantomData<M>,
+pub(crate) struct PathShimAdd {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
+    direction: Option<TaskDirection>,
     scope: Scope,
     main_library_path: PathBuf,
     name: String,
@@ -32,44 +33,86 @@ pub(crate) struct PathShimAdd<M: Mode> {
 }
 
 #[async_trait]
-impl Task for PathShimAdd<Forward> {
+impl Task for PathShimAdd {
     fn progress(&self) -> bool {
         false
     }
 
     async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
-        let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
-            .context("Failed to check path shim state")?;
-        let existed_before = handle.bin_path.exists();
-        Ok(Box::new(PathShimAdd {
-            task_mode: std::marker::PhantomData::<Inverse>,
-            scope: self.scope,
-            main_library_path: self.main_library_path.clone(),
-            name: self.name.clone(),
-            target_path: PathBuf::default(),
-            is_gui: false,
-            existed_before: Some(existed_before),
-        }))
+        match self.direction.unwrap_or_default() {
+            TaskDirection::Forward => {
+                let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
+                    .context("Failed to check path shim state")?;
+                let existed_before = handle.bin_path.exists();
+                Ok(Box::new(PathShimAdd {
+                    direction: Some(TaskDirection::Inverse),
+                    scope: self.scope,
+                    main_library_path: self.main_library_path.clone(),
+                    name: self.name.clone(),
+                    target_path: PathBuf::default(),
+                    is_gui: false,
+                    existed_before: Some(existed_before),
+                }))
+            }
+            TaskDirection::Inverse => {
+                if self.existed_before.unwrap_or(true) {
+                    Ok(Box::new(PathShimAdd {
+                        direction: None,
+                        scope: self.scope,
+                        main_library_path: self.main_library_path.clone(),
+                        name: self.name.clone(),
+                        target_path: self.target_path.clone(),
+                        is_gui: self.is_gui,
+                        existed_before: None,
+                    }))
+                } else {
+                    Ok(Box::new(PathShimAdd {
+                        direction: None,
+                        scope: self.scope,
+                        main_library_path: PathBuf::default(),
+                        name: String::new(),
+                        target_path: PathBuf::default(),
+                        is_gui: false,
+                        existed_before: None,
+                    }))
+                }
+            }
+        }
     }
 
     async fn prepare(&self) -> Result<Box<dyn Handle>> {
-        let init_handle = path_shim::init(self.scope, &self.main_library_path)
-            .context("Failed to add to path shim")?;
+        match self.direction.unwrap_or_default() {
+            TaskDirection::Forward => {
+                let init_handle = path_shim::init(self.scope, &self.main_library_path)
+                    .context("Failed to add to path shim")?;
 
-        let add_handle = path_shim::add(
-            self.scope,
-            &self.main_library_path,
-            &self.name,
-            &self.target_path,
-            self.is_gui,
-        )
-        .await
-        .context("Failed to add to path shim")?;
+                let add_handle = path_shim::add(
+                    self.scope,
+                    &self.main_library_path,
+                    &self.name,
+                    &self.target_path,
+                    self.is_gui,
+                )
+                .await
+                .context("Failed to add to path shim")?;
 
-        Ok(Box::new(AddForwardHandle {
-            init_handle,
-            add_handle,
-        }))
+                Ok(Box::new(AddForwardHandle {
+                    init_handle,
+                    add_handle,
+                }))
+            }
+            TaskDirection::Inverse => {
+                if self.existed_before.unwrap_or(true) {
+                    Ok(Box::new(AddInverseHandle::None))
+                } else {
+                    Ok(Box::new(AddInverseHandle::Delete {
+                        scope: self.scope,
+                        main_library_path: self.main_library_path.clone(),
+                        name: self.name.clone(),
+                    }))
+                }
+            }
+        }
     }
 }
 
@@ -91,49 +134,6 @@ impl Handle for AddForwardHandle {
             .await
             .context("Failed to add to path shim")?;
         Ok(())
-    }
-}
-
-#[async_trait]
-impl Task for PathShimAdd<Inverse> {
-    fn progress(&self) -> bool {
-        false
-    }
-
-    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
-        if self.existed_before.unwrap_or(true) {
-            Ok(Box::new(PathShimAdd {
-                task_mode: std::marker::PhantomData::<Forward>,
-                scope: self.scope,
-                main_library_path: self.main_library_path.clone(),
-                name: self.name.clone(),
-                target_path: self.target_path.clone(),
-                is_gui: self.is_gui,
-                existed_before: None,
-            }))
-        } else {
-            Ok(Box::new(PathShimAdd {
-                task_mode: std::marker::PhantomData::<Forward>,
-                scope: self.scope,
-                main_library_path: PathBuf::default(),
-                name: String::new(),
-                target_path: PathBuf::default(),
-                is_gui: false,
-                existed_before: None,
-            }))
-        }
-    }
-
-    async fn prepare(&self) -> Result<Box<dyn Handle>> {
-        if self.existed_before.unwrap_or(true) {
-            Ok(Box::new(AddInverseHandle::None))
-        } else {
-            Ok(Box::new(AddInverseHandle::Delete {
-                scope: self.scope,
-                main_library_path: self.main_library_path.clone(),
-                name: self.name.clone(),
-            }))
-        }
     }
 }
 
@@ -170,9 +170,10 @@ impl Handle for AddInverseHandle {
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-pub(crate) struct PathShimDelete<M: Mode> {
-    #[serde(skip)]
-    task_mode: std::marker::PhantomData<M>,
+pub(crate) struct PathShimDelete {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
+    direction: Option<TaskDirection>,
     scope: Scope,
     main_library_path: PathBuf,
     name: String,
@@ -182,37 +183,77 @@ pub(crate) struct PathShimDelete<M: Mode> {
 }
 
 #[async_trait]
-impl Task for PathShimDelete<Forward> {
+impl Task for PathShimDelete {
     fn progress(&self) -> bool {
         false
     }
 
     async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
-        let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
-            .context("Failed to check path shim state")?;
+        match self.direction.unwrap_or_default() {
+            TaskDirection::Forward => {
+                let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
+                    .context("Failed to check path shim state")?;
 
-        let restore_info = if handle.shim_config_path.exists() {
-            let target_path_str = tokio::fs::read_to_string(&handle.shim_config_path)
-                .await
-                .context("Invalid path")?;
-            Some((target_path_str, false))
-        } else {
-            None
-        };
+                let restore_info = if handle.shim_config_path.exists() {
+                    let target_path_str = tokio::fs::read_to_string(&handle.shim_config_path)
+                        .await
+                        .context("Invalid path")?;
+                    Some((target_path_str, false))
+                } else {
+                    None
+                };
 
-        Ok(Box::new(PathShimDelete {
-            task_mode: std::marker::PhantomData::<Inverse>,
-            scope: self.scope,
-            main_library_path: self.main_library_path.clone(),
-            name: self.name.clone(),
-            restore_info,
-        }))
+                Ok(Box::new(PathShimDelete {
+                    direction: Some(TaskDirection::Inverse),
+                    scope: self.scope,
+                    main_library_path: self.main_library_path.clone(),
+                    name: self.name.clone(),
+                    restore_info,
+                }))
+            }
+            TaskDirection::Inverse => {
+                if let Some((target_path_str, is_gui)) = &self.restore_info {
+                    Ok(Box::new(PathShimDelete {
+                        direction: None,
+                        scope: self.scope,
+                        main_library_path: self.main_library_path.clone(),
+                        name: self.name.clone(),
+                        restore_info: Some((target_path_str.clone(), *is_gui)),
+                    }))
+                } else {
+                    Ok(Box::new(PathShimDelete {
+                        direction: None,
+                        scope: Scope::CurrentUser,
+                        main_library_path: PathBuf::default(),
+                        name: String::new(),
+                        restore_info: None,
+                    }))
+                }
+            }
+        }
     }
 
     async fn prepare(&self) -> Result<Box<dyn Handle>> {
-        let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
-            .context("Failed to add to path shim")?;
-        Ok(Box::new(DeleteForwardHandle { handle }))
+        match self.direction.unwrap_or_default() {
+            TaskDirection::Forward => {
+                let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
+                    .context("Failed to add to path shim")?;
+                Ok(Box::new(DeleteForwardHandle { handle }))
+            }
+            TaskDirection::Inverse => {
+                if let Some((target_path_str, is_gui)) = &self.restore_info {
+                    Ok(Box::new(DeleteInverseHandle::Restore {
+                        scope: self.scope,
+                        main_library_path: self.main_library_path.clone(),
+                        name: self.name.clone(),
+                        target_path: PathBuf::from(target_path_str),
+                        is_gui: *is_gui,
+                    }))
+                } else {
+                    Ok(Box::new(DeleteInverseHandle::None))
+                }
+            }
+        }
     }
 }
 
@@ -229,47 +270,6 @@ impl Handle for DeleteForwardHandle {
             .await
             .context("Failed to add to path shim")?;
         Ok(())
-    }
-}
-
-#[async_trait]
-impl Task for PathShimDelete<Inverse> {
-    fn progress(&self) -> bool {
-        false
-    }
-
-    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
-        if let Some((target_path_str, is_gui)) = &self.restore_info {
-            Ok(Box::new(PathShimDelete {
-                task_mode: std::marker::PhantomData::<Forward>,
-                scope: self.scope,
-                main_library_path: self.main_library_path.clone(),
-                name: self.name.clone(),
-                restore_info: Some((target_path_str.clone(), *is_gui)),
-            }))
-        } else {
-            Ok(Box::new(PathShimDelete {
-                task_mode: std::marker::PhantomData::<Forward>,
-                scope: Scope::CurrentUser,
-                main_library_path: PathBuf::default(),
-                name: String::new(),
-                restore_info: None,
-            }))
-        }
-    }
-
-    async fn prepare(&self) -> Result<Box<dyn Handle>> {
-        if let Some((target_path_str, is_gui)) = &self.restore_info {
-            Ok(Box::new(DeleteInverseHandle::Restore {
-                scope: self.scope,
-                main_library_path: self.main_library_path.clone(),
-                name: self.name.clone(),
-                target_path: PathBuf::from(target_path_str),
-                is_gui: *is_gui,
-            }))
-        } else {
-            Ok(Box::new(DeleteInverseHandle::None))
-        }
     }
 }
 

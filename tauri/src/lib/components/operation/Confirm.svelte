@@ -11,18 +11,18 @@
         Link,
         CheckCircle2,
     } from "@lucide/svelte";
-    import type { Archive, Dir, PathShim, Shortcut, Task, File, Forward } from "$lib/bindings";
+    import type { Archive, Dir, PathShim, Shortcut, Task, File } from "$lib/bindings";
 
     interface Props {
         open: boolean;
-        tasks: Task<Forward>[];
+        tasks: Task[];
         onConfirm: () => void;
         onCancel: () => void;
     }
 
     let { open = $bindable(), tasks, onConfirm, onCancel }: Props = $props();
 
-    function getTaskIcon(task: Task<Forward>) {
+    function getTaskIcon(task: Task) {
         if ("archive.extract" in task) return ArchiveIcon;
         if ("dir.copy" in task || "dir.move" in task || "dir.delete" in task) return Folder;
         if ("file.copy" in task) return FileIcon;
@@ -32,39 +32,39 @@
         return CheckCircle2;
     }
 
-    function getTaskDescription(task: Task<Forward>): string {
+    function getTaskDescription(task: Task): string {
         if ("archive.extract" in task) {
-            const t = task as Archive<Forward>;
+            const t = task as Archive;
             return `Extract archive: ${t["archive.extract"].archive_path} → ${t["archive.extract"].destination_path}`;
         }
         if ("dir.copy" in task) {
-            const t = task as Dir<Forward> & {
+            const t = task as Dir & {
                 "dir.copy": { from: string; to: string };
             };
             return `Copy directory: ${t["dir.copy"].from} → ${t["dir.copy"].to}`;
         }
         if ("dir.move" in task) {
-            const t = task as Dir<Forward> & {
+            const t = task as Dir & {
                 "dir.move": { from: string; to: string };
             };
             return `Move directory: ${t["dir.move"].from} → ${t["dir.move"].to}`;
         }
         if ("dir.delete" in task) {
-            const t = task as Dir<Forward> & { "dir.delete": { path: string } };
+            const t = task as Dir & { "dir.delete": { path: string } };
             return `Delete directory: ${t["dir.delete"].path}`;
         }
         if ("file.copy" in task) {
-            const t = task as File<Forward>;
+            const t = task as File;
             return `Copy file: ${t["file.copy"].from} → ${t["file.copy"].to}`;
         }
         if ("path_shim.add" in task) {
-            const t = task as PathShim<Forward> & {
+            const t = task as PathShim & {
                 "path_shim.add": { name: string };
             };
             return `Add to PATH: ${t["path_shim.add"].name}`;
         }
         if ("path_shim.delete" in task) {
-            const t = task as PathShim<Forward> & {
+            const t = task as PathShim & {
                 "path_shim.delete": { name: string };
             };
             return `Remove from PATH: ${t["path_shim.delete"].name}`;
@@ -76,13 +76,13 @@
             return `Remove registry key`;
         }
         if ("shortcut.create" in task) {
-            const t = task as Shortcut<Forward> & {
+            const t = task as Shortcut & {
                 "shortcut.create": { shortcut_name: string };
             };
             return `Create shortcut: ${t["shortcut.create"].shortcut_name}`;
         }
         if ("shortcut.delete" in task) {
-            const t = task as Shortcut<Forward> & {
+            const t = task as Shortcut & {
                 "shortcut.delete": { shortcut_name: string };
             };
             return `Delete shortcut: ${t["shortcut.delete"].shortcut_name}`;
@@ -90,7 +90,7 @@
         return "Unknown task";
     }
 
-    function getTaskType(task: Task<Forward>): string {
+    function getTaskType(task: Task): string {
         if ("archive.extract" in task) return "Extract Archive";
         if ("dir.copy" in task) return "Copy Directory";
         if ("dir.move" in task) return "Move Directory";

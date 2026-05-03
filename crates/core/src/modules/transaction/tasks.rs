@@ -14,20 +14,12 @@ pub(crate) use windows as implementations;
 
 use crate::prelude::*;
 
-pub(crate) trait Mode: Send + Sync + Debug {
-    type Flip: Mode;
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
-pub(crate) struct Forward;
-impl Mode for Forward {
-    type Flip = Inverse;
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
-pub(crate) struct Inverse;
-impl Mode for Inverse {
-    type Flip = Forward;
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy, Default)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum TaskDirection {
+    #[default]
+    Forward,
+    Inverse,
 }
 
 #[async_trait]
@@ -43,11 +35,7 @@ pub(crate) trait Handle: Send + Sync + Debug {
 }
 
 macro_rules! impl_category {
-    ($category:ident<M> { $($variant:ident),+ $(,)? }) => {
-        impl_category!(@impl $category<crate::transaction::tasks::Forward> { $($variant),+ });
-        impl_category!(@impl $category<crate::transaction::tasks::Inverse> { $($variant),+ });
-    };
-    (@impl $category:ty { $($variant:ident),+ $(,)? }) => {
+    ($category:ty { $($variant:ident),+ $(,)? }) => {
         impl $category {
             pub(crate) fn get_task(&self) -> &dyn crate::transaction::tasks::Task {
                 match self {
@@ -82,27 +70,13 @@ macro_rules! impl_category {
                 self.get_task().prepare().await
             }
         }
-    };
+    }
 }
 use impl_category;
 
 macro_rules! impl_category_list {
     ($category_list:ident { $($variant:ident),+ $(,)? }) => {
-        impl $category_list<crate::transaction::tasks::Forward> {
-            pub(crate) fn get_task(&self) -> &dyn crate::transaction::tasks::Task {
-                match self {
-                    $(Self::$variant(category) => category.get_task(),)+
-                }
-            }
-
-            pub(crate) fn into_task(self) -> Box<dyn crate::transaction::tasks::Task> {
-                match self {
-                    $(Self::$variant(category) => category.into_task(),)+
-                }
-            }
-        }
-
-        impl $category_list<crate::transaction::tasks::Inverse> {
+        impl $category_list {
             pub(crate) fn get_task(&self) -> &dyn crate::transaction::tasks::Task {
                 match self {
                     $(Self::$variant(category) => category.get_task(),)+

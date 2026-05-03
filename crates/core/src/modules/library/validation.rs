@@ -1,7 +1,7 @@
 use crate::{
     library::{app::AppValidationStatus, database::AppDatabase},
     prelude::*,
-    transaction::tasks::{CategoryList, Forward},
+    transaction::tasks::CategoryList,
 };
 
 impl AppDatabase {
@@ -41,28 +41,28 @@ impl AppDatabase {
     }
 }
 
-fn validate_file_tasks(tasks: &[CategoryList<Forward>]) -> bool {
+fn validate_file_tasks(tasks: &[CategoryList]) -> bool {
     for task in tasks {
         if let CategoryList::File(_) = task {}
     }
     true
 }
 
-fn validate_registry_tasks(tasks: &[CategoryList<Forward>]) -> bool {
+fn validate_registry_tasks(tasks: &[CategoryList]) -> bool {
     for task in tasks {
         if let CategoryList::Registry(_) = task {}
     }
     true
 }
 
-fn validate_path_tasks(tasks: &[CategoryList<Forward>]) -> bool {
+fn validate_path_tasks(tasks: &[CategoryList]) -> bool {
     for task in tasks {
         if let CategoryList::PathShim(_) = task {}
     }
     true
 }
 
-fn validate_shortcut_tasks(tasks: &[CategoryList<Forward>]) -> bool {
+fn validate_shortcut_tasks(tasks: &[CategoryList]) -> bool {
     for task in tasks {
         if let CategoryList::Shortcut(_) = task {}
     }

@@ -10,7 +10,7 @@ mod inner {
         prelude::*,
         transaction::{
             Transaction,
-            tasks::{CategoryList, Forward, Task},
+            tasks::{CategoryList, Task},
         },
     };
 
@@ -169,7 +169,7 @@ mod inner {
     #[serde(rename_all = "snake_case")]
     pub struct InstallOperation {
         pub(crate) new_app: NewApp,
-        pub(crate) tasks: Vec<CategoryList<Forward>>,
+        pub(crate) tasks: Vec<CategoryList>,
         pub(crate) library_path: PathBuf,
     }
 
@@ -178,7 +178,7 @@ mod inner {
     pub struct UninstallOperation {
         pub(crate) app_id: String,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<CategoryList<Forward>>,
+        pub(crate) tasks: Vec<CategoryList>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -187,7 +187,7 @@ mod inner {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<CategoryList<Forward>>,
+        pub(crate) tasks: Vec<CategoryList>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -196,7 +196,7 @@ mod inner {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<CategoryList<Forward>>,
+        pub(crate) tasks: Vec<CategoryList>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -205,7 +205,7 @@ mod inner {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<CategoryList<Forward>>,
+        pub(crate) tasks: Vec<CategoryList>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -214,6 +214,6 @@ mod inner {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
         pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<CategoryList<Forward>>,
+        pub(crate) tasks: Vec<CategoryList>,
     }
 }

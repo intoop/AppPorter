@@ -10,8 +10,7 @@
         type Metadata,
         type InstallOperation,
         type Operation,
-        type CategoryList,
-        type Forward,
+        type Task,
     } from "$lib/bindings";
 
     interface Props {
@@ -23,7 +22,7 @@
 
     let { entryInput, configValues, metadata, open = $bindable(false) }: Props = $props();
 
-    let operationTasks = $state<CategoryList<Forward>[]>([]);
+    let operationTasks = $state<Task[]>([]);
     let plannedOperation = $state<InstallOperation | null>(null);
     let operation = $state<Operation | null>(null);
     let copiedIds = $state<Record<string, boolean>>({});

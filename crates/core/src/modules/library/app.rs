@@ -2,10 +2,7 @@ use appporter_utils::{id, types::ExecutableType};
 use utils::config_file::ConfigFile as _;
 
 use crate::{
-    entry::Entries,
-    preferences::Preferences,
-    prelude::*,
-    transaction::tasks::{CategoryList, Forward, Inverse},
+    entry::Entries, preferences::Preferences, prelude::*, transaction::tasks::CategoryList,
 };
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
@@ -26,8 +23,8 @@ pub struct App {
 
     pub(crate) library_path: PathBuf,
 
-    pub(crate) forward_tasks: Vec<CategoryList<Forward>>,
-    pub(crate) inverse_tasks: Vec<CategoryList<Inverse>>,
+    pub(crate) forward_tasks: Vec<CategoryList>,
+    pub(crate) inverse_tasks: Vec<CategoryList>,
 
     pub(crate) validation_status: AppValidationStatus,
 }

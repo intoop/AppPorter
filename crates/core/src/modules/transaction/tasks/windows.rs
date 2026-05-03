@@ -5,21 +5,18 @@ pub(crate) mod path_shim;
 pub(crate) mod registry;
 pub(crate) mod shortcut;
 
-use crate::{
-    prelude::*,
-    transaction::tasks::{Mode, impl_category_list},
-};
+use crate::{prelude::*, transaction::tasks::impl_category_list};
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(untagged)]
 #[specta(rename = "Task")]
-pub(crate) enum CategoryList<M: Mode> {
-    Archive(archive::Archive<M>),
-    Dir(dir::Dir<M>),
-    File(file::File<M>),
-    PathShim(path_shim::PathShim<M>),
-    Registry(registry::Registry<M>),
-    Shortcut(shortcut::Shortcut<M>),
+pub(crate) enum CategoryList {
+    Archive(archive::Archive),
+    Dir(dir::Dir),
+    File(file::File),
+    PathShim(path_shim::PathShim),
+    Registry(registry::Registry),
+    Shortcut(shortcut::Shortcut),
 }
 
 impl_category_list! {

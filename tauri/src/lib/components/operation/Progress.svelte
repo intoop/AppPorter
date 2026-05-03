@@ -5,13 +5,7 @@
     import * as Card from "$lib/components/ui/card/index.js";
     import { CheckCircle, Home, Image, X, Loader2 } from "@lucide/svelte";
     import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-    import {
-        commands,
-        type Metadata,
-        type Task,
-        type Forward,
-        type Operation,
-    } from "$lib/bindings";
+    import { commands, type Metadata, type Task, type Operation } from "$lib/bindings";
     import { isInstalling } from "../../../routes/install/_store";
     import type { Snippet } from "svelte";
 
@@ -19,7 +13,7 @@
         metadata?: Metadata;
         open: boolean;
         operation: Operation | null;
-        tasks: Task<Forward>[];
+        tasks: Task[];
         title: string;
         description: string;
         icon?: Snippet;

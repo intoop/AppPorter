@@ -8,7 +8,7 @@ pub fn export() {
     let mut types = specta::TypeCollection::default();
 
     types
-        .register::<crate::transaction::tasks::CategoryList<crate::transaction::tasks::Forward>>()
+        .register::<crate::transaction::tasks::CategoryList>()
         .register::<crate::porter::Metadata>()
         .register::<crate::entry::Entries>()
         .register::<crate::entry::EntryInput>()
@@ -19,10 +19,7 @@ pub fn export() {
         .header("/* eslint-disable */\n// @ts-nocheck\n")
         .formatter(|file| {
             let content = std::fs::read_to_string(file)?;
-            let new_content = content
-                .replace("<M>", "")
-                .replace("<Forward>", "")
-                .replace("<Inverse>", "");
+            let new_content = content.replace("<M>", "");
             std::fs::write(file, new_content)?;
             match std::fs::canonicalize(file) {
                 Ok(path) => std::process::Command::new("cmd")
