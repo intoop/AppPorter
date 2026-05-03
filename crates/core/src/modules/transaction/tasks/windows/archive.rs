@@ -1,11 +1,13 @@
-use async_trait::async_trait;
 use utils::windows::archive;
 
 use crate::{
     prelude::*,
     transaction::{
         progress,
-        tasks::{Handle, Task, TaskDirection, impl_category},
+        tasks::{
+            Handle, HandleList, Task, TaskDirection, TaskList, impl_handle_category,
+            impl_task_category,
+        },
     },
 };
 
@@ -15,7 +17,17 @@ pub(crate) enum Archive {
     #[serde(rename = "archive.extract")]
     Extract(Extract),
 }
-impl_category!(Archive { Extract });
+impl_task_category!(Archive { Extract });
+
+#[derive(Debug)]
+pub(crate) enum ArchiveHandle {
+    ExtractForward(Box<ExtractForwardHandle>),
+    ExtractInverse(Box<ExtractInverseHandle>),
+}
+impl_handle_category!(ArchiveHandle {
+    ExtractForward,
+    ExtractInverse
+});
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) struct Extract {
@@ -33,16 +45,16 @@ impl Task for Extract {
         self.direction.unwrap_or_default() == TaskDirection::Forward
     }
 
-    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
+    async fn get_rollback_task(&self) -> Result<TaskList> {
         match self.direction.unwrap_or_default() {
             TaskDirection::Forward => {
                 let existed_before = self.destination_path.exists();
-                Ok(Box::new(Extract {
+                Ok(TaskList::Archive(Archive::Extract(Extract {
                     direction: Some(TaskDirection::Inverse),
                     archive_path: PathBuf::default(),
                     destination_path: self.destination_path.clone(),
                     password: Some(serde_json::to_string(&existed_before)?),
-                }))
+                })))
             }
             TaskDirection::Inverse => {
                 let existed_before = self
@@ -52,25 +64,25 @@ impl Task for Extract {
                     .unwrap_or(false);
 
                 if existed_before {
-                    Ok(Box::new(Extract {
+                    Ok(TaskList::Archive(Archive::Extract(Extract {
                         direction: None,
                         archive_path: self.archive_path.clone(),
                         destination_path: self.destination_path.clone(),
                         password: None,
-                    }))
+                    })))
                 } else {
-                    Ok(Box::new(Extract {
+                    Ok(TaskList::Archive(Archive::Extract(Extract {
                         direction: None,
                         archive_path: PathBuf::default(),
                         destination_path: PathBuf::default(),
                         password: None,
-                    }))
+                    })))
                 }
             }
         }
     }
 
-    async fn prepare(&self) -> Result<Box<dyn Handle>> {
+    async fn prepare(&self) -> Result<HandleList> {
         match self.direction.unwrap_or_default() {
             TaskDirection::Forward => {
                 let handle = archive::extract_all(
@@ -83,7 +95,9 @@ impl Task for Extract {
                 .with_context(|| {
                     format!("Failed to extract archive {}", self.archive_path.display())
                 })?;
-                Ok(Box::new(ExtractForwardHandle { handle }))
+                Ok(HandleList::Archive(ArchiveHandle::ExtractForward(
+                    Box::from(ExtractForwardHandle { handle }),
+                )))
             }
             TaskDirection::Inverse => {
                 let existed_before = self
@@ -91,10 +105,12 @@ impl Task for Extract {
                     .as_deref()
                     .and_then(|s| serde_json::from_str::<bool>(s).ok())
                     .unwrap_or(true);
-                Ok(Box::new(ExtractInverseHandle {
-                    existed_before,
-                    destination_path: self.destination_path.clone(),
-                }))
+                Ok(HandleList::Archive(ArchiveHandle::ExtractInverse(
+                    Box::from(ExtractInverseHandle {
+                        existed_before,
+                        destination_path: self.destination_path.clone(),
+                    }),
+                )))
             }
         }
     }

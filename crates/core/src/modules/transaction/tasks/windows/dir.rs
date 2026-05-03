@@ -1,11 +1,13 @@
-use async_trait::async_trait;
 use utils::folder::{CopyHandle, DeleteHandle, MoveHandle, copy, delete, r#move};
 
 use crate::{
     prelude::*,
     transaction::{
         progress,
-        tasks::{Handle, Task, TaskDirection, impl_category},
+        tasks::{
+            TaskList, Handle, Task, TaskDirection, HandleList, impl_task_category,
+            impl_handle_category,
+        },
     },
 };
 
@@ -19,7 +21,25 @@ pub(crate) enum Dir {
     #[serde(rename = "dir.delete")]
     Delete(DirDelete),
 }
-impl_category!(Dir { Copy, Move, Delete });
+impl_task_category!(Dir { Copy, Move, Delete });
+
+#[derive(Debug)]
+pub(crate) enum DirHandle {
+    CopyForward(Box<CopyForwardHandle>),
+    CopyInverse(Box<CopyInverseHandle>),
+    MoveForward(Box<MoveForwardHandle>),
+    MoveInverse(Box<MoveInverseHandle>),
+    DeleteForward(Box<DeleteForwardHandle>),
+    DeleteInverse(Box<DeleteInverseHandle>),
+}
+impl_handle_category!(DirHandle {
+    CopyForward,
+    CopyInverse,
+    MoveForward,
+    MoveInverse,
+    DeleteForward,
+    DeleteInverse
+});
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) struct DirCopy {
@@ -39,46 +59,48 @@ impl Task for DirCopy {
         self.direction.unwrap_or_default() == TaskDirection::Forward
     }
 
-    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
+    async fn get_rollback_task(&self) -> Result<TaskList> {
         match self.direction.unwrap_or_default() {
             TaskDirection::Forward => {
                 let to_existed_before = self.to.exists();
-                Ok(Box::new(DirCopy {
+                Ok(TaskList::Dir(Dir::Copy(DirCopy {
                     direction: Some(TaskDirection::Inverse),
                     from: PathBuf::default(),
                     to: self.to.clone(),
                     to_existed_before: Some(to_existed_before),
-                }))
+                })))
             }
             TaskDirection::Inverse => {
                 if self.to_existed_before.unwrap_or(false) {
-                    Ok(Box::new(DirCopy {
+                    Ok(TaskList::Dir(Dir::Copy(DirCopy {
                         direction: None,
                         from: self.from.clone(),
                         to: self.to.clone(),
                         to_existed_before: None,
-                    }))
+                    })))
                 } else {
-                    Ok(Box::new(DirCopy {
+                    Ok(TaskList::Dir(Dir::Copy(DirCopy {
                         direction: None,
                         from: PathBuf::default(),
                         to: PathBuf::default(),
                         to_existed_before: None,
-                    }))
+                    })))
                 }
             }
         }
     }
 
-    async fn prepare(&self) -> Result<Box<dyn Handle>> {
+    async fn prepare(&self) -> Result<HandleList> {
         match self.direction.unwrap_or_default() {
             TaskDirection::Forward => {
                 let handle = copy(&self.from, &self.to, &progress::SENDER.get()).await?;
-                Ok(Box::new(CopyForwardHandle {
-                    handle,
-                    from: self.from.clone(),
-                    to: self.to.clone(),
-                }))
+                Ok(HandleList::Dir(DirHandle::CopyForward(Box::from(
+                    CopyForwardHandle {
+                        handle,
+                        from: self.from.clone(),
+                        to: self.to.clone(),
+                    },
+                ))))
             }
             TaskDirection::Inverse => {
                 let backup = if self.to_existed_before.unwrap_or(false) {
@@ -88,10 +110,12 @@ impl Task for DirCopy {
                 } else {
                     None
                 };
-                Ok(Box::new(CopyInverseHandle {
-                    to: self.to.clone(),
-                    backup,
-                }))
+                Ok(HandleList::Dir(DirHandle::CopyInverse(Box::from(
+                    CopyInverseHandle {
+                        to: self.to.clone(),
+                        backup,
+                    },
+                ))))
             }
         }
     }
@@ -177,35 +201,37 @@ impl Task for DirMove {
         self.direction.unwrap_or_default() == TaskDirection::Forward
     }
 
-    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
+    async fn get_rollback_task(&self) -> Result<TaskList> {
         match self.direction.unwrap_or_default() {
             TaskDirection::Forward => {
                 let to_existed_before = self.to.exists();
-                Ok(Box::new(DirMove {
+                Ok(TaskList::Dir(Dir::Move(DirMove {
                     direction: Some(TaskDirection::Inverse),
                     from: self.from.clone(),
                     to: self.to.clone(),
                     to_existed_before: Some(to_existed_before),
-                }))
+                })))
             }
-            TaskDirection::Inverse => Ok(Box::new(DirMove {
+            TaskDirection::Inverse => Ok(TaskList::Dir(Dir::Move(DirMove {
                 direction: None,
                 from: self.to.clone(),
                 to: self.from.clone(),
                 to_existed_before: None,
-            })),
+            }))),
         }
     }
 
-    async fn prepare(&self) -> Result<Box<dyn Handle>> {
+    async fn prepare(&self) -> Result<HandleList> {
         match self.direction.unwrap_or_default() {
             TaskDirection::Forward => {
                 let handle = r#move(&self.from, &self.to, &progress::SENDER.get()).await?;
-                Ok(Box::new(MoveForwardHandle {
-                    handle,
-                    from: self.from.clone(),
-                    to: self.to.clone(),
-                }))
+                Ok(HandleList::Dir(DirHandle::MoveForward(Box::from(
+                    MoveForwardHandle {
+                        handle,
+                        from: self.from.clone(),
+                        to: self.to.clone(),
+                    },
+                ))))
             }
             TaskDirection::Inverse => {
                 let backup = if self.to_existed_before.unwrap_or(false) {
@@ -215,11 +241,13 @@ impl Task for DirMove {
                 } else {
                     None
                 };
-                Ok(Box::new(MoveInverseHandle {
-                    from: self.from.clone(),
-                    to: self.to.clone(),
-                    backup,
-                }))
+                Ok(HandleList::Dir(DirHandle::MoveInverse(Box::from(
+                    MoveInverseHandle {
+                        from: self.from.clone(),
+                        to: self.to.clone(),
+                        backup,
+                    },
+                ))))
             }
         }
     }
@@ -307,33 +335,35 @@ impl Task for DirDelete {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
+    async fn get_rollback_task(&self) -> Result<TaskList> {
         match self.direction.unwrap_or_default() {
             TaskDirection::Forward => {
                 let path_existed_before = self.path.exists();
-                Ok(Box::new(DirDelete {
+                Ok(TaskList::Dir(Dir::Delete(DirDelete {
                     direction: Some(TaskDirection::Inverse),
                     path: self.path.clone(),
                     path_existed_before: Some(path_existed_before),
-                }))
+                })))
             }
-            TaskDirection::Inverse => Ok(Box::new(DirDelete {
+            TaskDirection::Inverse => Ok(TaskList::Dir(Dir::Delete(DirDelete {
                 direction: None,
                 path: self.path.clone(),
                 path_existed_before: None,
-            })),
+            }))),
         }
     }
 
-    async fn prepare(&self) -> Result<Box<dyn Handle>> {
+    async fn prepare(&self) -> Result<HandleList> {
         match self.direction.unwrap_or_default() {
             TaskDirection::Forward => {
                 let path_c = self.path.clone();
                 let handle = tokio::task::spawn_blocking(move || delete(&path_c)).await??;
-                Ok(Box::new(DeleteForwardHandle {
-                    handle,
-                    path: self.path.clone(),
-                }))
+                Ok(HandleList::Dir(DirHandle::DeleteForward(Box::from(
+                    DeleteForwardHandle {
+                        handle,
+                        path: self.path.clone(),
+                    },
+                ))))
             }
             TaskDirection::Inverse => {
                 let backup = if self.path_existed_before.unwrap_or(false) {
@@ -343,7 +373,9 @@ impl Task for DirDelete {
                 } else {
                     None
                 };
-                Ok(Box::new(DeleteInverseHandle { backup }))
+                Ok(HandleList::Dir(DirHandle::DeleteInverse(Box::from(
+                    DeleteInverseHandle { backup },
+                ))))
             }
         }
     }

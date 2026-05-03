@@ -7,13 +7,13 @@ mod inner {
         prelude::*,
         transaction::{
             progress,
-            tasks::{Handle, Task},
+            tasks::{HandleEnum as _, HandleList, TaskEnum as _, TaskList},
         },
     };
 
     #[derive(Debug)]
     pub(crate) struct Transaction {
-        tasks: Vec<Box<dyn Task>>,
+        tasks: Vec<TaskList>,
         stage: Stage,
     }
 
@@ -27,7 +27,7 @@ mod inner {
 
     impl Transaction {
         pub(crate) fn new(
-            tasks: Vec<Box<dyn Task>>,
+            tasks: Vec<TaskList>,
             progress_sender: OptionalSender<(String, f32)>,
         ) -> Result<Self> {
             progress::SENDER
@@ -41,8 +41,8 @@ mod inner {
 
         pub(crate) async fn execute(&mut self) -> Result<()> {
             let task_count = self.tasks.len();
-            let mut rollback_tasks: Vec<Box<dyn Task>> = Vec::with_capacity(task_count);
-            let mut handles: Vec<Box<dyn Handle>> = Vec::with_capacity(task_count);
+            let mut rollback_tasks: Vec<TaskList> = Vec::with_capacity(task_count);
+            let mut handles: Vec<HandleList> = Vec::with_capacity(task_count);
 
             for (index, task) in self.tasks.iter().enumerate() {
                 progress::SENDER.set_index(index);
@@ -56,7 +56,7 @@ mod inner {
 
             for (index, handle) in handles.into_iter().enumerate() {
                 if let Err(e) = handle.commit().await {
-                    let mut rollback_handles: Vec<Box<dyn Handle>> = Vec::with_capacity(index + 1);
+                    let mut rollback_handles: Vec<HandleList> = Vec::with_capacity(index + 1);
                     for i in (0..=index).rev() {
                         let rollback_handle = rollback_tasks.remove(i).prepare().await?;
                         rollback_handles.push(rollback_handle);

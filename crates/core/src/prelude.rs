@@ -5,5 +5,6 @@ pub(crate) use appporter_utils as utils;
 pub(crate) use appporter_utils::mpsc::OptionalSender;
 #[cfg(windows)]
 pub(crate) use appporter_utils::windows::types::Scope;
+pub(crate) use async_trait::async_trait;
 pub(crate) use serde::{Deserialize, Serialize};
 pub(crate) use specta::Type;

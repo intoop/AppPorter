@@ -50,7 +50,7 @@ mod inner {
         }
     }
 
-    #[async_trait::async_trait]
+    #[async_trait]
     impl ConfigFile for Libraries {
         fn get_file_path() -> Result<PathBuf> {
             Ok(std::env::current_exe()?

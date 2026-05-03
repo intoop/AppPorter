@@ -1,9 +1,10 @@
-use async_trait::async_trait;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
 use crate::{
     prelude::*,
-    transaction::tasks::{Handle, Task, TaskDirection, impl_category},
+    transaction::tasks::{
+        TaskList, Handle, Task, TaskDirection, HandleList, impl_task_category, impl_handle_category,
+    },
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -14,7 +15,21 @@ pub(crate) enum Registry {
     #[serde(rename = "registry.remove")]
     Remove(Remove),
 }
-impl_category!(Registry { Create, Remove });
+impl_task_category!(Registry { Create, Remove });
+
+#[derive(Debug)]
+pub(crate) enum RegistryHandle {
+    CreateForward(Box<CreateForwardHandle>),
+    CreateInverse(Box<CreateInverseHandle>),
+    RemoveForward(Box<RemoveForwardHandle>),
+    RemoveInverse(Box<RemoveInverseHandle>),
+}
+impl_handle_category!(RegistryHandle {
+    CreateForward,
+    CreateInverse,
+    RemoveForward,
+    RemoveInverse
+});
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
@@ -83,7 +98,7 @@ impl Task for RegistryCreate {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
+    async fn get_rollback_task(&self) -> Result<TaskList> {
         match self.direction.unwrap_or_default() {
             TaskDirection::Forward => {
                 let key_opt = self.key_path.open();
@@ -97,7 +112,7 @@ impl Task for RegistryCreate {
                     }
                 }
 
-                Ok(Box::new(Registry::Create(RegistryCreate {
+                Ok(TaskList::Registry(Registry::Create(RegistryCreate {
                     direction: Some(TaskDirection::Inverse),
                     key_path: self.key_path.clone(),
                     value: vec![
@@ -130,13 +145,13 @@ impl Task for RegistryCreate {
                         .filter_map(|(k, v)| v.map(|val| (k, val)))
                         .collect();
 
-                    Ok(Box::new(Registry::Create(RegistryCreate {
+                    Ok(TaskList::Registry(Registry::Create(RegistryCreate {
                         direction: None,
                         key_path: self.key_path.clone(),
                         value: restore_values,
                     })))
                 } else {
-                    Ok(Box::new(Registry::Remove(Remove {
+                    Ok(TaskList::Registry(Registry::Remove(Remove {
                         direction: None,
                         key_path: self.key_path.clone(),
                     })))
@@ -145,9 +160,11 @@ impl Task for RegistryCreate {
         }
     }
 
-    async fn prepare(&self) -> Result<Box<dyn Handle>> {
+    async fn prepare(&self) -> Result<HandleList> {
         match self.direction.unwrap_or_default() {
-            TaskDirection::Forward => Ok(Box::new(CreateForwardHandle { task: self.clone() })),
+            TaskDirection::Forward => Ok(HandleList::Registry(RegistryHandle::CreateForward(
+                Box::from(CreateForwardHandle { task: self.clone() }),
+            ))),
             TaskDirection::Inverse => {
                 let key_existed_before = self
                     .value
@@ -163,11 +180,13 @@ impl Task for RegistryCreate {
                     .and_then(|(_, v)| serde_json::from_str(v).ok())
                     .unwrap_or_default();
 
-                Ok(Box::new(CreateInverseHandle {
-                    key_path: self.key_path.clone(),
-                    old_values,
-                    key_existed_before,
-                }))
+                Ok(HandleList::Registry(RegistryHandle::CreateInverse(
+                    Box::from(CreateInverseHandle {
+                        key_path: self.key_path.clone(),
+                        old_values,
+                        key_existed_before,
+                    }),
+                )))
             }
         }
     }
@@ -257,7 +276,7 @@ impl Task for Remove {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
+    async fn get_rollback_task(&self) -> Result<TaskList> {
         match self.direction.unwrap_or_default() {
             TaskDirection::Forward => {
                 let key_opt = self.key_path.open();
@@ -274,7 +293,7 @@ impl Task for Remove {
                     }
                 }
 
-                Ok(Box::new(Registry::Create(RegistryCreate {
+                Ok(TaskList::Registry(Registry::Create(RegistryCreate {
                     direction: Some(TaskDirection::Inverse),
                     key_path: self.key_path.clone(),
                     value: vec![
@@ -286,17 +305,21 @@ impl Task for Remove {
                     ],
                 })))
             }
-            TaskDirection::Inverse => Ok(Box::new(Registry::Remove(Remove {
+            TaskDirection::Inverse => Ok(TaskList::Registry(Registry::Remove(Remove {
                 direction: None,
                 key_path: self.key_path.clone(),
             }))),
         }
     }
 
-    async fn prepare(&self) -> Result<Box<dyn Handle>> {
+    async fn prepare(&self) -> Result<HandleList> {
         match self.direction.unwrap_or_default() {
-            TaskDirection::Forward => Ok(Box::new(RemoveForwardHandle { task: self.clone() })),
-            TaskDirection::Inverse => Ok(Box::new(RemoveInverseHandle {})),
+            TaskDirection::Forward => Ok(HandleList::Registry(RegistryHandle::RemoveForward(
+                Box::from(RemoveForwardHandle { task: self.clone() }),
+            ))),
+            TaskDirection::Inverse => Ok(HandleList::Registry(RegistryHandle::RemoveInverse(
+                Box::from(RemoveInverseHandle {}),
+            ))),
         }
     }
 }

@@ -8,7 +8,7 @@ pub fn export() {
     let mut types = specta::TypeCollection::default();
 
     types
-        .register::<crate::transaction::tasks::CategoryList>()
+        .register::<crate::transaction::tasks::TaskList>()
         .register::<crate::porter::Metadata>()
         .register::<crate::entry::Entries>()
         .register::<crate::entry::EntryInput>()

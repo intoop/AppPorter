@@ -1,8 +1,8 @@
-use async_trait::async_trait;
-
 use crate::{
     prelude::*,
-    transaction::tasks::{Handle, Task, impl_category, impl_category_list},
+    transaction::tasks::{
+        HandleList, Task, TaskList, impl_handle_category, impl_task_category, impl_task_list,
+    },
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -19,23 +19,51 @@ impl Task for PhantomData {
     fn progress(&self) -> bool {
         todo!()
     }
-    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
+    async fn get_rollback_task(&self) -> Result<TaskList> {
         todo!()
     }
-    async fn prepare(&self) -> Result<Box<dyn Handle>> {
+    async fn prepare(&self) -> Result<HandleList> {
         todo!()
     }
 }
-impl_category!(PhantomTask { PhantomData });
+impl_task_category!(PhantomTask { PhantomData });
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(untagged)]
 #[specta(rename = "Task")]
-pub(crate) enum CategoryList {
+pub(crate) enum TaskList {
     PhantomData(PhantomTask),
 }
-impl_category_list! {
-    CategoryList {
+impl_task_list! {
+    TaskList {
         PhantomData
+    }
+}
+
+#[derive(Debug)]
+pub(crate) enum PhantomTaskHandle {
+    PhantomData(PhantomDataHandle),
+}
+impl_handle_category!(PhantomTaskHandle { PhantomData });
+
+#[derive(Debug)]
+pub(crate) struct PhantomDataHandle;
+
+impl PhantomDataHandle {
+    async fn commit(self) -> Result<()> {
+        todo!()
+    }
+}
+
+#[derive(Debug)]
+pub(crate) enum HandleList {
+    PhantomData(PhantomTaskHandle),
+}
+
+impl HandleList {
+    pub(crate) async fn commit(self) -> Result<()> {
+        match self {
+            HandleList::PhantomData(handle) => handle.commit().await,
+        }
     }
 }

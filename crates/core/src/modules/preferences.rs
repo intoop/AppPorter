@@ -13,7 +13,7 @@ mod inner {
         pub(crate) install_preferences: DefaultInstallPreferences,
     }
 
-    #[async_trait::async_trait]
+    #[async_trait]
     impl ConfigFile for Preferences {
         fn get_file_path() -> Result<PathBuf> {
             Ok(std::env::current_exe()?

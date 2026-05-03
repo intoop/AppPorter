@@ -10,7 +10,7 @@ use crate::{
     operation::InstallOperation,
     porter::{Config, Metadata, Porter},
     prelude::*,
-    transaction::tasks::CategoryList,
+    transaction::tasks::TaskList,
 };
 
 pub(crate) async fn metadata(script: &str) -> Result<Metadata> {
@@ -352,7 +352,7 @@ pub(crate) async fn plan_install(porter: &Porter) -> Result<InstallOperation> {
         .await
 }
 
-pub(crate) async fn plan_operation(porter: &Porter, func_name: &str) -> Result<Vec<CategoryList>> {
+pub(crate) async fn plan_operation(porter: &Porter, func_name: &str) -> Result<Vec<TaskList>> {
     let runtime = JsRuntime::new().await?;
 
     runtime

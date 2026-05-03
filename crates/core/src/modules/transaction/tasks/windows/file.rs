@@ -1,4 +1,3 @@
-use async_trait::async_trait;
 use utils::{
     file::{CopyHandle, copy},
     folder::{DeleteHandle, delete},
@@ -8,7 +7,10 @@ use crate::{
     prelude::*,
     transaction::{
         progress,
-        tasks::{Handle, Task, TaskDirection, impl_category},
+        tasks::{
+            TaskList, Handle, Task, TaskDirection, HandleList, impl_task_category,
+            impl_handle_category,
+        },
     },
 };
 
@@ -18,7 +20,17 @@ pub(crate) enum File {
     #[serde(rename = "file.copy")]
     Copy(FileCopy),
 }
-impl_category!(File { Copy });
+impl_task_category!(File { Copy });
+
+#[derive(Debug)]
+pub(crate) enum FileHandle {
+    CopyForward(Box<CopyForwardHandle>),
+    CopyInverse(Box<CopyInverseHandle>),
+}
+impl_handle_category!(FileHandle {
+    CopyForward,
+    CopyInverse
+});
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) struct FileCopy {
@@ -38,46 +50,48 @@ impl Task for FileCopy {
         self.direction.unwrap_or_default() == TaskDirection::Forward
     }
 
-    async fn get_rollback_task(&self) -> Result<Box<dyn Task>> {
+    async fn get_rollback_task(&self) -> Result<TaskList> {
         match self.direction.unwrap_or_default() {
             TaskDirection::Forward => {
                 let to_existed_before = self.to.exists();
-                Ok(Box::new(FileCopy {
+                Ok(TaskList::File(File::Copy(FileCopy {
                     direction: Some(TaskDirection::Inverse),
                     from: PathBuf::default(),
                     to: self.to.clone(),
                     to_existed_before: Some(to_existed_before),
-                }))
+                })))
             }
             TaskDirection::Inverse => {
                 if self.to_existed_before.unwrap_or(false) {
-                    Ok(Box::new(FileCopy {
+                    Ok(TaskList::File(File::Copy(FileCopy {
                         direction: None,
                         from: self.from.clone(),
                         to: self.to.clone(),
                         to_existed_before: None,
-                    }))
+                    })))
                 } else {
-                    Ok(Box::new(FileCopy {
+                    Ok(TaskList::File(File::Copy(FileCopy {
                         direction: None,
                         from: PathBuf::default(),
                         to: PathBuf::default(),
                         to_existed_before: None,
-                    }))
+                    })))
                 }
             }
         }
     }
 
-    async fn prepare(&self) -> Result<Box<dyn Handle>> {
+    async fn prepare(&self) -> Result<HandleList> {
         match self.direction.unwrap_or_default() {
             TaskDirection::Forward => {
                 let handle = copy(&self.from, &self.to, &progress::SENDER.get()).await?;
-                Ok(Box::new(CopyForwardHandle {
-                    handle,
-                    from: self.from.clone(),
-                    to: self.to.clone(),
-                }))
+                Ok(HandleList::File(FileHandle::CopyForward(Box::from(
+                    CopyForwardHandle {
+                        handle,
+                        from: self.from.clone(),
+                        to: self.to.clone(),
+                    },
+                ))))
             }
             TaskDirection::Inverse => {
                 let backup = if self.to_existed_before.unwrap_or(false) {
@@ -86,10 +100,12 @@ impl Task for FileCopy {
                 } else {
                     None
                 };
-                Ok(Box::new(CopyInverseHandle {
-                    to: self.to.clone(),
-                    backup,
-                }))
+                Ok(HandleList::File(FileHandle::CopyInverse(Box::from(
+                    CopyInverseHandle {
+                        to: self.to.clone(),
+                        backup,
+                    },
+                ))))
             }
         }
     }
