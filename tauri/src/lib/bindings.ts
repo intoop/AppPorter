@@ -153,22 +153,22 @@ export type DefaultInstallPreferences = {
     all_users: InstallOptions;
     current_user: InstallOptions;
 };
-export type Dir =
-    | { "dir.copy": DirCopy }
-    | { "dir.move": DirMove }
-    | { "dir.delete": DirDelete };
+export type Dir = { "dir.copy": DirCopy } | { "dir.move": DirMove } | { "dir.delete": DirDelete };
 export type DirCopy = {
+    direction?: TaskDirection | null;
     from: string;
     to: string;
     to_existed_before?: boolean | null;
 };
 export type DirDelete = {
+    direction?: TaskDirection | null;
     path: string;
     path_existed_before?: boolean | null;
 };
 export type DirEntry = Record<string, never>;
 export type DirEntryInput = { path: string; parent_path: string; name: string };
 export type DirMove = {
+    direction?: TaskDirection | null;
     from: string;
     to: string;
     to_existed_before?: boolean | null;
@@ -206,12 +206,14 @@ export type ExeDetails = {
 };
 export type ExecutableType = "gui" | "cli";
 export type Extract = {
+    direction?: TaskDirection | null;
     archive_path: string;
     destination_path: string;
     password: string | null;
 };
 export type File = { "file.copy": FileCopy };
 export type FileCopy = {
+    direction?: TaskDirection | null;
     from: string;
     to: string;
     to_existed_before?: boolean | null;
@@ -288,10 +290,9 @@ export type Operation =
     | { repair: RepairOperation };
 export type OtherEntry = Record<string, never>;
 export type OtherEntryInput = { value: string };
-export type PathShim =
-    | { "path_shim.add": PathShimAdd }
-    | { "path_shim.delete": PathShimDelete };
+export type PathShim = { "path_shim.add": PathShimAdd } | { "path_shim.delete": PathShimDelete };
 export type PathShimAdd = {
+    direction?: TaskDirection | null;
     scope: Scope;
     main_library_path: string;
     name: string;
@@ -300,6 +301,7 @@ export type PathShimAdd = {
     existed_before?: boolean | null;
 };
 export type PathShimDelete = {
+    direction?: TaskDirection | null;
     scope: Scope;
     main_library_path: string;
     name: string;
@@ -307,10 +309,9 @@ export type PathShimDelete = {
 };
 export type PorterDto = { metadata: Metadata; entries: Entries };
 export type Preferences = { install_preferences: DefaultInstallPreferences };
-export type Registry =
-    | { "registry.create": RegistryCreate }
-    | { "registry.remove": Remove };
+export type Registry = { "registry.create": RegistryCreate } | { "registry.remove": Remove };
 export type RegistryCreate = {
+    direction?: TaskDirection | null;
     key_path: RegistryKeyPath;
     value: [string, string][];
 };
@@ -323,7 +324,7 @@ export type ReintegrateOperation = {
     deriving: boolean;
     tasks: Task[];
 };
-export type Remove = { key_path: RegistryKeyPath };
+export type Remove = { direction?: TaskDirection | null; key_path: RegistryKeyPath };
 export type RepairOperation = {
     app_id: string;
     enabled: boolean;
@@ -347,6 +348,7 @@ export type Shortcut =
     | { "shortcut.create": ShortcutCreate }
     | { "shortcut.delete": ShortcutDelete };
 export type ShortcutCreate = {
+    direction?: TaskDirection | null;
     shortcut_dir_path: ShortcutPath;
     shortcut_name: string;
     shortcut_icon_path: string | null;
@@ -354,6 +356,7 @@ export type ShortcutCreate = {
     existed_before?: boolean | null;
 };
 export type ShortcutDelete = {
+    direction?: TaskDirection | null;
     shortcut_path: ShortcutPath;
     shortcut_name: string;
     restore_target_path?: string | null;
@@ -366,6 +369,7 @@ export type ShortcutPath =
     | "start_up"
     | { custom: string };
 export type Task = Archive | Dir | File | PathShim | Registry | Shortcut;
+export type TaskDirection = "forward" | "inverse";
 export type ThemeType = "system" | "light" | "dark";
 export type UninstallOperation = { app_id: string; deriving: boolean; tasks: Task[] };
 export type UpdateOperation = {
