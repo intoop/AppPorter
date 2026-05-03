@@ -1,7 +1,8 @@
 use crate::{
     prelude::*,
     transaction::tasks::{
-        HandleList, Task, TaskList, impl_handle_category, impl_task_category, impl_task_list,
+        HandleList, NoopHandle, NoopTask, Task, TaskList, impl_handle_category, impl_handle_list,
+        impl_task_category, impl_task_list,
     },
 };
 
@@ -32,10 +33,12 @@ impl_task_category!(PhantomTask { PhantomData });
 #[serde(untagged)]
 #[specta(rename = "Task")]
 pub(crate) enum TaskList {
+    Noop(NoopTask),
     PhantomData(PhantomTask),
 }
 impl_task_list! {
     TaskList {
+        Noop,
         PhantomData
     }
 }
@@ -57,13 +60,13 @@ impl PhantomDataHandle {
 
 #[derive(Debug)]
 pub(crate) enum HandleList {
+    Noop(NoopHandle),
     PhantomData(PhantomTaskHandle),
 }
 
-impl HandleList {
-    pub(crate) async fn commit(self) -> Result<()> {
-        match self {
-            HandleList::PhantomData(handle) => handle.commit().await,
-        }
+impl_handle_list! {
+    HandleList {
+        Noop,
+        PhantomData
     }
 }

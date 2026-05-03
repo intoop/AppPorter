@@ -4,7 +4,7 @@ use utils::windows::path_shim;
 use crate::{
     prelude::*,
     transaction::tasks::{
-        TaskList, Handle, Task, TaskDirection, HandleList, impl_task_category, impl_handle_category,
+        Handle, HandleList, Task, TaskDirection, TaskList, impl_handle_category, impl_task_category,
     },
 };
 
@@ -34,9 +34,8 @@ impl_handle_category!(PathShimHandle {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) struct PathShimAdd {
-    #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
-    direction: Option<TaskDirection>,
+    direction: TaskDirection,
     scope: Scope,
     main_library_path: PathBuf,
     name: String,
@@ -54,13 +53,13 @@ impl Task for PathShimAdd {
     }
 
     async fn get_rollback_task(&self) -> Result<TaskList> {
-        match self.direction.unwrap_or_default() {
+        match self.direction {
             TaskDirection::Forward => {
                 let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
                     .context("Failed to check path shim state")?;
                 let existed_before = handle.bin_path.exists();
                 Ok(TaskList::PathShim(PathShim::Add(PathShimAdd {
-                    direction: Some(TaskDirection::Inverse),
+                    direction: TaskDirection::Inverse,
                     scope: self.scope,
                     main_library_path: self.main_library_path.clone(),
                     name: self.name.clone(),
@@ -72,7 +71,7 @@ impl Task for PathShimAdd {
             TaskDirection::Inverse => {
                 if self.existed_before.unwrap_or(true) {
                     Ok(TaskList::PathShim(PathShim::Add(PathShimAdd {
-                        direction: None,
+                        direction: TaskDirection::Forward,
                         scope: self.scope,
                         main_library_path: self.main_library_path.clone(),
                         name: self.name.clone(),
@@ -81,22 +80,14 @@ impl Task for PathShimAdd {
                         existed_before: None,
                     })))
                 } else {
-                    Ok(TaskList::PathShim(PathShim::Add(PathShimAdd {
-                        direction: None,
-                        scope: self.scope,
-                        main_library_path: PathBuf::default(),
-                        name: String::new(),
-                        target_path: PathBuf::default(),
-                        is_gui: false,
-                        existed_before: None,
-                    })))
+                    Ok(TaskList::Noop(crate::transaction::tasks::NoopTask))
                 }
             }
         }
     }
 
     async fn prepare(&self) -> Result<HandleList> {
-        match self.direction.unwrap_or_default() {
+        match self.direction {
             TaskDirection::Forward => {
                 let init_handle = path_shim::init(self.scope, &self.main_library_path)
                     .context("Failed to add to path shim")?;
@@ -192,9 +183,8 @@ impl Handle for AddInverseHandle {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) struct PathShimDelete {
-    #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
-    direction: Option<TaskDirection>,
+    direction: TaskDirection,
     scope: Scope,
     main_library_path: PathBuf,
     name: String,
@@ -210,7 +200,7 @@ impl Task for PathShimDelete {
     }
 
     async fn get_rollback_task(&self) -> Result<TaskList> {
-        match self.direction.unwrap_or_default() {
+        match self.direction {
             TaskDirection::Forward => {
                 let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
                     .context("Failed to check path shim state")?;
@@ -225,7 +215,7 @@ impl Task for PathShimDelete {
                 };
 
                 Ok(TaskList::PathShim(PathShim::Delete(PathShimDelete {
-                    direction: Some(TaskDirection::Inverse),
+                    direction: TaskDirection::Inverse,
                     scope: self.scope,
                     main_library_path: self.main_library_path.clone(),
                     name: self.name.clone(),
@@ -235,27 +225,21 @@ impl Task for PathShimDelete {
             TaskDirection::Inverse => {
                 if let Some((target_path_str, is_gui)) = &self.restore_info {
                     Ok(TaskList::PathShim(PathShim::Delete(PathShimDelete {
-                        direction: None,
+                        direction: TaskDirection::Forward,
                         scope: self.scope,
                         main_library_path: self.main_library_path.clone(),
                         name: self.name.clone(),
                         restore_info: Some((target_path_str.clone(), *is_gui)),
                     })))
                 } else {
-                    Ok(TaskList::PathShim(PathShim::Delete(PathShimDelete {
-                        direction: None,
-                        scope: Scope::CurrentUser,
-                        main_library_path: PathBuf::default(),
-                        name: String::new(),
-                        restore_info: None,
-                    })))
+                    Ok(TaskList::Noop(crate::transaction::tasks::NoopTask))
                 }
             }
         }
     }
 
     async fn prepare(&self) -> Result<HandleList> {
-        match self.direction.unwrap_or_default() {
+        match self.direction {
             TaskDirection::Forward => {
                 let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
                     .context("Failed to add to path shim")?;

@@ -6,7 +6,7 @@ use utils::windows::{
 use crate::{
     prelude::*,
     transaction::tasks::{
-        TaskList, Handle, Task, TaskDirection, HandleList, impl_task_category, impl_handle_category,
+        Handle, HandleList, Task, TaskDirection, TaskList, impl_handle_category, impl_task_category,
     },
 };
 
@@ -69,9 +69,8 @@ impl ShortcutPath {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) struct ShortcutCreate {
-    #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
-    direction: Option<TaskDirection>,
+    direction: TaskDirection,
     shortcut_dir_path: ShortcutPath,
     shortcut_name: String,
     shortcut_icon_path: Option<String>,
@@ -88,7 +87,7 @@ impl Task for ShortcutCreate {
     }
 
     async fn get_rollback_task(&self) -> Result<TaskList> {
-        match self.direction.unwrap_or_default() {
+        match self.direction {
             TaskDirection::Forward => {
                 let path = self
                     .shortcut_dir_path
@@ -98,7 +97,7 @@ impl Task for ShortcutCreate {
                 let existed_before = path.exists();
 
                 Ok(TaskList::Shortcut(Shortcut::Create(ShortcutCreate {
-                    direction: Some(TaskDirection::Inverse),
+                    direction: TaskDirection::Inverse,
                     shortcut_dir_path: self.shortcut_dir_path.clone(),
                     shortcut_name: self.shortcut_name.clone(),
                     shortcut_icon_path: None,
@@ -110,7 +109,7 @@ impl Task for ShortcutCreate {
                 let existed = self.existed_before.unwrap_or(false);
                 if existed {
                     Ok(TaskList::Shortcut(Shortcut::Create(ShortcutCreate {
-                        direction: None,
+                        direction: TaskDirection::Forward,
                         shortcut_dir_path: self.shortcut_dir_path.clone(),
                         shortcut_name: self.shortcut_name.clone(),
                         shortcut_icon_path: self.shortcut_icon_path.clone(),
@@ -119,7 +118,7 @@ impl Task for ShortcutCreate {
                     })))
                 } else {
                     Ok(TaskList::Shortcut(Shortcut::Delete(ShortcutDelete {
-                        direction: None,
+                        direction: TaskDirection::Forward,
                         shortcut_path: self.shortcut_dir_path.clone(),
                         shortcut_name: self.shortcut_name.clone(),
                         restore_target_path: None,
@@ -131,7 +130,7 @@ impl Task for ShortcutCreate {
     }
 
     async fn prepare(&self) -> Result<HandleList> {
-        match self.direction.unwrap_or_default() {
+        match self.direction {
             TaskDirection::Forward => {
                 let resolved_dir = self
                     .shortcut_dir_path
@@ -214,9 +213,8 @@ impl Handle for CreateInverseHandle {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) struct ShortcutDelete {
-    #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
-    direction: Option<TaskDirection>,
+    direction: TaskDirection,
     shortcut_path: ShortcutPath,
     shortcut_name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -234,7 +232,7 @@ impl Task for ShortcutDelete {
     }
 
     async fn get_rollback_task(&self) -> Result<TaskList> {
-        match self.direction.unwrap_or_default() {
+        match self.direction {
             TaskDirection::Forward => {
                 let path = self
                     .shortcut_path
@@ -249,7 +247,7 @@ impl Task for ShortcutDelete {
                 };
 
                 Ok(TaskList::Shortcut(Shortcut::Delete(ShortcutDelete {
-                    direction: Some(TaskDirection::Inverse),
+                    direction: TaskDirection::Inverse,
                     shortcut_path: self.shortcut_path.clone(),
                     shortcut_name: self.shortcut_name.clone(),
                     restore_target_path,
@@ -259,7 +257,7 @@ impl Task for ShortcutDelete {
             TaskDirection::Inverse => {
                 if self.restore_target_path.is_some() {
                     Ok(TaskList::Shortcut(Shortcut::Create(ShortcutCreate {
-                        direction: None,
+                        direction: TaskDirection::Forward,
                         shortcut_dir_path: self.shortcut_path.clone(),
                         shortcut_name: self.shortcut_name.clone(),
                         shortcut_icon_path: self.restore_icon_path.clone(),
@@ -268,7 +266,7 @@ impl Task for ShortcutDelete {
                     })))
                 } else {
                     Ok(TaskList::Shortcut(Shortcut::Delete(ShortcutDelete {
-                        direction: None,
+                        direction: TaskDirection::Forward,
                         shortcut_path: self.shortcut_path.clone(),
                         shortcut_name: self.shortcut_name.clone(),
                         restore_target_path: None,
@@ -280,7 +278,7 @@ impl Task for ShortcutDelete {
     }
 
     async fn prepare(&self) -> Result<HandleList> {
-        match self.direction.unwrap_or_default() {
+        match self.direction {
             TaskDirection::Forward => {
                 let handle = shortcut::delete(
                     &self

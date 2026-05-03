@@ -31,59 +31,54 @@ impl_handle_category!(ArchiveHandle {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) struct Extract {
-    #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
-    direction: Option<TaskDirection>,
+    direction: TaskDirection,
     archive_path: PathBuf,
     destination_path: PathBuf,
     password: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
+    rollback_existed_before: Option<bool>,
 }
 
 #[async_trait]
 impl Task for Extract {
     fn progress(&self) -> bool {
-        self.direction.unwrap_or_default() == TaskDirection::Forward
+        self.direction == TaskDirection::Forward
     }
 
     async fn get_rollback_task(&self) -> Result<TaskList> {
-        match self.direction.unwrap_or_default() {
+        match self.direction {
             TaskDirection::Forward => {
                 let existed_before = self.destination_path.exists();
                 Ok(TaskList::Archive(Archive::Extract(Extract {
-                    direction: Some(TaskDirection::Inverse),
+                    direction: TaskDirection::Inverse,
                     archive_path: PathBuf::default(),
                     destination_path: self.destination_path.clone(),
-                    password: Some(serde_json::to_string(&existed_before)?),
+                    password: None,
+                    rollback_existed_before: Some(existed_before),
                 })))
             }
             TaskDirection::Inverse => {
-                let existed_before = self
-                    .password
-                    .as_deref()
-                    .and_then(|s| serde_json::from_str::<bool>(s).ok())
-                    .unwrap_or(false);
+                let existed_before = self.rollback_existed_before.unwrap_or(true);
 
                 if existed_before {
                     Ok(TaskList::Archive(Archive::Extract(Extract {
-                        direction: None,
+                        direction: TaskDirection::Forward,
                         archive_path: self.archive_path.clone(),
                         destination_path: self.destination_path.clone(),
                         password: None,
+                        rollback_existed_before: None,
                     })))
                 } else {
-                    Ok(TaskList::Archive(Archive::Extract(Extract {
-                        direction: None,
-                        archive_path: PathBuf::default(),
-                        destination_path: PathBuf::default(),
-                        password: None,
-                    })))
+                    Ok(TaskList::Noop(crate::transaction::tasks::NoopTask))
                 }
             }
         }
     }
 
     async fn prepare(&self) -> Result<HandleList> {
-        match self.direction.unwrap_or_default() {
+        match self.direction {
             TaskDirection::Forward => {
                 let handle = archive::extract_all(
                     &self.archive_path,
@@ -100,11 +95,7 @@ impl Task for Extract {
                 )))
             }
             TaskDirection::Inverse => {
-                let existed_before = self
-                    .password
-                    .as_deref()
-                    .and_then(|s| serde_json::from_str::<bool>(s).ok())
-                    .unwrap_or(true);
+                let existed_before = self.rollback_existed_before.unwrap_or(true);
                 Ok(HandleList::Archive(ArchiveHandle::ExtractInverse(
                     Box::from(ExtractInverseHandle {
                         existed_before,

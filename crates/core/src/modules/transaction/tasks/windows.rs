@@ -7,13 +7,14 @@ pub(crate) mod shortcut;
 
 use crate::{
     prelude::*,
-    transaction::tasks::{impl_handle_list, impl_task_list},
+    transaction::tasks::{NoopHandle, NoopTask, impl_handle_list, impl_task_list},
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 #[serde(untagged)]
 #[specta(rename = "Task")]
 pub(crate) enum TaskList {
+    Noop(NoopTask),
     Archive(archive::Archive),
     Dir(dir::Dir),
     File(file::File),
@@ -24,6 +25,7 @@ pub(crate) enum TaskList {
 
 impl_task_list! {
     TaskList {
+        Noop,
         Archive,
         Dir,
         File,
@@ -35,6 +37,7 @@ impl_task_list! {
 
 #[derive(Debug)]
 pub(crate) enum HandleList {
+    Noop(NoopHandle),
     Archive(archive::ArchiveHandle),
     Dir(dir::DirHandle),
     File(file::FileHandle),
@@ -45,6 +48,7 @@ pub(crate) enum HandleList {
 
 impl_handle_list! {
     HandleList {
+        Noop,
         Archive,
         Dir,
         File,
