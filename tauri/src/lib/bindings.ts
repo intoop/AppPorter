@@ -47,11 +47,26 @@ export const commands = {
     async cli(): Promise<null> {
         return await TAURI_INVOKE("cli");
     },
-    async elevate(revert: boolean): Promise<null> {
-        return await TAURI_INVOKE("elevate", { revert });
-    },
     async exit(code: number): Promise<null> {
         return await TAURI_INVOKE("exit", { code });
+    },
+    async readSettings(): Promise<Settings> {
+        return await TAURI_INVOKE("read_settings");
+    },
+    async saveSettings(settings: Settings): Promise<null> {
+        return await TAURI_INVOKE("save_settings", { settings });
+    },
+    async checkUrl(urlStr: string): Promise<UrlStatus> {
+        return await TAURI_INVOKE("check_url", { urlStr });
+    },
+    async downloadFromUrl(url: string): Promise<string> {
+        return await TAURI_INVOKE("download_from_url", { url });
+    },
+    async isFile(input: string): Promise<string | null> {
+        return await TAURI_INVOKE("is_file", { input });
+    },
+    async elevate(revert: boolean): Promise<null> {
+        return await TAURI_INVOKE("elevate", { revert });
     },
     async getAccentColor(): Promise<string> {
         return await TAURI_INVOKE("get_accent_color");
@@ -62,20 +77,8 @@ export const commands = {
     async unregisterContextMenu(): Promise<null> {
         return await TAURI_INVOKE("unregister_context_menu");
     },
-    async readSettings(): Promise<Settings> {
-        return await TAURI_INVOKE("read_settings");
-    },
-    async saveSettings(settings: Settings): Promise<null> {
-        return await TAURI_INVOKE("save_settings", { settings });
-    },
     async buildFileTree(path: string, password: string | null): Promise<FileTreeNode[]> {
         return await TAURI_INVOKE("build_file_tree", { path, password });
-    },
-    async checkUrl(urlStr: string): Promise<UrlStatus> {
-        return await TAURI_INVOKE("check_url", { urlStr });
-    },
-    async downloadFromUrl(url: string): Promise<string> {
-        return await TAURI_INVOKE("download_from_url", { url });
     },
     async flattenTree(nodes: FileTreeNode[]): Promise<FileTreeNode[]> {
         return await TAURI_INVOKE("flatten_tree", { nodes });
@@ -88,9 +91,6 @@ export const commands = {
     },
     async iconToBase64(path: string): Promise<string> {
         return await TAURI_INVOKE("icon_to_base64", { path });
-    },
-    async isFile(input: string): Promise<string | null> {
-        return await TAURI_INVOKE("is_file", { input });
     },
     async openProgramFromArchive(
         archivePath: string,
@@ -126,8 +126,8 @@ export type App = {
     porter_version: string;
     porter_entries: Entries;
     library_path: string;
-    forward_tasks: CategoryList<Forward>[];
-    inverse_tasks: CategoryList<Inverse>[];
+    forward_tasks: Task<Forward>[];
+    inverse_tasks: Task<Inverse>[];
     validation_status: AppValidationStatus;
 };
 export type AppNameEntry = { supported_app_names: string[] };
@@ -146,13 +146,6 @@ export type ArchiveEntryInput = {
     name: string;
     password: string | null;
 };
-export type CategoryList<M> =
-    | Archive<M>
-    | Dir<M>
-    | File<M>
-    | PathShim<M>
-    | Registry<M>
-    | Shortcut<M>;
 export type Config = { all: Section[]; archive: Section[]; dir: Section[]; executable: Section[] };
 export type DefaultInstallPreferences = {
     library_path: string;
@@ -230,11 +223,7 @@ export type InputType =
     | "executable_type"
     | "scope"
     | "path";
-export type InstallOperation = {
-    new_app: NewApp;
-    tasks: CategoryList<Forward>[];
-    library_path: string;
-};
+export type InstallOperation = { new_app: NewApp; tasks: Task<Forward>[]; library_path: string };
 export type InstallOptions = {
     desktop_shortcut: boolean;
     registry_key: boolean;
@@ -264,7 +253,7 @@ export type ModifyOperation = {
     app_id: string;
     enabled: boolean;
     deriving: boolean;
-    tasks: CategoryList<Forward>[];
+    tasks: Task<Forward>[];
 };
 export type NewApp = {
     id: string;
@@ -316,14 +305,14 @@ export type ReintegrateOperation = {
     app_id: string;
     enabled: boolean;
     deriving: boolean;
-    tasks: CategoryList<Forward>[];
+    tasks: Task<Forward>[];
 };
 export type Remove<M> = { key_path: RegistryKeyPath };
 export type RepairOperation = {
     app_id: string;
     enabled: boolean;
     deriving: boolean;
-    tasks: CategoryList<Forward>[];
+    tasks: Task<Forward>[];
 };
 export type Scope = "current_user" | "all_users";
 export type Section = { name: string | null; config: Input[] };
@@ -360,17 +349,14 @@ export type ShortcutPath =
     | "library"
     | "start_up"
     | { custom: string };
+export type Task<M> = Archive<M> | Dir<M> | File<M> | PathShim<M> | Registry<M> | Shortcut<M>;
 export type ThemeType = "system" | "light" | "dark";
-export type UninstallOperation = {
-    app_id: string;
-    deriving: boolean;
-    tasks: CategoryList<Forward>[];
-};
+export type UninstallOperation = { app_id: string; deriving: boolean; tasks: Task<Forward>[] };
 export type UpdateOperation = {
     app_id: string;
     enabled: boolean;
     deriving: boolean;
-    tasks: CategoryList<Forward>[];
+    tasks: Task<Forward>[];
 };
 export type UrlEntry = Record<string, never>;
 export type UrlEntryInput = { url: string };
