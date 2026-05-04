@@ -35,12 +35,12 @@ pub fn export() {
             }
         })
         .bigint(specta_typescript::BigIntExportBehavior::BigInt)
-        .export_to("../../porters/types/types.d.ts", &types)
+        .export_to("./porters/types/types.d.ts", &types)
         .unwrap();
 
     let functions = crate::porter::helpers::definitions::collect_functions(&mut types);
 
-    export_functions_to_dts(&functions, "../../porters/types/types.d.ts").unwrap();
+    export_functions_to_dts(&functions, "./porters/types/types.d.ts").unwrap();
 }
 
 fn export_functions_to_dts<P: AsRef<std::path::Path>>(
