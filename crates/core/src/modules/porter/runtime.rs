@@ -17,22 +17,22 @@ pub(super) struct JsRuntime {
     pub(super) context: AsyncContext,
 }
 
-pub(super) trait JsResultExt<T> {
-    fn map_js_error(self, ctx: &Ctx<'_>) -> Result<T>;
+pub(super) trait JsCtxExt<'js> {
+    fn e<T>(&self, result: rquickjs::Result<T>) -> Result<T>;
 }
 
-impl<T> JsResultExt<T> for rquickjs::Result<T> {
-    fn map_js_error(self, ctx: &Ctx<'_>) -> Result<T> {
-        self.map_err(|err| {
+impl<'js> JsCtxExt<'js> for Ctx<'js> {
+    fn e<T>(&self, result: rquickjs::Result<T>) -> Result<T> {
+        result.map_err(|err| {
             if matches!(err, rquickjs::Error::Exception)
-                && let Some(exception) = ctx.catch().into_object()
+                && let Some(exception) = self.catch().into_object()
             {
                 let name: String = exception
                     .get("name")
-                    .unwrap_or_else(|_| "Error".to_string());
+                    .unwrap_or_else(|_| "Error".to_owned());
                 let message: String = exception
                     .get("message")
-                    .unwrap_or_else(|_| "Unknown error".to_string());
+                    .unwrap_or_else(|_| "Unknown error".to_owned());
                 let stack: String = exception.get("stack").unwrap_or_default();
 
                 if stack.is_empty() {
@@ -75,9 +75,7 @@ pub(super) fn load_porter_module<'js>(
         register_helpers(js_ctx)?;
 
         let wrappers_script = build_helper_wrappers_script();
-        js_ctx
-            .eval::<(), _>(wrappers_script.as_str())
-            .map_js_error(js_ctx)?;
+        js_ctx.e(js_ctx.eval::<(), _>(wrappers_script.as_str()))?;
     }
 
     let types_module = build_types_module_script();
@@ -88,10 +86,10 @@ pub(super) fn load_porter_module<'js>(
     ];
 
     for (name, code) in modules {
-        let module = Module::declare(js_ctx.clone(), name, code).map_js_error(js_ctx)?;
-        let (_module, promise) = module.eval().map_js_error(js_ctx)?;
+        let module = js_ctx.e(Module::declare(js_ctx.clone(), name, code))?;
+        let (_module, promise) = js_ctx.e(module.eval())?;
         while js_ctx.execute_pending_job() {}
-        promise.finish::<()>().map_js_error(js_ctx)?;
+        js_ctx.e(promise.finish::<()>())?;
     }
 
     let mut transformed = String::with_capacity(porter_script.len());
@@ -114,11 +112,12 @@ pub(super) fn load_porter_module<'js>(
         transformed.push('\n');
     }
 
-    let module = Module::declare(js_ctx.clone(), "porter", transformed).map_js_error(js_ctx)?;
-    let (module, promise) = module.eval().map_js_error(js_ctx)?;
+    let module = js_ctx.e(Module::declare(js_ctx.clone(), "porter", transformed))?;
+    let (module, promise) = js_ctx.e(module.eval())?;
 
     while js_ctx.execute_pending_job() {}
-    promise.finish::<()>().map_js_error(js_ctx)?;
+    js_ctx.e(promise.finish::<()>())?;
 
-    module.namespace().map_js_error(js_ctx)
+    js_ctx.e(module.namespace())
 }
+
