@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 
 use anyhow::Context as _;
-use rquickjs::{Function, Object, Value};
+use rquickjs::{Ctx, Function, Object, Value};
+use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Value as JsonValue;
 
 use super::runtime::{JsCtxExt as _, JsRuntime, load_porter_module};
@@ -19,15 +20,7 @@ pub(crate) async fn metadata(script: &str) -> Result<Metadata> {
     runtime
         .with(|js_ctx| {
             let module_ns = load_porter_module(&js_ctx, script, false)?;
-            let export_value: Value = js_ctx.e(module_ns.get("metadata"))?;
-
-            let json_str = js_ctx
-                .e(js_ctx.json_stringify(export_value))?
-                .ok_or_else(|| anyhow!("Porter export 'metadata' is undefined"))?;
-            let json_str = js_ctx.e(json_str.to_string())?;
-
-            serde_json::from_str(&json_str)
-                .with_context(|| format!("Failed to parse metadata: {json_str}"))
+            load_export_json(&js_ctx, &module_ns, "metadata", "Failed to parse metadata")
         })
         .await
 }
@@ -38,15 +31,7 @@ pub(crate) async fn entries(script: &str) -> Result<Entries> {
     runtime
         .with(|js_ctx| {
             let module_ns = load_porter_module(&js_ctx, script, false)?;
-            let export_value: Value = js_ctx.e(module_ns.get("entries"))?;
-
-            let json_str = js_ctx
-                .e(js_ctx.json_stringify(export_value))?
-                .ok_or_else(|| anyhow!("Porter export 'entries' is undefined"))?;
-            let json_str = js_ctx.e(json_str.to_string())?;
-
-            serde_json::from_str(&json_str)
-                .with_context(|| format!("Failed to parse entries: {json_str}"))
+            load_export_json(&js_ctx, &module_ns, "entries", "Failed to parse entries")
         })
         .await
 }
@@ -68,8 +53,7 @@ pub(crate) async fn select(
         return Ok(HashMap::new());
     }
 
-    let entry_json = serde_json::to_string(&entry_input)?;
-    let entry_json = serde_json::to_string(&entry_json)?;
+    let entry_json = json_parse_arg(&entry_input)?;
     let call_expr = format!("await fn(JSON.parse({entry_json}))");
 
     let runtime = JsRuntime::new().await?;
@@ -79,67 +63,7 @@ pub(crate) async fn select(
             let module_ns = load_porter_module(&js_ctx, porter.script(), true)
                 .with_context(|| format!("Failed to load porter '{}'", porter.id))?;
 
-            let func: Function = js_ctx
-                .e(module_ns.get("select"))
-                .with_context(|| format!("Porter '{}' does not export 'select'", porter.id))?;
-
-            let wrapper_code = format!(
-                r"(async (fn) => {{
-                    try {{
-                        return {{ success: true, value: {call_expr} }};
-                    }} catch (error) {{
-                        return {{
-                            success: false,
-                            name: error.name || 'Error',
-                            message: error.message || String(error),
-                            stack: error.stack || ''
-                        }};
-                    }}
-                }})"
-            );
-            let error_context = format!("Porter '{}' select() failed", porter.id);
-
-            let wrapper_fn: Function = js_ctx.e(js_ctx.eval(wrapper_code.as_str()))?;
-            let result: Value = js_ctx.e(wrapper_fn.call((func,)))?;
-
-            let promise = result
-                .into_promise()
-                .ok_or_else(|| anyhow!("Wrapper did not return a promise"))?;
-
-            while js_ctx.execute_pending_job() {}
-            let result_obj: Object = js_ctx.e(promise.finish())?;
-
-            let success: bool = js_ctx.e(result_obj.get("success"))?;
-
-            if !success {
-                let name: String = js_ctx
-                    .e(result_obj.get("name"))
-                    .unwrap_or_else(|_| "Error".to_owned());
-                let message: String = js_ctx
-                    .e(result_obj.get("message"))
-                    .unwrap_or_else(|_| "Unknown error".to_owned());
-                let stack: String = js_ctx.e(result_obj.get("stack")).unwrap_or_default();
-
-                let error_msg = if stack.is_empty() {
-                    format!("{error_context}\n{name}: {message}")
-                } else {
-                    format!("{error_context}\n{name}: {message}\n{stack}")
-                };
-                return Err(anyhow!("{error_msg}"));
-            }
-
-            let result_value: Value = js_ctx.e(result_obj.get("value"))?;
-            let json_str = js_ctx
-                .e(js_ctx.json_stringify(result_value))?
-                .ok_or_else(|| {
-                    anyhow!(
-                        "select() returned undefined — it must return a JSON-serializable value"
-                    )
-                })?;
-            let json_str = js_ctx.e(json_str.to_string())?;
-
-            serde_json::from_str(&json_str)
-                .with_context(|| format!("Failed to parse select() result: {json_str}"))
+            call_porter_async_export(&js_ctx, &module_ns, &porter.id, "select", &call_expr)
         })
         .await
 }
@@ -154,10 +78,8 @@ pub(crate) async fn config(porter: &Porter) -> Result<Config> {
         .as_ref()
         .ok_or_else(|| anyhow!("Missing select results for getting config"))?;
 
-    let entry_json = serde_json::to_string(entry_input)?;
-    let entry_json = serde_json::to_string(&entry_json)?;
-    let select_json = serde_json::to_string(select_results)?;
-    let select_json = serde_json::to_string(&select_json)?;
+    let entry_json = json_parse_arg(entry_input)?;
+    let select_json = json_parse_arg(select_results)?;
     let call_expr = format!("await fn(JSON.parse({entry_json}), JSON.parse({select_json}))");
 
     let runtime = JsRuntime::new().await?;
@@ -167,67 +89,7 @@ pub(crate) async fn config(porter: &Porter) -> Result<Config> {
             let module_ns = load_porter_module(&js_ctx, porter.script(), true)
                 .with_context(|| format!("Failed to load porter '{}'", porter.id))?;
 
-            let func: Function = js_ctx
-                .e(module_ns.get("config"))
-                .with_context(|| format!("Porter '{}' does not export 'config'", porter.id))?;
-
-            let wrapper_code = format!(
-                r"(async (fn) => {{
-                    try {{
-                        return {{ success: true, value: {call_expr} }};
-                    }} catch (error) {{
-                        return {{
-                            success: false,
-                            name: error.name || 'Error',
-                            message: error.message || String(error),
-                            stack: error.stack || ''
-                        }};
-                    }}
-                }})"
-            );
-            let error_context = format!("Porter '{}' config() failed", porter.id);
-
-            let wrapper_fn: Function = js_ctx.e(js_ctx.eval(wrapper_code.as_str()))?;
-            let result: Value = js_ctx.e(wrapper_fn.call((func,)))?;
-
-            let promise = result
-                .into_promise()
-                .ok_or_else(|| anyhow!("Wrapper did not return a promise"))?;
-
-            while js_ctx.execute_pending_job() {}
-            let result_obj: Object = js_ctx.e(promise.finish())?;
-
-            let success: bool = js_ctx.e(result_obj.get("success"))?;
-
-            if !success {
-                let name: String = js_ctx
-                    .e(result_obj.get("name"))
-                    .unwrap_or_else(|_| "Error".to_owned());
-                let message: String = js_ctx
-                    .e(result_obj.get("message"))
-                    .unwrap_or_else(|_| "Unknown error".to_owned());
-                let stack: String = js_ctx.e(result_obj.get("stack")).unwrap_or_default();
-
-                let error_msg = if stack.is_empty() {
-                    format!("{error_context}\n{name}: {message}")
-                } else {
-                    format!("{error_context}\n{name}: {message}\n{stack}")
-                };
-                return Err(anyhow!("{error_msg}"));
-            }
-
-            let result_value: Value = js_ctx.e(result_obj.get("value"))?;
-            let json_str = js_ctx
-                .e(js_ctx.json_stringify(result_value))?
-                .ok_or_else(|| {
-                    anyhow!(
-                        "config() returned undefined — it must return a JSON-serializable value"
-                    )
-                })?;
-            let json_str = js_ctx.e(json_str.to_string())?;
-
-            serde_json::from_str(&json_str)
-                .with_context(|| format!("Failed to parse config() result: {json_str}"))
+            call_porter_async_export(&js_ctx, &module_ns, &porter.id, "config", &call_expr)
         })
         .await
 }
@@ -246,12 +108,9 @@ pub(crate) async fn plan_install(porter: &Porter) -> Result<InstallOperation> {
         .as_ref()
         .ok_or_else(|| anyhow!("Missing config values for planning install"))?;
 
-    let entry_json = serde_json::to_string(entry_input)?;
-    let entry_json = serde_json::to_string(&entry_json)?;
-    let select_json = serde_json::to_string(select_results)?;
-    let select_json = serde_json::to_string(&select_json)?;
-    let config_json = serde_json::to_string(config_values)?;
-    let config_json = serde_json::to_string(&config_json)?;
+    let entry_json = json_parse_arg(entry_input)?;
+    let select_json = json_parse_arg(select_results)?;
+    let config_json = json_parse_arg(config_values)?;
     let call_expr = format!(
         "await fn(JSON.parse({entry_json}), JSON.parse({select_json}), JSON.parse({config_json}))"
     );
@@ -263,67 +122,7 @@ pub(crate) async fn plan_install(porter: &Porter) -> Result<InstallOperation> {
             let module_ns = load_porter_module(&js_ctx, porter.script(), true)
                 .with_context(|| format!("Failed to load porter '{}'", porter.id))?;
 
-            let func: Function = js_ctx.e(module_ns.get("planInstall")).with_context(|| {
-                format!("Porter '{}' does not export 'planInstall'", porter.id)
-            })?;
-
-            let wrapper_code = format!(
-                r"(async (fn) => {{
-                    try {{
-                        return {{ success: true, value: {call_expr} }};
-                    }} catch (error) {{
-                        return {{
-                            success: false,
-                            name: error.name || 'Error',
-                            message: error.message || String(error),
-                            stack: error.stack || ''
-                        }};
-                    }}
-                }})"
-            );
-            let error_context = format!("Porter '{}' planInstall() failed", porter.id);
-
-            let wrapper_fn: Function = js_ctx.e(js_ctx.eval(wrapper_code.as_str()))?;
-            let result: Value = js_ctx.e(wrapper_fn.call((func,)))?;
-
-            let promise = result
-                .into_promise()
-                .ok_or_else(|| anyhow!("Wrapper did not return a promise"))?;
-
-            while js_ctx.execute_pending_job() {}
-            let result_obj: Object = js_ctx.e(promise.finish())?;
-
-            let success: bool = js_ctx.e(result_obj.get("success"))?;
-
-            if !success {
-                let name: String = js_ctx
-                    .e(result_obj.get("name"))
-                    .unwrap_or_else(|_| "Error".to_owned());
-                let message: String = js_ctx
-                    .e(result_obj.get("message"))
-                    .unwrap_or_else(|_| "Unknown error".to_owned());
-                let stack: String = js_ctx.e(result_obj.get("stack")).unwrap_or_default();
-
-                let error_msg = if stack.is_empty() {
-                    format!("{error_context}\n{name}: {message}")
-                } else {
-                    format!("{error_context}\n{name}: {message}\n{stack}")
-                };
-                return Err(anyhow!("{error_msg}"));
-            }
-
-            let result_value: Value = js_ctx.e(result_obj.get("value"))?;
-            let json_str = js_ctx
-                .e(js_ctx.json_stringify(result_value))?
-                .ok_or_else(|| {
-                    anyhow!(
-                        "planInstall() returned undefined — it must return a JSON-serializable value"
-                    )
-                })?;
-            let json_str = js_ctx.e(json_str.to_string())?;
-
-            serde_json::from_str(&json_str)
-                .with_context(|| format!("Failed to parse planInstall() result: {json_str}"))
+            call_porter_async_export(&js_ctx, &module_ns, &porter.id, "planInstall", &call_expr)
         })
         .await
 }
@@ -339,65 +138,114 @@ pub(crate) async fn plan_operation(
             let module_ns = load_porter_module(&js_ctx, porter.script(), true)
                 .with_context(|| format!("Failed to load porter '{}'", porter.id))?;
 
-            let func: Function = js_ctx.e(module_ns.get(func_name)).with_context(|| {
-                format!("Porter '{}' does not export '{func_name}'", porter.id)
-            })?;
-
-            let wrapper_code = r"(async (fn) => {
-                try {
-                    return { success: true, value: await fn() };
-                } catch (error) {
-                    return {
-                        success: false,
-                        name: error.name || 'Error',
-                        message: error.message || String(error),
-                        stack: error.stack || ''
-                    };
-                }
-            })";
-            let error_context = format!("Porter '{}' {func_name}() failed", porter.id);
-
-            let wrapper_fn: Function = js_ctx.e(js_ctx.eval(wrapper_code))?;
-            let result: Value = js_ctx.e(wrapper_fn.call((func,)))?;
-
-            let promise = result
-                .into_promise()
-                .ok_or_else(|| anyhow!("Wrapper did not return a promise"))?;
-
-            while js_ctx.execute_pending_job() {}
-            let result_obj: Object = js_ctx.e(promise.finish())?;
-
-            let success: bool = js_ctx.e(result_obj.get("success"))?;
-
-            if !success {
-                let name: String = js_ctx
-                    .e(result_obj.get("name"))
-                    .unwrap_or_else(|_| "Error".to_owned());
-                let message: String = js_ctx
-                    .e(result_obj.get("message"))
-                    .unwrap_or_else(|_| "Unknown error".to_owned());
-                let stack: String = js_ctx.e(result_obj.get("stack")).unwrap_or_default();
-
-                let error_msg = if stack.is_empty() {
-                    format!("{error_context}\n{name}: {message}")
-                } else {
-                    format!("{error_context}\n{name}: {message}\n{stack}")
-                };
-                return Err(anyhow!("{error_msg}"));
-            }
-
-            let result_value: Value = js_ctx.e(result_obj.get("value"))?;
-            let json_str = js_ctx
-                .e(js_ctx.json_stringify(result_value))?
-                .ok_or_else(|| {
-                    anyhow!(
-                        "{func_name}() returned undefined — it must return a JSON-serializable value"
-                    )
-                })?;
-            let json_str = js_ctx.e(json_str.to_string())?;
-
-            serde_json::from_str(&json_str)
-                .with_context(|| format!("Failed to parse {func_name}() result: {json_str}"))
+            call_porter_async_export(&js_ctx, &module_ns, &porter.id, func_name, "await fn()")
         })
         .await
+}
+
+fn json_parse_arg<T: Serialize>(value: &T) -> Result<String> {
+    let json = serde_json::to_string(value)?;
+    serde_json::to_string(&json).map_err(Into::into)
+}
+
+fn deserialize_js_value<'js, T>(
+    js_ctx: &Ctx<'js>,
+    value: Value<'js>,
+    undefined_message: &str,
+    parse_error_prefix: &str,
+) -> Result<T>
+where
+    T: DeserializeOwned,
+{
+    let json_str = js_ctx
+        .e(js_ctx.json_stringify(value))?
+        .ok_or_else(|| anyhow!(undefined_message.to_owned()))?;
+    let json_str = js_ctx.e(json_str.to_string())?;
+
+    serde_json::from_str(&json_str).with_context(|| format!("{parse_error_prefix}: {json_str}"))
+}
+
+fn load_export_json<'js, T>(
+    js_ctx: &Ctx<'js>,
+    module_ns: &Object<'js>,
+    export_name: &str,
+    parse_error_prefix: &str,
+) -> Result<T>
+where
+    T: DeserializeOwned,
+{
+    let export_value: Value = js_ctx.e(module_ns.get(export_name))?;
+    let undefined_message = format!("Porter export '{export_name}' is undefined");
+    deserialize_js_value(js_ctx, export_value, &undefined_message, parse_error_prefix)
+}
+
+fn call_porter_async_export<'js, T>(
+    js_ctx: &Ctx<'js>,
+    module_ns: &Object<'js>,
+    porter_id: &str,
+    export_name: &str,
+    call_expr: &str,
+) -> Result<T>
+where
+    T: DeserializeOwned,
+{
+    let func: Function = js_ctx
+        .e(module_ns.get(export_name))
+        .with_context(|| format!("Porter '{porter_id}' does not export '{export_name}'"))?;
+
+    let wrapper_code = format!(
+        r"(async (fn) => {{
+            try {{
+                return {{ success: true, value: {call_expr} }};
+            }} catch (error) {{
+                return {{
+                    success: false,
+                    name: error.name || 'Error',
+                    message: error.message || String(error),
+                    stack: error.stack || ''
+                }};
+            }}
+        }})"
+    );
+    let error_context = format!("Porter '{porter_id}' {export_name}() failed");
+
+    let wrapper_fn: Function = js_ctx.e(js_ctx.eval(wrapper_code.as_str()))?;
+    let result: Value = js_ctx.e(wrapper_fn.call((func,)))?;
+
+    let promise = result
+        .into_promise()
+        .ok_or_else(|| anyhow!("Wrapper did not return a promise"))?;
+
+    while js_ctx.execute_pending_job() {}
+    let result_obj: Object = js_ctx.e(promise.finish())?;
+
+    let success: bool = js_ctx.e(result_obj.get("success"))?;
+
+    if !success {
+        let name: String = js_ctx
+            .e(result_obj.get("name"))
+            .unwrap_or_else(|_| "Error".to_owned());
+        let message: String = js_ctx
+            .e(result_obj.get("message"))
+            .unwrap_or_else(|_| "Unknown error".to_owned());
+        let stack: String = js_ctx.e(result_obj.get("stack")).unwrap_or_default();
+
+        let error_msg = if stack.is_empty() {
+            format!("{error_context}\n{name}: {message}")
+        } else {
+            format!("{error_context}\n{name}: {message}\n{stack}")
+        };
+        return Err(anyhow!("{error_msg}"));
+    }
+
+    let result_value: Value = js_ctx.e(result_obj.get("value"))?;
+    let undefined_message =
+        format!("{export_name}() returned undefined — it must return a JSON-serializable value");
+    let parse_error_prefix = format!("Failed to parse {export_name}() result");
+    deserialize_js_value(
+        js_ctx,
+        result_value,
+        &undefined_message,
+        &parse_error_prefix,
+    )
 }
