@@ -28,16 +28,24 @@ pub(crate) trait Task: Send + Sync + Debug {
     async fn prepare(&self) -> Result<HandleList>;
 }
 
+#[async_trait]
+pub(crate) trait TaskEnum: Send + Sync + Debug {
+    fn progress(&self) -> bool;
+    async fn get_rollback_task(&self) -> Result<TaskList>;
+    async fn prepare(&self) -> Result<HandleList>;
+}
+
 macro_rules! impl_task_category {
     ($category:ty { $($variant:ident),+ $(,)? }) => {
-        impl $category {
-            pub(crate) fn progress(&self) -> bool {
+        #[async_trait]
+        impl crate::transaction::tasks::TaskEnum for $category {
+            fn progress(&self) -> bool {
                 match self {
                     $(Self::$variant(task) => task.progress(),)+
                 }
             }
 
-            pub(crate) async fn get_rollback_task(
+            async fn get_rollback_task(
                 &self,
             ) -> crate::prelude::Result<crate::transaction::tasks::TaskList>
             {
@@ -46,7 +54,7 @@ macro_rules! impl_task_category {
                 }
             }
 
-            pub(crate) async fn prepare(
+            async fn prepare(
                 &self,
             ) -> crate::prelude::Result<crate::transaction::tasks::HandleList>
             {
@@ -59,36 +67,19 @@ macro_rules! impl_task_category {
 }
 use impl_task_category;
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(transparent)]
-pub(crate) struct ForwardTaskList(pub(crate) TaskList);
-
-impl From<ForwardTaskList> for TaskList {
-    fn from(value: ForwardTaskList) -> Self {
-        value.0
-    }
-}
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(transparent)]
-pub(crate) struct InverseTaskList(pub(crate) TaskList);
-
-impl From<InverseTaskList> for TaskList {
-    fn from(value: InverseTaskList) -> Self {
-        value.0
-    }
-}
-
 macro_rules! impl_task_list {
     ($category_list:ident { $($variant:ident),+ $(,)? }) => {
-        impl $category_list {
-            pub(crate) fn progress(&self) -> bool {
+        use crate::transaction::tasks::Task as _;
+
+        #[async_trait]
+        impl crate::transaction::tasks::TaskEnum for $category_list {
+            fn progress(&self) -> bool {
                 match self {
                     $(Self::$variant(category) => category.progress(),)+
                 }
             }
 
-            pub(crate) async fn get_rollback_task(
+           async fn get_rollback_task(
                 &self,
             ) -> crate::prelude::Result<crate::transaction::tasks::TaskList>
             {
@@ -97,7 +88,7 @@ macro_rules! impl_task_list {
                 }
             }
 
-            pub(crate) async fn prepare(
+           async fn prepare(
                 &self,
             ) -> crate::prelude::Result<crate::transaction::tasks::HandleList>
             {
@@ -136,6 +127,8 @@ use impl_handle_category;
 
 macro_rules! impl_handle_list {
     ($handle_enum:ident { $($variant:ident),+ $(,)? }) => {
+        use crate::transaction::tasks::Handle as _;
+
         #[async_trait]
         impl crate::transaction::tasks::HandleEnum for $handle_enum {
             async fn commit(self) -> crate::prelude::Result<()> {
@@ -151,20 +144,6 @@ use impl_handle_list;
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
 pub(crate) struct NoopTask;
 
-impl NoopTask {
-    pub(crate) fn progress(&self) -> bool {
-        false
-    }
-
-    pub(crate) async fn get_rollback_task(&self) -> Result<TaskList> {
-        Ok(TaskList::Noop(NoopTask))
-    }
-
-    pub(crate) async fn prepare(&self) -> Result<HandleList> {
-        Ok(HandleList::Noop(NoopHandle))
-    }
-}
-
 #[async_trait]
 impl Task for NoopTask {
     fn progress(&self) -> bool {
@@ -176,18 +155,12 @@ impl Task for NoopTask {
     }
 
     async fn prepare(&self) -> Result<HandleList> {
-        Ok(HandleList::Noop(NoopHandle))
+        Ok(HandleList::Noop(Box::from(NoopHandle)))
     }
 }
 
 #[derive(Debug)]
 pub(crate) struct NoopHandle;
-
-impl NoopHandle {
-    pub(crate) async fn commit(self) -> Result<()> {
-        Ok(())
-    }
-}
 
 #[async_trait]
 impl Handle for NoopHandle {

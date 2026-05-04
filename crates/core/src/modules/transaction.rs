@@ -7,7 +7,7 @@ mod inner {
         prelude::*,
         transaction::{
             progress,
-            tasks::{HandleEnum as _, HandleList, TaskList},
+            tasks::{HandleEnum as _, HandleList, TaskEnum as _, TaskList},
         },
     };
 

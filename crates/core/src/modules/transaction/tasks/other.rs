@@ -60,7 +60,7 @@ impl PhantomDataHandle {
 
 #[derive(Debug)]
 pub(crate) enum HandleList {
-    Noop(NoopHandle),
+    Noop(Box<NoopHandle>),
     PhantomData(PhantomTaskHandle),
 }
 

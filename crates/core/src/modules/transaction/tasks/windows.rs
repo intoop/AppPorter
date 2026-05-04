@@ -37,7 +37,7 @@ impl_task_list! {
 
 #[derive(Debug)]
 pub(crate) enum HandleList {
-    Noop(NoopHandle),
+    Noop(Box<NoopHandle>),
     Archive(archive::ArchiveHandle),
     Dir(dir::DirHandle),
     File(file::FileHandle),
