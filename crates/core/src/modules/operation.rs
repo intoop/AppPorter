@@ -9,7 +9,7 @@ mod inner {
         library::{App, AppDatabase, NewApp},
         prelude::*,
         transaction::{
-            Transaction,
+            PlannedTransaction,
             tasks::{ForwardTaskList, TaskList},
         },
     };
@@ -121,8 +121,8 @@ mod inner {
                 }
             };
 
-            let mut transaction = Transaction::new(tasks, tx)?;
-            transaction.execute().await?;
+            let transaction = PlannedTransaction::new(tasks, tx)?;
+            transaction.prepare().await?.execute().await?;
 
             match self {
                 Operation::Install(operation) => {
