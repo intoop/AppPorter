@@ -7,7 +7,13 @@
     import * as Select from "$lib/components/ui/select";
     import { FolderOpen, Settings } from "@lucide/svelte";
     import { open } from "@tauri-apps/plugin-dialog";
-    import type { JsonValue, SelectType, Section, InputType } from "$lib/bindings";
+    import type {
+        JsonValue,
+        SelectType,
+        Section,
+        InputType,
+        Input as InputConfig,
+    } from "$lib/bindings";
 
     type SelectOption = { value: string; label: string };
 
@@ -85,6 +91,32 @@
         );
     }
 
+    function getDefaultValue(input: InputConfig): JsonValue {
+        if (input.default !== null && input.default !== undefined) {
+            return input.default;
+        }
+        if (isSelectInput(input.type)) {
+            const selectType = getSelectType(input.type);
+            const options = getSelectOptions(input.type);
+            if (selectType === "multiple") {
+                return [];
+            }
+            return options[0]?.value ?? "";
+        }
+        switch (input.type) {
+            case "string":
+                return "";
+            case "number":
+                return 0;
+            case "bool":
+                return false;
+            case "path":
+                return "";
+            default:
+                return "";
+        }
+    }
+
     function updateValue(name: string, value: JsonValue) {
         configValues[name] = value;
     }
@@ -98,6 +130,16 @@
             updateValue(name, selected);
         }
     }
+
+    $effect(() => {
+        for (const section of sections) {
+            for (const input of section.config) {
+                if (configValues[input.name] === undefined) {
+                    configValues[input.name] = getDefaultValue(input);
+                }
+            }
+        }
+    });
 </script>
 
 <div class="flex flex-col gap-6">

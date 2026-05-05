@@ -5,15 +5,7 @@
     import { ArrowLeft } from "@lucide/svelte";
     import { onMount } from "svelte";
     import { commands } from "$lib/bindings";
-    import type {
-        EntryInput,
-        JsonValue,
-        Section,
-        Config,
-        Input as InputConfig,
-        InputType,
-        SelectType,
-    } from "$lib/bindings";
+    import type { JsonValue, Section, Config } from "$lib/bindings";
     import { installState, type PorterInstallState } from "$lib/stores/install";
     import Install from "$lib/components/operation/Install.svelte";
     import ConfigView from "$lib/components/operation/Config.svelte";
@@ -92,9 +84,7 @@
             const result = await commands.getPorterConfig();
             config = result;
 
-            const availableSections = getSections(result, state.entryInput.type);
-            const defaults = buildDefaultValues(availableSections);
-            configValues = state.configValues ? { ...defaults, ...state.configValues } : defaults;
+            configValues = state.configValues ? { ...state.configValues } : {};
             ready = true;
         } catch (error) {
             console.error(error);
@@ -106,95 +96,6 @@
         } finally {
             loading = false;
         }
-    }
-
-    function getSections(result: Config, entryType: EntryInput["type"]): Section[] {
-        const entrySections =
-            entryType === "archive"
-                ? result.archive
-                : entryType === "dir"
-                  ? result.dir
-                  : result.executable;
-        return [...result.all, ...entrySections];
-    }
-
-    function isSelectInput(type: InputType): boolean {
-        return (
-            type === "scope" ||
-            type === "executable_type" ||
-            (typeof type === "object" && type !== null && "select" in type)
-        );
-    }
-
-    function getSelectType(inputType: InputType): SelectType {
-        if (inputType === "scope") {
-            return "single";
-        }
-        if (inputType === "executable_type") {
-            return "single";
-        }
-        if (typeof inputType === "object" && inputType !== null && "select" in inputType) {
-            return inputType.select[0];
-        }
-        return "single";
-    }
-
-    function getSelectOptions(inputType: InputType): { value: string; label: string }[] {
-        if (inputType === "scope") {
-            return [
-                { value: "current_user", label: "Current User" },
-                { value: "all_users", label: "All Users" },
-            ];
-        }
-        if (inputType === "executable_type") {
-            return [
-                { value: "gui", label: "GUI" },
-                { value: "cli", label: "CLI" },
-            ];
-        }
-        if (typeof inputType === "object" && inputType !== null && "select" in inputType) {
-            return inputType.select[1].map((option) => ({
-                value: option,
-                label: option,
-            }));
-        }
-        return [];
-    }
-
-    function getDefaultValue(input: InputConfig): JsonValue {
-        if (input.default !== null && input.default !== undefined) {
-            return input.default;
-        }
-        if (isSelectInput(input.type)) {
-            const selectType = getSelectType(input.type);
-            const options = getSelectOptions(input.type);
-            if (selectType === "multiple") {
-                return [];
-            }
-            return options[0]?.value ?? "";
-        }
-        switch (input.type) {
-            case "string":
-                return "";
-            case "number":
-                return 0;
-            case "bool":
-                return false;
-            case "path":
-                return "";
-            default:
-                return "";
-        }
-    }
-
-    function buildDefaultValues(availableSections: Section[]) {
-        const values: Record<string, JsonValue> = {};
-        for (const section of availableSections) {
-            for (const input of section.config) {
-                values[input.name] = getDefaultValue(input);
-            }
-        }
-        return values;
     }
 
     function handleBack() {
