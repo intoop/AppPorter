@@ -1,12 +1,7 @@
 use appporter_utils::{id, types::ExecutableType};
 use utils::config_file::ConfigFile as _;
 
-use crate::{
-    entry::Entries,
-    preferences::Preferences,
-    prelude::*,
-    transaction::tasks::TaskList,
-};
+use crate::{entry::Entries, preferences::Preferences, prelude::*, transaction::tasks::TaskList};
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
 #[serde(default)]
@@ -143,8 +138,11 @@ pub struct NewApp {
     pub(crate) icon: Option<String>,
     pub(crate) publisher: Option<String>,
     pub(crate) version: Option<String>,
+    #[serde(skip)]
     pub(crate) porter_id: String,
+    #[serde(skip)]
     pub(crate) porter_version: String,
+    #[serde(skip)]
     pub(crate) porter_entries: Entries,
 
     pub(crate) entry_points: Vec<EntryPoint>,

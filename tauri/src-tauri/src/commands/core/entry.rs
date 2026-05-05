@@ -16,9 +16,6 @@ pub(crate) async fn get_entry_input(input: &str) -> Result<Option<EntryInput>> {
 pub(crate) async fn get_matching_porters(
     entry_input: EntryInput,
 ) -> Result<Option<Vec<PorterDto>>> {
-    let Ok(porter_database) = PorterDatabase::global().await else {
-        return Ok(None);
-    };
-
+    let porter_database = PorterDatabase::global().await.e()?;
     Ok(porter_database.get_matching_porters(&entry_input).await)
 }

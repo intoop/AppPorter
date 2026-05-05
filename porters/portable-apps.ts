@@ -33,7 +33,7 @@ export const entries = {
 export async function select(entry_input: EntryInput<typeof entries>) {
     switch (entry_input.type) {
         case "file":
-            return {};
+            return { child_path: entry_input.path };
         case "dir":
             return { child_path: await selectPath(entry_input.path) };
         case "archive":

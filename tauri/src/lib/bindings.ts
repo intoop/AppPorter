@@ -277,9 +277,6 @@ export type NewApp = {
     icon: string | null;
     publisher: string | null;
     version: string | null;
-    porter_id: string;
-    porter_version: string;
-    porter_entries: Entries;
     entry_points: EntryPoint[];
 };
 export type NoopTask = null;
