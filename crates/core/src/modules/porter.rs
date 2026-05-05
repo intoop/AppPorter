@@ -11,10 +11,10 @@ mod inner {
     use std::{
         collections::HashMap,
         fmt::Debug,
+        path::{Path, PathBuf},
         sync::{Arc, RwLock},
     };
 
-    use anyhow::Ok;
     use serde_json::{Value, Value as JsonValue};
     use tokio::sync::Mutex;
     use utils::compile::to_js;
@@ -131,26 +131,24 @@ mod inner {
 
     impl Porter {
         pub async fn from_id(id: &str) -> Result<Self> {
-            let porter_path = std::env::current_exe()
-                .context("Failed to get current executable path")?
-                .parent()
-                .ok_or_else(|| anyhow!("Failed to get parent directory of current executable"))?
-                .join("porters")
-                .join(format!("{id}.ts"));
-            let source = tokio::fs::read_to_string(&porter_path)
+            let porter_path = Self::resolve_script_path(id)?;
+            Self::from_path(&porter_path).await
+        }
+
+        pub async fn from_path(path: &Path) -> Result<Self> {
+            let source = tokio::fs::read_to_string(path)
                 .await
-                .with_context(|| {
-                    format!("Failed to read porter script: {}", porter_path.display())
-                })?;
+                .with_context(|| format!("Failed to read porter script: {}", path.display()))?;
             let script = to_js(&source).with_context(|| {
-                format!(
-                    "Failed to compile porter script to JS: {}",
-                    porter_path.display()
-                )
+                format!("Failed to compile porter script to JS: {}", path.display())
             })?;
 
             Ok(Self {
-                id: id.to_owned(),
+                id: path
+                    .file_stem()
+                    .and_then(|value| value.to_str())
+                    .context("Invalid porter script file name")?
+                    .to_owned(),
                 script: script.clone(),
                 metadata: get::metadata(&script).await?,
                 entries: get::entries(&script).await?,
@@ -158,6 +156,45 @@ mod inner {
                 select_results: None,
                 config_values: None,
             })
+        }
+
+        pub fn resolve_porters_dir() -> Result<PathBuf> {
+            let mut candidates = Self::porters_dir_candidates()?;
+
+            for path in &candidates {
+                if path.exists() {
+                    return Ok(path.clone());
+                }
+            }
+
+            Ok(candidates.remove(0))
+        }
+
+        pub fn resolve_script_path(id: &str) -> Result<PathBuf> {
+            Ok(Self::resolve_porters_dir()?.join(format!("{id}.ts")))
+        }
+
+        fn porters_dir_candidates() -> Result<Vec<PathBuf>> {
+            let exe_parent = std::env::current_exe()
+                .context("Failed to get current executable path")?
+                .parent()
+                .map(Path::to_path_buf)
+                .ok_or_else(|| anyhow!("Failed to get parent directory of current executable"))?;
+
+            let mut candidates = vec![exe_parent.join("porters")];
+
+            if let Ok(cwd) = std::env::current_dir() {
+                candidates.push(cwd.join("porters"));
+            }
+
+            candidates.push(
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("..")
+                    .join("..")
+                    .join("porters"),
+            );
+
+            Ok(candidates)
         }
 
         #[must_use]
@@ -195,7 +232,7 @@ mod inner {
         }
 
         pub async fn config(&mut self) -> Result<Config> {
-            Ok(get::config(self).await?)
+            get::config(self).await
         }
 
         pub async fn plan_install(

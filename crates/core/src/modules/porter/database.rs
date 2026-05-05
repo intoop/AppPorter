@@ -87,13 +87,13 @@ impl PorterDatabase {
         Ok(())
     }
 
-    pub async fn index_porters(&self, porters_dir: &str) -> Result<()> {
-        let porters_path = Path::new(porters_dir);
+    pub async fn index_porters(&self) -> Result<()> {
+        let porters_path = Porter::resolve_porters_dir()?;
         if !porters_path.exists() {
             return Ok(());
         }
 
-        let entries = std::fs::read_dir(porters_path)?;
+        let entries = std::fs::read_dir(&porters_path)?;
 
         for entry in entries {
             let entry = entry?;
@@ -117,12 +117,7 @@ impl PorterDatabase {
             .as_secs()
             .try_into()?;
 
-        let file_name = file_path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .context("Invalid file name")?;
-
-        let porter = Porter::from_id(file_name).await?;
+        let porter = Porter::from_path(file_path).await?;
         let metadata = porter.metadata();
         let entries = porter.entries();
         let entries_json = serde_json::to_string(&entries)?;
@@ -258,19 +253,30 @@ impl PorterDatabase {
     }
 
     pub async fn get_matching_porters(&self, entry_input: &EntryInput) -> Option<Vec<PorterDto>> {
-        let rows = query("SELECT identifier, version, entries_json FROM porter_metadata")
+        let rows = query(
+            "SELECT identifier, name, icon, version, author, description, entries_json FROM porter_metadata",
+        )
             .fetch_all(&self.pool)
             .await
             .ok()?;
         let mut matched = Vec::new();
 
         for row in rows {
-            let identifier: String = row.get(0);
-            let entries_json: String = row.get(2);
-            let entries: Entries = serde_json::from_str(&entries_json).ok()?;
+            let entries_json: String = row.get(6);
+            let Ok(entries) = serde_json::from_str::<Entries>(&entries_json) else {
+                continue;
+            };
 
             if is_entry_supported(&entries, entry_input) {
-                matched.push(Porter::from_id(&identifier).await.ok()?.to_dto());
+                let metadata = Metadata {
+                    identifier: row.get(0),
+                    name: row.get(1),
+                    icon: row.get(2),
+                    version: row.get(3),
+                    author: row.get(4),
+                    description: row.get(5),
+                };
+                matched.push(PorterDto { metadata, entries });
             }
         }
 
