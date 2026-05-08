@@ -2,6 +2,7 @@
     import { page } from "$app/stores";
     import AppHeader from "./Header.svelte";
     import AppSidebar from "./Sidebar.svelte";
+    import Queue from "$lib/components/app/Queue.svelte";
     import * as Sidebar from "$lib/components/ui/sidebar/index.js";
     import { Toaster } from "$lib/components/ui/sonner/index.js";
     import * as Dialog from "$lib/components/ui/dialog/index.js";
@@ -152,6 +153,7 @@
                 <main class="min-h-0 flex-1">
                     {@render children?.()}
                 </main>
+                <Queue />
             </div>
         </div>
     </Sidebar.Provider>

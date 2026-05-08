@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { goto } from "$app/navigation";
     import { Button } from "$lib/components/ui/button";
     import PorterSelect from "$lib/components/PorterSelect.svelte";
     import { Input } from "$lib/components/ui/input";
@@ -7,7 +6,7 @@
     import { open } from "@tauri-apps/plugin-dialog";
     import { readText } from "@tauri-apps/plugin-clipboard-manager";
     import { commands, type EntryInput, type PorterDto } from "$lib/bindings";
-    import { installState } from "$lib/stores/install";
+    import { installQueueService, type PorterInstallState } from "$lib/stores/install";
 
     let input = $state("");
     let inputError = $state("");
@@ -15,20 +14,24 @@
     let pendingEntryInput = $state<EntryInput | null>(null);
     let matchedPorters = $state<PorterDto[]>([]);
     let selectedPorterIdentifier = $state("");
+    let queuedMessage = $state("");
+    let detecting = $state(false);
 
-    const canContinue = $derived(Boolean(input.trim()));
+    const canContinue = $derived(Boolean(input.trim()) && !detecting);
 
     async function handlePaste() {
         const text = await readText();
         if (text) {
             input = text;
             inputError = "";
+            queuedMessage = "";
         }
     }
 
     function handleClear() {
         input = "";
         inputError = "";
+        queuedMessage = "";
     }
 
     async function selectFolder() {
@@ -39,6 +42,7 @@
         if (selected) {
             input = selected;
             inputError = "";
+            queuedMessage = "";
         }
     }
 
@@ -51,11 +55,19 @@
         if (selected) {
             input = selected;
             inputError = "";
+            queuedMessage = "";
         }
+    }
+
+    function enqueueInstallSession(session: PorterInstallState) {
+        installQueueService.add(session, input.trim());
+        queuedMessage = "Session added to the bottom queue.";
+        input = "";
     }
 
     async function handleContinue() {
         inputError = "";
+        queuedMessage = "";
 
         const trimmedInput = input.trim();
 
@@ -65,6 +77,7 @@
         }
 
         try {
+            detecting = true;
             const entryInput = await commands.getEntryInput(trimmedInput);
             if (!entryInput) {
                 inputError = "Unable to parse the input source.";
@@ -78,14 +91,12 @@
 
             if (porters.length === 1) {
                 const porter = porters[0];
-                installState.set({
+                enqueueInstallSession({
                     porterIdentifier: porter.metadata.identifier,
                     entryInput,
                     metadata: porter.metadata,
                     entries: porter.entries,
                 });
-                await commands.setCurrentPorter(porter.metadata.identifier);
-                goto("/install/config");
             } else {
                 pendingEntryInput = entryInput;
                 matchedPorters = porters;
@@ -95,6 +106,8 @@
         } catch (error) {
             console.error(error);
             inputError = "Failed to detect installer source. Please try again.";
+        } finally {
+            detecting = false;
         }
     }
 
@@ -112,17 +125,12 @@
             matchedPorters = [];
             selectedPorterIdentifier = "";
 
-            installState.set({
+            enqueueInstallSession({
                 porterIdentifier: porter.metadata.identifier,
                 entryInput,
                 metadata: porter.metadata,
                 entries: porter.entries,
             });
-
-            (async () => {
-                await commands.setCurrentPorter(porter.metadata.identifier);
-                goto("/install/config");
-            })();
         } else {
             pendingEntryInput = null;
             matchedPorters = [];
@@ -149,6 +157,9 @@
         {#if inputError}
             <p class="text-destructive text-sm">{inputError}</p>
         {/if}
+        {#if queuedMessage}
+            <p class="text-muted-foreground text-sm">{queuedMessage}</p>
+        {/if}
         <div class="flex gap-3">
             <Button onclick={selectFile} variant="outline" class="h-11 flex-1 gap-2">
                 <File class="size-4" />
@@ -168,7 +179,7 @@
             class="h-11 gap-2 px-8 text-base"
             size="lg"
         >
-            Continue
+            {detecting ? "Detecting" : "Continue"}
             <ChevronRight class="size-5" />
         </Button>
     </div>
