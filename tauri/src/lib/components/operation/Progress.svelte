@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Progress from "$lib/components/app/Progress.svelte";
+    import Progress from "$lib/components/Progress.svelte";
     import OperationConfirmDialog from "$lib/components/operation/Confirm.svelte";
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";

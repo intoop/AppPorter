@@ -1,7 +1,7 @@
 <script lang="ts">
     import AppHeader from "./Header.svelte";
     import AppNavigation from "./NavigationBar.svelte";
-    import Queue from "$lib/components/app/Queue.svelte";
+    import Queue from "./Queue.svelte";
     import { Toaster } from "$lib/components/ui/sonner/index.js";
     import * as Dialog from "$lib/components/ui/dialog/index.js";
     import { Button } from "$lib/components/ui/button";
