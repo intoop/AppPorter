@@ -1,9 +1,7 @@
 <script lang="ts">
-    import { page } from "$app/stores";
     import AppHeader from "./Header.svelte";
-    import AppSidebar from "./Sidebar.svelte";
+    import AppNavigation from "./NavigationBar.svelte";
     import Queue from "$lib/components/app/Queue.svelte";
-    import * as Sidebar from "$lib/components/ui/sidebar/index.js";
     import { Toaster } from "$lib/components/ui/sonner/index.js";
     import * as Dialog from "$lib/components/ui/dialog/index.js";
     import { Button } from "$lib/components/ui/button";
@@ -21,28 +19,6 @@
     let { children } = $props();
 
     let showCloseConfirmDialog = $state(false);
-
-    const getPageTitle = (pathname: string): string => {
-        const routeTitleMap: Record<string, string> = {
-            "/install": "Install",
-            "/install/home": "Install",
-            "/install/preview": "Preview",
-            "/install/config": "Config",
-            "/library": "Library",
-            "/library/modify/app": "App Modify",
-            "/library/modify/tool": "Tool Modify",
-            "/updates": "Updates",
-            "/settings": "Settings",
-            "/about": "About",
-        };
-
-        if (routeTitleMap[pathname]) {
-            return routeTitleMap[pathname];
-        }
-
-        return "AppPorter";
-    };
-    const currentTitle = $derived(getPageTitle($page.url.pathname));
 
     onMount(() => {
         const handleAuxClick = (event: MouseEvent) => {
@@ -141,22 +117,21 @@
     }
 </script>
 
-<div class="h-screen overflow-hidden [--header-height:2.5rem]">
-    <Sidebar.Provider class="flex h-full flex-col">
-        <AppHeader />
-        <div class="flex flex-1 overflow-hidden">
-            <AppSidebar />
-            <div class="bg-background flex size-full flex-col rounded-tl-lg border-t border-l">
-                <div class="border-b p-4">
-                    <h1 class="text-xl font-semibold">{currentTitle}</h1>
-                </div>
-                <main class="min-h-0 flex-1">
+<div class="h-screen overflow-hidden">
+    <div class="flex h-full flex-col">
+        <div style="-webkit-app-region: drag">
+            <AppHeader />
+            <AppNavigation />
+        </div>
+        <div class="min-h-0 flex-1 overflow-hidden">
+            <div class="bg-background flex size-full flex-col">
+                <main class="min-h-0 flex-1 overflow-auto">
                     {@render children?.()}
                 </main>
                 <Queue />
             </div>
         </div>
-    </Sidebar.Provider>
+    </div>
 </div>
 
 <Dialog.Root bind:open={showCloseConfirmDialog}>

@@ -35,10 +35,7 @@
     }
 </script>
 
-<header
-    class="bg-sidebar sticky top-0 flex h-10 w-full items-center"
-    style="-webkit-app-region: drag"
->
+<header class="bg-sidebar sticky top-0 flex h-10 w-full items-center">
     <div class="flex h-full w-full items-center gap-2 px-4">
         <div class="fixed left-3 flex items-center gap-2">
             <img src="/appporter.svg" class="size-6" alt="AppPorter" />
