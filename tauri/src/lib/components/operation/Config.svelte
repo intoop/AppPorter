@@ -121,6 +121,14 @@
         configValues[name] = value;
     }
 
+    function getBoolValue(input: InputConfig): boolean {
+        const value = configValues[input.name];
+        if (typeof value === "boolean") {
+            return value;
+        }
+        return input.default === true;
+    }
+
     async function selectPath(name: string) {
         const selected = await open({
             multiple: false,
@@ -177,7 +185,10 @@
                                     }}
                                 />
                             {:else if input.type === "bool"}
-                                <Switch bind:checked={configValues[input.name] as boolean} />
+                                <Switch
+                                    checked={getBoolValue(input)}
+                                    onCheckedChange={(checked) => updateValue(input.name, checked)}
+                                />
                             {:else if input.type === "path"}
                                 <div class="flex flex-1 gap-2">
                                     <Input
