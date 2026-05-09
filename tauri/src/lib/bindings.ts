@@ -6,6 +6,12 @@
 /** user-defined commands **/
 
 export const commands = {
+    async addDraft(draft: Draft): Promise<null> {
+        return await TAURI_INVOKE("add_draft", { draft });
+    },
+    async removeDraft(draft: Draft): Promise<null> {
+        return await TAURI_INVOKE("remove_draft", { draft });
+    },
     async getEntryInput(input: string): Promise<EntryInput | null> {
         return await TAURI_INVOKE("get_entry_input", { input });
     },
@@ -147,6 +153,7 @@ export type ArchiveEntryInput = {
     password: string | null;
 };
 export type Config = { all: Section[]; archive: Section[]; dir: Section[]; executable: Section[] };
+export type ConfigValues = Partial<{ [key in string]: JsonValue }>;
 export type DefaultInstallPreferences = {
     library_path: string;
     scope: Scope;
@@ -180,6 +187,12 @@ export type Disk = {
     removable: boolean;
     available_space: bigint;
     total_space: bigint;
+};
+export type Draft = {
+    porter: PorterDto;
+    entry_input: EntryInput | null;
+    select_results: SelectResults | null;
+    config_values: ConfigValues | null;
 };
 export type Entries = {
     file: FileEntry | null;
@@ -332,6 +345,7 @@ export type RepairOperation = {
 };
 export type Scope = "current_user" | "all_users";
 export type Section = { name: string | null; config: Input[] };
+export type SelectResults = Partial<{ [key in string]: JsonValue }>;
 export type SelectType = "single" | "multiple";
 export type Settings = {
     first_run: boolean;

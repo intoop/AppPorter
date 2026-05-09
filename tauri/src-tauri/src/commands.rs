@@ -10,6 +10,8 @@ macro_rules! universal_commands {
         tauri_specta::Builder::<tauri::Wry>::new()
             .error_handling(tauri_specta::ErrorHandlingMode::Throw)
             .commands(tauri_specta::collect_commands![
+                core::draft::add_draft,
+                core::draft::remove_draft,
                 core::entry::get_entry_input,
                 core::entry::get_matching_porters,
                 core::library::get_libraries,
