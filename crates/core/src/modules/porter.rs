@@ -15,7 +15,7 @@ mod inner {
         sync::{Arc, RwLock},
     };
 
-    use serde_json::{Value, Value as JsonValue};
+    use serde_json::Value as JsonValue;
     use tokio::sync::Mutex;
     use utils::compile::to_js;
 
@@ -89,7 +89,7 @@ mod inner {
         pub(crate) name: String,
         pub(crate) label: String,
         pub(crate) r#type: InputType,
-        pub(crate) default: Option<Value>,
+        pub(crate) default: Option<JsonValue>,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
@@ -126,7 +126,7 @@ mod inner {
         #[serde(skip)]
         pub(crate) select_results: Option<HashMap<String, JsonValue>>,
         #[serde(skip)]
-        pub(crate) config_values: Option<HashMap<String, Value>>,
+        pub(crate) config_values: Option<HashMap<String, JsonValue>>,
     }
 
     impl Porter {
@@ -225,7 +225,10 @@ mod inner {
             }
         }
 
-        pub async fn select(&mut self, entry_input: EntryInput) -> Result<HashMap<String, Value>> {
+        pub async fn select(
+            &mut self,
+            entry_input: EntryInput,
+        ) -> Result<HashMap<String, JsonValue>> {
             self.entry_input = Some(entry_input.clone());
             self.select_results = Some(get::select(self, entry_input).await?);
             Ok(self.select_results.clone().unwrap_or_default())
@@ -237,7 +240,7 @@ mod inner {
 
         pub async fn plan_install(
             &mut self,
-            config_values: HashMap<String, Value>,
+            config_values: HashMap<String, JsonValue>,
         ) -> Result<InstallOperation> {
             self.config_values = Some(config_values);
             get::plan_install(self).await

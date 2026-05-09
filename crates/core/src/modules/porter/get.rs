@@ -127,10 +127,7 @@ pub(crate) async fn plan_install(porter: &Porter) -> Result<InstallOperation> {
         .await
 }
 
-pub(crate) async fn plan_operation(
-    porter: &Porter,
-    func_name: &str,
-) -> Result<Vec<TaskList>> {
+pub(crate) async fn plan_operation(porter: &Porter, func_name: &str) -> Result<Vec<TaskList>> {
     let runtime = JsRuntime::new().await?;
 
     runtime
