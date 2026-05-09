@@ -1,5 +1,6 @@
 pub use database::PorterDatabase;
 pub use inner::{CURRENT_PORTER, Config, Metadata, Porter, PorterDto};
+pub(crate) use inner::{ConfigValues, SelectResults};
 
 mod database;
 mod get;
@@ -49,7 +50,31 @@ mod inner {
         }
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
+    #[serde(rename_all = "snake_case")]
+    pub struct Porter {
+        pub(crate) metadata: Metadata,
+        pub(crate) entries: Entries,
+
+        #[serde(skip)]
+        pub(crate) script: String,
+
+        #[serde(skip)]
+        pub(crate) entry_input: Option<EntryInput>,
+        #[serde(skip)]
+        pub(crate) select_results: Option<SelectResults>,
+        #[serde(skip)]
+        pub(crate) config_values: Option<ConfigValues>,
+    }
+
+    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
+    #[serde(rename_all = "snake_case")]
+    pub struct PorterDto {
+        pub(crate) metadata: Metadata,
+        pub(crate) entries: Entries,
+    }
+
+    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
     pub struct Metadata {
         pub(crate) identifier: String,
@@ -58,13 +83,6 @@ mod inner {
         pub(crate) version: String,
         pub(crate) author: String,
         pub(crate) description: String,
-    }
-
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
-    pub struct PorterDto {
-        pub(crate) metadata: Metadata,
-        pub(crate) entries: Entries,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
@@ -76,7 +94,7 @@ mod inner {
         pub(crate) executable: Vec<Section>,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
     pub(crate) struct Section {
         pub(crate) name: Option<String>,
@@ -112,20 +130,36 @@ mod inner {
         Multiple,
     }
 
+    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
+    #[serde(rename_all = "snake_case")]
+    pub(crate) struct SelectResults(HashMap<String, JsonValue>);
+
+    impl From<HashMap<String, JsonValue>> for SelectResults {
+        fn from(value: HashMap<String, JsonValue>) -> Self {
+            Self(value)
+        }
+    }
+
+    impl From<SelectResults> for HashMap<String, JsonValue> {
+        fn from(value: SelectResults) -> Self {
+            value.0
+        }
+    }
+
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
-    pub struct Porter {
-        #[serde(skip)]
-        pub(crate) script: String,
-        pub(crate) metadata: Metadata,
-        pub(crate) entries: Entries,
+    pub(crate) struct ConfigValues(HashMap<String, JsonValue>);
 
-        #[serde(skip)]
-        pub(crate) entry_input: Option<EntryInput>,
-        #[serde(skip)]
-        pub(crate) select_results: Option<HashMap<String, JsonValue>>,
-        #[serde(skip)]
-        pub(crate) config_values: Option<HashMap<String, JsonValue>>,
+    impl From<HashMap<String, JsonValue>> for ConfigValues {
+        fn from(value: HashMap<String, JsonValue>) -> Self {
+            Self(value)
+        }
+    }
+
+    impl From<ConfigValues> for HashMap<String, JsonValue> {
+        fn from(value: ConfigValues) -> Self {
+            value.0
+        }
     }
 
     impl Porter {
@@ -209,8 +243,12 @@ mod inner {
             entry_input: EntryInput,
         ) -> Result<HashMap<String, JsonValue>> {
             self.entry_input = Some(entry_input.clone());
-            self.select_results = Some(get::select(self, entry_input).await?);
-            Ok(self.select_results.clone().unwrap_or_default())
+            self.select_results = Some(get::select(self, entry_input).await?.into());
+            Ok(self
+                .select_results
+                .clone()
+                .map(Into::into)
+                .unwrap_or_default())
         }
 
         pub async fn config(&mut self) -> Result<Config> {
@@ -221,7 +259,7 @@ mod inner {
             &mut self,
             config_values: HashMap<String, JsonValue>,
         ) -> Result<InstallOperation> {
-            self.config_values = Some(config_values);
+            self.config_values = Some(config_values.into());
             get::plan_install(self).await
         }
 

@@ -111,6 +111,7 @@
         unused_trait_names = "warn"
         unwrap_used = "warn"
 
+        implicit_hasher = "allow"
         missing_errors_doc = "allow"
         missing_panics_doc = "allow"
         multiple_crate_versions = "allow"
