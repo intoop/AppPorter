@@ -6,11 +6,17 @@
 /** user-defined commands **/
 
 export const commands = {
-    async addDraft(draft: Draft): Promise<null> {
-        return await TAURI_INVOKE("add_draft", { draft });
+    async listDrafts(): Promise<Drafts> {
+        return await TAURI_INVOKE("list_drafts");
     },
-    async removeDraft(draft: Draft): Promise<null> {
-        return await TAURI_INVOKE("remove_draft", { draft });
+    async addDrafts(draft: Draft): Promise<null> {
+        return await TAURI_INVOKE("add_drafts", { draft });
+    },
+    async updateDrafts(identifier: string, updatedDraft: Draft): Promise<null> {
+        return await TAURI_INVOKE("update_drafts", { identifier, updatedDraft });
+    },
+    async removeDrafts(identifier: string): Promise<null> {
+        return await TAURI_INVOKE("remove_drafts", { identifier });
     },
     async getEntryInput(input: string): Promise<EntryInput | null> {
         return await TAURI_INVOKE("get_entry_input", { input });
@@ -194,6 +200,7 @@ export type Draft = {
     select_results: SelectResults | null;
     config_values: ConfigValues | null;
 };
+export type Drafts = Draft[];
 export type Entries = {
     file: FileEntry | null;
     dir: DirEntry | null;
@@ -271,7 +278,6 @@ export type LanguageType = "en" | "zh-hans" | "zh-hant" | "fr" | "de" | "es" | "
 export type Libraries = Library[];
 export type Library = { path: string; is_primary: boolean };
 export type Metadata = {
-    identifier: string;
     name: string;
     icon: string | null;
     version: string;
@@ -319,7 +325,7 @@ export type PathShimDelete = {
     name: string;
     restore_info?: [string, boolean] | null;
 };
-export type PorterDto = { metadata: Metadata; entries: Entries };
+export type PorterDto = { identifier: string; metadata: Metadata; entries: Entries };
 export type Preferences = { install_preferences: DefaultInstallPreferences };
 export type Registry = { "registry.create": RegistryCreate } | { "registry.remove": Remove };
 export type RegistryCreate = {

@@ -22,10 +22,22 @@ impl GlobalDrafts {
         Ok(Self(Mutex::new(drafts)))
     }
 
+    pub async fn list() -> Result<Drafts> {
+        let drafts = Self::global().await?;
+        let guard = drafts.0.lock().await;
+        Ok(guard.list())
+    }
+
     pub async fn add(draft: Draft) -> Result<()> {
         let drafts = Self::global().await?;
         let mut guard = drafts.0.lock().await;
         guard.add(draft).await
+    }
+
+    pub async fn update(identifier: &str, updated_draft: Draft) -> Result<()> {
+        let drafts = Self::global().await?;
+        let mut guard = drafts.0.lock().await;
+        guard.update(identifier, updated_draft).await
     }
 
     pub async fn remove(identifier: &str) -> Result<()> {
@@ -37,11 +49,11 @@ impl GlobalDrafts {
 
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
 #[serde(rename_all = "snake_case")]
-pub(crate) struct Drafts(Vec<Draft>);
+pub struct Drafts(Vec<Draft>);
 
 impl Drafts {
-    fn list(&self) -> &Self {
-        self
+    fn list(&self) -> Self {
+        self.clone()
     }
 
     async fn add(&mut self, draft: Draft) -> Result<()> {

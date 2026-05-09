@@ -1,5 +1,5 @@
 pub use database::PorterDatabase;
-pub use inner::{Config, Metadata, Porter, PorterDto};
+pub use inner::{CURRENT_PORTER, Config, Metadata, Porter, PorterDto};
 pub(crate) use inner::{ConfigValues, SelectResults};
 
 mod database;
@@ -13,9 +13,11 @@ mod inner {
         collections::HashMap,
         fmt::Debug,
         path::{Path, PathBuf},
+        sync::{Arc, RwLock},
     };
 
     use serde_json::Value as JsonValue;
+    use tokio::sync::Mutex;
     use utils::compile::to_js;
 
     use crate::{
@@ -27,6 +29,26 @@ mod inner {
         porter::get,
         prelude::*,
     };
+
+    #[derive(Debug)]
+    pub struct CurrentPorter(RwLock<Option<Arc<Mutex<Porter>>>>);
+
+    pub static CURRENT_PORTER: CurrentPorter = CurrentPorter(RwLock::new(None));
+
+    impl CurrentPorter {
+        pub fn set(&self, porter: Option<Porter>) -> Result<()> {
+            let mut guard = self
+                .0
+                .write()
+                .map_err(|_| anyhow!("Failed to set current porter"))?;
+            *guard = porter.map(|porter| Arc::new(Mutex::new(porter)));
+            Ok(())
+        }
+
+        pub fn get(&self) -> Option<Arc<Mutex<Porter>>> {
+            self.0.read().map_or_else(|_| None, |guard| guard.clone())
+        }
+    }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
