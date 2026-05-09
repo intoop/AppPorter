@@ -34,16 +34,16 @@ impl GlobalDrafts {
         guard.add(draft).await
     }
 
-    pub async fn update(identifier: &str, updated_draft: Draft) -> Result<()> {
+    pub async fn update(id: &str, updated_draft: Draft) -> Result<()> {
         let drafts = Self::global().await?;
         let mut guard = drafts.0.lock().await;
-        guard.update(identifier, updated_draft).await
+        guard.update(id, updated_draft).await
     }
 
-    pub async fn remove(identifier: &str) -> Result<()> {
+    pub async fn remove(id: &str) -> Result<()> {
         let drafts = Self::global().await?;
         let mut guard = drafts.0.lock().await;
-        guard.remove(identifier).await
+        guard.remove(id).await
     }
 }
 
@@ -57,19 +57,24 @@ impl Drafts {
     }
 
     async fn add(&mut self, draft: Draft) -> Result<()> {
+        let mut draft = draft.clone();
+        if draft.id.is_empty() {
+            draft.id = uuid::Uuid::new_v4().to_string();
+        }
         self.0.push(draft);
         self.save().await
     }
 
-    async fn update(&mut self, identifier: &str, updated_draft: Draft) -> Result<()> {
-        let draft = &mut self.0.iter().find(|x| x.porter.identifier == identifier);
-        *draft = Some(&updated_draft);
+    async fn update(&mut self, id: &str, updated_draft: Draft) -> Result<()> {
+        if let Some(draft) = self.0.iter_mut().find(|i| i.id == id) {
+            *draft = updated_draft;
+        }
 
         self.save().await
     }
 
-    async fn remove(&mut self, identifier: &str) -> Result<()> {
-        self.0.retain(|i| i.porter.identifier != identifier);
+    async fn remove(&mut self, id: &str) -> Result<()> {
+        self.0.retain(|i| i.id == id);
         self.save().await
     }
 }
@@ -77,6 +82,8 @@ impl Drafts {
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
 #[serde(rename_all = "snake_case")]
 pub struct Draft {
+    pub(crate) id: String,
+
     pub(crate) porter: PorterDto,
 
     pub(crate) entry_input: Option<EntryInput>,

@@ -133,6 +133,7 @@ dependencies = [
  "specta-typescript",
  "sqlx",
  "tokio",
+ "uuid",
  "windows-registry",
 ]
 

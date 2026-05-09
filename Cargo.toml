@@ -74,6 +74,9 @@
             "full",
         ] }
         url = "2.5.8"
+        uuid = { version = "1.23.1", features = [
+            "v4",
+        ] }
         windows = { version = "0.62.2", features = [
             "Win32_Foundation",
             "Win32_Graphics_Gdi",

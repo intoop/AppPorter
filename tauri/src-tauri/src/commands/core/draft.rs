@@ -16,12 +16,12 @@ pub(crate) async fn add_drafts(draft: Draft) -> Result<()> {
 
 #[command(async)]
 #[specta]
-pub(crate) async fn update_drafts(identifier: &str, updated_draft: Draft) -> Result<()> {
-    GlobalDrafts::update(identifier, updated_draft).await.e()
+pub(crate) async fn update_drafts(id: &str, updated_draft: Draft) -> Result<()> {
+    GlobalDrafts::update(id, updated_draft).await.e()
 }
 
 #[command(async)]
 #[specta]
-pub(crate) async fn remove_drafts(identifier: &str) -> Result<()> {
-    GlobalDrafts::remove(identifier).await.e()
+pub(crate) async fn remove_drafts(id: &str) -> Result<()> {
+    GlobalDrafts::remove(id).await.e()
 }

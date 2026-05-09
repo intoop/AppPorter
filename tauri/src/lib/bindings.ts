@@ -12,11 +12,11 @@ export const commands = {
     async addDrafts(draft: Draft): Promise<null> {
         return await TAURI_INVOKE("add_drafts", { draft });
     },
-    async updateDrafts(identifier: string, updatedDraft: Draft): Promise<null> {
-        return await TAURI_INVOKE("update_drafts", { identifier, updatedDraft });
+    async updateDrafts(id: string, updatedDraft: Draft): Promise<null> {
+        return await TAURI_INVOKE("update_drafts", { id, updatedDraft });
     },
-    async removeDrafts(identifier: string): Promise<null> {
-        return await TAURI_INVOKE("remove_drafts", { identifier });
+    async removeDrafts(id: string): Promise<null> {
+        return await TAURI_INVOKE("remove_drafts", { id });
     },
     async getEntryInput(input: string): Promise<EntryInput | null> {
         return await TAURI_INVOKE("get_entry_input", { input });
@@ -195,6 +195,7 @@ export type Disk = {
     total_space: bigint;
 };
 export type Draft = {
+    id: string;
     porter: PorterDto;
     entry_input: EntryInput | null;
     select_results: SelectResults | null;
