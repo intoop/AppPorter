@@ -115,7 +115,6 @@ mod inner {
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
     pub struct Porter {
-        pub(crate) id: String,
         #[serde(skip)]
         pub(crate) script: String,
         pub(crate) metadata: Metadata,
@@ -130,8 +129,8 @@ mod inner {
     }
 
     impl Porter {
-        pub async fn from_id(id: &str) -> Result<Self> {
-            let porter_path = Self::resolve_script_path(id)?;
+        pub async fn from_identifier(identifier: &str) -> Result<Self> {
+            let porter_path = Self::resolve_porters_dir()?.join(format!("{identifier}.ts"));
             Self::from_path(&porter_path).await
         }
 
@@ -144,11 +143,6 @@ mod inner {
             })?;
 
             Ok(Self {
-                id: path
-                    .file_stem()
-                    .and_then(|value| value.to_str())
-                    .context("Invalid porter script file name")?
-                    .to_owned(),
                 script: script.clone(),
                 metadata: get::metadata(&script).await?,
                 entries: get::entries(&script).await?,
@@ -158,23 +152,7 @@ mod inner {
             })
         }
 
-        pub fn resolve_porters_dir() -> Result<PathBuf> {
-            let mut candidates = Self::porters_dir_candidates()?;
-
-            for path in &candidates {
-                if path.exists() {
-                    return Ok(path.clone());
-                }
-            }
-
-            Ok(candidates.remove(0))
-        }
-
-        pub fn resolve_script_path(id: &str) -> Result<PathBuf> {
-            Ok(Self::resolve_porters_dir()?.join(format!("{id}.ts")))
-        }
-
-        fn porters_dir_candidates() -> Result<Vec<PathBuf>> {
+        pub(crate) fn resolve_porters_dir() -> Result<PathBuf> {
             let exe_parent = std::env::current_exe()
                 .context("Failed to get current executable path")?
                 .parent()
@@ -194,12 +172,21 @@ mod inner {
                     .join("porters"),
             );
 
-            Ok(candidates)
+            for path in &candidates {
+                if path.exists() {
+                    return Ok(path.clone());
+                }
+            }
+
+            Ok(candidates.remove(0))
         }
 
         #[must_use]
-        pub fn id(&self) -> &str {
-            &self.id
+        pub fn to_dto(&self) -> PorterDto {
+            PorterDto {
+                metadata: self.metadata(),
+                entries: self.entries(),
+            }
         }
 
         #[must_use]
@@ -215,14 +202,6 @@ mod inner {
         #[must_use]
         pub fn entries(&self) -> Entries {
             self.entries.clone()
-        }
-
-        #[must_use]
-        pub fn to_dto(&self) -> PorterDto {
-            PorterDto {
-                metadata: self.metadata(),
-                entries: self.entries(),
-            }
         }
 
         pub async fn select(

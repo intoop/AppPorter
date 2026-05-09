@@ -23,7 +23,7 @@ pub(crate) async fn get_all_porter_metadata() -> Result<Vec<Metadata>> {
 #[command(async)]
 #[specta]
 pub(crate) async fn set_current_porter(porter_id: String) -> Result<()> {
-    let porter = Porter::from_id(&porter_id).await.e()?;
+    let porter = Porter::from_identifier(&porter_id).await.e()?;
     CURRENT_PORTER.set(Some(porter)).e()
 }
 
