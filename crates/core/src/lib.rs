@@ -6,6 +6,7 @@ mod modules {
     pub mod operation;
     pub mod porter;
     pub mod preferences;
+    pub mod queue;
     pub(crate) mod transaction;
 }
 pub(crate) mod prelude;
