@@ -40,8 +40,19 @@ impl GlobalDrafts {
 pub(crate) struct Drafts(Vec<Draft>);
 
 impl Drafts {
+    fn list(&self) -> &Self {
+        self
+    }
+
     async fn add(&mut self, draft: Draft) -> Result<()> {
         self.0.push(draft);
+        self.save().await
+    }
+
+    async fn update(&mut self, identifier: &str, updated_draft: Draft) -> Result<()> {
+        let draft = &mut self.0.iter().find(|x| x.porter.identifier == identifier);
+        *draft = Some(&updated_draft);
+
         self.save().await
     }
 
