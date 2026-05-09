@@ -16,7 +16,7 @@
     }: Props = $props();
 
     const selectedPorter = $derived(
-        porters.find((porter) => porter.metadata.identifier === selectedPorterIdentifier) ?? null,
+        porters.find((porter) => porter.identifier === selectedPorterIdentifier) ?? null,
     );
 
     function handleCancel() {
@@ -40,21 +40,21 @@
         </Dialog.Header>
 
         <div class="max-h-80 space-y-2 overflow-y-auto pr-1">
-            {#each porters as porter (porter.metadata.identifier)}
+            {#each porters as porter (porter.identifier)}
                 <button
                     type="button"
                     class="hover:bg-muted w-full rounded-md border p-3 text-left transition-colors {selectedPorterIdentifier ===
-                    porter.metadata.identifier
+                    porter.identifier
                         ? 'border-primary bg-muted'
                         : 'border-border'}"
-                    onclick={() => (selectedPorterIdentifier = porter.metadata.identifier)}
+                    onclick={() => (selectedPorterIdentifier = porter.identifier)}
                 >
                     <div class="font-medium">{porter.metadata.name}</div>
                     <div class="text-muted-foreground text-xs">
                         {porter.metadata.author} • {porter.metadata.version}
                     </div>
                     <div class="text-muted-foreground mt-1 text-xs">
-                        {porter.metadata.identifier}
+                        {porter.identifier}
                     </div>
                     {#if porter.metadata.description}
                         <div class="text-muted-foreground mt-1 text-sm">

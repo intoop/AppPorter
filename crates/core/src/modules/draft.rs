@@ -17,21 +17,21 @@ impl GlobalDrafts {
         DRAFTS.get_or_try_init(Self::init).await
     }
 
+    async fn init() -> Result<Self> {
+        let drafts = Drafts::read().await?;
+        Ok(Self(Mutex::new(drafts)))
+    }
+
     pub async fn add(draft: Draft) -> Result<()> {
         let drafts = Self::global().await?;
         let mut guard = drafts.0.lock().await;
         guard.add(draft).await
     }
 
-    pub async fn remove(draft: &Draft) -> Result<()> {
+    pub async fn remove(identifier: &str) -> Result<()> {
         let drafts = Self::global().await?;
         let mut guard = drafts.0.lock().await;
-        guard.remove(draft).await
-    }
-
-    async fn init() -> Result<Self> {
-        let drafts = Drafts::read().await?;
-        Ok(Self(Mutex::new(drafts)))
+        guard.remove(identifier).await
     }
 }
 
@@ -45,8 +45,8 @@ impl Drafts {
         self.save().await
     }
 
-    async fn remove(&mut self, draft: &Draft) -> Result<()> {
-        self.0.retain(|i| i != draft);
+    async fn remove(&mut self, identifier: &str) -> Result<()> {
+        self.0.retain(|i| i.porter.identifier != identifier);
         self.save().await
     }
 }
@@ -66,9 +66,7 @@ impl ConfigFile for Drafts {
     fn get_file_path() -> Result<PathBuf> {
         Ok(std::env::current_exe()?
             .parent()
-            .ok_or(anyhow!(
-                "Failed to get parent directory of current executable"
-            ))?
+            .ok_or_else(|| anyhow!("Failed to get parent directory of current executable"))?
             .join("drafts.json"))
     }
 }

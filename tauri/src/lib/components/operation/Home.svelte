@@ -92,7 +92,7 @@
             if (porters.length === 1) {
                 const porter = porters[0];
                 enqueueInstallSession({
-                    porterIdentifier: porter.metadata.identifier,
+                    porterIdentifier: porter.identifier,
                     entryInput,
                     metadata: porter.metadata,
                     entries: porter.entries,
@@ -115,9 +115,7 @@
         if (porterSelectOpen || !pendingEntryInput) return;
 
         if (selectedPorterIdentifier) {
-            const porter = matchedPorters.find(
-                (p) => p.metadata.identifier === selectedPorterIdentifier,
-            );
+            const porter = matchedPorters.find((p) => p.identifier === selectedPorterIdentifier);
             if (!porter) return;
 
             const entryInput = pendingEntryInput;
@@ -126,7 +124,7 @@
             selectedPorterIdentifier = "";
 
             enqueueInstallSession({
-                porterIdentifier: porter.metadata.identifier,
+                porterIdentifier: porter.identifier,
                 entryInput,
                 metadata: porter.metadata,
                 entries: porter.entries,

@@ -1,5 +1,5 @@
 pub use database::PorterDatabase;
-pub use inner::{CURRENT_PORTER, Config, Metadata, Porter, PorterDto};
+pub use inner::{Config, Metadata, Porter, PorterDto};
 pub(crate) use inner::{ConfigValues, SelectResults};
 
 mod database;
@@ -13,11 +13,9 @@ mod inner {
         collections::HashMap,
         fmt::Debug,
         path::{Path, PathBuf},
-        sync::{Arc, RwLock},
     };
 
     use serde_json::Value as JsonValue;
-    use tokio::sync::Mutex;
     use utils::compile::to_js;
 
     use crate::{
@@ -30,29 +28,10 @@ mod inner {
         prelude::*,
     };
 
-    #[derive(Debug)]
-    pub struct CurrentPorter(RwLock<Option<Arc<Mutex<Porter>>>>);
-
-    pub static CURRENT_PORTER: CurrentPorter = CurrentPorter(RwLock::new(None));
-
-    impl CurrentPorter {
-        pub fn set(&self, porter: Option<Porter>) -> Result<()> {
-            let mut guard = self
-                .0
-                .write()
-                .map_err(|_| anyhow!("Failed to set current porter"))?;
-            *guard = porter.map(|porter| Arc::new(Mutex::new(porter)));
-            Ok(())
-        }
-
-        pub fn get(&self) -> Option<Arc<Mutex<Porter>>> {
-            self.0.read().map_or_else(|_| None, |guard| guard.clone())
-        }
-    }
-
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
     pub struct Porter {
+        pub(crate) identifier: String,
         pub(crate) metadata: Metadata,
         pub(crate) entries: Entries,
 
@@ -70,6 +49,7 @@ mod inner {
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
     pub struct PorterDto {
+        pub(crate) identifier: String,
         pub(crate) metadata: Metadata,
         pub(crate) entries: Entries,
     }
@@ -77,7 +57,6 @@ mod inner {
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
     pub struct Metadata {
-        pub(crate) identifier: String,
         pub(crate) name: String,
         pub(crate) icon: Option<String>,
         pub(crate) version: String,
@@ -177,9 +156,10 @@ mod inner {
             })?;
 
             Ok(Self {
-                script: script.clone(),
+                identifier: get::identifier(&script).await?,
                 metadata: get::metadata(&script).await?,
                 entries: get::entries(&script).await?,
+                script: script.clone(),
                 entry_input: None,
                 select_results: None,
                 config_values: None,
@@ -218,14 +198,15 @@ mod inner {
         #[must_use]
         pub fn to_dto(&self) -> PorterDto {
             PorterDto {
+                identifier: self.identifier(),
                 metadata: self.metadata(),
                 entries: self.entries(),
             }
         }
 
         #[must_use]
-        pub fn script(&self) -> &str {
-            &self.script
+        pub fn identifier(&self) -> String {
+            self.identifier.clone()
         }
 
         #[must_use]
@@ -236,6 +217,11 @@ mod inner {
         #[must_use]
         pub fn entries(&self) -> Entries {
             self.entries.clone()
+        }
+
+        #[must_use]
+        pub fn script(&self) -> &str {
+            &self.script
         }
 
         pub async fn select(

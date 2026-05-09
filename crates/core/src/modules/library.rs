@@ -55,9 +55,7 @@ mod inner {
         fn get_file_path() -> Result<PathBuf> {
             Ok(std::env::current_exe()?
                 .parent()
-                .ok_or(anyhow!(
-                    "Failed to get parent directory of current executable"
-                ))?
+                .ok_or_else(|| anyhow!("Failed to get parent directory of current executable"))?
                 .join("libraries.json"))
         }
     }

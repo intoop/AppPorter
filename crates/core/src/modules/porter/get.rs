@@ -14,6 +14,22 @@ use crate::{
     transaction::tasks::TaskList,
 };
 
+pub(crate) async fn identifier(script: &str) -> Result<String> {
+    let runtime = JsRuntime::new().await?;
+
+    runtime
+        .with(|js_ctx| {
+            let module_ns = load_porter_module(&js_ctx, script, false)?;
+            load_export_json(
+                &js_ctx,
+                &module_ns,
+                "identifier",
+                "Failed to parse metadata",
+            )
+        })
+        .await
+}
+
 pub(crate) async fn metadata(script: &str) -> Result<Metadata> {
     let runtime = JsRuntime::new().await?;
 
@@ -60,15 +76,13 @@ pub(crate) async fn select(
 
     runtime
         .with(move |js_ctx| {
-            let module_ns =
-                load_porter_module(&js_ctx, porter.script(), true).with_context(|| {
-                    format!("Failed to load porter '{}'", porter.metadata.identifier)
-                })?;
+            let module_ns = load_porter_module(&js_ctx, porter.script(), true)
+                .with_context(|| format!("Failed to load porter '{}'", porter.identifier))?;
 
             call_porter_async_export(
                 &js_ctx,
                 &module_ns,
-                &porter.metadata.identifier,
+                &porter.identifier,
                 "select",
                 &call_expr,
             )
@@ -94,15 +108,13 @@ pub(crate) async fn config(porter: &Porter) -> Result<Config> {
 
     runtime
         .with(move |js_ctx| {
-            let module_ns =
-                load_porter_module(&js_ctx, porter.script(), true).with_context(|| {
-                    format!("Failed to load porter '{}'", porter.metadata.identifier)
-                })?;
+            let module_ns = load_porter_module(&js_ctx, porter.script(), true)
+                .with_context(|| format!("Failed to load porter '{}'", porter.identifier))?;
 
             call_porter_async_export(
                 &js_ctx,
                 &module_ns,
-                &porter.metadata.identifier,
+                &porter.identifier,
                 "config",
                 &call_expr,
             )
@@ -135,15 +147,13 @@ pub(crate) async fn plan_install(porter: &Porter) -> Result<InstallOperation> {
 
     runtime
         .with(move |js_ctx| {
-            let module_ns =
-                load_porter_module(&js_ctx, porter.script(), true).with_context(|| {
-                    format!("Failed to load porter '{}'", porter.metadata.identifier)
-                })?;
+            let module_ns = load_porter_module(&js_ctx, porter.script(), true)
+                .with_context(|| format!("Failed to load porter '{}'", porter.identifier))?;
 
             call_porter_async_export(
                 &js_ctx,
                 &module_ns,
-                &porter.metadata.identifier,
+                &porter.identifier,
                 "planInstall",
                 &call_expr,
             )
@@ -156,15 +166,13 @@ pub(crate) async fn plan_operation(porter: &Porter, func_name: &str) -> Result<V
 
     runtime
         .with(|js_ctx| {
-            let module_ns =
-                load_porter_module(&js_ctx, porter.script(), true).with_context(|| {
-                    format!("Failed to load porter '{}'", porter.metadata.identifier)
-                })?;
+            let module_ns = load_porter_module(&js_ctx, porter.script(), true)
+                .with_context(|| format!("Failed to load porter '{}'", porter.identifier))?;
 
             call_porter_async_export(
                 &js_ctx,
                 &module_ns,
-                &porter.metadata.identifier,
+                &porter.identifier,
                 func_name,
                 "await fn()",
             )

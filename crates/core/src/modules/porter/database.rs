@@ -118,13 +118,14 @@ impl PorterDatabase {
             .try_into()?;
 
         let porter = Porter::from_path(file_path).await?;
+        let identifier = porter.identifier();
         let metadata = porter.metadata();
         let entries = porter.entries();
         let entries_json = serde_json::to_string(&entries)?;
 
         let existing: Option<(String, i64)> =
             query("SELECT identifier, last_modified FROM porter_metadata WHERE identifier = ?")
-                .bind(&metadata.identifier)
+                .bind(&identifier)
                 .fetch_optional(&self.pool)
                 .await?
                 .map(|row| (row.get::<String, _>(0), row.get::<i64, _>(1)));
@@ -160,7 +161,7 @@ impl PorterDatabase {
                 last_modified = excluded.last_modified
             ",
         )
-        .bind(&metadata.identifier)
+        .bind(&identifier)
         .bind(&metadata.name)
         .bind(&metadata.icon)
         .bind(&metadata.version)
@@ -193,16 +194,15 @@ impl PorterDatabase {
             )
         });
 
-        Ok(row.map(
-            |(identifier, name, icon, version, author, description)| Metadata {
-                identifier,
+        Ok(
+            row.map(|(_, name, icon, version, author, description)| Metadata {
                 name,
                 icon,
                 version,
                 author,
                 description,
-            },
-        ))
+            }),
+        )
     }
 
     pub async fn get_all_metadata(&self) -> Result<Vec<Metadata>> {
@@ -226,16 +226,13 @@ impl PorterDatabase {
 
         Ok(rows
             .into_iter()
-            .map(
-                |(identifier, name, icon, version, author, description)| Metadata {
-                    identifier,
-                    name,
-                    icon,
-                    version,
-                    author,
-                    description,
-                },
-            )
+            .map(|(_, name, icon, version, author, description)| Metadata {
+                name,
+                icon,
+                version,
+                author,
+                description,
+            })
             .collect())
     }
 
@@ -262,6 +259,8 @@ impl PorterDatabase {
         let mut matched = Vec::new();
 
         for row in rows {
+            let identifier = row.get(0);
+
             let entries_json: String = row.get(6);
             let Ok(entries) = serde_json::from_str::<Entries>(&entries_json) else {
                 continue;
@@ -269,14 +268,17 @@ impl PorterDatabase {
 
             if is_entry_supported(&entries, entry_input) {
                 let metadata = Metadata {
-                    identifier: row.get(0),
                     name: row.get(1),
                     icon: row.get(2),
                     version: row.get(3),
                     author: row.get(4),
                     description: row.get(5),
                 };
-                matched.push(PorterDto { metadata, entries });
+                matched.push(PorterDto {
+                    identifier,
+                    metadata,
+                    entries,
+                });
             }
         }
 

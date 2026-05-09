@@ -10,6 +10,6 @@ pub(crate) async fn add_draft(draft: Draft) -> Result<()> {
 
 #[command(async)]
 #[specta]
-pub(crate) async fn remove_draft(draft: Draft) -> Result<()> {
-    GlobalDrafts::remove(&draft).await.e()
+pub(crate) async fn remove_draft(identifier: &str) -> Result<()> {
+    GlobalDrafts::remove(identifier).await.e()
 }

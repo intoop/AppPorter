@@ -13,8 +13,8 @@ import {
     selectPath,
 } from "porter-sdk/types";
 
+export const identifier = "portable-apps";
 export const metadata: Metadata = {
-    identifier: "portable-apps",
     name: "Portable Apps",
     icon: null,
     version: "1.0.0",
