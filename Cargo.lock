@@ -86,7 +86,6 @@ dependencies = [
  "appporter-core",
  "appporter-utils",
  "serde",
- "serde_json",
  "specta",
  "specta-typescript",
  "tauri",
@@ -133,7 +132,6 @@ dependencies = [
  "specta-typescript",
  "sqlx",
  "tokio",
- "uuid",
  "windows-registry",
 ]
 
