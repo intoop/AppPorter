@@ -10,16 +10,11 @@ macro_rules! universal_commands {
         tauri_specta::Builder::<tauri::Wry>::new()
             .error_handling(tauri_specta::ErrorHandlingMode::Throw)
             .commands(tauri_specta::collect_commands![
-                core::draft::list_drafts,
-                core::draft::add_drafts,
-                core::draft::update_drafts,
-                core::draft::remove_drafts,
                 core::entry::get_entry_input,
                 core::entry::get_matching_porters,
                 core::library::get_libraries,
                 core::library::get_all_apps,
                 core::porter::get_all_porter_metadata,
-                core::porter::set_current_porter,
                 core::porter::porter_select,
                 core::porter::get_porter_config,
                 core::porter::plan_porter_install,

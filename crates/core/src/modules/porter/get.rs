@@ -3,13 +3,12 @@ use std::collections::HashMap;
 use anyhow::Context as _;
 use rquickjs::{Ctx, Function, Object, Value};
 use serde::{Serialize, de::DeserializeOwned};
-use serde_json::Value as JsonValue;
 
 use super::runtime::{JsCtxExt as _, JsRuntime, load_porter_module};
 use crate::{
     entry::{Entries, EntryInput},
     operation::InstallOperation,
-    porter::{Config, Metadata, Porter},
+    porter::{Config, ConfigValues, Metadata, Porter},
     prelude::*,
     transaction::tasks::TaskList,
 };
@@ -52,10 +51,7 @@ pub(crate) async fn entries(script: &str) -> Result<Entries> {
         .await
 }
 
-pub(crate) async fn select(
-    porter: &Porter,
-    entry_input: EntryInput,
-) -> Result<HashMap<String, JsonValue>> {
+pub(crate) async fn select(porter: &Porter, entry_input: EntryInput) -> Result<ConfigValues> {
     let runtime = JsRuntime::new().await?;
 
     let has_select = runtime
@@ -66,7 +62,7 @@ pub(crate) async fn select(
         .await?;
 
     if !has_select {
-        return Ok(HashMap::new());
+        return Ok(HashMap::new().into());
     }
 
     let entry_json = json_parse_arg(&entry_input)?;

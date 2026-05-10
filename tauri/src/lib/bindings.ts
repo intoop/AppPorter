@@ -6,18 +6,6 @@
 /** user-defined commands **/
 
 export const commands = {
-    async listDrafts(): Promise<Drafts> {
-        return await TAURI_INVOKE("list_drafts");
-    },
-    async addDrafts(draft: Draft): Promise<null> {
-        return await TAURI_INVOKE("add_drafts", { draft });
-    },
-    async updateDrafts(id: string, updatedDraft: Draft): Promise<null> {
-        return await TAURI_INVOKE("update_drafts", { id, updatedDraft });
-    },
-    async removeDrafts(id: string): Promise<null> {
-        return await TAURI_INVOKE("remove_drafts", { id });
-    },
     async getEntryInput(input: string): Promise<EntryInput | null> {
         return await TAURI_INVOKE("get_entry_input", { input });
     },
@@ -33,19 +21,14 @@ export const commands = {
     async getAllPorterMetadata(): Promise<Metadata[]> {
         return await TAURI_INVOKE("get_all_porter_metadata");
     },
-    async setCurrentPorter(porterId: string): Promise<null> {
-        return await TAURI_INVOKE("set_current_porter", { porterId });
+    async porterSelect(porter: Porter, entryInput: EntryInput): Promise<ConfigValues> {
+        return await TAURI_INVOKE("porter_select", { porter, entryInput });
     },
-    async porterSelect(entryInput: EntryInput): Promise<Partial<{ [key in string]: JsonValue }>> {
-        return await TAURI_INVOKE("porter_select", { entryInput });
+    async getPorterConfig(porter: Porter): Promise<Config> {
+        return await TAURI_INVOKE("get_porter_config", { porter });
     },
-    async getPorterConfig(): Promise<Config> {
-        return await TAURI_INVOKE("get_porter_config");
-    },
-    async planPorterInstall(
-        configValues: Partial<{ [key in string]: JsonValue }>,
-    ): Promise<InstallOperation> {
-        return await TAURI_INVOKE("plan_porter_install", { configValues });
+    async planPorterInstall(porter: Porter): Promise<InstallOperation> {
+        return await TAURI_INVOKE("plan_porter_install", { porter });
     },
     async executeOperation(operation: Operation): Promise<null> {
         return await TAURI_INVOKE("execute_operation", { operation });
@@ -194,14 +177,6 @@ export type Disk = {
     available_space: bigint;
     total_space: bigint;
 };
-export type Draft = {
-    id: string;
-    porter: PorterDto;
-    entry_input: EntryInput | null;
-    select_results: SelectResults | null;
-    config_values: ConfigValues | null;
-};
-export type Drafts = Draft[];
 export type Entries = {
     file: FileEntry | null;
     dir: DirEntry | null;
@@ -326,6 +301,7 @@ export type PathShimDelete = {
     name: string;
     restore_info?: [string, boolean] | null;
 };
+export type Porter = { identifier: string; metadata: Metadata; entries: Entries };
 export type PorterDto = { identifier: string; metadata: Metadata; entries: Entries };
 export type Preferences = { install_preferences: DefaultInstallPreferences };
 export type Registry = { "registry.create": RegistryCreate } | { "registry.remove": Remove };
@@ -352,7 +328,6 @@ export type RepairOperation = {
 };
 export type Scope = "current_user" | "all_users";
 export type Section = { name: string | null; config: Input[] };
-export type SelectResults = Partial<{ [key in string]: JsonValue }>;
 export type SelectType = "single" | "multiple";
 export type Settings = {
     first_run: boolean;

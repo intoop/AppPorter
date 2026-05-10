@@ -1,7 +1,6 @@
 <script lang="ts">
     import AppHeader from "./Header.svelte";
     import AppNavigation from "./NavigationBar.svelte";
-    import Queue from "./Queue.svelte";
     import { Toaster } from "$lib/components/ui/sonner/index.js";
     import * as Dialog from "$lib/components/ui/dialog/index.js";
     import { Button } from "$lib/components/ui/button";
@@ -128,7 +127,6 @@
                 <main class="min-h-0 flex-1 overflow-auto">
                     {@render children?.()}
                 </main>
-                <Queue />
             </div>
         </div>
     </div>

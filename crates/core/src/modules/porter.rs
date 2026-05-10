@@ -1,6 +1,5 @@
 pub use database::PorterDatabase;
-pub use inner::{CURRENT_PORTER, Config, Metadata, Porter, PorterDto};
-pub(crate) use inner::{ConfigValues, SelectResults};
+pub use inner::{Config, ConfigValues, Metadata, Porter, PorterDto, SelectResults};
 
 mod database;
 mod get;
@@ -13,11 +12,9 @@ mod inner {
         collections::HashMap,
         fmt::Debug,
         path::{Path, PathBuf},
-        sync::{Arc, RwLock},
     };
 
     use serde_json::Value as JsonValue;
-    use tokio::sync::Mutex;
     use utils::compile::to_js;
 
     use crate::{
@@ -29,26 +26,6 @@ mod inner {
         porter::get,
         prelude::*,
     };
-
-    #[derive(Debug)]
-    pub struct CurrentPorter(RwLock<Option<Arc<Mutex<Porter>>>>);
-
-    pub static CURRENT_PORTER: CurrentPorter = CurrentPorter(RwLock::new(None));
-
-    impl CurrentPorter {
-        pub fn set(&self, porter: Option<Porter>) -> Result<()> {
-            let mut guard = self
-                .0
-                .write()
-                .map_err(|_| anyhow!("Failed to set current porter"))?;
-            *guard = porter.map(|porter| Arc::new(Mutex::new(porter)));
-            Ok(())
-        }
-
-        pub fn get(&self) -> Option<Arc<Mutex<Porter>>> {
-            self.0.read().map_or_else(|_| None, |guard| guard.clone())
-        }
-    }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
@@ -133,7 +110,7 @@ mod inner {
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
     #[serde(rename_all = "snake_case")]
-    pub(crate) struct SelectResults(HashMap<String, JsonValue>);
+    pub struct SelectResults(HashMap<String, JsonValue>);
 
     impl From<HashMap<String, JsonValue>> for SelectResults {
         fn from(value: HashMap<String, JsonValue>) -> Self {
@@ -149,7 +126,7 @@ mod inner {
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
     #[serde(rename_all = "snake_case")]
-    pub(crate) struct ConfigValues(HashMap<String, JsonValue>);
+    pub struct ConfigValues(HashMap<String, JsonValue>);
 
     impl From<HashMap<String, JsonValue>> for ConfigValues {
         fn from(value: HashMap<String, JsonValue>) -> Self {
@@ -246,28 +223,15 @@ mod inner {
             &self.script
         }
 
-        pub async fn select(
-            &mut self,
-            entry_input: EntryInput,
-        ) -> Result<HashMap<String, JsonValue>> {
-            self.entry_input = Some(entry_input.clone());
-            self.select_results = Some(get::select(self, entry_input).await?.into());
-            Ok(self
-                .select_results
-                .clone()
-                .map(Into::into)
-                .unwrap_or_default())
+        pub async fn select(&self, entry_input: EntryInput) -> Result<ConfigValues> {
+            get::select(self, entry_input).await
         }
 
-        pub async fn config(&mut self) -> Result<Config> {
+        pub async fn config(&self) -> Result<Config> {
             get::config(self).await
         }
 
-        pub async fn plan_install(
-            &mut self,
-            config_values: HashMap<String, JsonValue>,
-        ) -> Result<InstallOperation> {
-            self.config_values = Some(config_values.into());
+        pub async fn plan_install(&self) -> Result<InstallOperation> {
             get::plan_install(self).await
         }
 
