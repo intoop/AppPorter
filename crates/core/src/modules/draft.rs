@@ -74,7 +74,7 @@ impl Drafts {
     }
 
     async fn remove(&mut self, id: &str) -> Result<()> {
-        self.0.retain(|i| i.id == id);
+        self.0.retain(|i| i.id != id);
         self.save().await
     }
 }
