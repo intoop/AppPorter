@@ -18,7 +18,6 @@ mod inner {
         Uninstall(UninstallOperation),
         Update(UpdateOperation),
         Modify(ModifyOperation),
-        Reintegrate(ReintegrateOperation),
         Repair(RepairOperation),
     }
 
@@ -43,12 +42,6 @@ mod inner {
     impl From<ModifyOperation> for Operation {
         fn from(operation: ModifyOperation) -> Self {
             Operation::Modify(operation)
-        }
-    }
-
-    impl From<ReintegrateOperation> for Operation {
-        fn from(operation: ReintegrateOperation) -> Self {
-            Operation::Reintegrate(operation)
         }
     }
 
@@ -89,9 +82,6 @@ mod inner {
                     todo!()
                 }
                 Operation::Modify(_) => {
-                    todo!()
-                }
-                Operation::Reintegrate(_) => {
                     todo!()
                 }
                 Operation::Repair(operation) => {
