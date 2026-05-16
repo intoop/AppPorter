@@ -7,7 +7,7 @@ use crate::{
     transaction::{Archive, Dir, Registry, RegistryKeyPath, Shortcut, ShortcutPath},
 };
 
-#[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct PortableApps {
     pub lib_app: LibraryApp,
     pub source: InstallSource,

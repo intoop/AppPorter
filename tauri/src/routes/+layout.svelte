@@ -91,7 +91,13 @@
                 unlistenCloseRequested = unlisten;
             });
 
-        commands.getAccentColor();
+        const init = async () => {
+            await commands.getAccentColor();
+
+            await commands.indexApps();
+            await commands.indexPorters();
+        };
+        init();
 
         return () => {
             document.removeEventListener("auxclick", handleAuxClick);

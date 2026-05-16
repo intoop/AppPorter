@@ -6,7 +6,6 @@ pub(crate) mod prelude;
 #[cfg(windows)]
 use appporter_app::integration::windows::theme;
 use appporter_app::settings;
-use appporter_core::{library, porter};
 use appporter_utils::config_file::ConfigFile as _;
 use commands::error::CommandError;
 use prelude::*;
@@ -26,19 +25,6 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
 
 async fn run() -> Result<()> {
     settings::Settings::initialize().await.e()?;
-    library::AppDatabase::global()
-        .await
-        .e()?
-        .index_apps()
-        .await
-        .e()?;
-
-    porter::PorterDatabase::global()
-        .await
-        .e()?
-        .index_porters()
-        .await
-        .e()?;
 
     let builder = commands::build();
 

@@ -15,11 +15,17 @@ export const commands = {
     async getMatchingPorters(entryInput: EntryInput): Promise<Porter[] | null> {
         return await TAURI_INVOKE("get_matching_porters", { entryInput });
     },
+    async indexApps(): Promise<null> {
+        return await TAURI_INVOKE("index_apps");
+    },
     async getLibraries(): Promise<Libraries> {
         return await TAURI_INVOKE("get_libraries");
     },
     async getAllApps(): Promise<App[]> {
         return await TAURI_INVOKE("get_all_apps");
+    },
+    async indexPorters(): Promise<null> {
+        return await TAURI_INVOKE("index_porters");
     },
     async getAllPorterMetadata(): Promise<Metadata[]> {
         return await TAURI_INVOKE("get_all_porter_metadata");
@@ -142,7 +148,7 @@ export type App = {
     inverse_tasks: Task[];
     validation_status: AppValidationStatus;
 };
-export type AppNameEntry = { supported_app_names: string[] };
+export type AppNameEntry = { supportedAppNames: string[] };
 export type AppNameEntryInput = { name: string; version: string | null };
 export type AppValidationStatus = {
     file_entries_exist: boolean;
@@ -154,7 +160,7 @@ export type Archive = { "archive.extract": Extract };
 export type ArchiveEntry = Record<string, never>;
 export type ArchiveEntryInput = {
     path: string;
-    parent_path: string;
+    parentPath: string;
     name: string;
     password: string | null;
 };
@@ -168,20 +174,20 @@ export type DefaultInstallPreferences = {
 };
 export type Dir = { "dir.copy": DirCopy } | { "dir.move": DirMove } | { "dir.delete": DirDelete };
 export type DirCopy = {
-    direction?: TaskDirection;
+    direction: TaskDirection;
     from: string;
     to: string;
     to_existed_before?: boolean | null;
 };
 export type DirDelete = {
-    direction?: TaskDirection;
+    direction: TaskDirection;
     path: string;
     path_existed_before?: boolean | null;
 };
 export type DirEntry = Record<string, never>;
-export type DirEntryInput = { path: string; parent_path: string; name: string };
+export type DirEntryInput = { path: string; parentPath: string; name: string };
 export type DirMove = {
-    direction?: TaskDirection;
+    direction: TaskDirection;
     from: string;
     to: string;
     to_existed_before?: boolean | null;
@@ -200,7 +206,7 @@ export type Entries = {
     dir: DirEntry | null;
     archive: ArchiveEntry | null;
     url: UrlEntry | null;
-    app_name: AppNameEntry | null;
+    appName: AppNameEntry | null;
     other: OtherEntry | null;
 };
 export type EntryInput =
@@ -208,7 +214,7 @@ export type EntryInput =
     | ({ type: "dir" } & DirEntryInput)
     | ({ type: "archive" } & ArchiveEntryInput)
     | ({ type: "url" } & UrlEntryInput)
-    | ({ type: "app_name" } & AppNameEntryInput)
+    | ({ type: "appName" } & AppNameEntryInput)
     | ({ type: "other" } & OtherEntryInput);
 export type EntryPoint = { name: string; path: string; executable_type: ExecutableType };
 export type ExeDetails = {
@@ -220,7 +226,7 @@ export type ExeDetails = {
 };
 export type ExecutableType = "gui" | "cli";
 export type Extract = {
-    direction?: TaskDirection;
+    direction: TaskDirection;
     archive_path: string;
     destination_path: string;
     password: string | null;
@@ -228,13 +234,13 @@ export type Extract = {
 };
 export type File = { "file.copy": FileCopy };
 export type FileCopy = {
-    direction?: TaskDirection;
+    direction: TaskDirection;
     from: string;
     to: string;
     to_existed_before?: boolean | null;
 };
-export type FileEntry = { supported_extensions: string[] };
-export type FileEntryInput = { path: string; parent_path: string; name: string; extension: string };
+export type FileEntry = { supportedExtensions: string[] };
+export type FileEntryInput = { path: string; parentPath: string; name: string; extension: string };
 export type FileTreeNode = {
     key: string;
     name: string;
@@ -251,17 +257,17 @@ export type InputType =
     | "number"
     | "bool"
     | { select: [SelectType, string[]] }
-    | "executable_type"
+    | "executableType"
     | "scope"
     | "path";
 export type InstallDraft = {
     porter: Porter;
-    entry_input: EntryInput | null;
-    select_results: SelectResults | null;
-    config_values: ConfigValues | null;
+    entryInput: EntryInput | null;
+    selectResults: SelectResults | null;
+    configValues: ConfigValues | null;
     operation: InstallOperation | null;
 };
-export type InstallOperation = { new_app: NewApp; tasks: Task[]; library_path: string };
+export type InstallOperation = { newApp: NewApp; tasks: Task[]; libraryPath: string };
 export type InstallOptions = {
     desktop_shortcut: boolean;
     registry_key: boolean;
@@ -275,7 +281,7 @@ export type JsonValue =
     | string
     | JsonValue[]
     | Partial<{ [key in string]: JsonValue }>;
-export type LanguageType = "en" | "zh-hans" | "zh-hant" | "fr" | "de" | "es" | "ja" | "ko" | "ru";
+export type LanguageType = "en" | "zhHans" | "zhHant" | "fr" | "de" | "es" | "ja" | "ko" | "ru";
 export type Libraries = Library[];
 export type Library = { path: string; is_primary: boolean };
 export type Metadata = {
@@ -285,12 +291,7 @@ export type Metadata = {
     author: string;
     description: string;
 };
-export type ModifyOperation = {
-    app_id: string;
-    enabled: boolean;
-    deriving: boolean;
-    tasks: Task[];
-};
+export type ModifyOperation = { appId: string; enabled: boolean; deriving: boolean; tasks: Task[] };
 export type NewApp = {
     id: string;
     name: string;
@@ -309,9 +310,9 @@ export type Operation =
     | { repair: RepairOperation };
 export type OtherEntry = Record<string, never>;
 export type OtherEntryInput = { value: string };
-export type PathShim = { "path_shim.add": PathShimAdd } | { "path_shim.delete": PathShimDelete };
+export type PathShim = { "pathShim.add": PathShimAdd } | { "pathShim.delete": PathShimDelete };
 export type PathShimAdd = {
-    direction?: TaskDirection;
+    direction: TaskDirection;
     scope: Scope;
     main_library_path: string;
     name: string;
@@ -320,7 +321,7 @@ export type PathShimAdd = {
     existed_before?: boolean | null;
 };
 export type PathShimDelete = {
-    direction?: TaskDirection;
+    direction: TaskDirection;
     scope: Scope;
     main_library_path: string;
     name: string;
@@ -328,29 +329,26 @@ export type PathShimDelete = {
 };
 export type Porter = { identifier: string; metadata: Metadata; entries: Entries; script: string };
 export type Preferences = { install_preferences: DefaultInstallPreferences };
-export type Registry = { "registry.create": RegistryCreate } | { "registry.remove": Registry };
+export type Registry =
+    | { "registry.create": RegistryCreate }
+    | { "registry.remove": RegistryRemove };
 export type RegistryCreate = {
-    direction?: TaskDirection;
+    direction: TaskDirection;
     key_path: RegistryKeyPath;
     value: [string, string][];
 };
 export type RegistryKeyPath =
     | { uninstall: { scope: Scope; name: string } }
     | { custom: { scope: Scope; path: string } };
+export type RegistryRemove = { direction: TaskDirection; key_path: RegistryKeyPath };
 export type ReintegrateOperation = {
-    app_id: string;
+    appId: string;
     enabled: boolean;
     deriving: boolean;
     tasks: Task[];
 };
-export type Registry = { direction?: TaskDirection; key_path: RegistryKeyPath };
-export type RepairOperation = {
-    app_id: string;
-    enabled: boolean;
-    deriving: boolean;
-    tasks: Task[];
-};
-export type Scope = "current_user" | "all_users";
+export type RepairOperation = { appId: string; enabled: boolean; deriving: boolean; tasks: Task[] };
+export type Scope = "currentUser" | "allUsers";
 export type Section = { name: string | null; config: Input[] };
 export type SelectResults = Partial<{ [key in string]: JsonValue }>;
 export type SelectType = "single" | "multiple";
@@ -368,7 +366,7 @@ export type Shortcut =
     | { "shortcut.create": ShortcutCreate }
     | { "shortcut.delete": ShortcutDelete };
 export type ShortcutCreate = {
-    direction?: TaskDirection;
+    direction: TaskDirection;
     shortcut_dir_path: ShortcutPath;
     shortcut_name: string;
     shortcut_icon_path: string | null;
@@ -376,7 +374,7 @@ export type ShortcutCreate = {
     existed_before?: boolean | null;
 };
 export type ShortcutDelete = {
-    direction?: TaskDirection;
+    direction: TaskDirection;
     shortcut_path: ShortcutPath;
     shortcut_name: string;
     restore_target_path?: string | null;
@@ -384,20 +382,15 @@ export type ShortcutDelete = {
 };
 export type ShortcutPath =
     | "desktop"
-    | { start_menu: { scope: Scope; id: string } }
+    | { startMenu: { scope: Scope; id: string } }
     | "library"
-    | "start_up"
+    | "startUp"
     | { custom: string };
 export type Task = NoopTask | Archive | Dir | File | PathShim | Registry | Shortcut;
 export type TaskDirection = "forward" | "inverse";
 export type ThemeType = "system" | "light" | "dark";
-export type UninstallOperation = { app_id: string; deriving: boolean; tasks: Task[] };
-export type UpdateOperation = {
-    app_id: string;
-    enabled: boolean;
-    deriving: boolean;
-    tasks: Task[];
-};
+export type UninstallOperation = { appId: string; deriving: boolean; tasks: Task[] };
+export type UpdateOperation = { appId: string; enabled: boolean; deriving: boolean; tasks: Task[] };
 export type UrlEntry = Record<string, never>;
 export type UrlEntryInput = { url: string };
 export type UrlStatus =
