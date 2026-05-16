@@ -5,7 +5,7 @@ use tokio::io::AsyncWriteExt as _;
 
 use crate::prelude::*;
 
-#[derive(Debug, Serialize, Clone, Type, Copy)]
+#[derive(Clone, Copy, Debug, Serialize, Type)]
 pub struct DownloadProgress {
     pub downloaded: u64,
     pub total: u64,

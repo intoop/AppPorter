@@ -8,14 +8,14 @@ mod inner {
         prelude::*,
     };
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub enum Draft {
         Install(Box<InstallDraft>),
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub struct InstallDraft {
         pub(crate) porter: Porter,
         pub(crate) entry_input: Option<EntryInput>,

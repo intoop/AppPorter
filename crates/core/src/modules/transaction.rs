@@ -11,22 +11,20 @@ mod inner {
         },
     };
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
     pub(crate) struct PlannedTransaction {
         tasks: Vec<TaskList>,
     }
 
     #[derive(Debug)]
     pub(crate) struct PreparedTransaction {
-        tasks: Vec<TaskList>,
         handles: Vec<HandleList>,
         rollback_tasks: Vec<TaskList>,
         last_finished_index: Option<usize>,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
     pub(crate) struct ExecutedTransaction {
-        tasks: Vec<TaskList>,
         rollback_tasks: Vec<TaskList>,
     }
 
@@ -47,18 +45,17 @@ mod inner {
             let mut rollback_tasks = Vec::with_capacity(task_count);
             let mut handles = Vec::with_capacity(task_count);
 
-            for (index, task) in self.tasks.iter().enumerate() {
+            for (index, task) in self.tasks.clone().into_iter().enumerate() {
                 progress::SENDER.set_index(index);
                 rollback_tasks.push(task.get_rollback_task().await?);
             }
 
-            for (index, task) in self.tasks.iter().enumerate() {
+            for (index, task) in self.tasks.into_iter().enumerate() {
                 progress::SENDER.set_index(index);
                 handles.push(task.prepare().await?);
             }
 
             Ok(PreparedTransaction {
-                tasks: self.tasks,
                 handles,
                 rollback_tasks,
                 last_finished_index: None,
@@ -81,7 +78,6 @@ mod inner {
             }
 
             Ok(ExecutedTransaction {
-                tasks: self.tasks,
                 rollback_tasks: self.rollback_tasks,
             })
         }
@@ -89,7 +85,6 @@ mod inner {
         async fn abort(mut self) -> Result<ExecutedTransaction> {
             let Some(last_finished_index) = self.last_finished_index else {
                 return Ok(ExecutedTransaction {
-                    tasks: self.tasks,
                     rollback_tasks: self.rollback_tasks,
                 });
             };
@@ -104,7 +99,6 @@ mod inner {
             }
 
             Ok(ExecutedTransaction {
-                tasks: self.tasks,
                 rollback_tasks: self.rollback_tasks,
             })
         }

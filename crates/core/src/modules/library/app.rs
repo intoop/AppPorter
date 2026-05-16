@@ -3,7 +3,7 @@ use utils::config_file::ConfigFile as _;
 
 use crate::{entry::Entries, preferences::Preferences, prelude::*, transaction::tasks::TaskList};
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
 #[serde(default)]
 pub struct App {
     pub(crate) id: String,
@@ -129,7 +129,7 @@ impl App {
         Ok(())
     }
 }
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
 #[serde(default)]
 pub struct NewApp {
     pub(crate) id: String,
@@ -148,7 +148,7 @@ pub struct NewApp {
     pub(crate) entry_points: Vec<EntryPoint>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type)]
+#[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
 #[serde(default)]
 pub(crate) struct EntryPoint {
     pub(crate) name: String,
@@ -156,7 +156,7 @@ pub(crate) struct EntryPoint {
     pub(crate) executable_type: ExecutableType,
 }
 
-#[derive(Debug, Deserialize, Serialize, Default, Clone, PartialEq, Eq, Type, Copy)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
 #[serde(default)]
 pub(crate) struct AppValidationStatus {
     pub(crate) file_entries_exist: bool,

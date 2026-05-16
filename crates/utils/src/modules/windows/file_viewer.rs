@@ -50,13 +50,13 @@ fn is_executable_file_name(name: &str) -> bool {
         .any(|ext| lower_name.ends_with(ext))
 }
 
-#[derive(Copy, Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
 pub enum PathSource {
     Folder,
     Archive,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
 pub struct FileTreeNode {
     pub key: String,
     pub name: String,

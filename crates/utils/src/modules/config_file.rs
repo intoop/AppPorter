@@ -3,7 +3,7 @@ use serde::de::DeserializeOwned;
 use crate::prelude::*;
 
 #[async_trait]
-pub trait ConfigFile: DeserializeOwned + Serialize + Default + Clone + Send + 'static {
+pub trait ConfigFile: DeserializeOwned + Serialize + Default + Send + 'static {
     fn get_file_path() -> Result<PathBuf>;
 
     async fn create_default() -> Result<Self> {

@@ -13,8 +13,8 @@ pub(crate) use windows as implementations;
 
 use crate::prelude::*;
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy, Default)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) enum TaskDirection {
     #[default]
     Forward,
@@ -24,15 +24,15 @@ pub(crate) enum TaskDirection {
 #[async_trait]
 pub(crate) trait Task: Send + Sync + Debug {
     fn progress(&self) -> bool;
-    async fn get_rollback_task(&self) -> Result<TaskList>;
-    async fn prepare(&self) -> Result<HandleList>;
+    async fn get_rollback_task(self) -> Result<TaskList>;
+    async fn prepare(self) -> Result<HandleList>;
 }
 
 #[async_trait]
 pub(crate) trait TaskEnum: Send + Sync + Debug {
     fn progress(&self) -> bool;
-    async fn get_rollback_task(&self) -> Result<TaskList>;
-    async fn prepare(&self) -> Result<HandleList>;
+    async fn get_rollback_task(self) -> Result<TaskList>;
+    async fn prepare(self) -> Result<HandleList>;
 }
 
 macro_rules! impl_task_category {
@@ -46,7 +46,7 @@ macro_rules! impl_task_category {
             }
 
             async fn get_rollback_task(
-                &self,
+                self,
             ) -> crate::prelude::Result<crate::transaction::tasks::TaskList>
             {
                 match self {
@@ -55,7 +55,7 @@ macro_rules! impl_task_category {
             }
 
             async fn prepare(
-                &self,
+                self,
             ) -> crate::prelude::Result<crate::transaction::tasks::HandleList>
             {
                 match self {
@@ -80,7 +80,7 @@ macro_rules! impl_task_list {
             }
 
            async fn get_rollback_task(
-                &self,
+                self,
             ) -> crate::prelude::Result<crate::transaction::tasks::TaskList>
             {
                 match self {
@@ -89,7 +89,7 @@ macro_rules! impl_task_list {
             }
 
            async fn prepare(
-                &self,
+                self,
             ) -> crate::prelude::Result<crate::transaction::tasks::HandleList>
             {
                 match self {
@@ -141,7 +141,7 @@ macro_rules! impl_handle_list {
 }
 use impl_handle_list;
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
 pub(crate) struct NoopTask;
 
 #[async_trait]
@@ -150,11 +150,11 @@ impl Task for NoopTask {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<TaskList> {
         Ok(TaskList::Noop(NoopTask))
     }
 
-    async fn prepare(&self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<HandleList> {
         Ok(HandleList::Noop(Box::from(NoopHandle)))
     }
 }

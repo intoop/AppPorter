@@ -7,7 +7,7 @@ use crate::{
     prelude::*,
 };
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct PorterDatabase {
     pub(crate) pool: SqlitePool,
 }
@@ -125,7 +125,7 @@ impl PorterDatabase {
 
         let existing: Option<(String, i64)> =
             query("SELECT identifier, last_modified FROM porter_metadata WHERE identifier = ?")
-                .bind(&identifier)
+                .bind(identifier)
                 .fetch_optional(&self.pool)
                 .await?
                 .map(|row| (row.get::<String, _>(0), row.get::<i64, _>(1)));
@@ -161,7 +161,7 @@ impl PorterDatabase {
                 last_modified = excluded.last_modified
             ",
         )
-        .bind(&identifier)
+        .bind(identifier)
         .bind(&metadata.name)
         .bind(&metadata.icon)
         .bind(&metadata.version)

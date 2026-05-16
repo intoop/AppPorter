@@ -14,8 +14,8 @@ use crate::{
     },
 };
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) enum File {
     #[serde(rename = "file.copy")]
     Copy(FileCopy),
@@ -32,7 +32,7 @@ impl_handle_category!(FileHandle {
     CopyInverse
 });
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
 pub(crate) struct FileCopy {
     #[serde(default)]
     direction: TaskDirection,
@@ -49,7 +49,7 @@ impl Task for FileCopy {
         self.direction == TaskDirection::Forward
     }
 
-    async fn get_rollback_task(&self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<TaskList> {
         match self.direction {
             TaskDirection::Forward => {
                 let to_existed_before = self.to.exists();
@@ -75,7 +75,7 @@ impl Task for FileCopy {
         }
     }
 
-    async fn prepare(&self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<HandleList> {
         match self.direction {
             TaskDirection::Forward => {
                 let handle = copy(&self.from, &self.to, &progress::SENDER.get()).await?;

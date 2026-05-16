@@ -27,8 +27,8 @@ mod inner {
         prelude::*,
     };
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub struct Porter {
         pub(crate) identifier: String,
         pub(crate) metadata: Metadata,
@@ -37,8 +37,8 @@ mod inner {
         pub(crate) script: String,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub struct Metadata {
         pub(crate) name: String,
         pub(crate) icon: Option<String>,
@@ -47,8 +47,8 @@ mod inner {
         pub(crate) description: String,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub struct Config {
         pub(crate) all: Vec<Section>,
         pub(crate) archive: Vec<Section>,
@@ -56,15 +56,15 @@ mod inner {
         pub(crate) executable: Vec<Section>,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub(crate) struct Section {
         pub(crate) name: Option<String>,
         pub(crate) config: Vec<Input>,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub(crate) struct Input {
         pub(crate) name: String,
         pub(crate) label: String,
@@ -72,8 +72,8 @@ mod inner {
         pub(crate) default: Option<JsonValue>,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub(crate) enum InputType {
         String,
         Number,
@@ -85,15 +85,15 @@ mod inner {
         Path,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub(crate) enum SelectType {
         Single,
         Multiple,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub struct SelectResults(HashMap<String, JsonValue>);
 
     impl From<HashMap<String, JsonValue>> for SelectResults {
@@ -108,8 +108,8 @@ mod inner {
         }
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub struct ConfigValues(HashMap<String, JsonValue>);
 
     impl From<HashMap<String, JsonValue>> for ConfigValues {
@@ -176,18 +176,18 @@ mod inner {
         }
 
         #[must_use]
-        pub fn identifier(&self) -> String {
-            self.identifier.clone()
+        pub fn identifier(&self) -> &str {
+            &self.identifier
         }
 
         #[must_use]
-        pub fn metadata(&self) -> Metadata {
-            self.metadata.clone()
+        pub fn metadata(&self) -> &Metadata {
+            &self.metadata
         }
 
         #[must_use]
-        pub fn entries(&self) -> Entries {
-            self.entries.clone()
+        pub fn entries(&self) -> &Entries {
+            &self.entries
         }
 
         #[must_use]

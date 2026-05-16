@@ -8,14 +8,11 @@ mod inner {
     use crate::{
         library::{App, AppDatabase, NewApp},
         prelude::*,
-        transaction::{
-            PlannedTransaction,
-            tasks::TaskList,
-        },
+        transaction::{PlannedTransaction, tasks::TaskList},
     };
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub enum Operation {
         Install(Box<InstallOperation>),
         Uninstall(UninstallOperation),
@@ -62,13 +59,18 @@ mod inner {
     }
 
     impl Operation {
-        pub async fn execute(&self, tx: OptionalSender<(String, f32)>) -> Result<()> {
+        pub async fn execute(self, tx: OptionalSender<(String, f32)>) -> Result<()> {
+            let mut new_app = None;
             let tasks: Vec<TaskList> = match self {
-                Operation::Install(operation) => operation
-                    .tasks
-                    .clone()
-                    .into_iter()
-                    .collect(),
+                Operation::Install(operation) => {
+                    let InstallOperation {
+                        new_app: app,
+                        tasks,
+                        library_path: _,
+                    } = *operation;
+                    new_app = Some(app);
+                    tasks
+                }
                 Operation::Uninstall(operation) => {
                     if operation.deriving {
                         let db = AppDatabase::global().await?;
@@ -76,21 +78,20 @@ mod inner {
                             .get_app_info(&operation.app_id)
                             .await?
                             .context("App not found for uninstall operation")?;
-                        let mut tasks: Vec<TaskList> =
-                            app.inverse_tasks.into_iter().collect();
-                        tasks.extend(operation.tasks.clone());
+                        let mut tasks: Vec<TaskList> = app.inverse_tasks.into_iter().collect();
+                        tasks.extend(operation.tasks);
                         tasks
                     } else {
-                        operation.tasks.clone()
+                        operation.tasks
                     }
                 }
-                Operation::Update(operation) => {
+                Operation::Update(_) => {
                     todo!()
                 }
-                Operation::Modify(operation) => {
+                Operation::Modify(_) => {
                     todo!()
                 }
-                Operation::Reintegrate(operation) => {
+                Operation::Reintegrate(_) => {
                     todo!()
                 }
                 Operation::Repair(operation) => {
@@ -100,12 +101,11 @@ mod inner {
                             .get_app_info(&operation.app_id)
                             .await?
                             .context("App not found for repair operation")?;
-                        let mut tasks: Vec<TaskList> =
-                            app.forward_tasks.into_iter().collect();
-                        tasks.extend(operation.tasks.clone());
+                        let mut tasks: Vec<TaskList> = app.forward_tasks.into_iter().collect();
+                        tasks.extend(operation.tasks);
                         tasks
                     } else {
-                        operation.tasks.clone()
+                        operation.tasks
                     }
                 }
             };
@@ -113,47 +113,32 @@ mod inner {
             let transaction = PlannedTransaction::new(tasks, tx)?;
             transaction.prepare().await?.execute().await?;
 
-            match self {
-                Operation::Install(operation) => {
-                    App::from(operation.new_app.clone()).await?.create().await?;
-                }
-                Operation::Uninstall(operation) => {}
-                Operation::Update(operation) => {
-                    todo!()
-                }
-                Operation::Modify(operation) => {
-                    todo!()
-                }
-                Operation::Reintegrate(operation) => {
-                    todo!()
-                }
-                Operation::Repair(operation) => {
-                    todo!()
-                }
+            if let Some(new_app) = new_app {
+                App::from(new_app).await?.create().await?;
             }
 
             Ok(())
         }
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub struct InstallOperation {
         pub(crate) new_app: NewApp,
         pub(crate) tasks: Vec<TaskList>,
         pub(crate) library_path: PathBuf,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub struct UninstallOperation {
         pub(crate) app_id: String,
         pub(crate) deriving: bool,
         pub(crate) tasks: Vec<TaskList>,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub struct UpdateOperation {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
@@ -161,8 +146,8 @@ mod inner {
         pub(crate) tasks: Vec<TaskList>,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub struct ModifyOperation {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
@@ -170,8 +155,8 @@ mod inner {
         pub(crate) tasks: Vec<TaskList>,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub struct ReintegrateOperation {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
@@ -179,8 +164,8 @@ mod inner {
         pub(crate) tasks: Vec<TaskList>,
     }
 
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-    #[serde(rename_all = "snake_case")]
+    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub struct RepairOperation {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,

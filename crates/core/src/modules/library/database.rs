@@ -5,7 +5,7 @@ use utils::config_file::ConfigFile as _;
 use super::{Libraries, app::App};
 use crate::prelude::*;
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct AppDatabase {
     pub(crate) pool: SqlitePool,
 }

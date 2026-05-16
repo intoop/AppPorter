@@ -4,7 +4,7 @@ use utils::windows::system_info::get_user_sid;
 
 use crate::{modules::integration, prelude::*};
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
 #[serde(default)]
 pub struct Settings {
     pub first_run: bool,
@@ -60,15 +60,13 @@ impl Settings {
     }
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
-#[serde(rename_all = "lowercase")]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 #[derive(Default)]
 pub enum LanguageType {
     #[default]
     En,
-    #[serde(rename = "zh-hans")]
     ZhHans,
-    #[serde(rename = "zh-hant")]
     ZhHant,
     Fr,
     De,
@@ -78,8 +76,8 @@ pub enum LanguageType {
     Ru,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
-#[serde(rename_all = "lowercase")]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 #[derive(Default)]
 pub enum ThemeType {
     #[default]

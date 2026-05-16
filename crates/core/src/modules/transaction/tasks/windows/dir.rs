@@ -11,8 +11,8 @@ use crate::{
     },
 };
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) enum Dir {
     #[serde(rename = "dir.copy")]
     Copy(DirCopy),
@@ -41,7 +41,7 @@ impl_handle_category!(DirHandle {
     DeleteInverse
 });
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
 pub(crate) struct DirCopy {
     #[serde(default)]
     direction: TaskDirection,
@@ -58,7 +58,7 @@ impl Task for DirCopy {
         self.direction == TaskDirection::Forward
     }
 
-    async fn get_rollback_task(&self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<TaskList> {
         match self.direction {
             TaskDirection::Forward => {
                 let to_existed_before = self.to.exists();
@@ -84,7 +84,7 @@ impl Task for DirCopy {
         }
     }
 
-    async fn prepare(&self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<HandleList> {
         match self.direction {
             TaskDirection::Forward => {
                 let handle = copy(&self.from, &self.to, &progress::SENDER.get()).await?;
@@ -177,7 +177,7 @@ impl Handle for CopyInverseHandle {
     }
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
 pub(crate) struct DirMove {
     #[serde(default)]
     direction: TaskDirection,
@@ -194,7 +194,7 @@ impl Task for DirMove {
         self.direction == TaskDirection::Forward
     }
 
-    async fn get_rollback_task(&self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<TaskList> {
         match self.direction {
             TaskDirection::Forward => {
                 let to_existed_before = self.to.exists();
@@ -214,7 +214,7 @@ impl Task for DirMove {
         }
     }
 
-    async fn prepare(&self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<HandleList> {
         match self.direction {
             TaskDirection::Forward => {
                 let handle = r#move(&self.from, &self.to, &progress::SENDER.get()).await?;
@@ -311,7 +311,7 @@ impl Handle for MoveInverseHandle {
     }
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
 pub(crate) struct DirDelete {
     #[serde(default)]
     direction: TaskDirection,
@@ -327,7 +327,7 @@ impl Task for DirDelete {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<TaskList> {
         match self.direction {
             TaskDirection::Forward => {
                 let path_existed_before = self.path.exists();
@@ -345,7 +345,7 @@ impl Task for DirDelete {
         }
     }
 
-    async fn prepare(&self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<HandleList> {
         match self.direction {
             TaskDirection::Forward => {
                 let path_c = self.path.clone();

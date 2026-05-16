@@ -8,8 +8,8 @@ use crate::{
     },
 };
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) enum PathShim {
     #[serde(rename = "path_shim.add")]
     Add(PathShimAdd),
@@ -32,7 +32,7 @@ impl_handle_category!(PathShimHandle {
     DeleteInverse
 });
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
 pub(crate) struct PathShimAdd {
     #[serde(default)]
     direction: TaskDirection,
@@ -52,7 +52,7 @@ impl Task for PathShimAdd {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<TaskList> {
         match self.direction {
             TaskDirection::Forward => {
                 let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
@@ -86,7 +86,7 @@ impl Task for PathShimAdd {
         }
     }
 
-    async fn prepare(&self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<HandleList> {
         match self.direction {
             TaskDirection::Forward => {
                 let init_handle = path_shim::init(self.scope, &self.main_library_path)
@@ -181,7 +181,7 @@ impl Handle for AddInverseHandle {
     }
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
 pub(crate) struct PathShimDelete {
     #[serde(default)]
     direction: TaskDirection,
@@ -199,7 +199,7 @@ impl Task for PathShimDelete {
         false
     }
 
-    async fn get_rollback_task(&self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<TaskList> {
         match self.direction {
             TaskDirection::Forward => {
                 let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
@@ -238,7 +238,7 @@ impl Task for PathShimDelete {
         }
     }
 
-    async fn prepare(&self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<HandleList> {
         match self.direction {
             TaskDirection::Forward => {
                 let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)

@@ -51,8 +51,8 @@ impl GlobalSender {
     }
 }
 
-//#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-//#[serde(rename_all = "snake_case")]
+//#[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+//#[serde(rename_all = "camelCase")]
 //pub(super) enum ProgressTask {
 //    Send { progress: f32 },
 //}

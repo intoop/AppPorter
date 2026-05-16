@@ -11,8 +11,8 @@ use crate::{
     },
 };
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) enum Archive {
     #[serde(rename = "archive.extract")]
     Extract(Extract),
@@ -29,7 +29,7 @@ impl_handle_category!(ArchiveHandle {
     ExtractInverse
 });
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
 pub(crate) struct Extract {
     #[serde(default)]
     direction: TaskDirection,
@@ -47,7 +47,7 @@ impl Task for Extract {
         self.direction == TaskDirection::Forward
     }
 
-    async fn get_rollback_task(&self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<TaskList> {
         match self.direction {
             TaskDirection::Forward => {
                 let existed_before = self.destination_path.exists();
@@ -77,7 +77,7 @@ impl Task for Extract {
         }
     }
 
-    async fn prepare(&self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<HandleList> {
         match self.direction {
             TaskDirection::Forward => {
                 let handle = archive::extract_all(
