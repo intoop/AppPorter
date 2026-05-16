@@ -4,7 +4,7 @@ pub use inner::{Entries, EntryInput, get_entry_input};
 mod inner {
     use crate::prelude::*;
 
-    #[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct Entries {
         pub(crate) file: Option<FileEntry>,
@@ -16,35 +16,35 @@ mod inner {
         pub(crate) other: Option<OtherEntry>,
     }
 
-    #[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct FileEntry {
         pub(crate) supported_extensions: Vec<String>,
     }
 
-    #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct DirEntry {}
 
-    #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct ArchiveEntry {}
 
-    #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct UrlEntry {}
 
-    #[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct AppNameEntry {
         pub(crate) supported_app_names: Vec<String>,
     }
 
-    #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct OtherEntry {}
 
-    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     #[serde(tag = "type")]
     pub enum EntryInput {
@@ -57,7 +57,7 @@ mod inner {
         Other(OtherEntryInput),
     }
 
-    #[derive(Debug, Deserialize, Eq, PartialEq, PartialOrd, Serialize, Type)]
+    #[derive(PartialEq, Eq, PartialOrd, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct FileEntryInput {
         pub(crate) path: String,
@@ -66,7 +66,7 @@ mod inner {
         pub(crate) extension: String,
     }
 
-    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct ArchiveEntryInput {
         pub(crate) path: String,
@@ -75,7 +75,7 @@ mod inner {
         pub(crate) password: Option<String>,
     }
 
-    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct DirEntryInput {
         pub(crate) path: String,
@@ -83,20 +83,20 @@ mod inner {
         pub(crate) name: String,
     }
 
-    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct UrlEntryInput {
         pub(crate) url: String,
     }
 
-    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct AppNameEntryInput {
         pub(crate) name: String,
         pub(crate) version: Option<String>,
     }
 
-    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct OtherEntryInput {
         pub(crate) value: String,

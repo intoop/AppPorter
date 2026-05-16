@@ -1,4 +1,12 @@
 {
     "eslint.validate": ["javascript", "typescript", "svelte"],
-    "knip.configFilePath": "./tauri/knip.json"
+    "knip.configFilePath": "./tauri/knip.json",
+    "emeraldwalk.runonsave": {
+        "commands": [
+            {
+                "match": "\\.rs$",
+                "cmd": "cargo sort-derives --order \"#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, specta::Type)]\""
+            }
+        ]
+    }
 }

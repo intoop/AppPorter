@@ -113,7 +113,7 @@ pub fn parse_app_name(input: &str) -> Option<(String, Option<String>)> {
     None
 }
 
-#[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
 pub enum UrlStatus {
     Valid(String),
     NotDownloadable,

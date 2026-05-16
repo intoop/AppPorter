@@ -7,7 +7,7 @@ use crate::{
     },
 };
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Registry {
     #[serde(rename = "registry.create")]
@@ -31,7 +31,7 @@ impl_handle_category!(RegistryHandle {
     RemoveInverse
 });
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum RegistryKeyPath {
     Uninstall { scope: Scope, name: String },
@@ -83,7 +83,7 @@ impl RegistryKeyPath {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
 pub(crate) struct RegistryCreate {
     #[serde(default)]
     direction: TaskDirection,
@@ -261,7 +261,7 @@ impl Handle for CreateInverseHandle {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
 pub(crate) struct Remove {
     #[serde(default)]
     direction: TaskDirection,

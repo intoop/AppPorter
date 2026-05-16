@@ -5,7 +5,7 @@ use tokio::process::Command;
 
 use crate::{prelude::*, types::ExecutableType, windows::pe};
 
-#[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
 pub struct ExeDetails {
     pub name: String,
     pub version: String,

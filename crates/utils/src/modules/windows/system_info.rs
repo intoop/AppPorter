@@ -50,7 +50,7 @@ pub async fn get_user_sid() -> Result<String> {
     Ok(sid)
 }
 
-#[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
 #[serde(default)]
 pub struct Disk {
     pub mount_point: PathBuf,

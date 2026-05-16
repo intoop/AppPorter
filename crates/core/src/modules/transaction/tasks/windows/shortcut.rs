@@ -10,7 +10,7 @@ use crate::{
     },
 };
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Shortcut {
     #[serde(rename = "shortcut.create")]
@@ -34,7 +34,7 @@ impl_handle_category!(ShortcutHandle {
     DeleteInverse
 });
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum ShortcutPath {
     Desktop,
@@ -67,7 +67,7 @@ impl ShortcutPath {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
 pub(crate) struct ShortcutCreate {
     #[serde(default)]
     direction: TaskDirection,
@@ -211,7 +211,7 @@ impl Handle for CreateInverseHandle {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
 pub(crate) struct ShortcutDelete {
     #[serde(default)]
     direction: TaskDirection,

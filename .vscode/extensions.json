@@ -3,13 +3,14 @@
         "vadimcn.vscode-lldb",
         "fill-labs.dependi",
         "editorconfig.editorconfig",
+        "dbaeumer.vscode-eslint",
         "tamasfe.even-better-toml",
         "webpro.vscode-knip",
         "esbenp.prettier-vscode",
+        "emeraldwalk.RunOnSave",
         "rust-lang.rust-analyzer",
         "svelte.svelte-vscode",
         "bradlc.vscode-tailwindcss",
-        "tauri-apps.tauri-vscode",
-        "dbaeumer.vscode-eslint"
+        "tauri-apps.tauri-vscode"
     ]
 }

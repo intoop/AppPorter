@@ -27,7 +27,7 @@ mod inner {
         prelude::*,
     };
 
-    #[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct Porter {
         pub(crate) identifier: String,
@@ -37,7 +37,7 @@ mod inner {
         pub(crate) script: String,
     }
 
-    #[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct Metadata {
         pub(crate) name: String,
@@ -47,7 +47,7 @@ mod inner {
         pub(crate) description: String,
     }
 
-    #[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct Config {
         pub(crate) all: Vec<Section>,
@@ -56,14 +56,14 @@ mod inner {
         pub(crate) executable: Vec<Section>,
     }
 
-    #[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Section {
         pub(crate) name: Option<String>,
         pub(crate) config: Vec<Input>,
     }
 
-    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Input {
         pub(crate) name: String,
@@ -72,7 +72,7 @@ mod inner {
         pub(crate) default: Option<JsonValue>,
     }
 
-    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) enum InputType {
         String,
@@ -85,14 +85,14 @@ mod inner {
         Path,
     }
 
-    #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) enum SelectType {
         Single,
         Multiple,
     }
 
-    #[derive(Debug, Default, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct SelectResults(HashMap<String, JsonValue>);
 
@@ -108,7 +108,7 @@ mod inner {
         }
     }
 
-    #[derive(Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct ConfigValues(HashMap<String, JsonValue>);
 
