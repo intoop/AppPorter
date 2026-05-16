@@ -8,7 +8,7 @@ use super::runtime::{JsCtxExt as _, JsRuntime, load_porter_module};
 use crate::{
     entry::{Entries, EntryInput},
     operation::InstallOperation,
-    porter::{Config, ConfigValues, Metadata, Porter},
+    porter::{Config, ConfigValues, Metadata, Porter, SelectResults},
     prelude::*,
     transaction::tasks::TaskList,
 };
@@ -86,18 +86,13 @@ pub(crate) async fn select(porter: &Porter, entry_input: EntryInput) -> Result<C
         .await
 }
 
-pub(crate) async fn config(porter: &Porter) -> Result<Config> {
-    let entry_input = porter
-        .entry_input
-        .as_ref()
-        .ok_or_else(|| anyhow!("Missing entry input for getting config"))?;
-    let select_results = porter
-        .select_results
-        .as_ref()
-        .ok_or_else(|| anyhow!("Missing select results for getting config"))?;
-
-    let entry_json = json_parse_arg(entry_input)?;
-    let select_json = json_parse_arg(select_results)?;
+pub(crate) async fn config(
+    porter: &Porter,
+    entry_input: EntryInput,
+    select_results: SelectResults,
+) -> Result<Config> {
+    let entry_json = serde_json::to_string(&entry_input)?;
+    let select_json = serde_json::to_string(&select_results)?;
     let call_expr = format!("await fn(JSON.parse({entry_json}), JSON.parse({select_json}))");
 
     let runtime = JsRuntime::new().await?;
@@ -118,23 +113,15 @@ pub(crate) async fn config(porter: &Porter) -> Result<Config> {
         .await
 }
 
-pub(crate) async fn plan_install(porter: &Porter) -> Result<InstallOperation> {
-    let entry_input = porter
-        .entry_input
-        .as_ref()
-        .ok_or_else(|| anyhow!("Missing entry input for planning install"))?;
-    let select_results = porter
-        .select_results
-        .as_ref()
-        .ok_or_else(|| anyhow!("Missing select results for planning install"))?;
-    let config_values = porter
-        .config_values
-        .as_ref()
-        .ok_or_else(|| anyhow!("Missing config values for planning install"))?;
-
-    let entry_json = json_parse_arg(entry_input)?;
-    let select_json = json_parse_arg(select_results)?;
-    let config_json = json_parse_arg(config_values)?;
+pub(crate) async fn plan_install(
+    porter: &Porter,
+    entry_input: EntryInput,
+    select_results: SelectResults,
+    config_values: ConfigValues,
+) -> Result<InstallOperation> {
+    let entry_json = serde_json::to_string(&entry_input)?;
+    let select_json = serde_json::to_string(&select_results)?;
+    let config_json = serde_json::to_string(&config_values)?;
     let call_expr = format!(
         "await fn(JSON.parse({entry_json}), JSON.parse({select_json}), JSON.parse({config_json}))"
     );

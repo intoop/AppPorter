@@ -6,10 +6,13 @@
 /** user-defined commands **/
 
 export const commands = {
+    async exportTypes(types: Draft): Promise<void> {
+        await TAURI_INVOKE("export_types", { types });
+    },
     async getEntryInput(input: string): Promise<EntryInput | null> {
         return await TAURI_INVOKE("get_entry_input", { input });
     },
-    async getMatchingPorters(entryInput: EntryInput): Promise<PorterDto[] | null> {
+    async getMatchingPorters(entryInput: EntryInput): Promise<Porter[] | null> {
         return await TAURI_INVOKE("get_matching_porters", { entryInput });
     },
     async getLibraries(): Promise<Libraries> {
@@ -24,11 +27,25 @@ export const commands = {
     async porterSelect(porter: Porter, entryInput: EntryInput): Promise<ConfigValues> {
         return await TAURI_INVOKE("porter_select", { porter, entryInput });
     },
-    async getPorterConfig(porter: Porter): Promise<Config> {
-        return await TAURI_INVOKE("get_porter_config", { porter });
+    async getPorterConfig(
+        porter: Porter,
+        entryInput: EntryInput,
+        selectResults: SelectResults,
+    ): Promise<Config> {
+        return await TAURI_INVOKE("get_porter_config", { porter, entryInput, selectResults });
     },
-    async planPorterInstall(porter: Porter): Promise<InstallOperation> {
-        return await TAURI_INVOKE("plan_porter_install", { porter });
+    async planPorterInstall(
+        porter: Porter,
+        entryInput: EntryInput,
+        selectResults: SelectResults,
+        configValues: ConfigValues,
+    ): Promise<InstallOperation> {
+        return await TAURI_INVOKE("plan_porter_install", {
+            porter,
+            entryInput,
+            selectResults,
+            configValues,
+        });
     },
     async executeOperation(operation: Operation): Promise<null> {
         return await TAURI_INVOKE("execute_operation", { operation });
@@ -177,6 +194,7 @@ export type Disk = {
     available_space: bigint;
     total_space: bigint;
 };
+export type Draft = { install: InstallDraft };
 export type Entries = {
     file: FileEntry | null;
     dir: DirEntry | null;
@@ -236,6 +254,13 @@ export type InputType =
     | "executable_type"
     | "scope"
     | "path";
+export type InstallDraft = {
+    porter: Porter;
+    entry_input: EntryInput | null;
+    select_results: SelectResults | null;
+    config_values: ConfigValues | null;
+    operation: InstallOperation | null;
+};
 export type InstallOperation = { new_app: NewApp; tasks: Task[]; library_path: string };
 export type InstallOptions = {
     desktop_shortcut: boolean;
@@ -301,8 +326,7 @@ export type PathShimDelete = {
     name: string;
     restore_info?: [string, boolean] | null;
 };
-export type Porter = { identifier: string; metadata: Metadata; entries: Entries };
-export type PorterDto = { identifier: string; metadata: Metadata; entries: Entries };
+export type Porter = { identifier: string; metadata: Metadata; entries: Entries; script: string };
 export type Preferences = { install_preferences: DefaultInstallPreferences };
 export type Registry = { "registry.create": RegistryCreate } | { "registry.remove": Remove };
 export type RegistryCreate = {
@@ -328,6 +352,7 @@ export type RepairOperation = {
 };
 export type Scope = "current_user" | "all_users";
 export type Section = { name: string | null; config: Input[] };
+export type SelectResults = Partial<{ [key in string]: JsonValue }>;
 export type SelectType = "single" | "multiple";
 export type Settings = {
     first_run: boolean;

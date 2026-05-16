@@ -5,11 +5,16 @@ pub(crate) mod error;
 pub(crate) mod utils;
 use crate::prelude::*;
 
+#[command(async)]
+#[specta]
+fn export_types(_types: appporter_core::draft::Draft) {}
+
 macro_rules! universal_commands {
     ($($platform_command:ident $(:: $platform_command_segment:ident)*),* $(,)?) => {
         tauri_specta::Builder::<tauri::Wry>::new()
             .error_handling(tauri_specta::ErrorHandlingMode::Throw)
             .commands(tauri_specta::collect_commands![
+                export_types,
                 core::entry::get_entry_input,
                 core::entry::get_matching_porters,
                 core::library::get_libraries,

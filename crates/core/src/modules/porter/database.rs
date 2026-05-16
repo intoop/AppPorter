@@ -3,7 +3,7 @@ use tokio::sync::OnceCell;
 
 use crate::{
     entry::{Entries, EntryInput, is_entry_supported},
-    porter::{Metadata, Porter, PorterDto},
+    porter::{Metadata, Porter},
     prelude::*,
 };
 
@@ -249,7 +249,7 @@ impl PorterDatabase {
             .transpose()
     }
 
-    pub async fn get_matching_porters(&self, entry_input: &EntryInput) -> Option<Vec<PorterDto>> {
+    pub async fn get_matching_porters(&self, entry_input: &EntryInput) -> Option<Vec<Porter>> {
         let rows = query(
             "SELECT identifier, name, icon, version, author, description, entries_json FROM porter_metadata",
         )
@@ -274,10 +274,11 @@ impl PorterDatabase {
                     author: row.get(4),
                     description: row.get(5),
                 };
-                matched.push(PorterDto {
+                matched.push(Porter {
                     identifier,
                     metadata,
                     entries,
+                    script: String::new(),
                 });
             }
         }

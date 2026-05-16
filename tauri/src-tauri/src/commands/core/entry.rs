@@ -1,6 +1,6 @@
 use appporter_core::{
     entry::{self, EntryInput},
-    porter::{PorterDatabase, PorterDto},
+    porter::{Porter, PorterDatabase},
 };
 
 use crate::prelude::*;
@@ -13,9 +13,7 @@ pub(crate) async fn get_entry_input(input: &str) -> Result<Option<EntryInput>> {
 
 #[command(async)]
 #[specta]
-pub(crate) async fn get_matching_porters(
-    entry_input: EntryInput,
-) -> Result<Option<Vec<PorterDto>>> {
+pub(crate) async fn get_matching_porters(entry_input: EntryInput) -> Result<Option<Vec<Porter>>> {
     let porter_database = PorterDatabase::global().await.e()?;
     Ok(porter_database.get_matching_porters(&entry_input).await)
 }

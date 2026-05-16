@@ -1,5 +1,5 @@
 pub use database::PorterDatabase;
-pub use inner::{Config, ConfigValues, Metadata, Porter, PorterDto, SelectResults};
+pub use inner::{Config, ConfigValues, Metadata, Porter, SelectResults};
 
 mod database;
 mod get;
@@ -34,23 +34,7 @@ mod inner {
         pub(crate) metadata: Metadata,
         pub(crate) entries: Entries,
 
-        #[serde(skip)]
         pub(crate) script: String,
-
-        #[serde(skip)]
-        pub(crate) entry_input: Option<EntryInput>,
-        #[serde(skip)]
-        pub(crate) select_results: Option<SelectResults>,
-        #[serde(skip)]
-        pub(crate) config_values: Option<ConfigValues>,
-    }
-
-    #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
-    #[serde(rename_all = "snake_case")]
-    pub struct PorterDto {
-        pub(crate) identifier: String,
-        pub(crate) metadata: Metadata,
-        pub(crate) entries: Entries,
     }
 
     #[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Default)]
@@ -159,9 +143,6 @@ mod inner {
                 metadata: get::metadata(&script).await?,
                 entries: get::entries(&script).await?,
                 script: script.clone(),
-                entry_input: None,
-                select_results: None,
-                config_values: None,
             })
         }
 
@@ -195,15 +176,6 @@ mod inner {
         }
 
         #[must_use]
-        pub fn to_dto(&self) -> PorterDto {
-            PorterDto {
-                identifier: self.identifier(),
-                metadata: self.metadata(),
-                entries: self.entries(),
-            }
-        }
-
-        #[must_use]
         pub fn identifier(&self) -> String {
             self.identifier.clone()
         }
@@ -227,12 +199,21 @@ mod inner {
             get::select(self, entry_input).await
         }
 
-        pub async fn config(&self) -> Result<Config> {
-            get::config(self).await
+        pub async fn config(
+            &self,
+            entry_input: EntryInput,
+            select_results: SelectResults,
+        ) -> Result<Config> {
+            get::config(self, entry_input, select_results).await
         }
 
-        pub async fn plan_install(&self) -> Result<InstallOperation> {
-            get::plan_install(self).await
+        pub async fn plan_install(
+            &self,
+            entry_input: EntryInput,
+            select_results: SelectResults,
+            config_values: ConfigValues,
+        ) -> Result<InstallOperation> {
+            get::plan_install(self, entry_input, select_results, config_values).await
         }
 
         pub async fn plan_uninstall(&self, app_id: String) -> Result<UninstallOperation> {
