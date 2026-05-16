@@ -1,18 +1,17 @@
 <script lang="ts">
-    import { goto } from "$app/navigation";
     import { Button } from "$lib/components/ui/button";
     import PorterSelect from "$lib/components/PorterSelect.svelte";
     import { Input } from "$lib/components/ui/input";
     import { ChevronRight, Clipboard, File, FolderOpen, X } from "@lucide/svelte";
     import { open } from "@tauri-apps/plugin-dialog";
     import { readText } from "@tauri-apps/plugin-clipboard-manager";
-    import { commands, type EntryInput, type PorterDto } from "$lib/bindings";
+    import { commands, type EntryInput, type Porter, type InstallDraft } from "$lib/bindings";
 
     let input = $state("");
     let inputError = $state("");
     let porterSelectOpen = $state(false);
     let pendingEntryInput = $state<EntryInput | null>(null);
-    let matchedPorters = $state<PorterDto[]>([]);
+    let matchedPorters = $state<Porter[]>([]);
     let selectedPorterIdentifier = $state("");
 
     const canContinue = $derived(Boolean(input.trim()));
@@ -69,6 +68,7 @@
                 inputError = "Unable to parse the input source.";
                 return;
             }
+
             const porters = await commands.getMatchingPorters(entryInput);
             if (!porters || porters.length === 0) {
                 inputError = "No compatible porter found for this input.";
@@ -77,8 +77,11 @@
 
             if (porters.length === 1) {
                 const porter = porters[0];
-                //todo
-                goto("/install/config");
+                let draft = {
+                    porter,
+                    entry_input: entryInput,
+                    select_results: await commands.porterSelect(porter, entryInput),
+                } as InstallDraft;
             } else {
                 pendingEntryInput = entryInput;
                 matchedPorters = porters;
@@ -103,12 +106,11 @@
             matchedPorters = [];
             selectedPorterIdentifier = "";
 
-            //todo
-
-            (async () => {
-                //todo
-                goto("/install/config");
-            })();
+            let draft = {
+                    porter,
+                    entry_input: entryInput,
+                    select_results: await commands.porterSelect(porter, entryInput),
+                } as InstallDraft;
         } else {
             pendingEntryInput = null;
             matchedPorters = [];

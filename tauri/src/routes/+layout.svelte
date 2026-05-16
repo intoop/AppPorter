@@ -10,14 +10,15 @@
     import { listen } from "@tauri-apps/api/event";
     import { ModeWatcher } from "mode-watcher";
     import { onMount } from "svelte";
+    import ConfigDrawer from "$lib/components/operation/Config.svelte";
     import "../app.css";
     import { commands } from "$lib/bindings";
-    import { isInstalling } from "./install/_store";
     import { window } from "$lib/utils";
 
     let { children } = $props();
 
     let showCloseConfirmDialog = $state(false);
+    let configDrawerOpen = $state(false);
 
     onMount(() => {
         const handleAuxClick = (event: MouseEvent) => {
@@ -131,6 +132,8 @@
         </div>
     </div>
 </div>
+
+<ConfigDrawer bind:open={configDrawerOpen} />
 
 <Dialog.Root bind:open={showCloseConfirmDialog}>
     <Dialog.Content>

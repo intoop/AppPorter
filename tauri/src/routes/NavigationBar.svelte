@@ -2,16 +2,16 @@
     import { page } from "$app/stores";
     import * as NavigationMenu from "$lib/components/ui/navigation-menu/index.js";
     import { cn } from "$lib/utils.js";
-    import { CircleFadingArrowUp, Info, LibraryBig, MonitorDown, Settings } from "@lucide/svelte";
+    import { CircleFadingArrowUp, Info, LibraryBig, House, Settings } from "@lucide/svelte";
 
     const navigationGroups = $derived([
         {
             id: "main",
             items: [
                 {
-                    title: "Install",
-                    url: "/install",
-                    icon: MonitorDown,
+                    title: "Home",
+                    url: "/home",
+                    icon: House,
                     visible: true,
                     include_all: true,
                 },
@@ -83,7 +83,7 @@
                                     "after:bg-primary after:absolute after:right-3 after:bottom-1 after:left-3 after:h-0.5 after:scale-x-0 after:rounded-full after:transition-transform",
                                     "hover:bg-muted/80 focus:bg-muted/80",
                                     active &&
-                                        "bg-primary/10 text-primary after:scale-x-100 hover:bg-primary/10 focus:bg-primary/10"
+                                        "bg-primary/10 text-primary hover:bg-primary/10 focus:bg-primary/10 after:scale-x-100",
                                 )}
                                 style="cursor: default"
                             >

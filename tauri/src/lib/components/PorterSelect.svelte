@@ -1,11 +1,11 @@
 <script lang="ts">
-    import type { PorterDto } from "$lib/bindings";
+    import type { Porter } from "$lib/bindings";
     import { Button } from "$lib/components/ui/button";
     import * as Dialog from "$lib/components/ui/dialog/index.js";
 
     type Props = {
         open: boolean;
-        porters: PorterDto[];
+        porters: Porter[];
         selectedPorterIdentifier: string;
     };
 

@@ -68,7 +68,6 @@
 
     function handleClose() {
         open = false;
-        goto("/install/home");
     }
 </script>
 
