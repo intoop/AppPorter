@@ -8,7 +8,7 @@ use crate::{
     },
 };
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum PathShim {
     #[serde(rename = "pathShim.add")]
@@ -32,9 +32,8 @@ impl_handle_category!(PathShimHandle {
     DeleteInverse
 });
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub(crate) struct PathShimAdd {
-    #[serde(default)]
     direction: TaskDirection,
     scope: Scope,
     main_library_path: PathBuf,
@@ -42,7 +41,6 @@ pub(crate) struct PathShimAdd {
     target_path: PathBuf,
     is_gui: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default)]
     existed_before: Option<bool>,
 }
 
@@ -181,15 +179,13 @@ impl Handle for AddInverseHandle {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub(crate) struct PathShimDelete {
-    #[serde(default)]
     direction: TaskDirection,
     scope: Scope,
     main_library_path: PathBuf,
     name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default)]
     restore_info: Option<(String, bool)>,
 }
 

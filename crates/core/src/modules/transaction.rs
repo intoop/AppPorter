@@ -11,7 +11,7 @@ mod inner {
         },
     };
 
-    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+    #[derive(Debug)]
     pub(crate) struct PlannedTransaction {
         tasks: Vec<TaskList>,
     }
@@ -23,7 +23,7 @@ mod inner {
         last_finished_index: Option<usize>,
     }
 
-    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+    #[derive(Debug)]
     pub(crate) struct ExecutedTransaction {
         rollback_tasks: Vec<TaskList>,
     }

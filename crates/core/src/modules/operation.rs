@@ -11,7 +11,7 @@ mod inner {
         transaction::{PlannedTransaction, tasks::TaskList},
     };
 
-    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+    #[derive(Debug, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub enum Operation {
         Install(Box<InstallOperation>),
@@ -121,7 +121,7 @@ mod inner {
         }
     }
 
-    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+    #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct InstallOperation {
         pub(crate) new_app: NewApp,
@@ -129,7 +129,7 @@ mod inner {
         pub(crate) library_path: PathBuf,
     }
 
-    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+    #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct UninstallOperation {
         pub(crate) app_id: String,
@@ -137,7 +137,7 @@ mod inner {
         pub(crate) tasks: Vec<TaskList>,
     }
 
-    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+    #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct UpdateOperation {
         pub(crate) app_id: String,
@@ -146,7 +146,7 @@ mod inner {
         pub(crate) tasks: Vec<TaskList>,
     }
 
-    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+    #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct ModifyOperation {
         pub(crate) app_id: String,
@@ -155,7 +155,7 @@ mod inner {
         pub(crate) tasks: Vec<TaskList>,
     }
 
-    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+    #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct ReintegrateOperation {
         pub(crate) app_id: String,
@@ -164,7 +164,7 @@ mod inner {
         pub(crate) tasks: Vec<TaskList>,
     }
 
-    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+    #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct RepairOperation {
         pub(crate) app_id: String,

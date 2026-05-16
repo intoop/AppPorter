@@ -1,9 +1,8 @@
 use std::fmt::Display;
 
-use serde::{Deserialize, Serialize};
-use specta::Type;
+use crate::prelude::*;
 
-#[derive(Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum ExecutableType {
     #[default]

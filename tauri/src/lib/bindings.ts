@@ -328,7 +328,7 @@ export type PathShimDelete = {
 };
 export type Porter = { identifier: string; metadata: Metadata; entries: Entries; script: string };
 export type Preferences = { install_preferences: DefaultInstallPreferences };
-export type Registry = { "registry.create": RegistryCreate } | { "registry.remove": Remove };
+export type Registry = { "registry.create": RegistryCreate } | { "registry.remove": Registry };
 export type RegistryCreate = {
     direction?: TaskDirection;
     key_path: RegistryKeyPath;
@@ -343,7 +343,7 @@ export type ReintegrateOperation = {
     deriving: boolean;
     tasks: Task[];
 };
-export type Remove = { direction?: TaskDirection; key_path: RegistryKeyPath };
+export type Registry = { direction?: TaskDirection; key_path: RegistryKeyPath };
 export type RepairOperation = {
     app_id: string;
     enabled: boolean;

@@ -11,7 +11,7 @@ use crate::{
     },
 };
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Dir {
     #[serde(rename = "dir.copy")]
@@ -41,14 +41,12 @@ impl_handle_category!(DirHandle {
     DeleteInverse
 });
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub(crate) struct DirCopy {
-    #[serde(default)]
     direction: TaskDirection,
     from: PathBuf,
     to: PathBuf,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default)]
     to_existed_before: Option<bool>,
 }
 
@@ -177,14 +175,12 @@ impl Handle for CopyInverseHandle {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub(crate) struct DirMove {
-    #[serde(default)]
     direction: TaskDirection,
     from: PathBuf,
     to: PathBuf,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default)]
     to_existed_before: Option<bool>,
 }
 
@@ -311,13 +307,11 @@ impl Handle for MoveInverseHandle {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub(crate) struct DirDelete {
-    #[serde(default)]
     direction: TaskDirection,
     path: PathBuf,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default)]
     path_existed_before: Option<bool>,
 }
 

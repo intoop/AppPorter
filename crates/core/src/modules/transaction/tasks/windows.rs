@@ -10,9 +10,9 @@ use crate::{
     transaction::tasks::{NoopHandle, NoopTask, impl_handle_list, impl_task_list},
 };
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(untagged)]
-#[specta(rename = "Task")]
+#[serde(rename = "Task")]
 pub(crate) enum TaskList {
     Noop(NoopTask),
     Archive(archive::Archive),

@@ -11,15 +11,13 @@ mod inner {
 
     use crate::prelude::*;
 
-    #[derive(PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
-    #[serde(default)]
+    #[derive(Debug, Default, Serialize, Deserialize, Type)]
     pub struct Library {
         pub(crate) path: PathBuf,
         pub(crate) is_primary: bool,
     }
 
-    #[derive(PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
-    #[serde(default)]
+    #[derive(Debug, Default, Serialize, Deserialize, Type)]
     pub struct Libraries(pub Vec<Library>);
     impl Libraries {
         pub fn add(&mut self, library_path: PathBuf) {

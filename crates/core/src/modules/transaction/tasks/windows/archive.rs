@@ -11,7 +11,7 @@ use crate::{
     },
 };
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Archive {
     #[serde(rename = "archive.extract")]
@@ -29,15 +29,13 @@ impl_handle_category!(ArchiveHandle {
     ExtractInverse
 });
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub(crate) struct Extract {
-    #[serde(default)]
     direction: TaskDirection,
     archive_path: PathBuf,
     destination_path: PathBuf,
     password: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default)]
     rollback_existed_before: Option<bool>,
 }
 

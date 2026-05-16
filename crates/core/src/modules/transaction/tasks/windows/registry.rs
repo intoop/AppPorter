@@ -7,13 +7,13 @@ use crate::{
     },
 };
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Registry {
     #[serde(rename = "registry.create")]
     Create(RegistryCreate),
     #[serde(rename = "registry.remove")]
-    Remove(Remove),
+    Remove(RegistryRemove),
 }
 impl_task_category!(Registry { Create, Remove });
 
@@ -31,7 +31,7 @@ impl_handle_category!(RegistryHandle {
     RemoveInverse
 });
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum RegistryKeyPath {
     Uninstall { scope: Scope, name: String },
@@ -83,9 +83,8 @@ impl RegistryKeyPath {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub(crate) struct RegistryCreate {
-    #[serde(default)]
     direction: TaskDirection,
     key_path: RegistryKeyPath,
     value: Vec<(String, String)>,
@@ -150,7 +149,7 @@ impl Task for RegistryCreate {
                         value: restore_values,
                     })))
                 } else {
-                    Ok(TaskList::Registry(Registry::Remove(Remove {
+                    Ok(TaskList::Registry(Registry::Remove(RegistryRemove {
                         direction: TaskDirection::Forward,
                         key_path: self.key_path,
                     })))
@@ -261,15 +260,14 @@ impl Handle for CreateInverseHandle {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
-pub(crate) struct Remove {
-    #[serde(default)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub(crate) struct RegistryRemove {
     direction: TaskDirection,
     key_path: RegistryKeyPath,
 }
 
 #[async_trait]
-impl Task for Remove {
+impl Task for RegistryRemove {
     fn progress(&self) -> bool {
         false
     }
@@ -303,7 +301,7 @@ impl Task for Remove {
                     ],
                 })))
             }
-            TaskDirection::Inverse => Ok(TaskList::Registry(Registry::Remove(Remove {
+            TaskDirection::Inverse => Ok(TaskList::Registry(Registry::Remove(RegistryRemove {
                 direction: TaskDirection::Forward,
                 key_path: self.key_path,
             }))),
@@ -324,13 +322,13 @@ impl Task for Remove {
 
 #[derive(Debug)]
 pub(crate) struct RemoveForwardHandle {
-    task: Remove,
+    task: RegistryRemove,
 }
 
 #[async_trait]
 impl Handle for RemoveForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        let Remove {
+        let RegistryRemove {
             direction: _,
             key_path,
         } = self.task;

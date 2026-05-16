@@ -7,8 +7,7 @@ mod inner {
 
     use crate::prelude::*;
 
-    #[derive(PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
-    #[serde(default)]
+    #[derive(Debug, Serialize, Deserialize, Type)]
     pub struct Preferences {
         pub(crate) install_preferences: DefaultInstallPreferences,
     }
@@ -59,8 +58,7 @@ mod inner {
         }
     }
 
-    #[derive(PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
-    #[serde(default)]
+    #[derive(Debug, Serialize, Deserialize, Type)]
     pub(crate) struct DefaultInstallPreferences {
         pub(crate) library_path: PathBuf,
         #[cfg(windows)]
@@ -69,8 +67,7 @@ mod inner {
         pub(crate) current_user: InstallOptions,
     }
 
-    #[derive(Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Debug, Type)]
-    #[serde(default)]
+    #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
     pub(crate) struct InstallOptions {
         pub(crate) desktop_shortcut: bool,
         pub(crate) registry_key: bool,

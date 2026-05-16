@@ -1,4 +1,4 @@
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone)]
 pub struct OptionalSender<T>(pub Option<tokio::sync::mpsc::Sender<T>>);
 
 impl<T> OptionalSender<T> {

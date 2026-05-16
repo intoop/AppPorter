@@ -1,11 +1,8 @@
-use serde::{Deserialize, Serialize};
-use specta::Type;
+use crate::prelude::*;
 
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-#[derive(Default)]
 pub enum Scope {
     CurrentUser,
-    #[default]
     AllUsers,
 }

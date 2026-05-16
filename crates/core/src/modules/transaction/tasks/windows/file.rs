@@ -14,7 +14,7 @@ use crate::{
     },
 };
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum File {
     #[serde(rename = "file.copy")]
@@ -32,14 +32,12 @@ impl_handle_category!(FileHandle {
     CopyInverse
 });
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub(crate) struct FileCopy {
-    #[serde(default)]
     direction: TaskDirection,
     from: PathBuf,
     to: PathBuf,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default)]
     to_existed_before: Option<bool>,
 }
 

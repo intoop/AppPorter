@@ -10,7 +10,7 @@ use crate::{
     },
 };
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Shortcut {
     #[serde(rename = "shortcut.create")]
@@ -34,7 +34,7 @@ impl_handle_category!(ShortcutHandle {
     DeleteInverse
 });
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum ShortcutPath {
     Desktop,
@@ -67,16 +67,14 @@ impl ShortcutPath {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub(crate) struct ShortcutCreate {
-    #[serde(default)]
     direction: TaskDirection,
     shortcut_dir_path: ShortcutPath,
     shortcut_name: String,
     shortcut_icon_path: Option<String>,
     target_path: PathBuf,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default)]
     existed_before: Option<bool>,
 }
 
@@ -211,17 +209,14 @@ impl Handle for CreateInverseHandle {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub(crate) struct ShortcutDelete {
-    #[serde(default)]
     direction: TaskDirection,
     shortcut_path: ShortcutPath,
     shortcut_name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default)]
     restore_target_path: Option<PathBuf>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default)]
     restore_icon_path: Option<String>,
 }
 

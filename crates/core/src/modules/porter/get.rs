@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use anyhow::Context as _;
 use rquickjs::{Ctx, Function, Object, Value};
-use serde::{Serialize, de::DeserializeOwned};
+use serde::de::DeserializeOwned;
 
 use super::runtime::{JsCtxExt as _, JsRuntime, load_porter_module};
 use crate::{

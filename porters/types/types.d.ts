@@ -149,7 +149,7 @@ export type PathShimDelete = {
     restore_info?: [string, boolean] | null;
 };
 
-export type Registry = { "registry.create": RegistryCreate } | { "registry.remove": Remove };
+export type Registry = { "registry.create": RegistryCreate } | { "registry.remove": Registry };
 
 export type RegistryCreate = {
     direction?: TaskDirection;
@@ -168,7 +168,7 @@ export type ReintegrateOperation = {
     tasks: Task[];
 };
 
-export type Remove = { direction?: TaskDirection; key_path: RegistryKeyPath };
+export type Registry = { direction?: TaskDirection; key_path: RegistryKeyPath };
 
 export type RepairOperation = {
     app_id: string;
@@ -224,16 +224,20 @@ export type UrlEntry = Record<string, never>;
 
 export type UrlEntryInput = { url: string };
 
-export function getFileMetadata(path: string): Promise<ExeDetails>
+export function getFileMetadata(path: string): Promise<ExeDetails>;
 
-export function extractFile(archive_path: string, selected_path: string, password: string | null): Promise<string>
+export function extractFile(
+    archive_path: string,
+    selected_path: string,
+    password: string | null,
+): Promise<string>;
 
-export function getLibrary(library_path: string | null): Promise<string>
+export function getLibrary(library_path: string | null): Promise<string>;
 
-export function joinPaths(path1: string, path2: string): string
+export function joinPaths(path1: string, path2: string): string;
 
-export function generateAppId(): string
+export function generateAppId(): string;
 
-export function selectPath(path: string): Promise<string>
+export function selectPath(path: string): Promise<string>;
 
-export function archiveSelectPath(path: string): Promise<string>
+export function archiveSelectPath(path: string): Promise<string>;

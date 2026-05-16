@@ -5,7 +5,7 @@
         "commands": [
             {
                 "match": "\\.rs$",
-                "cmd": "cargo sort-derives --order \"#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, specta::Type)]\""
+                "cmd": "cargo sort-derives --order \"Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type\""
             }
         ]
     }
