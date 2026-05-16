@@ -11,9 +11,9 @@ use crate::{
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum PathShim {
-    #[serde(rename = "path_shim.add")]
+    #[serde(rename = "pathShim.add")]
     Add(PathShimAdd),
-    #[serde(rename = "path_shim.delete")]
+    #[serde(rename = "pathShim.delete")]
     Delete(PathShimDelete),
 }
 impl_task_category!(PathShim { Add, Delete });

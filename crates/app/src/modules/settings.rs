@@ -60,9 +60,8 @@ impl Settings {
     }
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, Type, Default)]
 #[serde(rename_all = "camelCase")]
-#[derive(Default)]
 pub enum LanguageType {
     #[default]
     En,
@@ -76,9 +75,8 @@ pub enum LanguageType {
     Ru,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, Type)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, Type, Default)]
 #[serde(rename_all = "camelCase")]
-#[derive(Default)]
 pub enum ThemeType {
     #[default]
     System,
