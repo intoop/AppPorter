@@ -802,6 +802,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "check-serde-rename"
+version = "0.0.0"
+dependencies = [
+ "syn 2.0.117",
+ "walkdir",
+]
+
+[[package]]
 name = "check_elevation"
 version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
