@@ -5,6 +5,8 @@ use std::io::Write as _;
 use specta::datatype::Function;
 
 pub fn export() {
+    let export_path = "./porters/types/types.d.ts";
+
     let mut types = specta::TypeCollection::default();
 
     types
@@ -17,30 +19,24 @@ pub fn export() {
 
     specta_typescript::Typescript::default()
         .header("/* eslint-disable */\n// @ts-nocheck\n")
-        .formatter(|file| {
-            let content = std::fs::read_to_string(file)?;
-            let new_content = content.replace("<M>", "");
-            std::fs::write(file, new_content)?;
-            match std::fs::canonicalize(file) {
-                Ok(path) => std::process::Command::new("cmd")
-                    .arg("/C")
-                    .arg("pnpm")
-                    .arg("prettier")
-                    .arg("--write")
-                    .arg(path)
-                    .output()
-                    .map(|_| ())
-                    .map_err(std::io::Error::other),
-                Err(e) => Err(e),
-            }
-        })
         .bigint(specta_typescript::BigIntExportBehavior::BigInt)
-        .export_to("./porters/types/types.d.ts", &types)
+        .export_to(export_path, &types)
         .unwrap();
 
     let functions = crate::porter::helpers::definitions::collect_functions(&mut types);
 
-    export_functions_to_dts(&functions, "./porters/types/types.d.ts").unwrap();
+    export_functions_to_dts(&functions, export_path).unwrap();
+
+    std::process::Command::new("cmd")
+        .arg("/C")
+        .arg("pnpm")
+        .arg("prettier")
+        .arg("--write")
+        .arg(export_path)
+        .output()
+        .map(|_| ())
+        .map_err(std::io::Error::other)
+        .unwrap();
 }
 
 fn export_functions_to_dts<P: AsRef<std::path::Path>>(

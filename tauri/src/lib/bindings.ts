@@ -38,11 +38,7 @@ export const commands = {
         entryInput: EntryInput,
         configResult: ConfigResult,
     ): Promise<InstallOperation> {
-        return await TAURI_INVOKE("plan_porter_install", {
-            porter,
-            entryInput,
-            configResult,
-        });
+        return await TAURI_INVOKE("plan_porter_install", { porter, entryInput, configResult });
     },
     async executeOperation(operation: Operation): Promise<null> {
         return await TAURI_INVOKE("execute_operation", { operation });
@@ -139,8 +135,6 @@ export type App = {
     inverseTasks: Task[];
     validationStatus: AppValidationStatus;
 };
-export type NameEntry = { supportedNames: string[] };
-export type NameEntryInput = { name: string; version: string | null };
 export type AppValidationStatus = {
     fileEntriesExist: boolean;
     registryEntriesExist: boolean;
@@ -157,13 +151,6 @@ export type ArchiveEntryInput = {
 };
 export type Config = Section[];
 export type ConfigResult = { state: JsonValue; config: Config };
-export type ConfigResult = { state: JsonValue; config: Partial<{ [key in string]: JsonValue }> };
-export type DefaultInstallPreferences = {
-    library_path: string;
-    scope: Scope;
-    all_users: InstallOptions;
-    current_user: InstallOptions;
-};
 export type Dir = { "dir.copy": DirCopy } | { "dir.move": DirMove } | { "dir.delete": DirDelete };
 export type DirCopy = { from: string; to: string; toExistedBefore?: boolean | null };
 export type DirDelete = { path: string; pathExistedBefore?: boolean | null };
@@ -236,14 +223,19 @@ export type InstallDraft = {
     porter: Porter;
     entryInput: EntryInput | null;
     configResult: ConfigResult | null;
-    operation: InstallOperation | null;
 };
-export type InstallOperation = { newApp: NewApp; tasks: Task[]; libraryPath: string };
+export type InstallOperation = { newApp: NewApp; tasks: Task[] };
 export type InstallOptions = {
     desktop_shortcut: boolean;
     registry_key: boolean;
     start_menu_shortcut: boolean;
     path_entries: boolean;
+};
+export type InstallPreferences = {
+    library_path: string;
+    scope: Scope;
+    all_users: InstallOptions;
+    current_user: InstallOptions;
 };
 export type JsonValue =
     | null
@@ -263,6 +255,8 @@ export type Metadata = {
     description: string;
 };
 export type ModifyOperation = { appId: string; enabled: boolean; deriving: boolean; tasks: Task[] };
+export type NameEntry = { supportedNames: string[]; supportSearchFn: boolean };
+export type NameEntryInput = { name: string; version: string | null };
 export type NewApp = {
     id: string;
     name: string;
@@ -296,7 +290,7 @@ export type PathShimDelete = {
     restoreInfo?: [string, boolean] | null;
 };
 export type Porter = { identifier: string; metadata: Metadata; entries: Entries; script: string };
-export type Preferences = { install_preferences: DefaultInstallPreferences };
+export type Preferences = { install_preferences: InstallPreferences };
 export type Registry =
     | { "registry.create": RegistryCreate }
     | { "registry.remove": RegistryRemove };
