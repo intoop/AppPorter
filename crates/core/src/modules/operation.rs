@@ -11,7 +11,7 @@ mod inner {
         transaction::{PlannedTransaction, tasks::TaskList},
     };
 
-    #[derive(Debug, Deserialize, Type)]
+    #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub enum Operation {
         Install(Box<InstallOperation>),
@@ -60,7 +60,7 @@ mod inner {
                     tasks
                 }
                 Operation::Uninstall(operation) => {
-                    if operation.deriving {
+                    if operation.derived {
                         let db = AppDatabase::global().await?;
                         let app = db
                             .get_app_info(&operation.app_id)
@@ -80,7 +80,7 @@ mod inner {
                     todo!()
                 }
                 Operation::Repair(operation) => {
-                    if operation.deriving {
+                    if operation.derived {
                         let db = AppDatabase::global().await?;
                         let app = db
                             .get_app_info(&operation.app_id)
@@ -113,7 +113,7 @@ mod inner {
     #[serde(rename_all = "camelCase")]
     pub struct UninstallOperation {
         pub(crate) app_id: String,
-        pub(crate) deriving: bool,
+        pub(crate) derived: bool,
         pub(crate) tasks: Vec<TaskList>,
     }
 
@@ -121,8 +121,7 @@ mod inner {
     #[serde(rename_all = "camelCase")]
     pub struct UpdateOperation {
         pub(crate) app_id: String,
-        pub(crate) enabled: bool,
-        pub(crate) deriving: bool,
+        pub(crate) derived: bool,
         pub(crate) tasks: Vec<TaskList>,
     }
 
@@ -130,8 +129,7 @@ mod inner {
     #[serde(rename_all = "camelCase")]
     pub struct ModifyOperation {
         pub(crate) app_id: String,
-        pub(crate) enabled: bool,
-        pub(crate) deriving: bool,
+        pub(crate) derived: bool,
         pub(crate) tasks: Vec<TaskList>,
     }
 
@@ -139,8 +137,7 @@ mod inner {
     #[serde(rename_all = "camelCase")]
     pub struct RepairOperation {
         pub(crate) app_id: String,
-        pub(crate) enabled: bool,
-        pub(crate) deriving: bool,
+        pub(crate) derived: bool,
         pub(crate) tasks: Vec<TaskList>,
     }
 }

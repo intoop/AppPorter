@@ -23,7 +23,6 @@
 
     type PorterCommands = {
         getAllPorterMetadata(): Promise<PorterMetadata[]>;
-        planPorterInstall(porterIdentifier: string): Promise<null>;
     };
 
     const porterCommands = commands as unknown as PorterCommands;
@@ -102,7 +101,7 @@
         }
         setInstalling(identifier, true);
         try {
-            await porterCommands.planPorterInstall(identifier);
+            console.warn(`Porter installation is not implemented: ${identifier}`);
         } catch (error) {
             console.error(error);
         } finally {

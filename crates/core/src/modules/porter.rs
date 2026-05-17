@@ -17,10 +17,9 @@ mod inner {
     use utils::compile::to_js;
 
     use crate::{
+        draft::Draft,
         entry::{Entries, EntryInput},
-        operation::{
-            InstallOperation, ModifyOperation, RepairOperation, UninstallOperation, UpdateOperation,
-        },
+        operation::Operation,
         porter::get,
         prelude::*,
     };
@@ -167,47 +166,8 @@ mod inner {
             get::config(self, entry_input).await
         }
 
-        pub async fn plan_install(
-            &self,
-            entry_input: EntryInput,
-            config_result: ConfigResult,
-        ) -> Result<InstallOperation> {
-            get::plan_install(self, entry_input, config_result).await
-        }
-
-        pub async fn plan_uninstall(&self, app_id: String) -> Result<UninstallOperation> {
-            Ok(UninstallOperation {
-                app_id,
-                deriving: true,
-                tasks: get::plan_operation(self, "uninstall").await?,
-            })
-        }
-
-        pub async fn plan_update(&self, app_id: String) -> Result<UpdateOperation> {
-            Ok(UpdateOperation {
-                app_id,
-                enabled: true,
-                deriving: true,
-                tasks: get::plan_operation(self, "update").await?,
-            })
-        }
-
-        pub async fn plan_modify(&self, app_id: String) -> Result<ModifyOperation> {
-            Ok(ModifyOperation {
-                app_id,
-                enabled: true,
-                deriving: true,
-                tasks: get::plan_operation(self, "modify").await?,
-            })
-        }
-
-        pub async fn plan_repair(&self, app_id: String) -> Result<RepairOperation> {
-            Ok(RepairOperation {
-                app_id,
-                enabled: true,
-                deriving: true,
-                tasks: get::plan_operation(self, "repair").await?,
-            })
+        pub async fn plan_operation(draft: Draft) -> Result<Operation> {
+            get::plan_operation(draft).await
         }
     }
 }

@@ -9,14 +9,15 @@
         type InstallOperation,
         type Operation,
         type Porter,
-        type ConfigResult,
+        type PlanConfigResult,
+        type JsonValue,
         type Task,
     } from "$lib/bindings";
 
     interface Props {
         porter: Porter;
         entryInput: EntryInput;
-        configResult: ConfigResult;
+        configResult: PlanConfigResult;
         metadata?: Metadata;
         open: boolean;
     }
@@ -29,6 +30,7 @@
     let copiedIds = $state<Record<string, boolean>>({});
 
     const hasExe = $derived(entryInput.type === "archive" || entryInput.type === "dir");
+    const installPath = $derived(getConfigString("installPath"));
 
     $effect(() => {
         if (open && !plannedOperation) {
@@ -38,16 +40,21 @@
 
     async function planInstall() {
         try {
-            const result = await commands.planPorterInstall(porter, entryInput, configResult);
+            const result = await commands.planPorterOperation({
+                install: {
+                    porter,
+                    entryInput,
+                    configResult,
+                },
+            });
 
-            if (result) {
-                plannedOperation = result;
-                operationTasks = result.tasks;
-                operation = { install: result };
+            if ("install" in result) {
+                plannedOperation = result.install;
+                operationTasks = result.install.tasks;
+                operation = result;
             }
         } catch (error) {
             console.error("Failed to plan install:", error);
-            // Error handling is handled by OperationProgress or parental state if needed
         }
     }
 
@@ -69,6 +76,19 @@
 
     function handleClose() {
         open = false;
+    }
+
+    function getConfigValue(name: string): JsonValue | null {
+        const config = configResult.config;
+        if (config === null || typeof config !== "object" || Array.isArray(config)) {
+            return null;
+        }
+        return config[name] ?? null;
+    }
+
+    function getConfigString(name: string): string {
+        const value = getConfigValue(name);
+        return typeof value === "string" ? value : "";
     }
 </script>
 
@@ -105,7 +125,7 @@
                         <Button
                             variant="outline"
                             size="sm"
-                            onclick={() => handleCopy(plannedOperation!.libraryPath, "install")}
+                            onclick={() => handleCopy(installPath, "install")}
                         >
                             {#if copiedIds["install"]}
                                 <CheckCircle class="mr-1 size-3 text-green-600" />
@@ -122,7 +142,7 @@
                     </div>
                 </div>
                 <p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
-                    {plannedOperation.libraryPath}
+                    {installPath}
                 </p>
             </div>
 

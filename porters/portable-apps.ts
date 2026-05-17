@@ -30,7 +30,7 @@ export const entries = {
     archive: {},
 } as const satisfies Partial<Entries>;
 
-export class Install {
+class Install {
     async config(entryInput: EntryInput<typeof entries>) {
         const preferences = await getPreferences();
 
@@ -249,3 +249,10 @@ export class Install {
         };
     }
 }
+
+export const operations = {
+    install: Install,
+    uninstall: { derived: true },
+    modify: { derived: true },
+    repair: { derived: true },
+};

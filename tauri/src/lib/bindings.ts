@@ -33,12 +33,8 @@ export const commands = {
     async getPorterConfig(porter: Porter, entryInput: EntryInput): Promise<ConfigResult> {
         return await TAURI_INVOKE("get_porter_config", { porter, entryInput });
     },
-    async planPorterInstall(
-        porter: Porter,
-        entryInput: EntryInput,
-        configResult: ConfigResult,
-    ): Promise<InstallOperation> {
-        return await TAURI_INVOKE("plan_porter_install", { porter, entryInput, configResult });
+    async planPorterOperation(draft: Draft): Promise<Operation> {
+        return await TAURI_INVOKE("plan_porter_operation", { draft });
     },
     async executeOperation(operation: Operation): Promise<null> {
         return await TAURI_INVOKE("execute_operation", { operation });
@@ -165,7 +161,12 @@ export type Disk = {
     availableSpace: bigint;
     totalSpace: bigint;
 };
-export type Draft = { install: InstallDraft };
+export type Draft =
+    | { install: InstallDraft }
+    | { uninstall: UninstallDraft }
+    | { update: UpdateDraft }
+    | { modify: ModifyDraft }
+    | { repair: RepairDraft };
 export type Entries = {
     file: FileEntry | null;
     dir: DirEntry | null;
@@ -222,7 +223,7 @@ export type InputType =
 export type InstallDraft = {
     porter: Porter;
     entryInput: EntryInput | null;
-    configResult: ConfigResult | null;
+    configResult: PlanConfigResult | null;
 };
 export type InstallOperation = { newApp: NewApp; tasks: Task[] };
 export type InstallOptions = {
@@ -254,7 +255,7 @@ export type Metadata = {
     author: string;
     description: string;
 };
-export type ModifyOperation = { appId: string; enabled: boolean; deriving: boolean; tasks: Task[] };
+export type ModifyOperation = { appId: string; derived: boolean; tasks: Task[] };
 export type NameEntry = { supportedNames: string[]; supportSearchFn: boolean };
 export type NameEntryInput = { name: string; version: string | null };
 export type NewApp = {
@@ -274,6 +275,7 @@ export type Operation =
     | { repair: RepairOperation };
 export type OtherEntry = Record<string, never>;
 export type OtherEntryInput = { value: string };
+export type PlanConfigResult = { state: JsonValue; config: JsonValue };
 export type PathShim = { "pathShim.add": PathShimAdd } | { "pathShim.delete": PathShimDelete };
 export type PathShimAdd = {
     scope: Scope;
@@ -299,7 +301,7 @@ export type RegistryKeyPath =
     | { uninstall: { scope: Scope; name: string } }
     | { custom: { scope: Scope; path: string } };
 export type RegistryRemove = { keyPath: RegistryKeyPath };
-export type RepairOperation = { appId: string; enabled: boolean; deriving: boolean; tasks: Task[] };
+export type RepairOperation = { appId: string; derived: boolean; tasks: Task[] };
 export type Scope = "currentUser" | "allUsers";
 export type Section = { name: string | null; config: Input[] };
 export type SelectType = "single" | "multiple";
@@ -337,8 +339,28 @@ export type ShortcutPath =
     | { custom: string };
 export type Task = NoopTask | Archive | Dir | File | PathShim | Registry | Shortcut;
 export type ThemeType = "system" | "light" | "dark";
-export type UninstallOperation = { appId: string; deriving: boolean; tasks: Task[] };
-export type UpdateOperation = { appId: string; enabled: boolean; deriving: boolean; tasks: Task[] };
+export type UninstallOperation = { appId: string; derived: boolean; tasks: Task[] };
+export type UninstallDraft = {
+    porter: Porter;
+    appId: string;
+    configResult: PlanConfigResult | null;
+};
+export type UpdateOperation = { appId: string; derived: boolean; tasks: Task[] };
+export type UpdateDraft = {
+    porter: Porter;
+    appId: string;
+    configResult: PlanConfigResult | null;
+};
+export type ModifyDraft = {
+    porter: Porter;
+    appId: string;
+    configResult: PlanConfigResult | null;
+};
+export type RepairDraft = {
+    porter: Porter;
+    appId: string;
+    configResult: PlanConfigResult | null;
+};
 export type UrlEntry = Record<string, never>;
 export type UrlEntryInput = { url: string };
 export type UrlStatus =

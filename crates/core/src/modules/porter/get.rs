@@ -1,14 +1,18 @@
 use anyhow::Context as _;
 use rquickjs::{Ctx, Function, Object, Value};
 use serde::de::DeserializeOwned;
+use serde_json::Value as JsonValue;
 
 use super::runtime::{JsCtxExt as _, JsRuntime, load_porter_module};
 use crate::{
+    draft::{Draft, PlanConfigResult},
     entry::{Entries, EntryInput},
-    operation::InstallOperation,
+    operation::{
+        InstallOperation, ModifyOperation, Operation, RepairOperation, UninstallOperation,
+        UpdateOperation,
+    },
     porter::{ConfigResult, Metadata, Porter},
     prelude::*,
-    transaction::tasks::TaskList,
 };
 
 pub(crate) async fn identifier(script: &str) -> Result<String> {
@@ -72,70 +76,205 @@ pub(crate) async fn config(porter: &Porter, entry_input: EntryInput) -> Result<C
         .await
 }
 
-pub(crate) async fn plan_install(
-    porter: &Porter,
-    entry_input: EntryInput,
-    config_result: ConfigResult,
-) -> Result<InstallOperation> {
-    let entry_json = json_parse_arg(&entry_input)?;
-    let config_json = json_parse_arg(&config_result.config)?;
-    let state_json = json_parse_arg(&config_result.state)?;
-    let call_expr = format!(
-        "await operation.plan(JSON.parse({entry_json}), JSON.parse({config_json}), JSON.parse({state_json}))"
-    );
-
+pub(crate) async fn plan_operation(draft: Draft) -> Result<Operation> {
+    let plan = OperationPlan::from_draft(draft)?;
     let runtime = JsRuntime::new().await?;
 
     runtime
         .with(move |js_ctx| {
-            let module_ns = load_porter_module(&js_ctx, porter.script(), true)
-                .with_context(|| format!("Failed to load porter '{}'", porter.identifier))?;
+            let module_ns = load_porter_module(&js_ctx, plan.porter.script(), true)
+                .with_context(|| format!("Failed to load porter '{}'", plan.porter.identifier))?;
 
-            call_porter_async_operation(
-                &js_ctx,
-                &module_ns,
-                &porter.identifier,
-                "Install",
-                "plan",
-                &call_expr,
-            )
+            match plan.kind {
+                OperationPlanKind::Install { call_expr } => {
+                    let mut operation: InstallOperation = call_porter_async_operation(
+                        &js_ctx,
+                        &module_ns,
+                        &plan.porter.identifier,
+                        "Install",
+                        "plan",
+                        &call_expr,
+                    )?;
+                    operation.new_app.porter_id = plan.porter.identifier;
+                    operation.new_app.porter_version = plan.porter.metadata.version;
+                    operation.new_app.porter_entries = plan.porter.entries;
+                    Ok(operation.into())
+                }
+                OperationPlanKind::Uninstall { app_id, call_expr } => {
+                    let tasks = call_porter_async_operation(
+                        &js_ctx,
+                        &module_ns,
+                        &plan.porter.identifier,
+                        "Uninstall",
+                        "plan",
+                        &call_expr,
+                    )?;
+                    Ok(UninstallOperation {
+                        app_id,
+                        derived: true,
+                        tasks,
+                    }
+                    .into())
+                }
+                OperationPlanKind::Update { app_id, call_expr } => {
+                    let tasks = call_porter_async_operation(
+                        &js_ctx,
+                        &module_ns,
+                        &plan.porter.identifier,
+                        "Update",
+                        "plan",
+                        &call_expr,
+                    )?;
+                    Ok(UpdateOperation {
+                        app_id,
+                        derived: true,
+                        tasks,
+                    }
+                    .into())
+                }
+                OperationPlanKind::Modify { app_id, call_expr } => {
+                    let tasks = call_porter_async_operation(
+                        &js_ctx,
+                        &module_ns,
+                        &plan.porter.identifier,
+                        "Modify",
+                        "plan",
+                        &call_expr,
+                    )?;
+                    Ok(ModifyOperation {
+                        app_id,
+                        derived: true,
+                        tasks,
+                    }
+                    .into())
+                }
+                OperationPlanKind::Repair { app_id, call_expr } => {
+                    let tasks = call_porter_async_operation(
+                        &js_ctx,
+                        &module_ns,
+                        &plan.porter.identifier,
+                        "Repair",
+                        "plan",
+                        &call_expr,
+                    )?;
+                    Ok(RepairOperation {
+                        app_id,
+                        derived: true,
+                        tasks,
+                    }
+                    .into())
+                }
+            }
         })
         .await
 }
 
-pub(crate) async fn plan_operation(porter: &Porter, func_name: &str) -> Result<Vec<TaskList>> {
-    let class_name = operation_class_name(func_name)?;
-    let call_expr = "await operation.plan()";
-    let runtime = JsRuntime::new().await?;
-
-    runtime
-        .with(|js_ctx| {
-            let module_ns = load_porter_module(&js_ctx, porter.script(), true)
-                .with_context(|| format!("Failed to load porter '{}'", porter.identifier))?;
-
-            call_porter_async_operation(
-                &js_ctx,
-                &module_ns,
-                &porter.identifier,
-                class_name,
-                "plan",
-                call_expr,
-            )
-        })
-        .await
+struct OperationPlan {
+    porter: Porter,
+    kind: OperationPlanKind,
 }
 
-fn operation_class_name(operation_name: &str) -> Result<&'static str> {
-    match operation_name {
-        "uninstall" => Ok("Uninstall"),
-        "update" => Ok("Update"),
-        "modify" => Ok("Modify"),
-        "repair" => Ok("Repair"),
-        _ => Err(anyhow!("Unsupported porter operation '{operation_name}'")),
+enum OperationPlanKind {
+    Install { call_expr: String },
+    Uninstall { app_id: String, call_expr: String },
+    Update { app_id: String, call_expr: String },
+    Modify { app_id: String, call_expr: String },
+    Repair { app_id: String, call_expr: String },
+}
+
+impl OperationPlan {
+    fn from_draft(draft: Draft) -> Result<Self> {
+        match draft {
+            Draft::Install(draft) => {
+                let entry_input = draft
+                    .entry_input
+                    .context("Install draft is missing entry input")?;
+                let config_result = draft
+                    .config_result
+                    .context("Install draft is missing config result")?;
+
+                Ok(Self {
+                    porter: draft.porter,
+                    kind: OperationPlanKind::Install {
+                        call_expr: install_plan_call_expr(&entry_input, &config_result)?,
+                    },
+                })
+            }
+            Draft::Uninstall(draft) => Ok(Self {
+                kind: OperationPlanKind::Uninstall {
+                    call_expr: managed_operation_plan_call_expr(
+                        &draft.app_id,
+                        draft.config_result.as_ref(),
+                    )?,
+                    app_id: draft.app_id,
+                },
+                porter: draft.porter,
+            }),
+            Draft::Update(draft) => Ok(Self {
+                kind: OperationPlanKind::Update {
+                    call_expr: managed_operation_plan_call_expr(
+                        &draft.app_id,
+                        draft.config_result.as_ref(),
+                    )?,
+                    app_id: draft.app_id,
+                },
+                porter: draft.porter,
+            }),
+            Draft::Modify(draft) => Ok(Self {
+                kind: OperationPlanKind::Modify {
+                    call_expr: managed_operation_plan_call_expr(
+                        &draft.app_id,
+                        draft.config_result.as_ref(),
+                    )?,
+                    app_id: draft.app_id,
+                },
+                porter: draft.porter,
+            }),
+            Draft::Repair(draft) => Ok(Self {
+                kind: OperationPlanKind::Repair {
+                    call_expr: managed_operation_plan_call_expr(
+                        &draft.app_id,
+                        draft.config_result.as_ref(),
+                    )?,
+                    app_id: draft.app_id,
+                },
+                porter: draft.porter,
+            }),
+        }
     }
 }
 
-fn json_parse_arg<T: Serialize>(value: &T) -> Result<String> {
+fn install_plan_call_expr(
+    entry_input: &EntryInput,
+    config_result: &PlanConfigResult,
+) -> Result<String> {
+    let entry_json = json_parse_arg(entry_input)?;
+    let config_json = json_parse_arg(&config_result.config)?;
+    let state_json = json_parse_arg(&config_result.state)?;
+    Ok(format!(
+        "await operation.plan(JSON.parse({entry_json}), JSON.parse({config_json}), JSON.parse({state_json}))"
+    ))
+}
+
+fn managed_operation_plan_call_expr(
+    app_id: &str,
+    config_result: Option<&PlanConfigResult>,
+) -> Result<String> {
+    let app_id_json = json_parse_arg(app_id)?;
+    let (config_json, state_json) = match config_result {
+        Some(config_result) => (
+            json_parse_arg(&config_result.config)?,
+            json_parse_arg(&config_result.state)?,
+        ),
+        None => (json_parse_arg(&JsonValue::Null)?, json_parse_arg(&JsonValue::Null)?),
+    };
+
+    Ok(format!(
+        "await operation.plan(JSON.parse({app_id_json}), JSON.parse({config_json}), JSON.parse({state_json}))"
+    ))
+}
+
+fn json_parse_arg<T: Serialize + ?Sized>(value: &T) -> Result<String> {
     let json = serde_json::to_string(value)?;
     serde_json::to_string(&json).map_err(Into::into)
 }

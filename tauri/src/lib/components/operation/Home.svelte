@@ -81,7 +81,6 @@
                     porter,
                     entryInput,
                     configResult: null,
-                    operation: null,
                 } satisfies InstallDraft;
                 void draft;
             } else {
@@ -112,7 +111,6 @@
                 porter,
                 entryInput,
                 configResult: null,
-                operation: null,
             } satisfies InstallDraft;
             void draft;
         } else {

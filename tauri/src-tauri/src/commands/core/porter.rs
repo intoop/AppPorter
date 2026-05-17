@@ -1,6 +1,7 @@
 use appporter_core::{
+    draft::Draft,
     entry::EntryInput,
-    operation::InstallOperation,
+    operation::Operation,
     porter::{ConfigResult, Metadata, Porter, PorterDatabase},
 };
 
@@ -39,10 +40,6 @@ pub(crate) async fn get_porter_config(
 
 #[command(async)]
 #[specta]
-pub(crate) async fn plan_porter_install(
-    porter: Porter,
-    entry_input: EntryInput,
-    config_result: ConfigResult,
-) -> Result<InstallOperation> {
-    porter.plan_install(entry_input, config_result).await.e()
+pub(crate) async fn plan_porter_operation(draft: Draft) -> Result<Operation> {
+    Porter::plan_operation(draft).await.e()
 }

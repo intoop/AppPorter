@@ -23,7 +23,7 @@ macro_rules! universal_commands {
                 core::porter::index_porters,
                 core::porter::get_all_porter_metadata,
                 core::porter::get_porter_config,
-                core::porter::plan_porter_install,
+                core::porter::plan_porter_operation,
                 core::operation::execute_operation,
                 core::preferences::read_preferences,
                 core::preferences::save_preferences,

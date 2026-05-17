@@ -139,10 +139,11 @@
         configResult[name] = value;
     }
 
-    function normalizeConfigValues(
-        values: Partial<Record<string, JsonValue>>,
-    ): Record<string, JsonValue> {
+    function normalizeConfigValues(values: JsonValue): Record<string, JsonValue> {
         const normalized: Record<string, JsonValue> = {};
+        if (values === null || typeof values !== "object" || Array.isArray(values)) {
+            return normalized;
+        }
         for (const [key, value] of Object.entries(values)) {
             if (value !== undefined) {
                 normalized[key] = value;

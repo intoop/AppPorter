@@ -74,7 +74,7 @@ export type Metadata = {
     description: string;
 };
 
-export type ModifyOperation = { appId: string; enabled: boolean; deriving: boolean; tasks: Task[] };
+export type ModifyOperation = { appId: string; enabled: boolean; derived: boolean; tasks: Task[] };
 
 export type NameEntry = { supportedNames: string[]; supportSearchFn: boolean };
 
@@ -132,7 +132,7 @@ export type RegistryKeyPath =
 
 export type RegistryRemove = { keyPath: RegistryKeyPath };
 
-export type RepairOperation = { appId: string; enabled: boolean; deriving: boolean; tasks: Task[] };
+export type RepairOperation = { appId: string; enabled: boolean; derived: boolean; tasks: Task[] };
 
 export type Scope = "currentUser" | "allUsers";
 
@@ -164,9 +164,9 @@ export type ShortcutPath =
 
 export type Task = NoopTask | Archive | Dir | File | PathShim | Registry | Shortcut;
 
-export type UninstallOperation = { appId: string; deriving: boolean; tasks: Task[] };
+export type UninstallOperation = { appId: string; derived: boolean; tasks: Task[] };
 
-export type UpdateOperation = { appId: string; enabled: boolean; deriving: boolean; tasks: Task[] };
+export type UpdateOperation = { appId: string; enabled: boolean; derived: boolean; tasks: Task[] };
 
 export type UrlEntry = Record<string, never>;
 
