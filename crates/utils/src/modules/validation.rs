@@ -114,6 +114,7 @@ pub fn parse_app_name(input: &str) -> Option<(String, Option<String>)> {
 }
 
 #[derive(Debug, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub enum UrlStatus {
     Valid(String),
     NotDownloadable,

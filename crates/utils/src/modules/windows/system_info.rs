@@ -51,7 +51,7 @@ pub async fn get_user_sid() -> Result<String> {
 }
 
 #[derive(Debug, Serialize, Type)]
-#[serde(default)]
+#[serde(rename_all = "camelCase")]
 pub struct Disk {
     pub mount_point: PathBuf,
     pub disk_type: String,

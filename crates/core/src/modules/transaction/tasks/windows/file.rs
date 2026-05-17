@@ -33,7 +33,9 @@ impl_handle_category!(FileHandle {
 });
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct FileCopy {
+    #[serde(skip)]
     direction: TaskDirection,
     from: PathBuf,
     to: PathBuf,

@@ -4,7 +4,7 @@ use utils::config_file::ConfigFile as _;
 use crate::{entry::Entries, preferences::Preferences, prelude::*, transaction::tasks::TaskList};
 
 #[derive(Debug, Default, Serialize, Deserialize, Type)]
-#[serde(default)]
+#[serde(rename_all = "camelCase")]
 pub struct App {
     pub(crate) id: String,
     pub(crate) timestamp_add: String,
@@ -130,7 +130,7 @@ impl App {
     }
 }
 #[derive(Debug, Default, Serialize, Deserialize, Type)]
-#[serde(default)]
+#[serde(rename_all = "camelCase")]
 pub struct NewApp {
     pub(crate) id: String,
 
@@ -149,7 +149,7 @@ pub struct NewApp {
 }
 
 #[derive(Debug, Default, Serialize, Deserialize, Type)]
-#[serde(default)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct EntryPoint {
     pub(crate) name: String,
     pub(crate) path: PathBuf,
@@ -157,7 +157,7 @@ pub(crate) struct EntryPoint {
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, Type)]
-#[serde(default)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct AppValidationStatus {
     pub(crate) file_entries_exist: bool,
     pub(crate) registry_entries_exist: bool,

@@ -42,7 +42,9 @@ impl_handle_category!(DirHandle {
 });
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct DirCopy {
+    #[serde(skip)]
     direction: TaskDirection,
     from: PathBuf,
     to: PathBuf,
@@ -176,7 +178,9 @@ impl Handle for CopyInverseHandle {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct DirMove {
+    #[serde(skip)]
     direction: TaskDirection,
     from: PathBuf,
     to: PathBuf,
@@ -308,7 +312,9 @@ impl Handle for MoveInverseHandle {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct DirDelete {
+    #[serde(skip)]
     direction: TaskDirection,
     path: PathBuf,
     #[serde(skip_serializing_if = "Option::is_none")]

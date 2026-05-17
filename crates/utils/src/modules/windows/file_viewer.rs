@@ -57,6 +57,7 @@ pub enum PathSource {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub struct FileTreeNode {
     pub key: String,
     pub name: String,

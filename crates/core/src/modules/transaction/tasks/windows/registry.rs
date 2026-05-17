@@ -84,7 +84,9 @@ impl RegistryKeyPath {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct RegistryCreate {
+    #[serde(skip)]
     direction: TaskDirection,
     key_path: RegistryKeyPath,
     value: Vec<(String, String)>,
@@ -261,7 +263,9 @@ impl Handle for CreateInverseHandle {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct RegistryRemove {
+    #[serde(skip)]
     direction: TaskDirection,
     key_path: RegistryKeyPath,
 }

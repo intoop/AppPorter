@@ -5,7 +5,7 @@ use utils::windows::system_info::get_user_sid;
 use crate::{modules::integration, prelude::*};
 
 #[derive(Debug, Serialize, Deserialize, Type)]
-#[serde(default)]
+#[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub first_run: bool,
     pub language: LanguageType,

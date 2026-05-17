@@ -25,7 +25,7 @@ pub trait ConfigFile: DeserializeOwned + Serialize + Default + Send + 'static {
         Ok(default_config)
     }
 
-    async fn read() -> Result<Self> {
+    async fn try_read() -> Result<Self> {
         let config_path = Self::get_file_path()?;
 
         if !tokio::fs::try_exists(&config_path).await.with_context(|| {
@@ -39,6 +39,13 @@ pub trait ConfigFile: DeserializeOwned + Serialize + Default + Send + 'static {
             .with_context(|| format!("Failed to read config text {}", config_path.display()))?;
         Ok(serde_json::from_str(&content)
             .with_context(|| format!("Failed to deserialize config {}", config_path.display()))?)
+    }
+
+    async fn read() -> Result<Self> {
+        match Self::try_read().await {
+            Ok(config) => Ok(config),
+            Err(_) => Self::create_default().await,
+        }
     }
 
     async fn save(&self) -> Result<()> {

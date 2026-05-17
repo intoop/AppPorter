@@ -30,7 +30,9 @@ impl_handle_category!(ArchiveHandle {
 });
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct Extract {
+    #[serde(skip)]
     direction: TaskDirection,
     archive_path: PathBuf,
     destination_path: PathBuf,

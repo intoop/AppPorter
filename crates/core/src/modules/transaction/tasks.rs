@@ -13,9 +13,10 @@ pub(crate) use windows as implementations;
 
 use crate::prelude::*;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum TaskDirection {
+    #[default]
     Forward,
     Inverse,
 }
@@ -141,6 +142,7 @@ macro_rules! impl_handle_list {
 use impl_handle_list;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct NoopTask;
 
 #[async_trait]

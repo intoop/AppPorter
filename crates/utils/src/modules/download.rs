@@ -6,6 +6,7 @@ use tokio::io::AsyncWriteExt as _;
 use crate::prelude::*;
 
 #[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DownloadProgress {
     pub downloaded: u64,
     pub total: u64,

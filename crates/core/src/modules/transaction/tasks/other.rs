@@ -6,6 +6,7 @@ use crate::{
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(untagged)]
 #[serde(rename = "Task")]
+#[serde(rename_all = "camelCase")]
 pub(crate) enum TaskList {
     Noop(NoopTask),
 }
