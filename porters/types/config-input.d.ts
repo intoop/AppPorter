@@ -1,57 +1,41 @@
 import type { Entries, EntryInput as BaseEntryInput, JsonValue } from "porter-sdk/types";
 
-type SelectFunction = {
-    bivarianceHack(entry: BaseEntryInput): Promise<unknown>;
+type BivariantFunction<TArgs extends unknown[], TResult> = {
+    bivarianceHack(...args: TArgs): TResult;
 }["bivarianceHack"];
 
-type NormalizeSelectResult<T> = [Exclude<T, undefined | void>] extends [never]
-    ? Record<string, never>
-    : Exclude<T, undefined | void>;
+type JsonRecord = Record<string, JsonValue>;
 
-export type SelectResults<F extends SelectFunction> = NormalizeSelectResult<Awaited<ReturnType<F>>>;
+type SelectFunction = BivariantFunction<[BaseEntryInput], Promise<unknown>>;
 
-type ConfigGroup = {
-    readonly config: readonly {
-        readonly name: string;
-        readonly default: JsonValue;
-    }[];
-};
+type Defined<T> = Exclude<T, undefined | void>;
 
-type Config = readonly ConfigGroup[];
+type NormalizeEmpty<T> = [Defined<T>] extends [never] ? Record<string, never> : Defined<T>;
 
-type ConfigResult = {
-    readonly state: unknown;
-    readonly config: Config;
-};
+export type SelectResults<F extends SelectFunction> = NormalizeEmpty<Awaited<ReturnType<F>>>;
 
-type InferConfigMap<TConfig extends Config> = {
-    [K in TConfig[number]["config"][number]["name"]]: Extract<
-        TConfig[number]["config"][number],
-        { name: K }
-    >["default"];
-};
+type ConfigItem = { readonly name: string; readonly default: JsonValue };
 
-type ConfigFunction = {
-    bivarianceHack(
-        entry: BaseEntryInput,
-        selectResults?: Record<string, JsonValue>,
-    ): Promise<ConfigResult>;
-}["bivarianceHack"];
-
-export type ConfigMapFromFunction<F extends ConfigFunction> = InferConfigMap<
-    Awaited<ReturnType<F>>["config"]
+type ConfigFunction = BivariantFunction<
+    [BaseEntryInput, JsonRecord?],
+    Promise<{
+        readonly state: unknown;
+        readonly config: readonly { readonly config: readonly ConfigItem[] }[];
+    }>
 >;
 
-export type ConfigInput<F extends ConfigFunction> = InferConfigMap<
-    Awaited<ReturnType<F>>["config"]
->;
+type ConfigItems<F extends ConfigFunction> = Awaited<
+    ReturnType<F>
+>["config"][number]["config"][number];
+
+export type ConfigResult<F extends ConfigFunction> = {
+    [K in ConfigItems<F>["name"]]: Extract<ConfigItems<F>, { name: K }>["default"];
+};
 
 export type ConfigState<F extends ConfigFunction> = Awaited<ReturnType<F>>["state"];
 
-type InferEntryInput<TEntries extends Partial<Entries>> = {
-    [K in keyof TEntries]-?: TEntries[K] extends null | undefined
+export type EntryInput<E extends Partial<Entries>> = {
+    [K in keyof E]-?: E[K] extends null | undefined
         ? never
         : Extract<BaseEntryInput, { type: K & BaseEntryInput["type"] }>;
-}[keyof TEntries];
-
-export type EntryInput<E extends Partial<Entries>> = InferEntryInput<E>;
+}[keyof E];

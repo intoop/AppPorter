@@ -34,6 +34,12 @@ fn choose_default_child_path(
 
 define_helpers! {
     #[json]
+    async fn get_preferences() -> std::result::Result<crate::preferences::Preferences, String> {
+        crate::preferences::Preferences::read()
+            .await
+            .map_err(|e| e.to_string())
+    },
+    #[json]
     async fn get_file_metadata(
         path: String,
     ) -> std::result::Result<utils::windows::metadata::ExeDetails, String> {
@@ -62,18 +68,6 @@ define_helpers! {
         .map_err(|e| e.to_string())?;
 
         Ok(target_path.to_owned())
-    },
-    #[text]
-    async fn get_library(library_path: Option<String>) -> std::result::Result<PathBuf, String> {
-        if let Some(path) = library_path {
-            Ok(PathBuf::from(path))
-        } else {
-            let preferences = crate::preferences::Preferences::read()
-                .await
-                .map_err(|e| e.to_string())?;
-
-            Ok(preferences.install_preferences.library_path)
-        }
     },
     #[text]
     sync fn join_paths(path1: String, path2: String) -> std::result::Result<PathBuf, String> {

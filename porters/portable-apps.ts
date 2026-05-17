@@ -1,16 +1,16 @@
-import { ConfigInput, ConfigState, EntryInput } from "porter-sdk/config-input";
+import { ConfigResult, ConfigState, EntryInput } from "porter-sdk/config-input";
 import {
     archiveSelectPath,
     getFileMetadata,
     extractFile,
     Task,
-    getLibrary,
     joinPaths,
     Metadata,
     Entries,
     generateAppId,
     InstallOperation,
     selectPath,
+    getPreferences,
 } from "porter-sdk/types";
 
 export const identifier = "portable-apps";
@@ -32,6 +32,8 @@ export const entries = {
 
 export class Install {
     async config(entryInput: EntryInput<typeof entries>) {
+        const preferences = await getPreferences();
+
         let childPath;
         switch (entryInput.type) {
             case "file":
@@ -95,6 +97,12 @@ export class Install {
                             default: "currentUser",
                         },
                         {
+                            name: "installPath",
+                            label: "Install Path",
+                            type: "path",
+                            default: preferences.installPreferences.library_path,
+                        },
+                        {
                             name: "desktopShortcut",
                             label: "Create Desktop Shortcut",
                             type: "bool",
@@ -120,14 +128,13 @@ export class Install {
 
     async plan<T extends EntryInput<typeof entries>>(
         entryInput: T,
-        configInput: ConfigInput<typeof this.config>,
+        configResult: ConfigResult<typeof this.config>,
         configState: ConfigState<typeof this.config>,
     ): Promise<InstallOperation> {
         const tasks: Task[] = [];
         const appId = generateAppId();
 
-        const libraryPath = await getLibrary(null);
-        const appLibraryPath = joinPaths(libraryPath, appId);
+        const appLibraryPath = joinPaths(configResult.installPath, appId);
         const contentsPath = joinPaths(appLibraryPath, "contents");
 
         let targetPath: string;
@@ -162,50 +169,50 @@ export class Install {
                 break;
         }
 
-        if (configInput.desktopShortcut) {
+        if (configResult.desktopShortcut) {
             tasks.push({
                 "shortcut.create": {
                     shortcutDirPath: "desktop",
-                    shortcutName: configInput.name,
+                    shortcutName: configResult.name,
                     shortcutIconPath: null,
                     targetPath: targetPath,
                 },
             });
         }
 
-        if (configInput.startMenuShortcut) {
+        if (configResult.startMenuShortcut) {
             tasks.push({
                 "shortcut.create": {
                     shortcutDirPath: {
                         startMenu: {
-                            scope: configInput.scope,
+                            scope: configResult.scope,
                             id: appId,
                         },
                     },
-                    shortcutName: configInput.name,
+                    shortcutName: configResult.name,
                     shortcutIconPath: null,
                     targetPath: targetPath,
                 },
             });
         }
 
-        if (configInput.registerUninstall) {
+        if (configResult.registerUninstall) {
             const values: [string, string][] = [
                 ["Comments", "Installed with AppPorter"],
                 ["DisplayIcon", targetPath],
-                ["DisplayName", configInput.name],
+                ["DisplayName", configResult.name],
                 ["InstallLocation", contentsPath],
                 ["NoModify", "0"],
                 ["NoRemove", "0"],
                 ["NoRepair", "0"],
             ];
 
-            const version = configInput.version;
+            const version = configResult.version;
             if (version) {
                 values.push(["DisplayVersion", version]);
             }
 
-            const publisher = configInput.publisher;
+            const publisher = configResult.publisher;
             if (publisher) {
                 values.push(["Publisher", publisher]);
             }
@@ -214,7 +221,7 @@ export class Install {
                 "registry.create": {
                     keyPath: {
                         uninstall: {
-                            scope: configInput.scope,
+                            scope: configResult.scope,
                             name: `AppPorter ${appId}`,
                         },
                     },
@@ -226,20 +233,19 @@ export class Install {
         return {
             newApp: {
                 id: appId,
-                name: configInput.name,
+                name: configResult.name,
                 icon: null,
-                publisher: configInput.publisher,
-                version: configInput.version,
+                publisher: configResult.publisher,
+                version: configResult.version,
                 entryPoints: [
                     {
-                        name: configInput.name,
+                        name: configResult.name,
                         path: targetPath,
-                        executableType: configInput.executableType,
+                        executableType: configResult.executableType,
                     },
                 ],
             },
             tasks,
-            libraryPath,
         };
     }
 }

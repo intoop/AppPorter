@@ -15,10 +15,10 @@ mod inner {
     #[serde(rename_all = "camelCase")]
     pub enum Operation {
         Install(Box<InstallOperation>),
-        Uninstall(UninstallOperation),
-        Update(UpdateOperation),
-        Modify(ModifyOperation),
-        Repair(RepairOperation),
+        Uninstall(Box<UninstallOperation>),
+        Update(Box<UpdateOperation>),
+        Modify(Box<ModifyOperation>),
+        Repair(Box<RepairOperation>),
     }
 
     impl From<InstallOperation> for Operation {
@@ -29,39 +29,34 @@ mod inner {
 
     impl From<UninstallOperation> for Operation {
         fn from(operation: UninstallOperation) -> Self {
-            Operation::Uninstall(operation)
+            Operation::Uninstall(Box::new(operation))
         }
     }
 
     impl From<UpdateOperation> for Operation {
         fn from(operation: UpdateOperation) -> Self {
-            Operation::Update(operation)
+            Operation::Update(Box::new(operation))
         }
     }
 
     impl From<ModifyOperation> for Operation {
         fn from(operation: ModifyOperation) -> Self {
-            Operation::Modify(operation)
+            Operation::Modify(Box::new(operation))
         }
     }
 
     impl From<RepairOperation> for Operation {
         fn from(operation: RepairOperation) -> Self {
-            Operation::Repair(operation)
+            Operation::Repair(Box::new(operation))
         }
     }
 
     impl Operation {
         pub async fn execute(self, tx: OptionalSender<(String, f32)>) -> Result<()> {
-            let mut new_app = None;
             let tasks: Vec<TaskList> = match self {
                 Operation::Install(operation) => {
-                    let InstallOperation {
-                        new_app: app,
-                        tasks,
-                        library_path: _,
-                    } = *operation;
-                    new_app = Some(app);
+                    let InstallOperation { new_app, tasks } = *operation;
+                    App::from(new_app).await?.create().await?;
                     tasks
                 }
                 Operation::Uninstall(operation) => {
@@ -103,10 +98,6 @@ mod inner {
             let transaction = PlannedTransaction::new(tasks, tx)?;
             transaction.prepare().await?.execute().await?;
 
-            if let Some(new_app) = new_app {
-                App::from(new_app).await?.create().await?;
-            }
-
             Ok(())
         }
     }
@@ -116,7 +107,6 @@ mod inner {
     pub struct InstallOperation {
         pub(crate) new_app: NewApp,
         pub(crate) tasks: Vec<TaskList>,
-        pub(crate) library_path: PathBuf,
     }
 
     #[derive(Debug, Serialize, Deserialize, Type)]

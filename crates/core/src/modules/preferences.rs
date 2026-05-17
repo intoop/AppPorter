@@ -9,7 +9,7 @@ mod inner {
 
     #[derive(Debug, Serialize, Deserialize, Type)]
     pub struct Preferences {
-        pub(crate) install_preferences: DefaultInstallPreferences,
+        pub(crate) install_preferences: InstallPreferences,
     }
 
     #[async_trait]
@@ -25,7 +25,7 @@ mod inner {
     impl Default for Preferences {
         fn default() -> Self {
             Self {
-                install_preferences: DefaultInstallPreferences {
+                install_preferences: InstallPreferences {
                     library_path: {
                         #[cfg(windows)]
                         {
@@ -59,7 +59,7 @@ mod inner {
     }
 
     #[derive(Debug, Serialize, Deserialize, Type)]
-    pub(crate) struct DefaultInstallPreferences {
+    pub(crate) struct InstallPreferences {
         pub(crate) library_path: PathBuf,
         #[cfg(windows)]
         pub(crate) scope: Scope,
