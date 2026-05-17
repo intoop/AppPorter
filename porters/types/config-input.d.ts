@@ -10,101 +10,43 @@ type NormalizeSelectResult<T> = [Exclude<T, undefined | void>] extends [never]
 
 export type SelectResults<F extends SelectFunction> = NormalizeSelectResult<Awaited<ReturnType<F>>>;
 
-type ConfigLike = {
-    readonly all: readonly {
-        readonly config: readonly {
-            readonly name: string;
-            readonly default: JsonValue;
-        }[];
-    }[];
-    readonly archive: readonly {
-        readonly config: readonly {
-            readonly name: string;
-            readonly default: JsonValue;
-        }[];
-    }[];
-    readonly dir: readonly {
-        readonly config: readonly {
-            readonly name: string;
-            readonly default: JsonValue;
-        }[];
-    }[];
-    readonly executable: readonly {
-        readonly config: readonly {
-            readonly name: string;
-            readonly default: JsonValue;
-        }[];
+type ConfigGroup = {
+    readonly config: readonly {
+        readonly name: string;
+        readonly default: JsonValue;
     }[];
 };
 
-type InferConfigMap<T extends ConfigLike> = {
-    [K in T["all"][number]["config"][number]["name"]]: Extract<
-        T["all"][number]["config"][number],
-        { name: K }
-    >["default"];
-} & {
-    [K in T["archive"][number]["config"][number]["name"]]: Extract<
-        T["archive"][number]["config"][number],
-        { name: K }
-    >["default"];
-} & {
-    [K in T["dir"][number]["config"][number]["name"]]: Extract<
-        T["dir"][number]["config"][number],
-        { name: K }
-    >["default"];
-} & {
-    [K in T["executable"][number]["config"][number]["name"]]: Extract<
-        T["executable"][number]["config"][number],
+type Config = readonly ConfigGroup[];
+
+type ConfigResult = {
+    readonly state: unknown;
+    readonly config: Config;
+};
+
+type InferConfigMap<TConfig extends Config> = {
+    [K in TConfig[number]["config"][number]["name"]]: Extract<
+        TConfig[number]["config"][number],
         { name: K }
     >["default"];
 };
-
-type InferConfigInput<
-    TConfig extends ConfigLike,
-    TEntryType extends "archive" | "dir" | "file" | "executable",
-> = {
-    [K in TConfig["all"][number]["config"][number]["name"]]: Extract<
-        TConfig["all"][number]["config"][number],
-        { name: K }
-    >["default"];
-} & (TEntryType extends "archive"
-    ? {
-          [K in TConfig["archive"][number]["config"][number]["name"]]: Extract<
-              TConfig["archive"][number]["config"][number],
-              { name: K }
-          >["default"];
-      }
-    : TEntryType extends "dir"
-      ? {
-            [K in TConfig["dir"][number]["config"][number]["name"]]: Extract<
-                TConfig["dir"][number]["config"][number],
-                { name: K }
-            >["default"];
-        }
-      : TEntryType extends "file" | "executable"
-        ? {
-              [K in TConfig["executable"][number]["config"][number]["name"]]: Extract<
-                  TConfig["executable"][number]["config"][number],
-                  { name: K }
-              >["default"];
-          }
-        : never);
 
 type ConfigFunction = {
     bivarianceHack(
         entry: BaseEntryInput,
         selectResults?: Record<string, JsonValue>,
-    ): Promise<ConfigLike>;
+    ): Promise<ConfigResult>;
 }["bivarianceHack"];
 
 export type ConfigMapFromFunction<F extends ConfigFunction> = InferConfigMap<
-    Awaited<ReturnType<F>>
+    Awaited<ReturnType<F>>["config"]
 >;
 
-export type ConfigInput<F extends ConfigFunction, E extends BaseEntryInput> = InferConfigInput<
-    Awaited<ReturnType<F>>,
-    E["type"]
+export type ConfigInput<F extends ConfigFunction> = InferConfigMap<
+    Awaited<ReturnType<F>>["config"]
 >;
+
+export type ConfigState<F extends ConfigFunction> = Awaited<ReturnType<F>>["state"];
 
 type InferEntryInput<TEntries extends Partial<Entries>> = {
     [K in keyof TEntries]-?: TEntries[K] extends null | undefined
