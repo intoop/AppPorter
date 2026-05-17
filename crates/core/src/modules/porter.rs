@@ -111,6 +111,7 @@ mod inner {
             let script = to_js(&source).with_context(|| {
                 format!("Failed to compile porter script to JS: {}", path.display())
             })?;
+            get::validate_operations(&script).await?;
 
             Ok(Self {
                 identifier: get::identifier(&script).await?,

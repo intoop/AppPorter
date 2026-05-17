@@ -1,17 +1,20 @@
-import { ConfigResult, ConfigState, EntryInput } from "porter-sdk/config-input";
 import {
+    type ConfigResult,
+    type ConfigState,
+    type EntryInput,
     archiveSelectPath,
     getFileMetadata,
     extractFile,
-    Task,
+    type Task,
     joinPaths,
-    Metadata,
-    Entries,
+    type Metadata,
+    type Entries,
+    type PorterOperations,
     generateAppId,
-    InstallOperation,
+    type InstallOperation,
     selectPath,
     getPreferences,
-} from "porter-sdk/types";
+} from "porter-sdk";
 
 export const identifier = "portable-apps";
 export const metadata: Metadata = {
@@ -254,4 +257,4 @@ export const operations = {
     install: Install,
     uninstall: { derived: true },
     repair: { derived: true },
-};
+} as const satisfies PorterOperations;

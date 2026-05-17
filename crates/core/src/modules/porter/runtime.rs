@@ -76,39 +76,18 @@ pub(super) fn load_porter_module<'js>(
         js_ctx.e(js_ctx.eval::<(), _>(wrappers_script.as_str()))?;
     }
 
-    let types_module = build_types_module_script();
+    let sdk_module = build_types_module_script();
 
-    let modules = [
-        ("porter-sdk/types", types_module.as_str()),
-        ("porter-sdk/config-input", "export {}"),
-    ];
+    let module = js_ctx.e(Module::declare(
+        js_ctx.clone(),
+        "porter-sdk",
+        sdk_module.as_str(),
+    ))?;
+    let (_module, promise) = js_ctx.e(module.eval())?;
+    while js_ctx.execute_pending_job() {}
+    js_ctx.e(promise.finish::<()>())?;
 
-    for (name, code) in modules {
-        let module = js_ctx.e(Module::declare(js_ctx.clone(), name, code))?;
-        let (_module, promise) = js_ctx.e(module.eval())?;
-        while js_ctx.execute_pending_job() {}
-        js_ctx.e(promise.finish::<()>())?;
-    }
-
-    let mut transformed = String::with_capacity(porter_script.len());
-
-    for line in porter_script.lines() {
-        if line.contains("porter-sdk/types")
-            && let (Some(start), Some(end)) = (line.find('{'), line.rfind('}'))
-        {
-            let names = line[start + 1..end].trim();
-            let indent: String = line.chars().take_while(|c| c.is_whitespace()).collect();
-            let _ = writeln!(transformed, "{indent}const {{ {names} }} = globalThis;");
-            continue;
-        }
-
-        if line.contains("porter-sdk/config-input") {
-            continue;
-        }
-
-        transformed.push_str(line);
-        transformed.push('\n');
-    }
+    let transformed = transform_porter_sdk_imports(porter_script);
 
     let module = js_ctx.e(Module::declare(js_ctx.clone(), "porter", transformed))?;
     let (module, promise) = js_ctx.e(module.eval())?;
@@ -117,4 +96,96 @@ pub(super) fn load_porter_module<'js>(
     js_ctx.e(promise.finish::<()>())?;
 
     js_ctx.e(module.namespace())
+}
+
+fn transform_porter_sdk_imports(porter_script: &str) -> String {
+    let mut transformed = String::with_capacity(porter_script.len());
+    let mut import_statement = String::new();
+    let mut import_indent = String::new();
+
+    for line in porter_script.lines() {
+        let trimmed = line.trim_start();
+
+        if import_statement.is_empty() && trimmed.starts_with("import ") {
+            import_indent = line.chars().take_while(|c| c.is_whitespace()).collect();
+            import_statement.push_str(line);
+
+            if trimmed.ends_with(';') || trimmed.contains(" from ") {
+                push_transformed_import(&mut transformed, &import_statement, &import_indent);
+                import_statement.clear();
+                import_indent.clear();
+            } else {
+                import_statement.push('\n');
+            }
+
+            continue;
+        }
+
+        if !import_statement.is_empty() {
+            import_statement.push_str(line);
+
+            if trimmed.ends_with(';') || trimmed.contains(" from ") {
+                push_transformed_import(&mut transformed, &import_statement, &import_indent);
+                import_statement.clear();
+                import_indent.clear();
+            } else {
+                import_statement.push('\n');
+            }
+
+            continue;
+        }
+
+        transformed.push_str(line);
+        transformed.push('\n');
+    }
+
+    if !import_statement.is_empty() {
+        push_transformed_import(&mut transformed, &import_statement, &import_indent);
+    }
+
+    transformed
+}
+
+fn push_transformed_import(transformed: &mut String, import_statement: &str, indent: &str) {
+    if import_statement.contains("\"porter-sdk\"") || import_statement.contains("'porter-sdk'") {
+        if import_statement.trim_start().starts_with("import type ") {
+            return;
+        }
+
+        if let Some(bindings) = porter_sdk_bindings(import_statement)
+            && !bindings.is_empty()
+        {
+            let _ = writeln!(transformed, "{indent}const {{ {bindings} }} = globalThis;");
+        }
+
+        return;
+    }
+
+    transformed.push_str(import_statement);
+    if !import_statement.ends_with('\n') {
+        transformed.push('\n');
+    }
+}
+
+fn porter_sdk_bindings(import_statement: &str) -> Option<String> {
+    let start = import_statement.find('{')?;
+    let end = import_statement.rfind('}')?;
+
+    let bindings = import_statement[start + 1..end]
+        .split(',')
+        .filter_map(|item| {
+            let item = item.trim();
+
+            if item.is_empty() || item.starts_with("type ") {
+                return None;
+            }
+
+            item.split_once(" as ")
+                .map(|(name, alias)| format!("{}: {}", name.trim(), alias.trim()))
+                .or_else(|| Some(item.to_owned()))
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+
+    Some(bindings)
 }
