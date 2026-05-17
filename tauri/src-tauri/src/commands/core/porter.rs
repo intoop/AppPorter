@@ -2,7 +2,7 @@ use appporter_core::{
     draft::Draft,
     entry::EntryInput,
     operation::Operation,
-    porter::{ConfigResult, Metadata, Porter, PorterDatabase},
+    porter::{ConfigState, Metadata, Porter, PorterDatabase},
 };
 
 use crate::prelude::*;
@@ -34,7 +34,7 @@ pub(crate) async fn get_all_porter_metadata() -> Result<Vec<Metadata>> {
 pub(crate) async fn get_porter_config(
     porter: Porter,
     entry_input: EntryInput,
-) -> Result<ConfigResult> {
+) -> Result<ConfigState> {
     porter.config(entry_input).await.e()
 }
 

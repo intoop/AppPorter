@@ -1,5 +1,5 @@
 pub use database::PorterDatabase;
-pub use inner::{Config, ConfigResult, Metadata, Porter};
+pub use inner::{Config, ConfigResult, ConfigState, Metadata, Porter};
 
 mod database;
 mod get;
@@ -46,14 +46,14 @@ mod inner {
 
     #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
-    pub struct Config(Vec<Section>);
-
-    #[derive(Debug, Serialize, Deserialize, Type)]
-    #[serde(rename_all = "camelCase")]
-    pub struct ConfigResult {
+    pub struct ConfigState {
         pub(crate) state: JsonValue,
         pub(crate) config: Config,
     }
+
+    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[serde(rename_all = "camelCase")]
+    pub struct Config(Vec<Section>);
 
     #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
@@ -89,6 +89,13 @@ mod inner {
     pub(crate) enum SelectType {
         Single,
         Multiple,
+    }
+
+    #[derive(Debug, Deserialize, Type)]
+    #[serde(rename_all = "camelCase")]
+    pub struct ConfigResult {
+        pub(crate) state: JsonValue,
+        pub(crate) config: JsonValue,
     }
 
     impl Porter {
@@ -162,7 +169,7 @@ mod inner {
             &self.script
         }
 
-        pub async fn config(&self, entry_input: EntryInput) -> Result<ConfigResult> {
+        pub async fn config(&self, entry_input: EntryInput) -> Result<ConfigState> {
             get::config(self, entry_input).await
         }
 

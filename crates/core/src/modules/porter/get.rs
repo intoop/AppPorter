@@ -5,13 +5,13 @@ use serde_json::Value as JsonValue;
 
 use super::runtime::{JsCtxExt as _, JsRuntime, load_porter_module};
 use crate::{
-    draft::{Draft, PlanConfigResult},
+    draft::Draft,
     entry::{Entries, EntryInput},
     operation::{
         InstallOperation, ModifyOperation, Operation, RepairOperation, UninstallOperation,
         UpdateOperation,
     },
-    porter::{ConfigResult, Metadata, Porter},
+    porter::{ConfigResult, ConfigState, Metadata, Porter},
     prelude::*,
 };
 
@@ -53,7 +53,7 @@ pub(crate) async fn entries(script: &str) -> Result<Entries> {
         .await
 }
 
-pub(crate) async fn config(porter: &Porter, entry_input: EntryInput) -> Result<ConfigResult> {
+pub(crate) async fn config(porter: &Porter, entry_input: EntryInput) -> Result<ConfigState> {
     let entry_json = json_parse_arg(&entry_input)?;
     let call_expr = format!("await operation.config(JSON.parse({entry_json}))");
 
@@ -98,7 +98,7 @@ pub(crate) async fn plan_operation(draft: Draft) -> Result<Operation> {
                     operation.new_app.porter_id = plan.porter.identifier;
                     operation.new_app.porter_version = plan.porter.metadata.version;
                     operation.new_app.porter_entries = plan.porter.entries;
-                    Ok(operation.into())
+                    Ok(Operation::Install(Box::new(operation)))
                 }
                 OperationPlanKind::Uninstall { app_id, call_expr } => {
                     let tasks = call_porter_async_operation(
@@ -109,44 +109,11 @@ pub(crate) async fn plan_operation(draft: Draft) -> Result<Operation> {
                         "plan",
                         &call_expr,
                     )?;
-                    Ok(UninstallOperation {
+                    Ok(Operation::Uninstall(Box::new(UninstallOperation {
                         app_id,
                         derived: true,
                         tasks,
-                    }
-                    .into())
-                }
-                OperationPlanKind::Update { app_id, call_expr } => {
-                    let tasks = call_porter_async_operation(
-                        &js_ctx,
-                        &module_ns,
-                        &plan.porter.identifier,
-                        "Update",
-                        "plan",
-                        &call_expr,
-                    )?;
-                    Ok(UpdateOperation {
-                        app_id,
-                        derived: true,
-                        tasks,
-                    }
-                    .into())
-                }
-                OperationPlanKind::Modify { app_id, call_expr } => {
-                    let tasks = call_porter_async_operation(
-                        &js_ctx,
-                        &module_ns,
-                        &plan.porter.identifier,
-                        "Modify",
-                        "plan",
-                        &call_expr,
-                    )?;
-                    Ok(ModifyOperation {
-                        app_id,
-                        derived: true,
-                        tasks,
-                    }
-                    .into())
+                    })))
                 }
                 OperationPlanKind::Repair { app_id, call_expr } => {
                     let tasks = call_porter_async_operation(
@@ -157,12 +124,39 @@ pub(crate) async fn plan_operation(draft: Draft) -> Result<Operation> {
                         "plan",
                         &call_expr,
                     )?;
-                    Ok(RepairOperation {
+                    Ok(Operation::Repair(Box::new(RepairOperation {
                         app_id,
                         derived: true,
                         tasks,
-                    }
-                    .into())
+                    })))
+                }
+                OperationPlanKind::Modify { app_id, call_expr } => {
+                    let tasks = call_porter_async_operation(
+                        &js_ctx,
+                        &module_ns,
+                        &plan.porter.identifier,
+                        "Modify",
+                        "plan",
+                        &call_expr,
+                    )?;
+                    Ok(Operation::Modify(Box::new(ModifyOperation {
+                        app_id,
+                        tasks,
+                    })))
+                }
+                OperationPlanKind::Update { app_id, call_expr } => {
+                    let tasks = call_porter_async_operation(
+                        &js_ctx,
+                        &module_ns,
+                        &plan.porter.identifier,
+                        "Update",
+                        "plan",
+                        &call_expr,
+                    )?;
+                    Ok(Operation::Update(Box::new(UpdateOperation {
+                        app_id,
+                        tasks,
+                    })))
                 }
             }
         })
@@ -177,9 +171,9 @@ struct OperationPlan {
 enum OperationPlanKind {
     Install { call_expr: String },
     Uninstall { app_id: String, call_expr: String },
-    Update { app_id: String, call_expr: String },
-    Modify { app_id: String, call_expr: String },
     Repair { app_id: String, call_expr: String },
+    Modify { app_id: String, call_expr: String },
+    Update { app_id: String, call_expr: String },
 }
 
 impl OperationPlan {
@@ -210,8 +204,8 @@ impl OperationPlan {
                 },
                 porter: draft.porter,
             }),
-            Draft::Update(draft) => Ok(Self {
-                kind: OperationPlanKind::Update {
+            Draft::Repair(draft) => Ok(Self {
+                kind: OperationPlanKind::Repair {
                     call_expr: managed_operation_plan_call_expr(
                         &draft.app_id,
                         draft.config_result.as_ref(),
@@ -230,8 +224,8 @@ impl OperationPlan {
                 },
                 porter: draft.porter,
             }),
-            Draft::Repair(draft) => Ok(Self {
-                kind: OperationPlanKind::Repair {
+            Draft::Update(draft) => Ok(Self {
+                kind: OperationPlanKind::Update {
                     call_expr: managed_operation_plan_call_expr(
                         &draft.app_id,
                         draft.config_result.as_ref(),
@@ -246,7 +240,7 @@ impl OperationPlan {
 
 fn install_plan_call_expr(
     entry_input: &EntryInput,
-    config_result: &PlanConfigResult,
+    config_result: &ConfigResult,
 ) -> Result<String> {
     let entry_json = json_parse_arg(entry_input)?;
     let config_json = json_parse_arg(&config_result.config)?;
@@ -258,7 +252,7 @@ fn install_plan_call_expr(
 
 fn managed_operation_plan_call_expr(
     app_id: &str,
-    config_result: Option<&PlanConfigResult>,
+    config_result: Option<&ConfigResult>,
 ) -> Result<String> {
     let app_id_json = json_parse_arg(app_id)?;
     let (config_json, state_json) = match config_result {
@@ -266,7 +260,10 @@ fn managed_operation_plan_call_expr(
             json_parse_arg(&config_result.config)?,
             json_parse_arg(&config_result.state)?,
         ),
-        None => (json_parse_arg(&JsonValue::Null)?, json_parse_arg(&JsonValue::Null)?),
+        None => (
+            json_parse_arg(&JsonValue::Null)?,
+            json_parse_arg(&JsonValue::Null)?,
+        ),
     };
 
     Ok(format!(

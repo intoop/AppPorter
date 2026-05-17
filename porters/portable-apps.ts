@@ -253,6 +253,5 @@ class Install {
 export const operations = {
     install: Install,
     uninstall: { derived: true },
-    modify: { derived: true },
     repair: { derived: true },
 };

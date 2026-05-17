@@ -223,7 +223,7 @@ export type InputType =
 export type InstallDraft = {
     porter: Porter;
     entryInput: EntryInput | null;
-    configResult: PlanConfigResult | null;
+    configResult: ConfigResult | null;
 };
 export type InstallOperation = { newApp: NewApp; tasks: Task[] };
 export type InstallOptions = {
@@ -275,7 +275,7 @@ export type Operation =
     | { repair: RepairOperation };
 export type OtherEntry = Record<string, never>;
 export type OtherEntryInput = { value: string };
-export type PlanConfigResult = { state: JsonValue; config: JsonValue };
+export type ConfigResult = { state: JsonValue; config: JsonValue };
 export type PathShim = { "pathShim.add": PathShimAdd } | { "pathShim.delete": PathShimDelete };
 export type PathShimAdd = {
     scope: Scope;
@@ -343,23 +343,23 @@ export type UninstallOperation = { appId: string; derived: boolean; tasks: Task[
 export type UninstallDraft = {
     porter: Porter;
     appId: string;
-    configResult: PlanConfigResult | null;
+    configResult: ConfigResult | null;
 };
 export type UpdateOperation = { appId: string; derived: boolean; tasks: Task[] };
 export type UpdateDraft = {
     porter: Porter;
     appId: string;
-    configResult: PlanConfigResult | null;
+    configResult: ConfigResult | null;
 };
 export type ModifyDraft = {
     porter: Porter;
     appId: string;
-    configResult: PlanConfigResult | null;
+    configResult: ConfigResult | null;
 };
 export type RepairDraft = {
     porter: Porter;
     appId: string;
-    configResult: PlanConfigResult | null;
+    configResult: ConfigResult | null;
 };
 export type UrlEntry = Record<string, never>;
 export type UrlEntryInput = { url: string };

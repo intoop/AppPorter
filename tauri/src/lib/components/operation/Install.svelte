@@ -9,7 +9,7 @@
         type InstallOperation,
         type Operation,
         type Porter,
-        type PlanConfigResult,
+        type ConfigResult,
         type JsonValue,
         type Task,
     } from "$lib/bindings";
@@ -17,7 +17,7 @@
     interface Props {
         porter: Porter;
         entryInput: EntryInput;
-        configResult: PlanConfigResult;
+        configResult: ConfigResult;
         metadata?: Metadata;
         open: boolean;
     }
