@@ -72,8 +72,8 @@ pub struct ShortcutDeleteHandle {
     shortcut_path: PathBuf,
 }
 
-pub fn delete(shortcut_dir_path: &Path, app_name: &str) -> Result<Option<ShortcutDeleteHandle>> {
-    let shortcut_path = shortcut_dir_path.join(format!("{app_name}.lnk"));
+pub fn delete(shortcut_dir_path: &Path, name: &str) -> Result<Option<ShortcutDeleteHandle>> {
+    let shortcut_path = shortcut_dir_path.join(format!("{name}.lnk"));
     if shortcut_path.exists() {
         Ok(Some(ShortcutDeleteHandle { shortcut_path }))
     } else {

@@ -81,7 +81,7 @@ pub fn looks_like_web_url(input: &str) -> bool {
 }
 
 #[must_use]
-pub fn parse_app_name(input: &str) -> Option<(String, Option<String>)> {
+pub fn parse_name(input: &str) -> Option<(String, Option<String>)> {
     let normalized = normalize_input(input);
     if normalized.is_empty() || looks_like_web_url(&normalized) {
         return None;

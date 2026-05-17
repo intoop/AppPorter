@@ -11,7 +11,7 @@ mod inner {
         pub(crate) dir: Option<DirEntry>,
         pub(crate) archive: Option<ArchiveEntry>,
         pub(crate) url: Option<UrlEntry>,
-        pub(crate) app_name: Option<AppNameEntry>,
+        pub(crate) name: Option<NameEntry>,
 
         pub(crate) other: Option<OtherEntry>,
     }
@@ -36,8 +36,8 @@ mod inner {
 
     #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
-    pub(crate) struct AppNameEntry {
-        pub(crate) supported_app_names: Vec<String>,
+    pub(crate) struct NameEntry {
+        pub(crate) supported_names: Vec<String>,
     }
 
     #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
@@ -52,7 +52,7 @@ mod inner {
         Dir(DirEntryInput),
         Archive(ArchiveEntryInput),
         Url(UrlEntryInput),
-        AppName(AppNameEntryInput),
+        Name(NameEntryInput),
 
         Other(OtherEntryInput),
     }
@@ -91,7 +91,7 @@ mod inner {
 
     #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
-    pub struct AppNameEntryInput {
+    pub struct NameEntryInput {
         pub(crate) name: String,
         pub(crate) version: Option<String>,
     }
@@ -121,14 +121,14 @@ mod inner {
             EntryInput::Dir(_) => entries.dir.is_some(),
             EntryInput::Archive(_) => entries.archive.is_some(),
             EntryInput::Url(_) => entries.url.is_some(),
-            EntryInput::AppName(app_name_input) => entries.app_name.as_ref().is_some_and(|entry| {
-                if entry.supported_app_names.is_empty() {
+            EntryInput::Name(name_input) => entries.name.as_ref().is_some_and(|entry| {
+                if entry.supported_names.is_empty() {
                     return true;
                 }
 
-                let target = app_name_input.name.trim().to_ascii_lowercase();
+                let target = name_input.name.trim().to_ascii_lowercase();
                 entry
-                    .supported_app_names
+                    .supported_names
                     .iter()
                     .any(|name| name.trim().to_ascii_lowercase() == target)
             }),
@@ -194,8 +194,8 @@ mod inner {
             return Some(EntryInput::Url(UrlEntryInput { url }));
         }
 
-        if let Some((name, version)) = utils::validation::parse_app_name(&normalized) {
-            return Some(EntryInput::AppName(AppNameEntryInput { name, version }));
+        if let Some((name, version)) = utils::validation::parse_name(&normalized) {
+            return Some(EntryInput::Name(NameEntryInput { name, version }));
         }
 
         None

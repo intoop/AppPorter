@@ -148,8 +148,8 @@ export type App = {
     inverseTasks: Task[];
     validationStatus: AppValidationStatus;
 };
-export type AppNameEntry = { supportedAppNames: string[] };
-export type AppNameEntryInput = { name: string; version: string | null };
+export type NameEntry = { supportedNames: string[] };
+export type NameEntryInput = { name: string; version: string | null };
 export type AppValidationStatus = {
     fileEntriesExist: boolean;
     registryEntriesExist: boolean;
@@ -192,7 +192,7 @@ export type Entries = {
     dir: DirEntry | null;
     archive: ArchiveEntry | null;
     url: UrlEntry | null;
-    appName: AppNameEntry | null;
+    name: NameEntry | null;
     other: OtherEntry | null;
 };
 export type EntryInput =
@@ -200,7 +200,7 @@ export type EntryInput =
     | ({ type: "dir" } & DirEntryInput)
     | ({ type: "archive" } & ArchiveEntryInput)
     | ({ type: "url" } & UrlEntryInput)
-    | ({ type: "appName" } & AppNameEntryInput)
+    | ({ type: "name" } & NameEntryInput)
     | ({ type: "other" } & OtherEntryInput);
 export type EntryPoint = { name: string; path: string; executableType: ExecutableType };
 export type ExeDetails = {
