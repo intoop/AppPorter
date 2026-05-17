@@ -5,8 +5,6 @@ use std::io::Write as _;
 use specta::datatype::Function;
 
 pub fn export() {
-    let export_path = "./porters/types/types.d.ts";
-
     let mut types = specta::TypeCollection::default();
 
     types
@@ -20,19 +18,24 @@ pub fn export() {
     specta_typescript::Typescript::default()
         .header("/* eslint-disable */\n// @ts-nocheck\n")
         .bigint(specta_typescript::BigIntExportBehavior::BigInt)
-        .export_to(export_path, &types)
+        .export_to("./porters/types/generated-types.d.ts", &types)
         .unwrap();
 
     let functions = crate::porter::helpers::definitions::collect_functions(&mut types);
 
-    export_functions_to_dts(&functions, export_path).unwrap();
+    export_functions_to_dts(&functions, "./porters/types/generated-functions.d.ts").unwrap();
 
+    format("./porters/types/generated-types.d.ts");
+    format("./porters/types/generated-functions.d.ts");
+}
+
+fn format(path: &str) {
     std::process::Command::new("cmd")
         .arg("/C")
         .arg("pnpm")
         .arg("prettier")
         .arg("--write")
-        .arg(export_path)
+        .arg(path)
         .output()
         .map(|_| ())
         .map_err(std::io::Error::other)
