@@ -1,17 +1,16 @@
 import {
-    type ConfigResult,
-    type ConfigState,
-    type EntryInput,
+    ConfigResult,
+    ConfigState,
+    EntryInput,
     archiveSelectPath,
     getFileMetadata,
     extractFile,
-    type Task,
+    Task,
     joinPaths,
-    type Metadata,
-    type Entries,
-    type PorterOperations,
+    Metadata,
+    Entries,
     generateAppId,
-    type InstallOperation,
+    InstallOperation,
     selectPath,
     getPreferences,
 } from "porter-sdk";
@@ -33,7 +32,7 @@ export const entries = {
     archive: {},
 } as const satisfies Partial<Entries>;
 
-class Install {
+export class Install {
     async config(entryInput: EntryInput<typeof entries>) {
         const preferences = await getPreferences();
 
@@ -253,8 +252,10 @@ class Install {
     }
 }
 
-export const operations = {
-    install: Install,
-    uninstall: { derived: true },
-    repair: { derived: true },
-} as const satisfies PorterOperations;
+export class Uninstall {
+    derived = true;
+}
+
+export class Repair {
+    derived = true;
+}

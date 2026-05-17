@@ -9,23 +9,6 @@ type BivariantFunction<TArgs extends unknown[], TResult> = {
 
 type JsonRecord = Record<string, JsonValue>;
 
-type OperationMethod = BivariantFunction<unknown[], Promise<unknown>>;
-
-export type PorterOperationClass = new () => {
-    readonly config?: OperationMethod;
-    readonly plan: OperationMethod;
-};
-
-export type DerivedOperation = { readonly derived: true };
-
-export type PorterOperations = {
-    readonly install: PorterOperationClass;
-    readonly uninstall: PorterOperationClass | DerivedOperation;
-    readonly repair?: PorterOperationClass | DerivedOperation;
-    readonly modify?: PorterOperationClass;
-    readonly update?: PorterOperationClass;
-};
-
 type SelectFunction = BivariantFunction<[BaseEntryInput], Promise<unknown>>;
 
 type Defined<T> = Exclude<T, undefined | void>;
