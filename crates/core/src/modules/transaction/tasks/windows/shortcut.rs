@@ -40,7 +40,7 @@ pub(crate) enum ShortcutPath {
     Desktop,
     StartMenu { scope: Scope, id: String },
     Library,
-    StartUp,
+    StartUp { scope: Scope, id: String },
     Custom(PathBuf),
 }
 
@@ -49,19 +49,26 @@ impl ShortcutPath {
         match self {
             ShortcutPath::Desktop => dirs::desktop_dir(),
             ShortcutPath::StartMenu { scope, id } => Some({
-                let system_drive_letter = get_system_drive_letter();
-                let username = get_username().ok()?;
                 match scope {
                     Scope::CurrentUser => PathBuf::from(format!(
-                        r"{system_drive_letter}:\Users\{username}\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{id}",
+                        r"%APPDATA%\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{id}",
                     )),
                     Scope::AllUsers => PathBuf::from(format!(
-                        r"{system_drive_letter}:\ProgramData\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{id}",
+                        r"%ProgramData%\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{id}",
                     )),
                 }
             }),
             ShortcutPath::Library => todo!(),
-            ShortcutPath::StartUp => todo!(),
+            ShortcutPath::StartUp { scope, id } => Some({
+                match scope {
+                    Scope::CurrentUser => PathBuf::from(format!(
+                        r"%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\AppPorter-Library\{id}",
+                    )),
+                    Scope::AllUsers => PathBuf::from(format!(
+                        r"%ProgramData%\Microsoft\Windows\Start Menu\Programs\Startup\AppPorter-Library\{id}",
+                    )),
+                }
+            }),
             ShortcutPath::Custom(path) => Some(path.clone()),
         }
     }
