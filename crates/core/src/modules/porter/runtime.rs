@@ -27,9 +27,7 @@ impl<'js> JsCtxExt<'js> for Ctx<'js> {
             if matches!(err, rquickjs::Error::Exception)
                 && let Some(exception) = self.catch().into_object()
             {
-                let name: String = exception
-                    .get("name")
-                    .unwrap_or_else(|_| "Error".to_owned());
+                let name: String = exception.get("name").unwrap_or_else(|_| "Error".to_owned());
                 let message: String = exception
                     .get("message")
                     .unwrap_or_else(|_| "Unknown error".to_owned());
@@ -120,4 +118,3 @@ pub(super) fn load_porter_module<'js>(
 
     js_ctx.e(module.namespace())
 }
-

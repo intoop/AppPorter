@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { goto } from "$app/navigation";
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
     import * as Drawer from "$lib/components/ui/drawer/index.js";
@@ -31,8 +30,8 @@
     let ready = $state(false);
     let loading = $state(false);
 
-    let selectResults = $state<Record<string, JsonValue>>({});
-    let configValues = $state<Record<string, JsonValue>>({});
+    let configResult = $state<Record<string, JsonValue>>({});
+    let configState = $state<JsonValue>(null);
 
     let config: Config | null = $state(null);
     let loadError = $state<string | null>(null);
@@ -41,32 +40,14 @@
         if (!config) {
             return [] as Section[];
         }
-        const entrySections =
-            draft.entryInput.type === "archive"
-                ? config.archive
-                : draft.entryInput.type === "dir"
-                  ? config.dir
-                  : config.executable;
-        return [...config.all, ...entrySections];
+        return config;
     });
-
-    function normalizeSelectResults(
-        values: Partial<Record<string, JsonValue>>,
-    ): Record<string, JsonValue> {
-        const normalized: Record<string, JsonValue> = {};
-        for (const [key, value] of Object.entries(values)) {
-            if (value !== undefined) {
-                normalized[key] = value;
-            }
-        }
-        return normalized;
-    }
 
     function getSelectType(inputType: InputType): SelectType {
         if (inputType === "scope") {
             return "single";
         }
-        if (inputType === "executable_type") {
+        if (inputType === "executableType") {
             return "single";
         }
         if (typeof inputType === "object" && inputType !== null && "select" in inputType) {
@@ -82,7 +63,7 @@
                 { value: "all_users", label: "All Users" },
             ];
         }
-        if (inputType === "executable_type") {
+        if (inputType === "executableType") {
             return [
                 { value: "gui", label: "GUI" },
                 { value: "cli", label: "CLI" },
@@ -123,7 +104,7 @@
     function isSelectInput(type: InputType): boolean {
         return (
             type === "scope" ||
-            type === "executable_type" ||
+            type === "executableType" ||
             (typeof type === "object" && type !== null && "select" in type)
         );
     }
@@ -155,11 +136,23 @@
     }
 
     function updateValue(name: string, value: JsonValue) {
-        configValues[name] = value;
+        configResult[name] = value;
+    }
+
+    function normalizeConfigValues(
+        values: Partial<Record<string, JsonValue>>,
+    ): Record<string, JsonValue> {
+        const normalized: Record<string, JsonValue> = {};
+        for (const [key, value] of Object.entries(values)) {
+            if (value !== undefined) {
+                normalized[key] = value;
+            }
+        }
+        return normalized;
     }
 
     function getBoolValue(input: InputConfig): boolean {
-        const value = configValues[input.name];
+        const value = configResult[input.name];
         if (typeof value === "boolean") {
             return value;
         }
@@ -180,32 +173,24 @@
         loading = true;
         loadError = null;
         try {
-            const selectedRaw =
-                porterState.selectResults ?? (await commands.porterSelect(porterState.entryInput));
-            const selected = normalizeSelectResults(selectedRaw);
-            selectResults = selected;
-
-            const requiresFileViewer =
-                (porterState.entryInput.type === "archive" ||
-                    porterState.entryInput.type === "dir") &&
-                (typeof selected.child_path !== "string" ||
-                    selected.child_path.trim().length === 0);
-
-            if (requiresFileViewer) {
-                installState.set({ ...porterState, selectResults: selected });
-                goto("/install/preview");
+            if (!draft.entryInput) {
+                loadError = "Missing installation source";
                 return;
             }
 
-            config = await commands.getPorterConfig();
-            configValues = porterState.configValues ? { ...porterState.configValues } : {};
+            const result = await commands.getPorterConfig(draft.porter, draft.entryInput);
+            config = result.config;
+            configState = result.state;
+            configResult = draft.configResult
+                ? normalizeConfigValues(draft.configResult.config)
+                : {};
             ready = true;
         } catch (error) {
             console.error(error);
             loadError = "Failed to load configuration";
             config = null;
-            selectResults = {};
-            configValues = {};
+            configResult = {};
+            configState = null;
             ready = false;
         } finally {
             loading = false;
@@ -221,14 +206,14 @@
         if (!ready) {
             return;
         }
-        installState.set({ ...porterState, selectResults, configValues });
+        draft.configResult = { state: configState, config: configResult };
     });
 
     $effect(() => {
         for (const section of sections()) {
             for (const input of section.config) {
-                if (configValues[input.name] === undefined) {
-                    configValues[input.name] = getDefaultValue(input);
+                if (configResult[input.name] === undefined) {
+                    configResult[input.name] = getDefaultValue(input);
                 }
             }
         }
@@ -285,7 +270,7 @@
                                                     <Input
                                                         class="flex-1"
                                                         bind:value={
-                                                            configValues[input.name] as string
+                                                            configResult[input.name] as string
                                                         }
                                                     />
                                                 {:else if input.type === "number"}
@@ -293,7 +278,7 @@
                                                         type="number"
                                                         class="flex-1"
                                                         value={String(
-                                                            configValues[input.name] ?? "",
+                                                            configResult[input.name] ?? "",
                                                         )}
                                                         oninput={(event) => {
                                                             const nextValue = Number(
@@ -320,7 +305,7 @@
                                                         <Input
                                                             class="flex-1"
                                                             bind:value={
-                                                                configValues[input.name] as string
+                                                                configResult[input.name] as string
                                                             }
                                                         />
                                                         <Button
@@ -337,13 +322,13 @@
                                                     {#if selectType === "multiple"}
                                                         <Select.Root
                                                             bind:value={
-                                                                configValues[input.name] as string[]
+                                                                configResult[input.name] as string[]
                                                             }
                                                             type="multiple"
                                                         >
                                                             <Select.Trigger class="w-full">
                                                                 {getSelectDisplay(
-                                                                    configValues[input.name],
+                                                                    configResult[input.name],
                                                                     options,
                                                                     selectType,
                                                                 )}
@@ -362,13 +347,13 @@
                                                     {:else}
                                                         <Select.Root
                                                             bind:value={
-                                                                configValues[input.name] as string
+                                                                configResult[input.name] as string
                                                             }
                                                             type="single"
                                                         >
                                                             <Select.Trigger class="w-full">
                                                                 {getSelectDisplay(
-                                                                    configValues[input.name],
+                                                                    configResult[input.name],
                                                                     options,
                                                                     selectType,
                                                                 )}

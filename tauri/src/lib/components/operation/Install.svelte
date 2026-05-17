@@ -1,26 +1,27 @@
 <script lang="ts">
-    import { goto } from "$app/navigation";
     import OperationProgress from "./Progress.svelte";
     import { Button } from "$lib/components/ui/button";
     import { Archive, CheckCircle, Copy, Folder, Play } from "@lucide/svelte";
     import {
         commands,
         type EntryInput,
-        type JsonValue,
         type Metadata,
         type InstallOperation,
         type Operation,
+        type Porter,
+        type ConfigResult,
         type Task,
     } from "$lib/bindings";
 
     interface Props {
+        porter: Porter;
         entryInput: EntryInput;
-        configValues: Record<string, JsonValue>;
+        configResult: ConfigResult;
         metadata?: Metadata;
         open: boolean;
     }
 
-    let { entryInput, configValues, metadata, open = $bindable(false) }: Props = $props();
+    let { porter, entryInput, configResult, metadata, open = $bindable(false) }: Props = $props();
 
     let operationTasks = $state<Task[]>([]);
     let plannedOperation = $state<InstallOperation | null>(null);
@@ -37,7 +38,7 @@
 
     async function planInstall() {
         try {
-            const result = await commands.planPorterInstall(configValues);
+            const result = await commands.planPorterInstall(porter, entryInput, configResult);
 
             if (result) {
                 plannedOperation = result;
@@ -104,7 +105,7 @@
                         <Button
                             variant="outline"
                             size="sm"
-                            onclick={() => handleCopy(plannedOperation!.library_path, "install")}
+                            onclick={() => handleCopy(plannedOperation!.libraryPath, "install")}
                         >
                             {#if copiedIds["install"]}
                                 <CheckCircle class="mr-1 size-3 text-green-600" />
@@ -121,7 +122,7 @@
                     </div>
                 </div>
                 <p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
-                    {plannedOperation.library_path}
+                    {plannedOperation.libraryPath}
                 </p>
             </div>
 
@@ -129,13 +130,13 @@
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <Play class="size-4" />
-                        <span class="text-sm font-medium">{plannedOperation.new_app.name} ID</span>
+                        <span class="text-sm font-medium">{plannedOperation.newApp.name} ID</span>
                     </div>
                     <div class="flex items-center gap-1">
                         <Button
                             variant="outline"
                             size="sm"
-                            onclick={() => handleCopy(plannedOperation!.new_app.id, "app-id")}
+                            onclick={() => handleCopy(plannedOperation!.newApp.id, "app-id")}
                         >
                             {#if copiedIds["app-id"]}
                                 <CheckCircle class="mr-1 size-3 text-green-600" />
@@ -148,18 +149,18 @@
                     </div>
                 </div>
                 <p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
-                    {plannedOperation.new_app.id}
+                    {plannedOperation.newApp.id}
                 </p>
             </div>
 
-            {#if plannedOperation.new_app.entry_points.length > 0}
-                {#each plannedOperation.new_app.entry_points as entryPoint, i (`${entryPoint.path}-${i}`)}
+            {#if plannedOperation.newApp.entryPoints.length > 0}
+                {#each plannedOperation.newApp.entryPoints as entryPoint, i (`${entryPoint.path}-${i}`)}
                     <div class="space-y-2">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <Play class="size-4" />
                                 <span class="text-sm font-medium">
-                                    {entryPoint.name} ({entryPoint.executable_type})
+                                    {entryPoint.name} ({entryPoint.executableType})
                                 </span>
                             </div>
                             <div class="flex items-center gap-1">

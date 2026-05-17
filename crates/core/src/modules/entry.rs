@@ -6,6 +6,7 @@ mod inner {
 
     #[derive(Debug, Default, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
+    #[serde(default)]
     pub struct Entries {
         pub(crate) file: Option<FileEntry>,
         pub(crate) dir: Option<DirEntry>,
@@ -38,6 +39,7 @@ mod inner {
     #[serde(rename_all = "camelCase")]
     pub(crate) struct NameEntry {
         pub(crate) supported_names: Vec<String>,
+        pub(crate) support_search_fn: bool,
     }
 
     #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]

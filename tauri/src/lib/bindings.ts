@@ -30,27 +30,18 @@ export const commands = {
     async getAllPorterMetadata(): Promise<Metadata[]> {
         return await TAURI_INVOKE("get_all_porter_metadata");
     },
-    async porterSelect(porter: Porter, entryInput: EntryInput): Promise<ConfigValues> {
-        return await TAURI_INVOKE("porter_select", { porter, entryInput });
-    },
-    async getPorterConfig(
-        porter: Porter,
-        entryInput: EntryInput,
-        selectResults: SelectResults,
-    ): Promise<Config> {
-        return await TAURI_INVOKE("get_porter_config", { porter, entryInput, selectResults });
+    async getPorterConfig(porter: Porter, entryInput: EntryInput): Promise<ConfigResult> {
+        return await TAURI_INVOKE("get_porter_config", { porter, entryInput });
     },
     async planPorterInstall(
         porter: Porter,
         entryInput: EntryInput,
-        selectResults: SelectResults,
-        configValues: ConfigValues,
+        configResult: ConfigResult,
     ): Promise<InstallOperation> {
         return await TAURI_INVOKE("plan_porter_install", {
             porter,
             entryInput,
-            selectResults,
-            configValues,
+            configResult,
         });
     },
     async executeOperation(operation: Operation): Promise<null> {
@@ -164,8 +155,9 @@ export type ArchiveEntryInput = {
     name: string;
     password: string | null;
 };
-export type Config = { all: Section[]; archive: Section[]; dir: Section[]; executable: Section[] };
-export type ConfigValues = Partial<{ [key in string]: JsonValue }>;
+export type Config = Section[];
+export type ConfigResult = { state: JsonValue; config: Config };
+export type ConfigResult = { state: JsonValue; config: Partial<{ [key in string]: JsonValue }> };
 export type DefaultInstallPreferences = {
     library_path: string;
     scope: Scope;
@@ -243,8 +235,7 @@ export type InputType =
 export type InstallDraft = {
     porter: Porter;
     entryInput: EntryInput | null;
-    selectResults: SelectResults | null;
-    configValues: ConfigValues | null;
+    configResult: ConfigResult | null;
     operation: InstallOperation | null;
 };
 export type InstallOperation = { newApp: NewApp; tasks: Task[]; libraryPath: string };
@@ -317,7 +308,6 @@ export type RegistryRemove = { keyPath: RegistryKeyPath };
 export type RepairOperation = { appId: string; enabled: boolean; deriving: boolean; tasks: Task[] };
 export type Scope = "currentUser" | "allUsers";
 export type Section = { name: string | null; config: Input[] };
-export type SelectResults = Partial<{ [key in string]: JsonValue }>;
 export type SelectType = "single" | "multiple";
 export type Settings = {
     firstRun: boolean;

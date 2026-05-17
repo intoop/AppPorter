@@ -22,7 +22,6 @@ macro_rules! universal_commands {
                 core::library::get_all_apps,
                 core::porter::index_porters,
                 core::porter::get_all_porter_metadata,
-                core::porter::porter_select,
                 core::porter::get_porter_config,
                 core::porter::plan_porter_install,
                 core::operation::execute_operation,

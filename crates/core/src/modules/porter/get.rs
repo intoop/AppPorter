@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use anyhow::Context as _;
 use rquickjs::{Ctx, Function, Object, Value};
 use serde::de::DeserializeOwned;
@@ -8,7 +6,7 @@ use super::runtime::{JsCtxExt as _, JsRuntime, load_porter_module};
 use crate::{
     entry::{Entries, EntryInput},
     operation::InstallOperation,
-    porter::{Config, ConfigValues, Metadata, Porter, SelectResults},
+    porter::{ConfigResult, Metadata, Porter},
     prelude::*,
     transaction::tasks::TaskList,
 };
@@ -51,22 +49,9 @@ pub(crate) async fn entries(script: &str) -> Result<Entries> {
         .await
 }
 
-pub(crate) async fn select(porter: &Porter, entry_input: EntryInput) -> Result<ConfigValues> {
-    let runtime = JsRuntime::new().await?;
-
-    let has_select = runtime
-        .with(|js_ctx| {
-            let module_ns = load_porter_module(&js_ctx, porter.script(), true)?;
-            Ok::<bool, anyhow::Error>(module_ns.get::<_, Value>("select").is_ok())
-        })
-        .await?;
-
-    if !has_select {
-        return Ok(HashMap::new().into());
-    }
-
+pub(crate) async fn config(porter: &Porter, entry_input: EntryInput) -> Result<ConfigResult> {
     let entry_json = json_parse_arg(&entry_input)?;
-    let call_expr = format!("await fn(JSON.parse({entry_json}))");
+    let call_expr = format!("await operation.config(JSON.parse({entry_json}))");
 
     let runtime = JsRuntime::new().await?;
 
@@ -75,37 +60,11 @@ pub(crate) async fn select(porter: &Porter, entry_input: EntryInput) -> Result<C
             let module_ns = load_porter_module(&js_ctx, porter.script(), true)
                 .with_context(|| format!("Failed to load porter '{}'", porter.identifier))?;
 
-            call_porter_async_export(
+            call_porter_async_operation(
                 &js_ctx,
                 &module_ns,
                 &porter.identifier,
-                "select",
-                &call_expr,
-            )
-        })
-        .await
-}
-
-pub(crate) async fn config(
-    porter: &Porter,
-    entry_input: EntryInput,
-    select_results: SelectResults,
-) -> Result<Config> {
-    let entry_json = serde_json::to_string(&entry_input)?;
-    let select_json = serde_json::to_string(&select_results)?;
-    let call_expr = format!("await fn(JSON.parse({entry_json}), JSON.parse({select_json}))");
-
-    let runtime = JsRuntime::new().await?;
-
-    runtime
-        .with(move |js_ctx| {
-            let module_ns = load_porter_module(&js_ctx, porter.script(), true)
-                .with_context(|| format!("Failed to load porter '{}'", porter.identifier))?;
-
-            call_porter_async_export(
-                &js_ctx,
-                &module_ns,
-                &porter.identifier,
+                "Install",
                 "config",
                 &call_expr,
             )
@@ -116,14 +75,13 @@ pub(crate) async fn config(
 pub(crate) async fn plan_install(
     porter: &Porter,
     entry_input: EntryInput,
-    select_results: SelectResults,
-    config_values: ConfigValues,
+    config_result: ConfigResult,
 ) -> Result<InstallOperation> {
-    let entry_json = serde_json::to_string(&entry_input)?;
-    let select_json = serde_json::to_string(&select_results)?;
-    let config_json = serde_json::to_string(&config_values)?;
+    let entry_json = json_parse_arg(&entry_input)?;
+    let config_json = json_parse_arg(&config_result.config)?;
+    let state_json = json_parse_arg(&config_result.state)?;
     let call_expr = format!(
-        "await fn(JSON.parse({entry_json}), JSON.parse({select_json}), JSON.parse({config_json}))"
+        "await operation.plan(JSON.parse({entry_json}), JSON.parse({config_json}), JSON.parse({state_json}))"
     );
 
     let runtime = JsRuntime::new().await?;
@@ -133,11 +91,12 @@ pub(crate) async fn plan_install(
             let module_ns = load_porter_module(&js_ctx, porter.script(), true)
                 .with_context(|| format!("Failed to load porter '{}'", porter.identifier))?;
 
-            call_porter_async_export(
+            call_porter_async_operation(
                 &js_ctx,
                 &module_ns,
                 &porter.identifier,
-                "planInstall",
+                "Install",
+                "plan",
                 &call_expr,
             )
         })
@@ -145,6 +104,8 @@ pub(crate) async fn plan_install(
 }
 
 pub(crate) async fn plan_operation(porter: &Porter, func_name: &str) -> Result<Vec<TaskList>> {
+    let class_name = operation_class_name(func_name)?;
+    let call_expr = "await operation.plan()";
     let runtime = JsRuntime::new().await?;
 
     runtime
@@ -152,15 +113,27 @@ pub(crate) async fn plan_operation(porter: &Porter, func_name: &str) -> Result<V
             let module_ns = load_porter_module(&js_ctx, porter.script(), true)
                 .with_context(|| format!("Failed to load porter '{}'", porter.identifier))?;
 
-            call_porter_async_export(
+            call_porter_async_operation(
                 &js_ctx,
                 &module_ns,
                 &porter.identifier,
-                func_name,
-                "await fn()",
+                class_name,
+                "plan",
+                call_expr,
             )
         })
         .await
+}
+
+fn operation_class_name(operation_name: &str) -> Result<&'static str> {
+    match operation_name {
+        "uninstall" => Ok("Uninstall"),
+        "update" => Ok("Update"),
+        "modify" => Ok("Modify"),
+        "reintegrate" => Ok("Reintegrate"),
+        "repair" => Ok("Repair"),
+        _ => Err(anyhow!("Unsupported porter operation '{operation_name}'")),
+    }
 }
 
 fn json_parse_arg<T: Serialize>(value: &T) -> Result<String> {
@@ -199,23 +172,28 @@ where
     deserialize_js_value(js_ctx, export_value, &undefined_message, parse_error_prefix)
 }
 
-fn call_porter_async_export<'js, T>(
+fn call_porter_async_operation<'js, T>(
     js_ctx: &Ctx<'js>,
     module_ns: &Object<'js>,
     porter_id: &str,
-    export_name: &str,
+    class_name: &str,
+    method_name: &str,
     call_expr: &str,
 ) -> Result<T>
 where
     T: DeserializeOwned,
 {
-    let func: Function = js_ctx
-        .e(module_ns.get(export_name))
-        .with_context(|| format!("Porter '{porter_id}' does not export '{export_name}'"))?;
+    let operation_class: Function = js_ctx
+        .e(module_ns.get(class_name))
+        .with_context(|| format!("Porter '{porter_id}' does not export '{class_name}'"))?;
 
     let wrapper_code = format!(
-        r"(async (fn) => {{
+        r"(async (OperationClass) => {{
             try {{
+                const operation = new OperationClass();
+                if (typeof operation.{method_name} !== 'function') {{
+                    throw new TypeError('{class_name}.{method_name} is not a function');
+                }}
                 return {{ success: true, value: {call_expr} }};
             }} catch (error) {{
                 return {{
@@ -227,10 +205,10 @@ where
             }}
         }})"
     );
-    let error_context = format!("Porter '{porter_id}' {export_name}() failed");
+    let error_context = format!("Porter '{porter_id}' {class_name}.{method_name}() failed");
 
     let wrapper_fn: Function = js_ctx.e(js_ctx.eval(wrapper_code.as_str()))?;
-    let result: Value = js_ctx.e(wrapper_fn.call((func,)))?;
+    let result: Value = js_ctx.e(wrapper_fn.call((operation_class,)))?;
 
     let promise = result
         .into_promise()
@@ -259,9 +237,10 @@ where
     }
 
     let result_value: Value = js_ctx.e(result_obj.get("value"))?;
-    let undefined_message =
-        format!("{export_name}() returned undefined — it must return a JSON-serializable value");
-    let parse_error_prefix = format!("Failed to parse {export_name}() result");
+    let undefined_message = format!(
+        "{class_name}.{method_name}() returned undefined - it must return a JSON-serializable value"
+    );
+    let parse_error_prefix = format!("Failed to parse {class_name}.{method_name}() result");
     deserialize_js_value(
         js_ctx,
         result_value,

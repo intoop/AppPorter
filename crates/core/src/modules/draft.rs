@@ -4,7 +4,7 @@ mod inner {
     use crate::{
         entry::EntryInput,
         operation::InstallOperation,
-        porter::{ConfigValues, Porter, SelectResults},
+        porter::{ConfigResult, Porter},
         prelude::*,
     };
 
@@ -19,8 +19,7 @@ mod inner {
     pub struct InstallDraft {
         pub(crate) porter: Porter,
         pub(crate) entry_input: Option<EntryInput>,
-        pub(crate) select_results: Option<SelectResults>,
-        pub(crate) config_values: Option<ConfigValues>,
+        pub(crate) config_result: Option<ConfigResult>,
         pub(crate) operation: Option<InstallOperation>,
     }
 }

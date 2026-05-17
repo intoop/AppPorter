@@ -1,5 +1,5 @@
 pub use database::PorterDatabase;
-pub use inner::{Config, ConfigValues, Metadata, Porter, SelectResults};
+pub use inner::{Config, ConfigResult, Metadata, Porter};
 
 mod database;
 mod get;
@@ -9,7 +9,6 @@ pub mod sdk;
 
 mod inner {
     use std::{
-        collections::HashMap,
         fmt::Debug,
         path::{Path, PathBuf},
     };
@@ -49,27 +48,29 @@ mod inner {
 
     #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
-    pub struct Config {
-        pub(crate) all: Vec<Section>,
-        pub(crate) archive: Vec<Section>,
-        pub(crate) dir: Vec<Section>,
-        pub(crate) executable: Vec<Section>,
+    pub struct Config(Vec<Section>);
+
+    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[serde(rename_all = "camelCase")]
+    pub struct ConfigResult {
+        pub(crate) state: JsonValue,
+        pub(crate) config: Config,
     }
 
     #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Section {
-        pub(crate) name: Option<String>,
-        pub(crate) config: Vec<Input>,
+        name: Option<String>,
+        config: Vec<Input>,
     }
 
     #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct Input {
-        pub(crate) name: String,
-        pub(crate) label: String,
-        pub(crate) r#type: InputType,
-        pub(crate) default: Option<JsonValue>,
+        name: String,
+        label: String,
+        r#type: InputType,
+        default: Option<JsonValue>,
     }
 
     #[derive(Debug, Serialize, Deserialize, Type)]
@@ -90,38 +91,6 @@ mod inner {
     pub(crate) enum SelectType {
         Single,
         Multiple,
-    }
-
-    #[derive(Debug, Serialize, Deserialize, Type)]
-    #[serde(rename_all = "camelCase")]
-    pub struct SelectResults(HashMap<String, JsonValue>);
-
-    impl From<HashMap<String, JsonValue>> for SelectResults {
-        fn from(value: HashMap<String, JsonValue>) -> Self {
-            Self(value)
-        }
-    }
-
-    impl From<SelectResults> for HashMap<String, JsonValue> {
-        fn from(value: SelectResults) -> Self {
-            value.0
-        }
-    }
-
-    #[derive(Debug, Serialize, Deserialize, Type)]
-    #[serde(rename_all = "camelCase")]
-    pub struct ConfigValues(HashMap<String, JsonValue>);
-
-    impl From<HashMap<String, JsonValue>> for ConfigValues {
-        fn from(value: HashMap<String, JsonValue>) -> Self {
-            Self(value)
-        }
-    }
-
-    impl From<ConfigValues> for HashMap<String, JsonValue> {
-        fn from(value: ConfigValues) -> Self {
-            value.0
-        }
     }
 
     impl Porter {
@@ -195,25 +164,16 @@ mod inner {
             &self.script
         }
 
-        pub async fn select(&self, entry_input: EntryInput) -> Result<ConfigValues> {
-            get::select(self, entry_input).await
-        }
-
-        pub async fn config(
-            &self,
-            entry_input: EntryInput,
-            select_results: SelectResults,
-        ) -> Result<Config> {
-            get::config(self, entry_input, select_results).await
+        pub async fn config(&self, entry_input: EntryInput) -> Result<ConfigResult> {
+            get::config(self, entry_input).await
         }
 
         pub async fn plan_install(
             &self,
             entry_input: EntryInput,
-            select_results: SelectResults,
-            config_values: ConfigValues,
+            config_result: ConfigResult,
         ) -> Result<InstallOperation> {
-            get::plan_install(self, entry_input, select_results, config_values).await
+            get::plan_install(self, entry_input, config_result).await
         }
 
         pub async fn plan_uninstall(&self, app_id: String) -> Result<UninstallOperation> {

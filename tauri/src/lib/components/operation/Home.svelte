@@ -77,11 +77,13 @@
 
             if (porters.length === 1) {
                 const porter = porters[0];
-                let draft = {
+                const draft = {
                     porter,
-                    entry_input: entryInput,
-                    select_results: await commands.porterSelect(porter, entryInput),
-                } as InstallDraft;
+                    entryInput,
+                    configResult: null,
+                    operation: null,
+                } satisfies InstallDraft;
+                void draft;
             } else {
                 pendingEntryInput = entryInput;
                 matchedPorters = porters;
@@ -106,11 +108,13 @@
             matchedPorters = [];
             selectedPorterIdentifier = "";
 
-            let draft = {
-                    porter,
-                    entry_input: entryInput,
-                    select_results: await commands.porterSelect(porter, entryInput),
-                } as InstallDraft;
+            const draft = {
+                porter,
+                entryInput,
+                configResult: null,
+                operation: null,
+            } satisfies InstallDraft;
+            void draft;
         } else {
             pendingEntryInput = null;
             matchedPorters = [];

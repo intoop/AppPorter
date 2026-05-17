@@ -22,16 +22,16 @@ export const metadata: Metadata = {
     description: "Managing portable apps",
 } as const;
 
-export class Install {
-    entries = {
-        file: {
-            supportedExtensions: ["exe", "msi", "bat", "cmd", "ps1", "vbs", "wsf", "com", "scr"],
-        },
-        dir: {},
-        archive: {},
-    } as const satisfies Partial<Entries>;
+export const entries = {
+    file: {
+        supportedExtensions: ["exe", "msi", "bat", "cmd", "ps1", "vbs", "wsf", "com", "scr"],
+    },
+    dir: {},
+    archive: {},
+} as const satisfies Partial<Entries>;
 
-    async config(entryInput: EntryInput<typeof this.entries>) {
+export class Install {
+    async config(entryInput: EntryInput<typeof entries>) {
         let childPath;
         switch (entryInput.type) {
             case "file":
@@ -118,7 +118,7 @@ export class Install {
         } as const;
     }
 
-    async planInstall<T extends EntryInput<typeof this.entries>>(
+    async plan<T extends EntryInput<typeof entries>>(
         entryInput: T,
         configInput: ConfigInput<typeof this.config>,
         configState: ConfigState<typeof this.config>,
