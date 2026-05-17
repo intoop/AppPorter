@@ -19,8 +19,7 @@ mod inner {
     use crate::{
         entry::{Entries, EntryInput},
         operation::{
-            InstallOperation, ModifyOperation, ReintegrateOperation, RepairOperation,
-            UninstallOperation, UpdateOperation,
+            InstallOperation, ModifyOperation, RepairOperation, UninstallOperation, UpdateOperation,
         },
         porter::get,
         prelude::*,
@@ -199,15 +198,6 @@ mod inner {
                 enabled: true,
                 deriving: true,
                 tasks: get::plan_operation(self, "modify").await?,
-            })
-        }
-
-        pub async fn plan_reintegrate(&self, app_id: String) -> Result<ReintegrateOperation> {
-            Ok(ReintegrateOperation {
-                app_id,
-                enabled: true,
-                deriving: true,
-                tasks: get::plan_operation(self, "reintegrate").await?,
             })
         }
 

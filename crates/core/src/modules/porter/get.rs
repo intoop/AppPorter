@@ -130,7 +130,6 @@ fn operation_class_name(operation_name: &str) -> Result<&'static str> {
         "uninstall" => Ok("Uninstall"),
         "update" => Ok("Update"),
         "modify" => Ok("Modify"),
-        "reintegrate" => Ok("Reintegrate"),
         "repair" => Ok("Repair"),
         _ => Err(anyhow!("Unsupported porter operation '{operation_name}'")),
     }

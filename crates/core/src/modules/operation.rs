@@ -1,7 +1,7 @@
 #![allow(clippy::redundant_closure_for_method_calls)]
 pub use inner::{
-    InstallOperation, ModifyOperation, Operation, ReintegrateOperation, RepairOperation,
-    UninstallOperation, UpdateOperation,
+    InstallOperation, ModifyOperation, Operation, RepairOperation, UninstallOperation,
+    UpdateOperation,
 };
 
 mod inner {
@@ -139,15 +139,6 @@ mod inner {
     #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct ModifyOperation {
-        pub(crate) app_id: String,
-        pub(crate) enabled: bool,
-        pub(crate) deriving: bool,
-        pub(crate) tasks: Vec<TaskList>,
-    }
-
-    #[derive(Debug, Serialize, Deserialize, Type)]
-    #[serde(rename_all = "camelCase")]
-    pub struct ReintegrateOperation {
         pub(crate) app_id: String,
         pub(crate) enabled: bool,
         pub(crate) deriving: bool,
