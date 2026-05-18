@@ -1,7 +1,4 @@
-use utils::windows::{
-    shortcut,
-    system_info::{get_system_drive_letter, get_username},
-};
+use utils::windows::shortcut;
 
 use crate::{
     prelude::*,
@@ -39,7 +36,6 @@ impl_handle_category!(ShortcutHandle {
 pub(crate) enum ShortcutPath {
     Desktop,
     StartMenu { scope: Scope, id: String },
-    Library,
     StartUp { scope: Scope, id: String },
     Custom(PathBuf),
 }
@@ -58,7 +54,6 @@ impl ShortcutPath {
                     )),
                 }
             }),
-            ShortcutPath::Library => todo!(),
             ShortcutPath::StartUp { scope, id } => Some({
                 match scope {
                     Scope::CurrentUser => PathBuf::from(format!(
