@@ -16,7 +16,6 @@ pub fn export() {
         .register::<crate::operation::Operation>();
 
     specta_typescript::Typescript::default()
-        .header("/* eslint-disable */\n// @ts-nocheck\n")
         .bigint(specta_typescript::BigIntExportBehavior::BigInt)
         .export_to("./porters/types/generated-types.d.ts", &types)
         .unwrap();
@@ -54,7 +53,11 @@ fn export_functions_to_dts<P: AsRef<std::path::Path>>(
         content.push('\n');
     }
 
-    let mut file = std::fs::OpenOptions::new().append(true).open(output_path)?;
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(true)
+        .open(output_path)?;
 
     file.write_all(content.as_bytes())?;
 
