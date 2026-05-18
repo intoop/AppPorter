@@ -118,9 +118,9 @@ impl PorterDatabase {
             .try_into()?;
 
         let porter = Porter::from_path(file_path).await?;
-        let identifier = porter.identifier();
-        let metadata = porter.metadata();
-        let entries = porter.entries();
+        let identifier = &porter.identifier;
+        let metadata = porter.metadata;
+        let entries = porter.entries;
         let entries_json = serde_json::to_string(&entries)?;
 
         let existing: Option<(String, i64)> =

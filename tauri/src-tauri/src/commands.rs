@@ -7,7 +7,7 @@ use crate::prelude::*;
 
 #[command(async)]
 #[specta]
-fn export_types(_types: appporter_core::draft::Draft) {}
+fn export_types(_types: appporter_core::operation::Draft) {}
 
 macro_rules! universal_commands {
     ($($platform_command:ident $(:: $platform_command_segment:ident)*),* $(,)?) => {
@@ -22,8 +22,8 @@ macro_rules! universal_commands {
                 core::library::get_all_apps,
                 core::porter::index_porters,
                 core::porter::get_all_porter_metadata,
-                core::porter::get_porter_config,
-                core::porter::plan_porter_operation,
+                core::operation::draft_config,
+                core::operation::plan_operation,
                 core::operation::execute_operation,
                 core::preferences::read_preferences,
                 core::preferences::save_preferences,

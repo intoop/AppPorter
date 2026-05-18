@@ -1,8 +1,8 @@
 pub use database::PorterDatabase;
 pub use inner::{Config, ConfigResult, ConfigState, Metadata, Porter};
+pub(crate) use runtime::{JsCtxExt, JsRuntime, load_porter_module};
 
 mod database;
-mod get;
 mod helpers;
 mod runtime;
 pub mod sdk;
@@ -17,10 +17,8 @@ mod inner {
     use utils::compile::to_js;
 
     use crate::{
-        draft::Draft,
-        entry::{Entries, EntryInput},
-        operation::Operation,
-        porter::get,
+        entry::Entries,
+        porter::runtime::{JsCtxExt as _, JsRuntime, load_porter_module},
         prelude::*,
     };
 
@@ -51,7 +49,7 @@ mod inner {
         pub(crate) config: Config,
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Default, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct Config(Vec<Section>);
 
@@ -91,7 +89,7 @@ mod inner {
         Multiple,
     }
 
-    #[derive(Debug, Deserialize, Type)]
+    #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct ConfigResult {
         pub(crate) state: JsonValue,
@@ -113,9 +111,9 @@ mod inner {
             })?;
 
             Ok(Self {
-                identifier: get::identifier(&script).await?,
-                metadata: get::metadata(&script).await?,
-                entries: get::entries(&script).await?,
+                identifier: Self::get_identifier(&script).await?,
+                metadata: Self::get_metadata(&script).await?,
+                entries: Self::get_entries(&script).await?,
                 script: script.clone(),
             })
         }
@@ -149,32 +147,49 @@ mod inner {
             Ok(candidates.remove(0))
         }
 
-        #[must_use]
-        pub fn identifier(&self) -> &str {
-            &self.identifier
+        pub async fn get_identifier(script: &str) -> Result<String> {
+            let runtime = JsRuntime::new().await?;
+
+            runtime
+                .with(|js_ctx| {
+                    let porter_module = load_porter_module(&js_ctx, script, false)?;
+                    porter_module
+                        .get::<_, String>("identifier")
+                        .context("Porter must export `identifier`")
+                })
+                .await
         }
 
-        #[must_use]
-        pub fn metadata(&self) -> &Metadata {
-            &self.metadata
+        pub async fn get_metadata(script: &str) -> Result<Metadata> {
+            let runtime = JsRuntime::new().await?;
+
+            runtime
+                .with(|js_ctx| {
+                    let porter_module = load_porter_module(&js_ctx, script, false)?;
+                    js_ctx.globals().set("__porterModule", porter_module)?;
+                    let metadata_json = js_ctx.e(js_ctx
+                        .eval::<String, _>("JSON.stringify(globalThis.__porterModule.metadata)"))?;
+                    serde_json::from_str(&metadata_json).context("Porter must export `metadata`")
+                })
+                .await
         }
 
-        #[must_use]
-        pub fn entries(&self) -> &Entries {
-            &self.entries
-        }
+        pub async fn get_entries(script: &str) -> Result<Entries> {
+            let runtime = JsRuntime::new().await?;
 
-        #[must_use]
-        pub fn script(&self) -> &str {
-            &self.script
-        }
-
-        pub async fn config(&self, entry_input: EntryInput) -> Result<ConfigState> {
-            get::config(self, entry_input).await
-        }
-
-        pub async fn plan_operation(draft: Draft) -> Result<Operation> {
-            get::plan_operation(draft).await
+            runtime
+                .with(|js_ctx| {
+                    let porter_module = load_porter_module(&js_ctx, script, false)?;
+                    js_ctx.globals().set("__porterModule", porter_module)?;
+                    let entries_json = js_ctx.e(js_ctx.eval::<String, _>(
+                        "JSON.stringify(globalThis.__porterModule.entries ?? null)",
+                    ))?;
+                    let entries = serde_json::from_str::<Option<Entries>>(&entries_json)
+                        .context("Failed to parse porter entries")?;
+                    let entries = entries.unwrap_or_default();
+                    Ok(entries)
+                })
+                .await
         }
     }
 }

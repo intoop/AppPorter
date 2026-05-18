@@ -1,9 +1,4 @@
-use appporter_core::{
-    draft::Draft,
-    entry::EntryInput,
-    operation::Operation,
-    porter::{ConfigState, Metadata, Porter, PorterDatabase},
-};
+use appporter_core::porter::{Metadata, PorterDatabase};
 
 use crate::prelude::*;
 
@@ -27,19 +22,4 @@ pub(crate) async fn get_all_porter_metadata() -> Result<Vec<Metadata>> {
         .get_all_metadata()
         .await
         .e()
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn get_porter_config(
-    porter: Porter,
-    entry_input: EntryInput,
-) -> Result<ConfigState> {
-    porter.config(entry_input).await.e()
-}
-
-#[command(async)]
-#[specta]
-pub(crate) async fn plan_porter_operation(draft: Draft) -> Result<Operation> {
-    Porter::plan_operation(draft).await.e()
 }

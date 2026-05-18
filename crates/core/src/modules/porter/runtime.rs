@@ -13,11 +13,11 @@ use crate::{
     prelude::*,
 };
 
-pub(super) struct JsRuntime {
-    pub(super) context: AsyncContext,
+pub(crate) struct JsRuntime {
+    pub(crate) context: AsyncContext,
 }
 
-pub(super) trait JsCtxExt<'js> {
+pub(crate) trait JsCtxExt<'js> {
     fn e<T>(&self, result: rquickjs::Result<T>) -> Result<T>;
 }
 
@@ -44,7 +44,7 @@ impl<'js> JsCtxExt<'js> for Ctx<'js> {
 }
 
 impl JsRuntime {
-    pub(super) async fn new() -> Result<Self> {
+    pub(crate) async fn new() -> Result<Self> {
         let resolver = BuiltinResolver::default();
         let loader = BuiltinLoader::default();
         let runtime = AsyncRuntime::new().context("Failed to create QuickJS runtime")?;
@@ -55,7 +55,7 @@ impl JsRuntime {
         Ok(Self { context })
     }
 
-    pub(super) async fn with<F, R>(&self, f: F) -> R
+    pub(crate) async fn with<F, R>(&self, f: F) -> R
     where
         F: for<'js> FnOnce(Ctx<'js>) -> R + Send,
         R: Send,
@@ -64,7 +64,7 @@ impl JsRuntime {
     }
 }
 
-pub(super) fn load_porter_module<'js>(
+pub(crate) fn load_porter_module<'js>(
     js_ctx: &Ctx<'js>,
     porter_script: &str,
     with_helpers: bool,

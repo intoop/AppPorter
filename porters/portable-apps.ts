@@ -128,8 +128,8 @@ export class Install {
         } as const;
     }
 
-    async plan<T extends EntryInput<typeof entries>>(
-        entryInput: T,
+    async plan(
+        entryInput: EntryInput<typeof entries>,
         configResult: ConfigResult<typeof this.config>,
         configState: ConfigState<typeof this.config>,
     ): Promise<InstallOperation> {
