@@ -242,8 +242,11 @@ export class Install {
                 entryPoints: [
                     {
                         name: configResult.name,
-                        path: targetPath,
-                        executableType: configResult.executableType,
+                        target: {
+                            command: targetPath,
+                            executableType: configResult.executableType,
+                        },
+                        is_primary: true,
                     },
                 ],
             },

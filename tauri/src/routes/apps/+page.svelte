@@ -13,8 +13,8 @@
         icon: string | null;
         publisher: string | null;
         version: string | null;
-        timestamp_add: string;
-        timestamp_update: string;
+        created_at: string;
+        updated_at: string;
     };
 
     type AppCommands = {
@@ -60,7 +60,7 @@
             case "name":
                 return item.name.toLowerCase();
             case "date":
-                return item.timestamp_add;
+                return item.created_at;
             case "publisher":
                 return (item.publisher ?? "").toLowerCase();
         }

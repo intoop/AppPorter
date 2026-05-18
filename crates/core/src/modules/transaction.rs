@@ -23,11 +23,6 @@ mod inner {
         last_finished_index: Option<usize>,
     }
 
-    #[derive(Debug)]
-    pub(crate) struct ExecutedTransaction {
-        rollback_tasks: Vec<TaskList>,
-    }
-
     impl PlannedTransaction {
         pub(crate) fn new(
             tasks: Vec<TaskList>,
@@ -64,7 +59,7 @@ mod inner {
     }
 
     impl PreparedTransaction {
-        pub(crate) async fn execute(mut self) -> Result<ExecutedTransaction> {
+        pub(crate) async fn execute(mut self) -> Result<()> {
             let handles = std::mem::take(&mut self.handles);
 
             for (index, handle) in handles.into_iter().enumerate() {
@@ -77,16 +72,12 @@ mod inner {
                 self.last_finished_index = Some(index);
             }
 
-            Ok(ExecutedTransaction {
-                rollback_tasks: self.rollback_tasks,
-            })
+            Ok(())
         }
 
-        async fn abort(mut self) -> Result<ExecutedTransaction> {
+        async fn abort(mut self) -> Result<()> {
             let Some(last_finished_index) = self.last_finished_index else {
-                return Ok(ExecutedTransaction {
-                    rollback_tasks: self.rollback_tasks,
-                });
+                return Ok(());
             };
 
             let mut rollback_handles: Vec<HandleList> = Vec::with_capacity(last_finished_index + 1);
@@ -98,9 +89,7 @@ mod inner {
                 handle.commit().await?;
             }
 
-            Ok(ExecutedTransaction {
-                rollback_tasks: self.rollback_tasks,
-            })
+            Ok(())
         }
     }
 }

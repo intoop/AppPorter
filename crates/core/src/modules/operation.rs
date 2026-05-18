@@ -9,8 +9,8 @@ mod inner {
     use serde_json::Value as JsonValue;
 
     use crate::{
+        app::{App, AppDatabase},
         entry::EntryInput,
-        library::{App, AppDatabase, NewApp},
         porter::{ConfigResult, ConfigState, JsCtxExt as _, JsRuntime, Porter, load_porter_module},
         prelude::*,
         transaction::{PlannedTransaction, tasks::TaskList},
@@ -102,7 +102,7 @@ mod inner {
                         entry_input,
                         config_result,
                     } = *install;
-                    let (new_app, tasks) = runtime
+                    let (app, tasks) = runtime
                         .with(|js_ctx| {
                             let porter_module = load_porter_module(&js_ctx, &porter.script, true)?;
                             js_ctx.globals().set("__porterModule", porter_module.clone())?;
@@ -139,17 +139,16 @@ mod inner {
                                 "(async () => { const C = globalThis.__porterModule.Install; const i = new C(); const r = await i.plan(JSON.parse(globalThis.__planEntryInput), JSON.parse(globalThis.__planConfigResult), JSON.parse(globalThis.__planConfigState)); return JSON.stringify(r); })()".to_owned(),
                             )?;
 
-                            Ok((result.new_app, result.tasks))
+                            Ok((result.app, result.tasks))
                         })
                         .await?;
 
-                    let mut new_app = new_app;
-                    new_app.porter_id = porter.identifier;
-                    new_app.porter_version = porter.metadata.version;
-                    new_app.porter_entries = porter.entries;
+                    let mut app = app;
+                    app.porter_identifier = porter.identifier;
+                    app.porter_version = porter.metadata.version;
 
                     Ok(Operation::Install(Box::new(InstallOperation {
-                        new_app,
+                        app,
                         tasks,
                     })))
                 }
@@ -159,11 +158,11 @@ mod inner {
                         app_id,
                         config_result,
                     } = *uninstall;
-                    let db = AppDatabase::global().await?;
-                    let app = db
-                        .get_app_info(&app_id)
+                    let app = AppDatabase::global()
                         .await?
-                        .context("App not found for uninstall operation")?;
+                        .get_app(&app_id)
+                        .await?
+                        .ok_or_else(|| anyhow!("no matching app found"))?;
                     let base_tasks = app.inverse_tasks;
 
                     let operation = runtime
@@ -227,11 +226,11 @@ mod inner {
                         app_id,
                         config_result,
                     } = *repair;
-                    let db = AppDatabase::global().await?;
-                    let app = db
-                        .get_app_info(&app_id)
+                    let app = AppDatabase::global()
                         .await?
-                        .context("App not found for repair operation")?;
+                        .get_app(&app_id)
+                        .await?
+                        .ok_or_else(|| anyhow!("no matching app found"))?;
                     let base_tasks = app.forward_tasks;
 
                     let operation = runtime
@@ -429,11 +428,15 @@ mod inner {
         pub async fn execute(self, tx: OptionalSender<(String, f32)>) -> Result<()> {
             let tasks: Vec<TaskList> = match self {
                 Operation::Install(operation) => {
-                    let InstallOperation { new_app, tasks } = *operation;
-                    App::from(new_app).await?.create().await?;
+                    let InstallOperation { app, tasks } = *operation;
+                    AppDatabase::global().await?.upsert_app(&app).await?;
                     tasks
                 }
-                Operation::Uninstall(operation) => operation.tasks,
+                Operation::Uninstall(operation) => {
+                    let UninstallOperation { app_id, tasks } = *operation;
+                    AppDatabase::global().await?.delete_app(&app_id).await?;
+                    tasks
+                }
                 Operation::Repair(operation) => operation.tasks,
                 Operation::Modify(operation) => operation.tasks,
                 Operation::Update(operation) => operation.tasks,
@@ -449,7 +452,7 @@ mod inner {
     #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct InstallOperation {
-        pub(crate) new_app: NewApp,
+        pub(crate) app: App,
         pub(crate) tasks: Vec<TaskList>,
     }
 

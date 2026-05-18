@@ -15,11 +15,9 @@ macro_rules! universal_commands {
             .error_handling(tauri_specta::ErrorHandlingMode::Throw)
             .commands(tauri_specta::collect_commands![
                 export_types,
+                core::app::init_app_database,
                 core::entry::get_entry_input,
                 core::entry::get_matching_porters,
-                core::library::index_apps,
-                core::library::get_libraries,
-                core::library::get_all_apps,
                 core::porter::index_porters,
                 core::porter::get_all_porter_metadata,
                 core::operation::draft_config,
