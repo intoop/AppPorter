@@ -2,20 +2,20 @@ import { commands, type Preferences } from "$lib/bindings";
 import { get, writable } from "svelte/store";
 
 const initialState: Preferences = {
-    install_preferences: {
-        library_path: "",
-        scope: "current_user",
-        all_users: {
-            desktop_shortcut: false,
-            registry_key: false,
-            start_menu_shortcut: false,
-            path_entries: false,
+    installPreferences: {
+        libraryPath: "",
+        scope: "currentUser",
+        allUsers: {
+            desktopShortcut: false,
+            registryKey: false,
+            startMenuShortcut: false,
+            pathEntries: false,
         },
-        current_user: {
-            desktop_shortcut: false,
-            registry_key: false,
-            start_menu_shortcut: false,
-            path_entries: false,
+        currentUser: {
+            desktopShortcut: false,
+            registryKey: false,
+            startMenuShortcut: false,
+            pathEntries: false,
         },
     },
 };

@@ -13,28 +13,28 @@
                     url: "/home",
                     icon: House,
                     visible: true,
-                    include_all: true,
+                    includeAll: true,
                 },
                 {
                     title: "Updates",
                     url: "/updates",
                     icon: CircleFadingArrowUp,
                     visible: true,
-                    include_all: false,
+                    includeAll: false,
                 },
                 {
                     title: "Apps",
                     url: "/apps",
                     icon: LibraryBig,
                     visible: true,
-                    include_all: false,
+                    includeAll: false,
                 },
                 {
                     title: "Porters",
                     url: "/porters",
                     icon: LibraryBig,
                     visible: true,
-                    include_all: false,
+                    includeAll: false,
                 },
             ],
         },
@@ -46,14 +46,14 @@
                     url: "/settings",
                     icon: Settings,
                     visible: true,
-                    include_all: false,
+                    includeAll: false,
                 },
                 {
                     title: "About",
                     url: "/about",
                     icon: Info,
                     visible: true,
-                    include_all: false,
+                    includeAll: false,
                 },
             ],
         },
@@ -73,7 +73,7 @@
             <NavigationMenu.List class="flex-none justify-start gap-1">
                 {#each group.items as item (item.title)}
                     {#if item.visible}
-                        {@const active = isCurrentRoute(item.url, item.include_all)}
+                        {@const active = isCurrentRoute(item.url, item.includeAll)}
                         <NavigationMenu.Item>
                             <NavigationMenu.Link
                                 href={item.url}

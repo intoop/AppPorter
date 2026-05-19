@@ -3,14 +3,14 @@ import { setMode } from "mode-watcher";
 import { get, writable } from "svelte/store";
 
 const initialState: Settings = {
-    first_run: true,
+    firstRun: true,
     language: "en",
     theme: "system",
-    minimize_to_tray_on_close: false,
-    context_menu: false,
-    auto_startup: false,
+    minimizeToTrayOnClose: false,
+    contextMenu: false,
+    autoStartup: false,
     color: "",
-    run_as_admin: false,
+    runAsAdmin: false,
 };
 
 export const settingsStore = writable<Settings>(initialState);

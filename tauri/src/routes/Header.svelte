@@ -27,7 +27,7 @@
     }
 
     function handleClose() {
-        if ($settingsStore.minimize_to_tray_on_close) {
+        if ($settingsStore.minimizeToTrayOnClose) {
             tauriWindow.hide();
         } else {
             commands.exit(0);

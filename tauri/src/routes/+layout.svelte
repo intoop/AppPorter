@@ -94,7 +94,7 @@
         const init = async () => {
             await commands.getAccentColor();
 
-            await commands.indexApps();
+            await commands.initAppDatabase();
             await commands.indexPorters();
         };
         init();

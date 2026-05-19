@@ -8,6 +8,7 @@ mod inner {
     use crate::prelude::*;
 
     #[derive(Debug, Serialize, Deserialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub struct Preferences {
         pub(crate) install_preferences: InstallPreferences,
     }
@@ -59,6 +60,7 @@ mod inner {
     }
 
     #[derive(Debug, Serialize, Deserialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub(crate) struct InstallPreferences {
         pub(crate) library_path: PathBuf,
         #[cfg(windows)]
@@ -68,6 +70,7 @@ mod inner {
     }
 
     #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
+    #[serde(rename_all = "camelCase")]
     pub(crate) struct InstallOptions {
         pub(crate) desktop_shortcut: bool,
         pub(crate) registry_key: bool,

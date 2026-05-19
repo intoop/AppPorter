@@ -219,16 +219,16 @@ export type InstallDraft = {
 };
 export type InstallOperation = { app: App; tasks: Task[] };
 export type InstallOptions = {
-    desktop_shortcut: boolean;
-    registry_key: boolean;
-    start_menu_shortcut: boolean;
-    path_entries: boolean;
+    desktopShortcut: boolean;
+    registryKey: boolean;
+    startMenuShortcut: boolean;
+    pathEntries: boolean;
 };
 export type InstallPreferences = {
-    library_path: string;
+    libraryPath: string;
     scope: Scope;
-    all_users: InstallOptions;
-    current_user: InstallOptions;
+    allUsers: InstallOptions;
+    currentUser: InstallOptions;
 };
 export type JsonValue =
     | null
@@ -268,7 +268,7 @@ export type PathShimAdd = {
 };
 export type PathShimDelete = { scope: Scope; mainLibraryPath: string; name: string };
 export type Porter = { identifier: string; metadata: Metadata; entries: Entries; script: string };
-export type Preferences = { install_preferences: InstallPreferences };
+export type Preferences = { installPreferences: InstallPreferences };
 export type Registry =
     | { "registry.create": RegistryCreate }
     | { "registry.remove": RegistryRemove };
