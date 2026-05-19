@@ -13,7 +13,11 @@ mod inner {
         entry::EntryInput,
         porter::{ConfigResult, ConfigState, JsCtxExt as _, JsRuntime, Porter, load_porter_module},
         prelude::*,
-        transaction::{PlannedTransaction, tasks::TaskList},
+        transaction::{
+            PlannedTransaction,
+            progress::{StageProgress, TaskProgress, TotalProgress},
+            tasks::TaskList,
+        },
     };
 
     #[derive(Debug, Deserialize, Type)]
@@ -425,7 +429,12 @@ mod inner {
     }
 
     impl Operation {
-        pub async fn execute(self, tx: OptionalSender<(String, f32)>) -> Result<()> {
+        pub async fn execute(
+            self,
+            tx_total_progress: OptionalSender<TotalProgress>,
+            tx_stage_progress: OptionalSender<StageProgress>,
+            tx_task_progress: OptionalSender<TaskProgress>,
+        ) -> Result<()> {
             let tasks: Vec<TaskList> = match self {
                 Operation::Install(operation) => {
                     let InstallOperation { app, tasks } = *operation;
@@ -442,7 +451,12 @@ mod inner {
                 Operation::Update(operation) => operation.tasks,
             };
 
-            let transaction = PlannedTransaction::new(tasks, tx)?;
+            let transaction = PlannedTransaction::new(
+                tasks,
+                tx_total_progress,
+                tx_stage_progress,
+                tx_task_progress,
+            );
             transaction.prepare().await?.execute().await?;
 
             Ok(())

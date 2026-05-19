@@ -40,7 +40,7 @@ pub struct CopyHandle {
     dest: PathBuf,
 }
 
-pub async fn copy(from: &Path, to: &Path, tx: &OptionalSender<f32>) -> Result<CopyHandle> {
+pub async fn copy(from: &Path, to: &Path, tx: &OptionalSender<f64>) -> Result<CopyHandle> {
     let parent_path = to.parent().context("Invalid path")?;
     tokio::fs::create_dir_all(parent_path)
         .await
@@ -87,7 +87,7 @@ pub async fn copy(from: &Path, to: &Path, tx: &OptionalSender<f32>) -> Result<Co
             1000_u16
         };
         if ratio != last_ratio {
-            let _ = tx.send(f32::from(ratio) / 10.0).await;
+            let _ = tx.send(f64::from(ratio) / 10.0).await;
             last_ratio = ratio;
         }
     }

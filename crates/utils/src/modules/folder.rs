@@ -15,7 +15,7 @@ pub enum MoveHandle {
     },
 }
 
-pub async fn r#move(src: &Path, dst: &Path, tx: &OptionalSender<f32>) -> Result<MoveHandle> {
+pub async fn r#move(src: &Path, dst: &Path, tx: &OptionalSender<f64>) -> Result<MoveHandle> {
     let src_abs = std::fs::canonicalize(src).unwrap_or_else(|_| src.to_path_buf());
     let dst_parent = dst
         .parent()
@@ -47,9 +47,9 @@ pub async fn r#move(src: &Path, dst: &Path, tx: &OptionalSender<f32>) -> Result<
                                 / u128::from(info.total_bytes),
                         )
                         .unwrap_or(1000);
-                        f32::from(ratio) / 10.0
+                        f64::from(ratio) / 10.0
                     } else {
-                        100.0_f32
+                        100.0_f64
                     };
                     if let Some(sender) = &tx_clone.0 {
                         let _ = sender.blocking_send(pct);
@@ -88,7 +88,7 @@ pub struct CopyHandle {
     dest: PathBuf,
 }
 
-pub async fn copy(src: &Path, dst: &Path, tx: &OptionalSender<f32>) -> Result<CopyHandle> {
+pub async fn copy(src: &Path, dst: &Path, tx: &OptionalSender<f64>) -> Result<CopyHandle> {
     let parent_path = dst.parent().context("Invalid path")?;
     tokio::fs::create_dir_all(parent_path)
         .await
@@ -109,9 +109,9 @@ pub async fn copy(src: &Path, dst: &Path, tx: &OptionalSender<f32>) -> Result<Co
                             / u128::from(info.total_bytes),
                     )
                     .unwrap_or(1000);
-                    f32::from(ratio) / 10.0
+                    f64::from(ratio) / 10.0
                 } else {
-                    100.0_f32
+                    100.0_f64
                 };
                 if let Some(sender) = &tx_clone.0 {
                     let _ = sender.blocking_send(pct);

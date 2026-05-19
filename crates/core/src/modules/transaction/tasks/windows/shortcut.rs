@@ -2,8 +2,9 @@ use utils::windows::shortcut;
 
 use crate::{
     prelude::*,
-    transaction::tasks::{
-        Handle, HandleList, Task, TaskDirection, TaskList, impl_handle_category, impl_task_category,
+    transaction::{
+        progress::TaskProgressWeight,
+        tasks::{Handle, HandleList, Task, TaskList, impl_handle_category, impl_task_category},
     },
 };
 
@@ -11,11 +12,20 @@ use crate::{
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Shortcut {
     #[serde(rename = "shortcut.create")]
-    Create(ShortcutCreate),
+    CreateForward(ShortcutCreateForward),
+    #[serde(skip)]
+    CreateInverse(ShortcutCreateInverse),
     #[serde(rename = "shortcut.delete")]
-    Delete(ShortcutDelete),
+    DeleteForward(ShortcutDeleteForward),
+    #[serde(skip)]
+    DeleteInverse(ShortcutDeleteInverse),
 }
-impl_task_category!(Shortcut { Create, Delete });
+impl_task_category!(Shortcut {
+    CreateForward,
+    CreateInverse,
+    DeleteForward,
+    DeleteInverse
+});
 
 #[derive(Debug)]
 pub(crate) enum ShortcutHandle {
@@ -71,108 +81,102 @@ impl ShortcutPath {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ShortcutCreate {
-    #[serde(skip)]
-    direction: TaskDirection,
+pub(crate) struct ShortcutCreateForward {
     shortcut_dir_path: ShortcutPath,
     shortcut_name: String,
     shortcut_icon_path: Option<String>,
     target_path: PathBuf,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    existed_before: Option<bool>,
 }
 
 #[async_trait]
-impl Task for ShortcutCreate {
-    fn progress(&self) -> bool {
-        false
-    }
-
-    async fn get_rollback_task(self) -> Result<TaskList> {
-        match self.direction {
-            TaskDirection::Forward => {
-                let path = self
-                    .shortcut_dir_path
-                    .resolve()
-                    .context("Failed to resolve shortcut path for inverse operation")?
-                    .join(format!("{}.lnk", self.shortcut_name));
-                let existed_before = path.exists();
-
-                Ok(TaskList::Shortcut(Shortcut::Create(ShortcutCreate {
-                    direction: TaskDirection::Inverse,
-                    shortcut_dir_path: self.shortcut_dir_path,
-                    shortcut_name: self.shortcut_name,
-                    shortcut_icon_path: None,
-                    target_path: PathBuf::default(),
-                    existed_before: Some(existed_before),
-                })))
-            }
-            TaskDirection::Inverse => {
-                let existed = self.existed_before.unwrap_or(false);
-                if existed {
-                    Ok(TaskList::Shortcut(Shortcut::Create(ShortcutCreate {
-                        direction: TaskDirection::Forward,
-                        shortcut_dir_path: self.shortcut_dir_path,
-                        shortcut_name: self.shortcut_name,
-                        shortcut_icon_path: self.shortcut_icon_path,
-                        target_path: self.target_path,
-                        existed_before: None,
-                    })))
-                } else {
-                    Ok(TaskList::Shortcut(Shortcut::Delete(ShortcutDelete {
-                        direction: TaskDirection::Forward,
-                        shortcut_path: self.shortcut_dir_path,
-                        shortcut_name: self.shortcut_name,
-                        restore_target_path: None,
-                        restore_icon_path: None,
-                    })))
-                }
-            }
+impl Task for ShortcutCreateForward {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        TaskProgressWeight {
+            get_rollback_task: 0.02,
+            prepare: 0.05,
+            execute: 0.08,
         }
     }
 
-    async fn prepare(self) -> Result<HandleList> {
-        match self.direction {
-            TaskDirection::Forward => {
-                let resolved_dir = self
-                    .shortcut_dir_path
-                    .resolve()
-                    .context("Failed to resolve shortcut path")?;
+    async fn get_rollback_task(self) -> Result<TaskList> {
+        let path = self
+            .shortcut_dir_path
+            .resolve()
+            .context("Failed to resolve shortcut path for inverse operation")?
+            .join(format!("{}.lnk", self.shortcut_name));
+        let existed_before = path.exists();
 
-                let handle = shortcut::create(
-                    &resolved_dir,
-                    &self.shortcut_name,
-                    self.shortcut_icon_path.as_deref(),
-                    &self.target_path,
-                )
-                .with_context(|| {
-                    format!(
-                        "Failed to prepare shortcut creation for {} in {}",
-                        self.shortcut_name,
-                        resolved_dir.display()
-                    )
-                })?;
-                Ok(HandleList::Shortcut(ShortcutHandle::CreateForward(
-                    Box::from(CreateForwardHandle { handle }),
-                )))
-            }
-            TaskDirection::Inverse => {
-                if self.existed_before.unwrap_or(false) {
-                    Ok(HandleList::Shortcut(ShortcutHandle::CreateInverse(
-                        Box::from(CreateInverseHandle::None),
-                    )))
-                } else {
-                    Ok(HandleList::Shortcut(ShortcutHandle::CreateInverse(
-                        Box::from(CreateInverseHandle::Delete {
-                            path: self
-                                .shortcut_dir_path
-                                .resolve()
-                                .context("Failed to resolve shortcut path")?
-                                .join(format!("{}.lnk", self.shortcut_name)),
-                        }),
-                    )))
-                }
-            }
+        Ok(TaskList::Shortcut(Shortcut::CreateInverse(
+            ShortcutCreateInverse {
+                shortcut_dir_path: self.shortcut_dir_path,
+                shortcut_name: self.shortcut_name,
+                existed_before,
+            },
+        )))
+    }
+
+    async fn prepare(self) -> Result<HandleList> {
+        let resolved_dir = self
+            .shortcut_dir_path
+            .resolve()
+            .context("Failed to resolve shortcut path")?;
+
+        let handle = shortcut::create(
+            &resolved_dir,
+            &self.shortcut_name,
+            self.shortcut_icon_path.as_deref(),
+            &self.target_path,
+        )
+        .with_context(|| {
+            format!(
+                "Failed to prepare shortcut creation for {} in {}",
+                self.shortcut_name,
+                resolved_dir.display()
+            )
+        })?;
+        Ok(HandleList::Shortcut(ShortcutHandle::CreateForward(
+            Box::from(CreateForwardHandle { handle }),
+        )))
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ShortcutCreateInverse {
+    shortcut_dir_path: ShortcutPath,
+    shortcut_name: String,
+    existed_before: bool,
+}
+
+#[async_trait]
+impl Task for ShortcutCreateInverse {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        TaskProgressWeight {
+            get_rollback_task: 0.01,
+            prepare: 0.02,
+            execute: if self.existed_before { 0.01 } else { 0.03 },
+        }
+    }
+
+    async fn get_rollback_task(self) -> Result<TaskList> {
+        Ok(TaskList::Noop(crate::transaction::tasks::NoopTask))
+    }
+
+    async fn prepare(self) -> Result<HandleList> {
+        if self.existed_before {
+            Ok(HandleList::Shortcut(ShortcutHandle::CreateInverse(
+                Box::from(CreateInverseHandle::None),
+            )))
+        } else {
+            Ok(HandleList::Shortcut(ShortcutHandle::CreateInverse(
+                Box::from(CreateInverseHandle::Delete {
+                    path: self
+                        .shortcut_dir_path
+                        .resolve()
+                        .context("Failed to resolve shortcut path")?
+                        .join(format!("{}.lnk", self.shortcut_name)),
+                }),
+            )))
         }
     }
 }
@@ -215,9 +219,62 @@ impl Handle for CreateInverseHandle {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ShortcutDelete {
-    #[serde(skip)]
-    direction: TaskDirection,
+pub(crate) struct ShortcutDeleteForward {
+    shortcut_path: ShortcutPath,
+    shortcut_name: String,
+}
+
+#[async_trait]
+impl Task for ShortcutDeleteForward {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        TaskProgressWeight {
+            get_rollback_task: 0.02,
+            prepare: 0.03,
+            execute: 0.04,
+        }
+    }
+
+    async fn get_rollback_task(self) -> Result<TaskList> {
+        let path = self
+            .shortcut_path
+            .resolve()
+            .context("Failed to resolve shortcut path")?
+            .join(format!("{}.lnk", self.shortcut_name));
+
+        let restore_target_path = if path.exists() {
+            Some(PathBuf::new())
+        } else {
+            None
+        };
+
+        Ok(TaskList::Shortcut(Shortcut::DeleteInverse(
+            ShortcutDeleteInverse {
+                shortcut_path: self.shortcut_path,
+                shortcut_name: self.shortcut_name,
+                restore_target_path,
+                restore_icon_path: None,
+            },
+        )))
+    }
+
+    async fn prepare(self) -> Result<HandleList> {
+        let handle = shortcut::delete(
+            &self
+                .shortcut_path
+                .resolve()
+                .context("Failed to resolve shortcut path")?,
+            &self.shortcut_name,
+        )
+        .context("Failed to prepare shortcut deletion")?;
+        Ok(HandleList::Shortcut(ShortcutHandle::DeleteForward(
+            Box::from(DeleteForwardHandle { handle }),
+        )))
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ShortcutDeleteInverse {
     shortcut_path: ShortcutPath,
     shortcut_name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -227,76 +284,32 @@ pub(crate) struct ShortcutDelete {
 }
 
 #[async_trait]
-impl Task for ShortcutDelete {
-    fn progress(&self) -> bool {
-        false
+impl Task for ShortcutDeleteInverse {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        TaskProgressWeight {
+            get_rollback_task: 0.01,
+            prepare: 0.01,
+            execute: if self.restore_target_path.is_some() {
+                0.08
+            } else {
+                0.01
+            },
+        }
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        match self.direction {
-            TaskDirection::Forward => {
-                let path = self
-                    .shortcut_path
-                    .resolve()
-                    .context("Failed to resolve shortcut path")?
-                    .join(format!("{}.lnk", self.shortcut_name));
-
-                let restore_target_path = if path.exists() {
-                    Some(PathBuf::new())
-                } else {
-                    None
-                };
-
-                Ok(TaskList::Shortcut(Shortcut::Delete(ShortcutDelete {
-                    direction: TaskDirection::Inverse,
-                    shortcut_path: self.shortcut_path,
-                    shortcut_name: self.shortcut_name,
-                    restore_target_path,
-                    restore_icon_path: None,
-                })))
-            }
-            TaskDirection::Inverse => {
-                if self.restore_target_path.is_some() {
-                    Ok(TaskList::Shortcut(Shortcut::Create(ShortcutCreate {
-                        direction: TaskDirection::Forward,
-                        shortcut_dir_path: self.shortcut_path,
-                        shortcut_name: self.shortcut_name,
-                        shortcut_icon_path: self.restore_icon_path,
-                        target_path: self.restore_target_path.unwrap_or_default(),
-                        existed_before: None,
-                    })))
-                } else {
-                    Ok(TaskList::Shortcut(Shortcut::Delete(ShortcutDelete {
-                        direction: TaskDirection::Forward,
-                        shortcut_path: self.shortcut_path,
-                        shortcut_name: self.shortcut_name,
-                        restore_target_path: None,
-                        restore_icon_path: None,
-                    })))
-                }
-            }
-        }
+        Ok(TaskList::Noop(crate::transaction::tasks::NoopTask))
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        match self.direction {
-            TaskDirection::Forward => {
-                let handle = shortcut::delete(
-                    &self
-                        .shortcut_path
-                        .resolve()
-                        .context("Failed to resolve shortcut path")?,
-                    &self.shortcut_name,
-                )
-                .context("Failed to prepare shortcut deletion")?;
-                Ok(HandleList::Shortcut(ShortcutHandle::DeleteForward(
-                    Box::from(DeleteForwardHandle { handle }),
-                )))
-            }
-            TaskDirection::Inverse => Ok(HandleList::Shortcut(ShortcutHandle::DeleteInverse(
-                Box::from(DeleteInverseHandle {}),
-            ))),
-        }
+        Ok(HandleList::Shortcut(ShortcutHandle::DeleteInverse(
+            Box::from(DeleteInverseHandle {
+                shortcut_path: self.shortcut_path,
+                shortcut_name: self.shortcut_name,
+                restore_target_path: self.restore_target_path,
+                restore_icon_path: self.restore_icon_path,
+            }),
+        )))
     }
 }
 
@@ -316,11 +329,30 @@ impl Handle for DeleteForwardHandle {
 }
 
 #[derive(Debug)]
-pub(crate) struct DeleteInverseHandle {}
+pub(crate) struct DeleteInverseHandle {
+    shortcut_path: ShortcutPath,
+    shortcut_name: String,
+    restore_target_path: Option<PathBuf>,
+    restore_icon_path: Option<String>,
+}
 
 #[async_trait]
 impl Handle for DeleteInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
+        if let Some(target_path) = self.restore_target_path {
+            let resolved_dir = self
+                .shortcut_path
+                .resolve()
+                .context("Failed to resolve shortcut path")?;
+            let handle = shortcut::create(
+                &resolved_dir,
+                &self.shortcut_name,
+                self.restore_icon_path.as_deref(),
+                &target_path,
+            )
+            .context("Failed to prepare shortcut restore")?;
+            handle.commit().context("Failed to restore shortcut")?;
+        }
         Ok(())
     }
 }

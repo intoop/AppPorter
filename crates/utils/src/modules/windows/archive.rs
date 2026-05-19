@@ -173,12 +173,12 @@ pub fn parse_7z_output(output: &str) -> Vec<String> {
     result
 }
 
-fn parse_7z_progress(output: &str) -> Option<f32> {
+fn parse_7z_progress(output: &str) -> Option<f64> {
     let percent_str = output.split('%').next()?;
     let value_str = percent_str
         .rsplit_once(' ')
         .map_or(percent_str.trim(), |(_, right)| right.trim());
-    value_str.parse::<f32>().ok()
+    value_str.parse::<f64>().ok()
 }
 
 #[must_use]
@@ -199,7 +199,7 @@ pub struct ExtractHandle {
 pub async fn extract_all(
     archive_path: &Path,
     output_path: &Path,
-    tx: &OptionalSender<f32>,
+    tx: &OptionalSender<f64>,
     password: Option<&str>,
 ) -> Result<ExtractHandle> {
     let path_7z = get_7z_path().await?;

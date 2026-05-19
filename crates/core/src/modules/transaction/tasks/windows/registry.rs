@@ -2,8 +2,9 @@ use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
 use crate::{
     prelude::*,
-    transaction::tasks::{
-        Handle, HandleList, Task, TaskDirection, TaskList, impl_handle_category, impl_task_category,
+    transaction::{
+        progress::TaskProgressWeight,
+        tasks::{Handle, HandleList, Task, TaskList, impl_handle_category, impl_task_category},
     },
 };
 
@@ -11,11 +12,20 @@ use crate::{
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Registry {
     #[serde(rename = "registry.create")]
-    Create(RegistryCreate),
+    CreateForward(RegistryCreateForward),
+    #[serde(skip)]
+    CreateInverse(RegistryCreateInverse),
     #[serde(rename = "registry.remove")]
-    Remove(RegistryRemove),
+    RemoveForward(RegistryRemoveForward),
+    #[serde(skip)]
+    RemoveInverse(RegistryRemoveInverse),
 }
-impl_task_category!(Registry { Create, Remove });
+impl_task_category!(Registry {
+    CreateForward,
+    CreateInverse,
+    RemoveForward,
+    RemoveInverse
+});
 
 #[derive(Debug)]
 pub(crate) enum RegistryHandle {
@@ -85,126 +95,99 @@ impl RegistryKeyPath {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct RegistryCreate {
-    #[serde(skip)]
-    direction: TaskDirection,
+pub(crate) struct RegistryCreateForward {
     key_path: RegistryKeyPath,
     value: Vec<(String, String)>,
 }
 
 #[async_trait]
-impl Task for RegistryCreate {
-    fn progress(&self) -> bool {
-        false
+impl Task for RegistryCreateForward {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        let value_weight = registry_value_weight(self.value.len());
+
+        TaskProgressWeight {
+            get_rollback_task: value_weight,
+            prepare: 0.01,
+            execute: value_weight,
+        }
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        match self.direction {
-            TaskDirection::Forward => {
-                let key_opt = self.key_path.open();
-                let mut old_values = Vec::new();
-                let key_existed_before = key_opt.is_some();
+        let key_opt = self.key_path.open();
+        let mut old_values = Vec::new();
+        let key_existed_before = key_opt.is_some();
 
-                if let Some(key) = key_opt {
-                    for (k, _) in &self.value {
-                        let old_val = key.get_string(k).ok();
-                        old_values.push((k.clone(), old_val));
-                    }
-                }
-
-                Ok(TaskList::Registry(Registry::Create(RegistryCreate {
-                    direction: TaskDirection::Inverse,
-                    key_path: self.key_path,
-                    value: vec![
-                        ("__key_existed".to_owned(), key_existed_before.to_string()),
-                        (
-                            "__old_values".to_owned(),
-                            serde_json::to_string(&old_values)?,
-                        ),
-                    ],
-                })))
-            }
-            TaskDirection::Inverse => {
-                let key_existed_before = self
-                    .value
-                    .iter()
-                    .find(|(k, _)| k == "__key_existed")
-                    .and_then(|(_, v)| v.parse::<bool>().ok())
-                    .unwrap_or(false);
-
-                let old_values: Vec<(String, Option<String>)> = self
-                    .value
-                    .iter()
-                    .find(|(k, _)| k == "__old_values")
-                    .and_then(|(_, v)| serde_json::from_str(v).ok())
-                    .unwrap_or_default();
-
-                if key_existed_before {
-                    let restore_values: Vec<(String, String)> = old_values
-                        .into_iter()
-                        .filter_map(|(k, v)| v.map(|val| (k, val)))
-                        .collect();
-
-                    Ok(TaskList::Registry(Registry::Create(RegistryCreate {
-                        direction: TaskDirection::Forward,
-                        key_path: self.key_path,
-                        value: restore_values,
-                    })))
-                } else {
-                    Ok(TaskList::Registry(Registry::Remove(RegistryRemove {
-                        direction: TaskDirection::Forward,
-                        key_path: self.key_path,
-                    })))
-                }
+        if let Some(key) = key_opt {
+            for (k, _) in &self.value {
+                let old_val = key.get_string(k).ok();
+                old_values.push((k.clone(), old_val));
             }
         }
+
+        Ok(TaskList::Registry(Registry::CreateInverse(
+            RegistryCreateInverse {
+                key_path: self.key_path,
+                old_values,
+                key_existed_before,
+            },
+        )))
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        match self.direction {
-            TaskDirection::Forward => Ok(HandleList::Registry(RegistryHandle::CreateForward(
-                Box::from(CreateForwardHandle { task: self }),
-            ))),
-            TaskDirection::Inverse => {
-                let key_existed_before = self
-                    .value
-                    .iter()
-                    .find(|(k, _)| k == "__key_existed")
-                    .and_then(|(_, v)| v.parse::<bool>().ok())
-                    .unwrap_or(false);
+        Ok(HandleList::Registry(RegistryHandle::CreateForward(
+            Box::from(CreateForwardHandle { task: self }),
+        )))
+    }
+}
 
-                let old_values: Vec<(String, Option<String>)> = self
-                    .value
-                    .iter()
-                    .find(|(k, _)| k == "__old_values")
-                    .and_then(|(_, v)| serde_json::from_str(v).ok())
-                    .unwrap_or_default();
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RegistryCreateInverse {
+    key_path: RegistryKeyPath,
+    old_values: Vec<(String, Option<String>)>,
+    key_existed_before: bool,
+}
 
-                Ok(HandleList::Registry(RegistryHandle::CreateInverse(
-                    Box::from(CreateInverseHandle {
-                        key_path: self.key_path,
-                        old_values,
-                        key_existed_before,
-                    }),
-                )))
-            }
+#[async_trait]
+impl Task for RegistryCreateInverse {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        let value_weight = registry_value_weight(self.old_values.len());
+
+        TaskProgressWeight {
+            get_rollback_task: 0.01,
+            prepare: 0.01,
+            execute: if self.key_existed_before {
+                value_weight
+            } else {
+                0.08
+            },
         }
+    }
+
+    async fn get_rollback_task(self) -> Result<TaskList> {
+        Ok(TaskList::Noop(crate::transaction::tasks::NoopTask))
+    }
+
+    async fn prepare(self) -> Result<HandleList> {
+        Ok(HandleList::Registry(RegistryHandle::CreateInverse(
+            Box::from(CreateInverseHandle {
+                key_path: self.key_path,
+                old_values: self.old_values,
+                key_existed_before: self.key_existed_before,
+            }),
+        )))
     }
 }
 
 #[derive(Debug)]
 pub(crate) struct CreateForwardHandle {
-    task: RegistryCreate,
+    task: RegistryCreateForward,
 }
 
 #[async_trait]
 impl Handle for CreateForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        let RegistryCreate {
-            direction: _,
-            key_path,
-            value,
-        } = self.task;
+        let RegistryCreateForward { key_path, value } = self.task;
 
         let key = key_path
             .create()
@@ -264,78 +247,85 @@ impl Handle for CreateInverseHandle {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct RegistryRemove {
-    #[serde(skip)]
-    direction: TaskDirection,
+pub(crate) struct RegistryRemoveForward {
     key_path: RegistryKeyPath,
 }
 
 #[async_trait]
-impl Task for RegistryRemove {
-    fn progress(&self) -> bool {
-        false
+impl Task for RegistryRemoveForward {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        TaskProgressWeight {
+            get_rollback_task: 0.15,
+            prepare: 0.01,
+            execute: 0.12,
+        }
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        match self.direction {
-            TaskDirection::Forward => {
-                let key_opt = self.key_path.open();
-                let mut old_values = Vec::new();
-                let key_existed_before = key_opt.is_some();
+        let key_opt = self.key_path.open();
+        let mut old_values = Vec::new();
+        let key_existed_before = key_opt.is_some();
 
-                if let Some(key) = key_opt
-                    && let Ok(value_names) = key.keys()
-                {
-                    for value_name in value_names {
-                        if let Ok(val) = key.get_string(&value_name) {
-                            old_values.push((value_name, Some(val)));
-                        }
-                    }
+        if let Some(key) = key_opt
+            && let Ok(value_names) = key.keys()
+        {
+            for value_name in value_names {
+                if let Ok(val) = key.get_string(&value_name) {
+                    old_values.push((value_name, Some(val)));
                 }
-
-                Ok(TaskList::Registry(Registry::Create(RegistryCreate {
-                    direction: TaskDirection::Inverse,
-                    key_path: self.key_path,
-                    value: vec![
-                        ("__key_existed".to_owned(), key_existed_before.to_string()),
-                        (
-                            "__old_values".to_owned(),
-                            serde_json::to_string(&old_values)?,
-                        ),
-                    ],
-                })))
             }
-            TaskDirection::Inverse => Ok(TaskList::Registry(Registry::Remove(RegistryRemove {
-                direction: TaskDirection::Forward,
-                key_path: self.key_path,
-            }))),
         }
+
+        Ok(TaskList::Registry(Registry::CreateInverse(
+            RegistryCreateInverse {
+                key_path: self.key_path,
+                old_values,
+                key_existed_before,
+            },
+        )))
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        match self.direction {
-            TaskDirection::Forward => Ok(HandleList::Registry(RegistryHandle::RemoveForward(
-                Box::from(RemoveForwardHandle { task: self }),
-            ))),
-            TaskDirection::Inverse => Ok(HandleList::Registry(RegistryHandle::RemoveInverse(
-                Box::from(RemoveInverseHandle {}),
-            ))),
+        Ok(HandleList::Registry(RegistryHandle::RemoveForward(
+            Box::from(RemoveForwardHandle { task: self }),
+        )))
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RegistryRemoveInverse;
+
+#[async_trait]
+impl Task for RegistryRemoveInverse {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        TaskProgressWeight {
+            get_rollback_task: 0.01,
+            prepare: 0.01,
+            execute: 0.01,
         }
+    }
+
+    async fn get_rollback_task(self) -> Result<TaskList> {
+        Ok(TaskList::Noop(crate::transaction::tasks::NoopTask))
+    }
+
+    async fn prepare(self) -> Result<HandleList> {
+        Ok(HandleList::Registry(RegistryHandle::RemoveInverse(
+            Box::from(RemoveInverseHandle {}),
+        )))
     }
 }
 
 #[derive(Debug)]
 pub(crate) struct RemoveForwardHandle {
-    task: RegistryRemove,
+    task: RegistryRemoveForward,
 }
 
 #[async_trait]
 impl Handle for RemoveForwardHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        let RegistryRemove {
-            direction: _,
-            key_path,
-        } = self.task;
+        let RegistryRemoveForward { key_path } = self.task;
 
         let path = key_path.path();
         match key_path.scope() {
@@ -355,4 +345,10 @@ impl Handle for RemoveInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         Ok(())
     }
+}
+
+fn registry_value_weight(value_count: usize) -> f64 {
+    let capped_value_count = u32::try_from(value_count.min(32)).unwrap_or(32);
+
+    0.03 + f64::from(capped_value_count) * 0.01
 }

@@ -11,26 +11,18 @@ pub(crate) use other as implementations;
 #[cfg(windows)]
 pub(crate) use windows as implementations;
 
-use crate::prelude::*;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum TaskDirection {
-    #[default]
-    Forward,
-    Inverse,
-}
+use crate::{prelude::*, transaction::progress::TaskProgressWeight};
 
 #[async_trait]
 pub(crate) trait Task: Send + Sync + Debug {
-    fn progress(&self) -> bool;
+    fn progress_weight(&self) -> TaskProgressWeight;
     async fn get_rollback_task(self) -> Result<TaskList>;
     async fn prepare(self) -> Result<HandleList>;
 }
 
 #[async_trait]
 pub(crate) trait TaskEnum: Send + Sync + Debug {
-    fn progress(&self) -> bool;
+    fn progress_weight(&self) -> TaskProgressWeight;
     async fn get_rollback_task(self) -> Result<TaskList>;
     async fn prepare(self) -> Result<HandleList>;
 }
@@ -39,9 +31,9 @@ macro_rules! impl_task_category {
     ($category:ty { $($variant:ident),+ $(,)? }) => {
         #[async_trait]
         impl crate::transaction::tasks::TaskEnum for $category {
-            fn progress(&self) -> bool {
+            fn progress_weight(&self) -> crate::transaction::tasks::TaskProgressWeight {
                 match self {
-                    $(Self::$variant(task) => task.progress(),)+
+                    $(Self::$variant(task) => task.progress_weight(),)+
                 }
             }
 
@@ -73,9 +65,9 @@ macro_rules! impl_task_list {
 
         #[async_trait]
         impl crate::transaction::tasks::TaskEnum for $category_list {
-            fn progress(&self) -> bool {
+            fn progress_weight(&self) -> crate::transaction::tasks::TaskProgressWeight {
                 match self {
-                    $(Self::$variant(category) => category.progress(),)+
+                    $(Self::$variant(category) => category.progress_weight(),)+
                 }
             }
 
@@ -147,8 +139,12 @@ pub(crate) struct NoopTask;
 
 #[async_trait]
 impl Task for NoopTask {
-    fn progress(&self) -> bool {
-        false
+    fn progress_weight(&self) -> TaskProgressWeight {
+        TaskProgressWeight {
+            get_rollback_task: 0.0,
+            prepare: 0.0,
+            execute: 0.0,
+        }
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {

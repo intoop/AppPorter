@@ -3,11 +3,8 @@ use utils::windows::archive;
 use crate::{
     prelude::*,
     transaction::{
-        progress,
-        tasks::{
-            Handle, HandleList, Task, TaskDirection, TaskList, impl_handle_category,
-            impl_task_category,
-        },
+        progress::{self, TaskProgressWeight},
+        tasks::{Handle, HandleList, Task, TaskList, impl_handle_category, impl_task_category},
     },
 };
 
@@ -15,9 +12,14 @@ use crate::{
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Archive {
     #[serde(rename = "archive.extract")]
-    Extract(Extract),
+    ExtractForward(ExtractForward),
+    #[serde(skip)]
+    ExtractInverse(ExtractInverse),
 }
-impl_task_category!(Archive { Extract });
+impl_task_category!(Archive {
+    ExtractForward,
+    ExtractInverse
+});
 
 #[derive(Debug)]
 pub(crate) enum ArchiveHandle {
@@ -31,79 +33,82 @@ impl_handle_category!(ArchiveHandle {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Extract {
-    #[serde(skip)]
-    direction: TaskDirection,
+pub(crate) struct ExtractForward {
     archive_path: PathBuf,
     destination_path: PathBuf,
     password: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    rollback_existed_before: Option<bool>,
 }
 
 #[async_trait]
-impl Task for Extract {
-    fn progress(&self) -> bool {
-        self.direction == TaskDirection::Forward
+impl Task for ExtractForward {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        TaskProgressWeight {
+            get_rollback_task: 0.02,
+            prepare: file_io_weight(&self.archive_path),
+            execute: if self.destination_path.exists() {
+                path_io_weight(&self.destination_path).max(0.15)
+            } else {
+                0.04
+            },
+        }
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        match self.direction {
-            TaskDirection::Forward => {
-                let existed_before = self.destination_path.exists();
-                Ok(TaskList::Archive(Archive::Extract(Extract {
-                    direction: TaskDirection::Inverse,
-                    archive_path: PathBuf::default(),
-                    destination_path: self.destination_path.clone(),
-                    password: None,
-                    rollback_existed_before: Some(existed_before),
-                })))
-            }
-            TaskDirection::Inverse => {
-                let existed_before = self.rollback_existed_before.unwrap_or(true);
-
-                if existed_before {
-                    Ok(TaskList::Archive(Archive::Extract(Extract {
-                        direction: TaskDirection::Forward,
-                        archive_path: self.archive_path.clone(),
-                        destination_path: self.destination_path.clone(),
-                        password: None,
-                        rollback_existed_before: None,
-                    })))
-                } else {
-                    Ok(TaskList::Noop(crate::transaction::tasks::NoopTask))
-                }
-            }
-        }
+        let destination_path = self.destination_path;
+        let existed_before = destination_path.exists();
+        Ok(TaskList::Archive(Archive::ExtractInverse(ExtractInverse {
+            destination_path,
+            existed_before,
+        })))
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        match self.direction {
-            TaskDirection::Forward => {
-                let handle = archive::extract_all(
-                    &self.archive_path,
-                    &self.destination_path,
-                    &progress::SENDER.get(),
-                    self.password.as_deref(),
-                )
-                .await
-                .with_context(|| {
-                    format!("Failed to extract archive {}", self.archive_path.display())
-                })?;
-                Ok(HandleList::Archive(ArchiveHandle::ExtractForward(
-                    Box::from(ExtractForwardHandle { handle }),
-                )))
-            }
-            TaskDirection::Inverse => {
-                let existed_before = self.rollback_existed_before.unwrap_or(true);
-                Ok(HandleList::Archive(ArchiveHandle::ExtractInverse(
-                    Box::from(ExtractInverseHandle {
-                        existed_before,
-                        destination_path: self.destination_path.clone(),
-                    }),
-                )))
-            }
+        let handle = archive::extract_all(
+            &self.archive_path,
+            &self.destination_path,
+            &progress::PROGRESS.get_sender()?,
+            self.password.as_deref(),
+        )
+        .await
+        .with_context(|| format!("Failed to extract archive {}", self.archive_path.display()))?;
+        Ok(HandleList::Archive(ArchiveHandle::ExtractForward(
+            Box::from(ExtractForwardHandle { handle }),
+        )))
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ExtractInverse {
+    destination_path: PathBuf,
+    existed_before: bool,
+}
+
+#[async_trait]
+impl Task for ExtractInverse {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        TaskProgressWeight {
+            get_rollback_task: 0.01,
+            prepare: 0.01,
+            execute: if self.existed_before {
+                0.01
+            } else {
+                path_io_weight(&self.destination_path)
+            },
         }
+    }
+
+    async fn get_rollback_task(self) -> Result<TaskList> {
+        Ok(TaskList::Noop(crate::transaction::tasks::NoopTask))
+    }
+
+    async fn prepare(self) -> Result<HandleList> {
+        Ok(HandleList::Archive(ArchiveHandle::ExtractInverse(
+            Box::from(ExtractInverseHandle {
+                existed_before: self.existed_before,
+                destination_path: self.destination_path,
+            }),
+        )))
     }
 }
 
@@ -146,4 +151,49 @@ impl Handle for ExtractInverseHandle {
         }
         Ok(())
     }
+}
+
+fn io_weight_for_bytes(bytes: u64) -> f64 {
+    const FULL_WEIGHT_BYTES: u32 = 256 * 1024 * 1024;
+
+    let capped_bytes =
+        u32::try_from(bytes.min(u64::from(FULL_WEIGHT_BYTES))).unwrap_or(FULL_WEIGHT_BYTES);
+
+    (f64::from(capped_bytes) / f64::from(FULL_WEIGHT_BYTES)).clamp(0.08, 1.0)
+}
+
+fn file_io_weight(path: &Path) -> f64 {
+    std::fs::metadata(path).map_or(0.5, |metadata| io_weight_for_bytes(metadata.len()).max(0.2))
+}
+
+fn path_io_weight(path: &Path) -> f64 {
+    const LIMIT_BYTES: u64 = 256 * 1024 * 1024;
+
+    let mut total = 0_u64;
+    let mut pending = vec![path.to_path_buf()];
+
+    while let Some(current) = pending.pop() {
+        if total >= LIMIT_BYTES {
+            return 1.0;
+        }
+
+        let Ok(metadata) = std::fs::metadata(&current) else {
+            continue;
+        };
+
+        if metadata.is_file() {
+            total = total.saturating_add(metadata.len());
+            continue;
+        }
+
+        if metadata.is_dir()
+            && let Ok(entries) = std::fs::read_dir(&current)
+        {
+            for entry in entries.flatten() {
+                pending.push(entry.path());
+            }
+        }
+    }
+
+    io_weight_for_bytes(total)
 }
