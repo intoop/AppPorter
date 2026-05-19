@@ -29,15 +29,15 @@ export type ArchiveEntryInput = {
 
 export type Dir = { "dir.copy": DirCopy } | { "dir.move": DirMove } | { "dir.delete": DirDelete };
 
-export type DirCopy = { from: string; to: string; toExistedBefore?: boolean | null };
+export type DirCopy = { from: string; to: string };
 
-export type DirDelete = { path: string; pathExistedBefore?: boolean | null };
+export type DirDelete = { path: string };
 
 export type DirEntry = Record<string, never>;
 
 export type DirEntryInput = { path: string; parentPath: string; name: string };
 
-export type DirMove = { from: string; to: string; toExistedBefore?: boolean | null };
+export type DirMove = { from: string; to: string };
 
 export type Entries = {
     file: FileEntry | null;
@@ -70,16 +70,11 @@ export type EntryPointTarget =
 
 export type ExecutableType = "gui" | "cli";
 
-export type Extract = {
-    archivePath: string;
-    destinationPath: string;
-    password: string | null;
-    rollbackExistedBefore?: boolean | null;
-};
+export type Extract = { archivePath: string; destinationPath: string; password: string | null };
 
 export type File = { "file.copy": FileCopy };
 
-export type FileCopy = { from: string; to: string; toExistedBefore?: boolean | null };
+export type FileCopy = { from: string; to: string };
 
 export type FileEntry = { supportedExtensions: string[] };
 
@@ -122,15 +117,9 @@ export type PathShimAdd = {
     name: string;
     targetPath: string;
     isGui: boolean;
-    existedBefore?: boolean | null;
 };
 
-export type PathShimDelete = {
-    scope: Scope;
-    mainLibraryPath: string;
-    name: string;
-    restoreInfo?: [string, boolean] | null;
-};
+export type PathShimDelete = { scope: Scope; mainLibraryPath: string; name: string };
 
 export type Registry =
     | { "registry.create": RegistryCreate }
@@ -157,15 +146,9 @@ export type ShortcutCreate = {
     shortcutName: string;
     shortcutIconPath: string | null;
     targetPath: string;
-    existedBefore?: boolean | null;
 };
 
-export type ShortcutDelete = {
-    shortcutPath: ShortcutPath;
-    shortcutName: string;
-    restoreTargetPath?: string | null;
-    restoreIconPath?: string | null;
-};
+export type ShortcutDelete = { shortcutPath: ShortcutPath; shortcutName: string };
 
 export type ShortcutPath =
     | "desktop"

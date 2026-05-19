@@ -81,6 +81,7 @@ impl ShortcutPath {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "ShortcutCreate")]
 pub(crate) struct ShortcutCreateForward {
     shortcut_dir_path: ShortcutPath,
     shortcut_name: String,
@@ -219,6 +220,7 @@ impl Handle for CreateInverseHandle {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "ShortcutDelete")]
 pub(crate) struct ShortcutDeleteForward {
     shortcut_path: ShortcutPath,
     shortcut_name: String,

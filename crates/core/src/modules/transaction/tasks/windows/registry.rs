@@ -95,6 +95,7 @@ impl RegistryKeyPath {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "RegistryCreate")]
 pub(crate) struct RegistryCreateForward {
     key_path: RegistryKeyPath,
     value: Vec<(String, String)>,
@@ -247,6 +248,7 @@ impl Handle for CreateInverseHandle {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "RegistryRemove")]
 pub(crate) struct RegistryRemoveForward {
     key_path: RegistryKeyPath,
 }

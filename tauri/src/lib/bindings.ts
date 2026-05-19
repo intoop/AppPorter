@@ -136,11 +136,11 @@ export type Config = Section[];
 export type ConfigResult = { state: JsonValue; config: JsonValue };
 export type ConfigState = { state: JsonValue; config: Config };
 export type Dir = { "dir.copy": DirCopy } | { "dir.move": DirMove } | { "dir.delete": DirDelete };
-export type DirCopy = { from: string; to: string; toExistedBefore?: boolean | null };
-export type DirDelete = { path: string; pathExistedBefore?: boolean | null };
+export type DirCopy = { from: string; to: string };
+export type DirDelete = { path: string };
 export type DirEntry = Record<string, never>;
 export type DirEntryInput = { path: string; parentPath: string; name: string };
-export type DirMove = { from: string; to: string; toExistedBefore?: boolean | null };
+export type DirMove = { from: string; to: string };
 export type Disk = {
     mountPoint: string;
     diskType: string;
@@ -188,14 +188,9 @@ export type ExeDetails = {
     executableType: ExecutableType;
 };
 export type ExecutableType = "gui" | "cli";
-export type Extract = {
-    archivePath: string;
-    destinationPath: string;
-    password: string | null;
-    rollbackExistedBefore?: boolean | null;
-};
+export type Extract = { archivePath: string; destinationPath: string; password: string | null };
 export type File = { "file.copy": FileCopy };
-export type FileCopy = { from: string; to: string; toExistedBefore?: boolean | null };
+export type FileCopy = { from: string; to: string };
 export type FileEntry = { supportedExtensions: string[] };
 export type FileEntryInput = { path: string; parentPath: string; name: string; extension: string };
 export type FileTreeNode = {
@@ -270,14 +265,8 @@ export type PathShimAdd = {
     name: string;
     targetPath: string;
     isGui: boolean;
-    existedBefore?: boolean | null;
 };
-export type PathShimDelete = {
-    scope: Scope;
-    mainLibraryPath: string;
-    name: string;
-    restoreInfo?: [string, boolean] | null;
-};
+export type PathShimDelete = { scope: Scope; mainLibraryPath: string; name: string };
 export type Porter = { identifier: string; metadata: Metadata; entries: Entries; script: string };
 export type Preferences = { install_preferences: InstallPreferences };
 export type Registry =
@@ -311,14 +300,8 @@ export type ShortcutCreate = {
     shortcutName: string;
     shortcutIconPath: string | null;
     targetPath: string;
-    existedBefore?: boolean | null;
 };
-export type ShortcutDelete = {
-    shortcutPath: ShortcutPath;
-    shortcutName: string;
-    restoreTargetPath?: string | null;
-    restoreIconPath?: string | null;
-};
+export type ShortcutDelete = { shortcutPath: ShortcutPath; shortcutName: string };
 export type ShortcutPath =
     | "desktop"
     | { startMenu: { scope: Scope; id: string } }

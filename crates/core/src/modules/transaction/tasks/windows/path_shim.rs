@@ -44,6 +44,7 @@ impl_handle_category!(PathShimHandle {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "PathShimAdd")]
 pub(crate) struct PathShimAddForward {
     scope: Scope,
     main_library_path: PathBuf,
@@ -194,6 +195,7 @@ impl Handle for AddInverseHandle {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "PathShimDelete")]
 pub(crate) struct PathShimDeleteForward {
     scope: Scope,
     main_library_path: PathBuf,

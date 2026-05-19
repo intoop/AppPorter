@@ -36,6 +36,7 @@ impl_handle_category!(FileHandle {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "FileCopy")]
 pub(crate) struct FileCopyForward {
     from: PathBuf,
     to: PathBuf,
