@@ -77,12 +77,11 @@
 
             if (porters.length === 1) {
                 const porter = porters[0];
-                const draft = {
+                const draft: InstallDraft = {
                     porter,
                     entryInput,
                     configResult: null,
-                } satisfies InstallDraft;
-                void draft;
+                };
             } else {
                 pendingEntryInput = entryInput;
                 matchedPorters = porters;

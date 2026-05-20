@@ -55,14 +55,14 @@ mod inner {
     #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase", tag = "kind")]
     pub(crate) enum EntryPointTarget {
+        #[serde(rename_all = "camelCase")]
         Command {
             command: String,
             arguments: Vec<String>,
             working_directory: Option<PathBuf>,
             executable_type: ExecutableType,
         },
-        Url {
-            url: String,
-        },
+        #[serde(rename_all = "camelCase")]
+        Url { url: String },
     }
 }

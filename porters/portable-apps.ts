@@ -233,7 +233,7 @@ export class Install {
         }
 
         return {
-            newApp: {
+            app: {
                 id: appId,
                 name: configResult.name,
                 icon: null,
@@ -243,10 +243,13 @@ export class Install {
                     {
                         name: configResult.name,
                         target: {
+                            kind: "command",
                             command: targetPath,
+                            arguments: [],
+                            workingDirectory: null,
                             executableType: configResult.executableType,
                         },
-                        is_primary: true,
+                        isPrimary: true,
                     },
                 ],
             },

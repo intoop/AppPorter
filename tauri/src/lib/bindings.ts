@@ -176,8 +176,8 @@ export type EntryPointTarget =
           kind: "command";
           command: string;
           arguments: string[];
-          working_directory: string | null;
-          executable_type: ExecutableType;
+          workingDirectory: string | null;
+          executableType: ExecutableType;
       }
     | { kind: "url"; url: string };
 export type ExeDetails = {
