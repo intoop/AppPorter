@@ -1,47 +1,33 @@
-import prettier from "eslint-config-prettier";
-import { includeIgnoreFile } from "@eslint/compat";
 import js from "@eslint/js";
+import prettier from "eslint-config-prettier";
 import svelte from "eslint-plugin-svelte";
 import globals from "globals";
+import { defineConfig, includeIgnoreFile } from "eslint/config";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-eslint";
-import svelteConfig from "./tauri/svelte.config.js";
-import { defineConfig } from "eslint/config";
-
-const gitignorePath = fileURLToPath(new URL(".gitignore", import.meta.url));
 
 export default defineConfig([
-    includeIgnoreFile(gitignorePath),
+    includeIgnoreFile(fileURLToPath(new URL(".gitignore", import.meta.url))),
     {
-        ignores: [
-            "**/src-tauri/**",
-            "**/target/**",
-            "**/*.rs",
-            "**/crates/**",
-            "**/lib/components/ui/**",
-        ],
+        ignores: ["**/crates/**", "**/src-tauri/**", "**/*.rs", "**/lib/components/ui/**"],
     },
     js.configs.recommended,
     ...ts.configs.recommended,
     ...svelte.configs.recommended,
-    prettier,
-    ...svelte.configs.prettier,
-    {
-        languageOptions: {
-            globals: { ...globals.browser, ...globals.node },
-        },
-        rules: {
-            "no-undef": "off",
-        },
-    },
     {
         files: ["**/*.svelte", "**/*.svelte.ts", "**/*.svelte.js"],
         languageOptions: {
             parserOptions: {
-                projectService: true,
-                extraFileExtensions: [".svelte"],
                 parser: ts.parser,
-                svelteConfig,
+            },
+        },
+    },
+    prettier,
+    ...svelte.configs.prettier,
+    {
+        languageOptions: {
+            globals: {
+                ...globals.node,
             },
         },
         rules: {
