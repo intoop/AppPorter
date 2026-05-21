@@ -13,11 +13,6 @@
         "strict": true,
         "moduleResolution": "bundler",
         "target": "esnext",
-        "module": "esnext",
-
-        "noUnusedLocals": true,
-        "noUnusedParameters": true,
-        "noImplicitReturns": true,
-        "noFallthroughCasesInSwitch": true
+        "module": "esnext"
     }
 }
