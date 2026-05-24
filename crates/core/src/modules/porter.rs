@@ -22,7 +22,7 @@ mod inner {
         prelude::*,
     };
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Default, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct Porter {
         pub(crate) identifier: String,
@@ -32,7 +32,7 @@ mod inner {
         pub(crate) script: String,
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Default, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct Metadata {
         pub(crate) name: String,

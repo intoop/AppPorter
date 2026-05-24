@@ -12,7 +12,7 @@ pub fn export() {
         .register::<crate::porter::Metadata>()
         .register::<crate::entry::Entries>()
         .register::<crate::entry::EntryInput>()
-        .register::<crate::app::App>()
+        .register::<crate::app::NewApp>()
         .register::<crate::operation::Operation>();
 
     specta_typescript::Typescript::default()

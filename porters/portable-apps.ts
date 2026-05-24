@@ -233,8 +233,7 @@ export class Install {
         }
 
         return {
-            app: {
-                id: appId,
+            newApp: {
                 name: configResult.name,
                 icon: null,
                 publisher: configResult.publisher,

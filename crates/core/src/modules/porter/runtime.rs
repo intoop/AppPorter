@@ -93,7 +93,7 @@ pub(crate) fn load_porter_module<'js>(
     let mut transformed = String::with_capacity(porter_script.len());
 
     for line in porter_script.lines() {
-        if line.contains("porter-sdk/types")
+        if (line.contains("porter-sdk/types") || is_porter_sdk_import(line))
             && let (Some(start), Some(end)) = (line.find('{'), line.rfind('}'))
         {
             let names = line[start + 1..end].trim();
@@ -117,4 +117,9 @@ pub(crate) fn load_porter_module<'js>(
     js_ctx.e(promise.finish::<()>())?;
 
     js_ctx.e(module.namespace())
+}
+
+fn is_porter_sdk_import(line: &str) -> bool {
+    (line.contains("from \"porter-sdk\"") || line.contains("from 'porter-sdk'"))
+        && !line.contains("porter-sdk/")
 }

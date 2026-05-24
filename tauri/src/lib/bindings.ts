@@ -217,7 +217,7 @@ export type InstallDraft = {
     entryInput: EntryInput | null;
     configResult: ConfigResult | null;
 };
-export type InstallOperation = { app: App; tasks: Task[] };
+export type InstallOperation = { newApp: NewApp; tasks: Task[] };
 export type InstallOptions = {
     installPath: string | null;
     desktopShortcut: boolean | null;
@@ -249,6 +249,13 @@ export type ModifyDraft = { porter: Porter; appId: string; configResult: ConfigR
 export type ModifyOperation = { appId: string; tasks: Task[] };
 export type NameEntry = { supportedNames: string[]; supportSearchFn: boolean };
 export type NameEntryInput = { name: string; version: string | null };
+export type NewApp = {
+    name: string;
+    icon: string | null;
+    publisher: string | null;
+    version: string | null;
+    entryPoints: EntryPoint[];
+};
 export type NoopTask = null;
 export type Operation =
     | { install: InstallOperation }

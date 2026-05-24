@@ -9,7 +9,7 @@ mod inner {
     use serde_json::Value as JsonValue;
 
     use crate::{
-        app::{App, AppDatabase},
+        app::{App, AppDatabase, NewApp},
         entry::EntryInput,
         porter::{ConfigResult, ConfigState, JsCtxExt as _, JsRuntime, Porter, load_porter_module},
         prelude::*,
@@ -106,7 +106,7 @@ mod inner {
                         entry_input,
                         config_result,
                     } = *install;
-                    let (app, tasks) = runtime
+                    let (new_app, tasks) = runtime
                         .with(|js_ctx| {
                             let porter_module = load_porter_module(&js_ctx, &porter.script, true)?;
                             js_ctx.globals().set("__porterModule", porter_module.clone())?;
@@ -143,16 +143,13 @@ mod inner {
                                 "(async () => { const C = globalThis.__porterModule.Install; const i = new C(); const r = await i.plan(JSON.parse(globalThis.__planEntryInput), JSON.parse(globalThis.__planConfigResult), JSON.parse(globalThis.__planConfigState)); return JSON.stringify(r); })()".to_owned(),
                             )?;
 
-                            Ok((result.app, result.tasks))
+                            Ok((result.new_app, result.tasks))
                         })
                         .await?;
 
-                    let mut app = app;
-                    app.porter_identifier = porter.identifier;
-                    app.porter_version = porter.metadata.version;
-
                     Ok(Operation::Install(Box::new(InstallOperation {
-                        app,
+                        porter,
+                        new_app,
                         tasks,
                     })))
                 }
@@ -187,6 +184,7 @@ mod inner {
                             }
                             if !has_plan && derived {
                                 return Ok(Operation::Uninstall(Box::new(UninstallOperation {
+                                    porter,
                                     app_id: app_id.clone(),
                                     tasks: base_tasks.clone(),
                                 })));
@@ -216,6 +214,7 @@ mod inner {
 
                             let result: UninstallOperation = eval_json(&js_ctx, script.to_owned())?;
                             Ok(Operation::Uninstall(Box::new(UninstallOperation {
+                                porter,
                                 app_id: result.app_id,
                                 tasks: result.tasks,
                             })))
@@ -255,6 +254,7 @@ mod inner {
                             }
                             if !has_plan && derived {
                                 return Ok(Operation::Repair(Box::new(RepairOperation {
+                                    porter,
                                     app_id: app_id.clone(),
                                     tasks: base_tasks.clone(),
                                 })));
@@ -284,6 +284,7 @@ mod inner {
 
                             let result: RepairOperation = eval_json(&js_ctx, script.to_owned())?;
                             Ok(Operation::Repair(Box::new(RepairOperation {
+                                porter,
                                 app_id: result.app_id,
                                 tasks: result.tasks,
                             })))
@@ -325,6 +326,7 @@ mod inner {
                                 "(async () => { const C = globalThis.__porterModule.Modify; const i = new C(); const r = await i.plan(JSON.parse(globalThis.__planAppId), JSON.parse(globalThis.__planConfigResult)); return JSON.stringify(r); })()".to_owned(),
                             )?;
                             Ok(Operation::Modify(Box::new(ModifyOperation {
+                                porter,
                                 app_id: result.app_id,
                                 tasks: result.tasks,
                             })))
@@ -366,6 +368,7 @@ mod inner {
                                 "(async () => { const C = globalThis.__porterModule.Update; const i = new C(); const r = await i.plan(JSON.parse(globalThis.__planAppId), JSON.parse(globalThis.__planConfigResult)); return JSON.stringify(r); })()".to_owned(),
                             )?;
                             Ok(Operation::Update(Box::new(UpdateOperation {
+                                porter,
                                 app_id: result.app_id,
                                 tasks: result.tasks,
                             })))
@@ -437,12 +440,28 @@ mod inner {
         ) -> Result<()> {
             let tasks: Vec<TaskList> = match self {
                 Operation::Install(operation) => {
-                    let InstallOperation { app, tasks } = *operation;
+                    let InstallOperation {
+                        porter,
+                        new_app,
+                        tasks,
+                    } = *operation;
+
+                    let app = App::from(
+                        new_app,
+                        porter.identifier,
+                        porter.metadata.version,
+                        tasks.clone(),
+                        Vec::new(), // todo
+                    );
                     AppDatabase::global().await?.upsert_app(&app).await?;
                     tasks
                 }
                 Operation::Uninstall(operation) => {
-                    let UninstallOperation { app_id, tasks } = *operation;
+                    let UninstallOperation {
+                        porter: _,
+                        app_id,
+                        tasks,
+                    } = *operation;
                     AppDatabase::global().await?.delete_app(&app_id).await?;
                     tasks
                 }
@@ -463,37 +482,47 @@ mod inner {
         }
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Default, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct InstallOperation {
-        pub(crate) app: App,
+        #[serde(skip)]
+        pub(crate) porter: Porter,
+        pub(crate) new_app: NewApp,
         pub(crate) tasks: Vec<TaskList>,
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Default, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct UninstallOperation {
+        #[serde(skip)]
+        pub(crate) porter: Porter,
         pub(crate) app_id: String,
         pub(crate) tasks: Vec<TaskList>,
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Default, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct RepairOperation {
+        #[serde(skip)]
+        pub(crate) porter: Porter,
         pub(crate) app_id: String,
         pub(crate) tasks: Vec<TaskList>,
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Default, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct ModifyOperation {
+        #[serde(skip)]
+        pub(crate) porter: Porter,
         pub(crate) app_id: String,
         pub(crate) tasks: Vec<TaskList>,
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Default, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct UpdateOperation {
+        #[serde(skip)]
+        pub(crate) porter: Porter,
         pub(crate) app_id: String,
         pub(crate) tasks: Vec<TaskList>,
     }
