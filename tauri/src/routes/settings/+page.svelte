@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { commands, type InstallOptions, type Scope } from "$lib/bindings";
+    import { commands, type Scope } from "$lib/bindings";
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
     import { Input } from "$lib/components/ui/input";
@@ -8,10 +8,11 @@
     import { Switch } from "$lib/components/ui/switch";
     import { preferences } from "$lib/stores/preferences";
     import { settings } from "$lib/stores/settings";
-    import { HardDrive, MonitorDown, Settings, User, Users } from "@lucide/svelte";
+    import { FolderOpen, MonitorDown, Settings, User, Users } from "@lucide/svelte";
     import { setMode } from "mode-watcher";
     import { onMount, type Component } from "svelte";
     import { enable, disable } from "@tauri-apps/plugin-autostart";
+    import { open as openDialog } from "@tauri-apps/plugin-dialog";
 
     let initialSettings: typeof $settings | null = $state(null);
     let initialPreferences: typeof $preferences | null = $state(null);
@@ -48,45 +49,14 @@
         { label: "Dark", value: "dark" },
     ];
 
-    type NullableBoolean = boolean | null;
-    type InstallOptionKey = Exclude<keyof InstallOptions, "installPath">;
-
     const installModeOptions: {
         label: string;
-        value: Scope | null;
+        value: Scope;
         icon: Component;
     }[] = [
-        { label: "No Preference", value: null, icon: MonitorDown },
         { label: "Current User", value: "currentUser", icon: User },
         { label: "All Users", value: "allUsers", icon: Users },
     ];
-
-    const booleanPreferenceOptions: {
-        label: string;
-        value: NullableBoolean;
-    }[] = [
-        { label: "No Preference", value: null },
-        { label: "Enabled", value: true },
-        { label: "Disabled", value: false },
-    ];
-
-    const installOptionRows: {
-        label: string;
-        key: InstallOptionKey;
-    }[] = [
-        { label: "Desktop Shortcut", key: "desktopShortcut" },
-        { label: "Registry Key", key: "registryKey" },
-        { label: "Start Menu Shortcut", key: "startMenuShortcut" },
-        { label: "Add to PATH", key: "pathEntries" },
-    ];
-
-    function setInstallPath(scope: Scope, value: string) {
-        $preferences.installPreferences[scope].installPath = value.trim() === "" ? null : value;
-    }
-
-    function setInstallOption(scope: Scope, key: InstallOptionKey, value: NullableBoolean) {
-        $preferences.installPreferences[scope][key] = value;
-    }
 
     onMount(async () => {
         initialSettings = cloneState($settings);
@@ -135,6 +105,23 @@
     const themeTriggerContent = $derived(
         themeOptions.find((o) => o.value === $settings.theme)?.label,
     );
+    const selectedInstallPath = $derived(
+        $preferences.installPreferences[$preferences.installPreferences.scope].installPath,
+    );
+
+    function updateSelectedInstallPath(value: string) {
+        $preferences.installPreferences[$preferences.installPreferences.scope].installPath = value;
+    }
+
+    async function selectInstallPath() {
+        const selected = await openDialog({
+            multiple: false,
+            directory: true,
+        });
+        if (selected) {
+            updateSelectedInstallPath(selected);
+        }
+    }
 </script>
 
 <div class="flex h-full flex-col gap-8 overflow-y-auto p-4">
@@ -225,6 +212,23 @@
                             {/each}
                         </div>
                     </div>
+                    <div class="flex items-center gap-2">
+                        <Input
+                            value={selectedInstallPath}
+                            oninput={(event) =>
+                                updateSelectedInstallPath(event.currentTarget.value)}
+                            placeholder="Install path"
+                            class="flex-1"
+                        />
+                        <Button
+                            onclick={selectInstallPath}
+                            variant="outline"
+                            size="icon"
+                            class="shrink-0"
+                        >
+                            <FolderOpen class="size-4" />
+                        </Button>
+                    </div>
                     <div class="flex flex-col gap-4 md:flex-row">
                         <Card.Root class="flex-1">
                             <Card.Header>
@@ -235,51 +239,42 @@
                             </Card.Header>
                             <Card.Content>
                                 <div class="flex flex-col gap-3">
-                                    <div class="flex items-center gap-2">
-                                        <Input
-                                            value={$preferences.installPreferences.currentUser
-                                                .installPath ?? ""}
-                                            oninput={(event) =>
-                                                setInstallPath(
-                                                    "currentUser",
-                                                    event.currentTarget.value,
-                                                )}
-                                            placeholder="Install Path"
-                                            class="flex-1"
+                                    <div class="flex items-center justify-between">
+                                        <Label>Desktop Shortcut</Label>
+                                        <Switch
+                                            bind:checked={
+                                                $preferences.installPreferences.currentUser
+                                                    .desktopShortcut
+                                            }
                                         />
-                                        <Button
-                                            onclick={() => null}
-                                            variant="outline"
-                                            size="icon"
-                                            class="shrink-0"
-                                        >
-                                            <HardDrive class="size-4" />
-                                        </Button>
                                     </div>
-                                    {#each installOptionRows as row (row.key)}
-                                        <div class="flex flex-col gap-2">
-                                            <Label>{row.label}</Label>
-                                            <div class="grid grid-cols-3 gap-2">
-                                                {#each booleanPreferenceOptions as option (option.label)}
-                                                    <Button
-                                                        variant={$preferences.installPreferences
-                                                            .currentUser[row.key] === option.value
-                                                            ? "default"
-                                                            : "outline"}
-                                                        size="sm"
-                                                        onclick={() =>
-                                                            setInstallOption(
-                                                                "currentUser",
-                                                                row.key,
-                                                                option.value,
-                                                            )}
-                                                    >
-                                                        {option.label}
-                                                    </Button>
-                                                {/each}
-                                            </div>
-                                        </div>
-                                    {/each}
+                                    <div class="flex items-center justify-between">
+                                        <Label>Registry Key</Label>
+                                        <Switch
+                                            bind:checked={
+                                                $preferences.installPreferences.currentUser
+                                                    .registryKey
+                                            }
+                                        />
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <Label>Start Menu Shortcut</Label>
+                                        <Switch
+                                            bind:checked={
+                                                $preferences.installPreferences.currentUser
+                                                    .startMenuShortcut
+                                            }
+                                        />
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <Label>Add to PATH</Label>
+                                        <Switch
+                                            bind:checked={
+                                                $preferences.installPreferences.currentUser
+                                                    .pathEntries
+                                            }
+                                        />
+                                    </div>
                                 </div>
                             </Card.Content>
                         </Card.Root>
@@ -292,48 +287,40 @@
                             </Card.Header>
                             <Card.Content>
                                 <div class="flex flex-col gap-3">
-                                    <div class="flex items-center gap-2">
-                                        <Input
-                                            value={$preferences.installPreferences.allUsers
-                                                .installPath ?? ""}
-                                            oninput={(event) =>
-                                                setInstallPath("allUsers", event.currentTarget.value)}
-                                            placeholder="Install Path"
-                                            class="flex-1"
+                                    <div class="flex items-center justify-between">
+                                        <Label>Desktop Shortcut</Label>
+                                        <Switch
+                                            bind:checked={
+                                                $preferences.installPreferences.allUsers
+                                                    .desktopShortcut
+                                            }
                                         />
-                                        <Button
-                                            onclick={() => null}
-                                            variant="outline"
-                                            size="icon"
-                                            class="shrink-0"
-                                        >
-                                            <HardDrive class="size-4" />
-                                        </Button>
                                     </div>
-                                    {#each installOptionRows as row (row.key)}
-                                        <div class="flex flex-col gap-2">
-                                            <Label>{row.label}</Label>
-                                            <div class="grid grid-cols-3 gap-2">
-                                                {#each booleanPreferenceOptions as option (option.label)}
-                                                    <Button
-                                                        variant={$preferences.installPreferences
-                                                            .allUsers[row.key] === option.value
-                                                            ? "default"
-                                                            : "outline"}
-                                                        size="sm"
-                                                        onclick={() =>
-                                                            setInstallOption(
-                                                                "allUsers",
-                                                                row.key,
-                                                                option.value,
-                                                            )}
-                                                    >
-                                                        {option.label}
-                                                    </Button>
-                                                {/each}
-                                            </div>
-                                        </div>
-                                    {/each}
+                                    <div class="flex items-center justify-between">
+                                        <Label>Registry Key</Label>
+                                        <Switch
+                                            bind:checked={
+                                                $preferences.installPreferences.allUsers.registryKey
+                                            }
+                                        />
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <Label>Start Menu Shortcut</Label>
+                                        <Switch
+                                            bind:checked={
+                                                $preferences.installPreferences.allUsers
+                                                    .startMenuShortcut
+                                            }
+                                        />
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <Label>Add to PATH</Label>
+                                        <Switch
+                                            bind:checked={
+                                                $preferences.installPreferences.allUsers.pathEntries
+                                            }
+                                        />
+                                    </div>
                                 </div>
                             </Card.Content>
                         </Card.Root>

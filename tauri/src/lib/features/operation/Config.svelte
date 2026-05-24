@@ -29,13 +29,15 @@
 
     let ready = $state(false);
     let loading = $state(false);
-    let loadedDraft = $state<InstallDraft | null>(null);
+    let loadedDraftToken = $state<number | null>(null);
 
     let configResult = $state<Record<string, JsonValue>>({});
     let configState = $state<JsonValue>(null);
 
     let config: Config | null = $state(null);
     let loadError = $state<string | null>(null);
+    const draftTokens = new WeakMap<InstallDraft, number>();
+    let nextDraftToken = 0;
 
     const sections = $derived(() => {
         if (!config) {
@@ -60,8 +62,8 @@
     function getSelectOptions(inputType: InputType): SelectOption[] {
         if (inputType === "scope") {
             return [
-                { value: "current_user", label: "Current User" },
-                { value: "all_users", label: "All Users" },
+                { value: "currentUser", label: "Current User" },
+                { value: "allUsers", label: "All Users" },
             ];
         }
         if (inputType === "executableType") {
@@ -140,6 +142,16 @@
         configResult[name] = value;
     }
 
+    function getDraftToken(draft: InstallDraft): number {
+        const token = draftTokens.get(draft);
+        if (token !== undefined) {
+            return token;
+        }
+        nextDraftToken += 1;
+        draftTokens.set(draft, nextDraftToken);
+        return nextDraftToken;
+    }
+
     function normalizeConfigValues(values: JsonValue): Record<string, JsonValue> {
         const normalized: Record<string, JsonValue> = {};
         if (values === null || typeof values !== "object" || Array.isArray(values)) {
@@ -200,10 +212,11 @@
     }
 
     $effect(() => {
-        if (!open || draft === loadedDraft) {
+        const draftToken = getDraftToken(draft);
+        if (!open || draftToken === loadedDraftToken) {
             return;
         }
-        loadedDraft = draft;
+        loadedDraftToken = draftToken;
         ready = false;
         void loadConfig();
     });

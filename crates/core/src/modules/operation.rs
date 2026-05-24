@@ -88,7 +88,7 @@ mod inner {
                     js_ctx.globals().set("__configInput", input)?;
                     eval_json(
                         &js_ctx,
-                        format!(
+                        &format!(
                             "(async () => {{ const C = globalThis.__porterModule[{class_name:?}]; const i = new C(); const r = await i.config(JSON.parse(globalThis.__configInput)); return JSON.stringify(r); }})()"
                         ),
                     )
@@ -140,7 +140,7 @@ mod inner {
 
                             let result: InstallOperation = eval_json(
                                 &js_ctx,
-                                "(async () => { const C = globalThis.__porterModule.Install; const i = new C(); const r = await i.plan(JSON.parse(globalThis.__planEntryInput), JSON.parse(globalThis.__planConfigResult), JSON.parse(globalThis.__planConfigState)); return JSON.stringify(r); })()".to_owned(),
+                                "(async () => { const C = globalThis.__porterModule.Install; const i = new C(); const r = await i.plan(JSON.parse(globalThis.__planEntryInput), JSON.parse(globalThis.__planConfigResult), JSON.parse(globalThis.__planConfigState)); return JSON.stringify(r); })()",
                             )?;
 
                             Ok((result.new_app, result.tasks))
@@ -212,7 +212,7 @@ mod inner {
                                 "(async () => { const C = globalThis.__porterModule.Uninstall; const i = new C(); const r = await i.plan(JSON.parse(globalThis.__planAppId), JSON.parse(globalThis.__planConfigResult)); return JSON.stringify(r); })()"
                             };
 
-                            let result: UninstallOperation = eval_json(&js_ctx, script.to_owned())?;
+                            let result: UninstallOperation = eval_json(&js_ctx, script)?;
                             Ok(Operation::Uninstall(Box::new(UninstallOperation {
                                 porter,
                                 app_id: result.app_id,
@@ -282,7 +282,7 @@ mod inner {
                                 "(async () => { const C = globalThis.__porterModule.Repair; const i = new C(); const r = await i.plan(JSON.parse(globalThis.__planAppId), JSON.parse(globalThis.__planConfigResult)); return JSON.stringify(r); })()"
                             };
 
-                            let result: RepairOperation = eval_json(&js_ctx, script.to_owned())?;
+                            let result: RepairOperation = eval_json(&js_ctx, script)?;
                             Ok(Operation::Repair(Box::new(RepairOperation {
                                 porter,
                                 app_id: result.app_id,
@@ -323,7 +323,7 @@ mod inner {
 
                             let result: ModifyOperation = eval_json(
                                 &js_ctx,
-                                "(async () => { const C = globalThis.__porterModule.Modify; const i = new C(); const r = await i.plan(JSON.parse(globalThis.__planAppId), JSON.parse(globalThis.__planConfigResult)); return JSON.stringify(r); })()".to_owned(),
+                                "(async () => { const C = globalThis.__porterModule.Modify; const i = new C(); const r = await i.plan(JSON.parse(globalThis.__planAppId), JSON.parse(globalThis.__planConfigResult)); return JSON.stringify(r); })()",
                             )?;
                             Ok(Operation::Modify(Box::new(ModifyOperation {
                                 porter,
@@ -365,7 +365,7 @@ mod inner {
 
                             let result: UpdateOperation = eval_json(
                                 &js_ctx,
-                                "(async () => { const C = globalThis.__porterModule.Update; const i = new C(); const r = await i.plan(JSON.parse(globalThis.__planAppId), JSON.parse(globalThis.__planConfigResult)); return JSON.stringify(r); })()".to_owned(),
+                                "(async () => { const C = globalThis.__porterModule.Update; const i = new C(); const r = await i.plan(JSON.parse(globalThis.__planAppId), JSON.parse(globalThis.__planConfigResult)); return JSON.stringify(r); })()",
                             )?;
                             Ok(Operation::Update(Box::new(UpdateOperation {
                                 porter,
@@ -554,9 +554,11 @@ mod inner {
 
     fn eval_json<T: serde::de::DeserializeOwned>(
         js_ctx: &rquickjs::Ctx<'_>,
-        script: String,
+        script: &str,
     ) -> Result<T> {
-        let promise = js_ctx.e(js_ctx.eval_promise(script))?;
+        let function = js_ctx
+            .e(js_ctx.eval::<rquickjs::Function<'_>, _>(format!("async () => await ({script})")))?;
+        let promise = js_ctx.e(function.call::<_, rquickjs::Promise<'_>>(()))?;
         while js_ctx.execute_pending_job() {}
         let json = js_ctx.e(promise.finish::<String>())?;
         serde_json::from_str(&json).context("Failed to deserialize JS result")

@@ -12,6 +12,7 @@
         type ConfigResult,
         type JsonValue,
         type Task,
+        type EntryPoint,
     } from "$lib/bindings";
 
     interface Props {
@@ -40,7 +41,7 @@
 
     async function planInstall() {
         try {
-            const result = await commands.planPorterOperation({
+            const result = await commands.planOperation({
                 install: {
                     porter,
                     entryInput,
@@ -89,6 +90,20 @@
     function getConfigString(name: string): string {
         const value = getConfigValue(name);
         return typeof value === "string" ? value : "";
+    }
+
+    function getEntryPointTargetText(entryPoint: EntryPoint): string {
+        if (entryPoint.target.kind === "command") {
+            return entryPoint.target.command;
+        }
+        return entryPoint.target.url;
+    }
+
+    function getEntryPointTypeText(entryPoint: EntryPoint): string {
+        if (entryPoint.target.kind === "command") {
+            return entryPoint.target.executableType.toUpperCase();
+        }
+        return "URL";
     }
 </script>
 
@@ -146,48 +161,25 @@
                 </p>
             </div>
 
-            <div class="space-y-2">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <Play class="size-4" />
-                        <span class="text-sm font-medium">{plannedOperation.newApp.name} ID</span>
-                    </div>
-                    <div class="flex items-center gap-1">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onclick={() => handleCopy(plannedOperation!.newApp.id, "app-id")}
-                        >
-                            {#if copiedIds["app-id"]}
-                                <CheckCircle class="mr-1 size-3 text-green-600" />
-                                Copied
-                            {:else}
-                                <Copy class="mr-1 size-3" />
-                                Copy
-                            {/if}
-                        </Button>
-                    </div>
-                </div>
-                <p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
-                    {plannedOperation.newApp.id}
-                </p>
-            </div>
-
             {#if plannedOperation.newApp.entryPoints.length > 0}
-                {#each plannedOperation.newApp.entryPoints as entryPoint, i (`${entryPoint.path}-${i}`)}
+                {#each plannedOperation.newApp.entryPoints as entryPoint, i (`${getEntryPointTargetText(entryPoint)}-${i}`)}
                     <div class="space-y-2">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <Play class="size-4" />
                                 <span class="text-sm font-medium">
-                                    {entryPoint.name} ({entryPoint.executableType})
+                                    {entryPoint.name} ({getEntryPointTypeText(entryPoint)})
                                 </span>
                             </div>
                             <div class="flex items-center gap-1">
                                 <Button
                                     variant="outline"
                                     size="sm"
-                                    onclick={() => handleCopy(entryPoint.path, `entry-point-${i}`)}
+                                    onclick={() =>
+                                        handleCopy(
+                                            getEntryPointTargetText(entryPoint),
+                                            `entry-point-${i}`,
+                                        )}
                                 >
                                     {#if copiedIds[`entry-point-${i}`]}
                                         <CheckCircle class="mr-1 size-3 text-green-600" />
@@ -210,7 +202,7 @@
                             </div>
                         </div>
                         <p class="bg-muted rounded p-2 text-sm font-medium break-all select-text">
-                            {entryPoint.path}
+                            {getEntryPointTargetText(entryPoint)}
                         </p>
                     </div>
                 {/each}

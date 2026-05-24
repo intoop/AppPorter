@@ -23,19 +23,23 @@
     let { open = $bindable(), tasks, onConfirm, onCancel }: Props = $props();
 
     function getTaskIcon(task: Task) {
+        if (task === null) return CheckCircle2;
         if ("archive.extract" in task) return ArchiveIcon;
         if ("dir.copy" in task || "dir.move" in task || "dir.delete" in task) return Folder;
         if ("file.copy" in task) return FileIcon;
-        if ("path_shim.add" in task || "path_shim.delete" in task) return Terminal;
+        if ("pathShim.add" in task || "pathShim.delete" in task) return Terminal;
         if ("registry.create" in task || "registry.remove" in task) return Key;
         if ("shortcut.create" in task || "shortcut.delete" in task) return Link;
         return CheckCircle2;
     }
 
     function getTaskDescription(task: Task): string {
+        if (task === null) {
+            return "No operation";
+        }
         if ("archive.extract" in task) {
             const t = task as Archive;
-            return `Extract archive: ${t["archive.extract"].archive_path} → ${t["archive.extract"].destination_path}`;
+            return `Extract archive: ${t["archive.extract"].archivePath} -> ${t["archive.extract"].destinationPath}`;
         }
         if ("dir.copy" in task) {
             const t = task as Dir & {
@@ -57,17 +61,17 @@
             const t = task as File;
             return `Copy file: ${t["file.copy"].from} → ${t["file.copy"].to}`;
         }
-        if ("path_shim.add" in task) {
+        if ("pathShim.add" in task) {
             const t = task as PathShim & {
-                "path_shim.add": { name: string };
+                "pathShim.add": { name: string };
             };
-            return `Add to PATH: ${t["path_shim.add"].name}`;
+            return `Add to PATH: ${t["pathShim.add"].name}`;
         }
-        if ("path_shim.delete" in task) {
+        if ("pathShim.delete" in task) {
             const t = task as PathShim & {
-                "path_shim.delete": { name: string };
+                "pathShim.delete": { name: string };
             };
-            return `Remove from PATH: ${t["path_shim.delete"].name}`;
+            return `Remove from PATH: ${t["pathShim.delete"].name}`;
         }
         if ("registry.create" in task) {
             return `Create registry key`;
@@ -77,27 +81,28 @@
         }
         if ("shortcut.create" in task) {
             const t = task as Shortcut & {
-                "shortcut.create": { shortcut_name: string };
+                "shortcut.create": { shortcutName: string };
             };
-            return `Create shortcut: ${t["shortcut.create"].shortcut_name}`;
+            return `Create shortcut: ${t["shortcut.create"].shortcutName}`;
         }
         if ("shortcut.delete" in task) {
             const t = task as Shortcut & {
-                "shortcut.delete": { shortcut_name: string };
+                "shortcut.delete": { shortcutName: string };
             };
-            return `Delete shortcut: ${t["shortcut.delete"].shortcut_name}`;
+            return `Delete shortcut: ${t["shortcut.delete"].shortcutName}`;
         }
         return "Unknown task";
     }
 
     function getTaskType(task: Task): string {
+        if (task === null) return "No Operation";
         if ("archive.extract" in task) return "Extract Archive";
         if ("dir.copy" in task) return "Copy Directory";
         if ("dir.move" in task) return "Move Directory";
         if ("dir.delete" in task) return "Delete Directory";
         if ("file.copy" in task) return "Copy File";
-        if ("path_shim.add" in task) return "Add to PATH";
-        if ("path_shim.delete" in task) return "Remove from PATH";
+        if ("pathShim.add" in task) return "Add to PATH";
+        if ("pathShim.delete" in task) return "Remove from PATH";
         if ("registry.create" in task) return "Create Registry";
         if ("registry.remove" in task) return "Remove Registry";
         if ("shortcut.create" in task) return "Create Shortcut";

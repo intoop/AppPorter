@@ -6,7 +6,6 @@
     import { CheckCircle, Home, Image, X, Loader2 } from "@lucide/svelte";
     import { listen, type UnlistenFn } from "@tauri-apps/api/event";
     import { commands, type Metadata, type Task, type Operation } from "$lib/bindings";
-    import { isInstalling } from "../../../routes/install/_store";
     import type { Snippet } from "svelte";
 
     interface Props {
@@ -72,7 +71,6 @@
         let unlisten: UnlistenFn | null = null;
 
         try {
-            isInstalling.set(true);
             progress = {
                 mode: "indeterminate",
                 value: 0,
@@ -118,7 +116,6 @@
                 error: String(error),
             };
         } finally {
-            isInstalling.set(false);
             if (unlisten) {
                 unlisten();
             }

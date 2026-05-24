@@ -35,6 +35,12 @@ export const entries = {
 export class Install {
     async config(entryInput: EntryInput<typeof entries>) {
         const preferences = await getPreferences();
+        const scope = preferences.installPreferences.scope;
+        const installPath =
+            preferences.installPreferences[scope].installPath ??
+            preferences.installPreferences.currentUser.installPath ??
+            preferences.installPreferences.allUsers.installPath ??
+            "";
 
         let childPath;
         switch (entryInput.type) {
@@ -96,13 +102,13 @@ export class Install {
                             name: "scope",
                             label: "Install Scope",
                             type: "scope",
-                            default: "currentUser",
+                            default: scope,
                         },
                         {
                             name: "installPath",
                             label: "Install Path",
                             type: "path",
-                            default: preferences.installPreferences.library_path,
+                            default: installPath,
                         },
                         {
                             name: "desktopShortcut",

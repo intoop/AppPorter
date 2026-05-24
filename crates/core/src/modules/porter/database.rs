@@ -249,41 +249,28 @@ impl PorterDatabase {
             .transpose()
     }
 
-    pub async fn get_matching_porters(&self, entry_input: &EntryInput) -> Option<Vec<Porter>> {
-        let rows = query(
-            "SELECT identifier, name, icon, version, author, description, entries_json FROM porter_metadata",
-        )
+    pub async fn get_matching_porters(
+        &self,
+        entry_input: &EntryInput,
+    ) -> Result<Option<Vec<Porter>>> {
+        let rows = query("SELECT entries_json, file_path FROM porter_metadata")
             .fetch_all(&self.pool)
-            .await
-            .ok()?;
+            .await?;
         let mut matched = Vec::new();
 
         for row in rows {
-            let identifier = row.get(0);
-
-            let entries_json: String = row.get(6);
+            let entries_json: String = row.get(0);
             let Ok(entries) = serde_json::from_str::<Entries>(&entries_json) else {
                 continue;
             };
 
             if is_entry_supported(&entries, entry_input) {
-                let metadata = Metadata {
-                    name: row.get(1),
-                    icon: row.get(2),
-                    version: row.get(3),
-                    author: row.get(4),
-                    description: row.get(5),
-                };
-                matched.push(Porter {
-                    identifier,
-                    metadata,
-                    entries,
-                    script: String::new(),
-                });
+                let file_path: String = row.get(1);
+                matched.push(Porter::from_path(Path::new(&file_path)).await?);
             }
         }
 
-        Some(matched)
+        Ok(Some(matched))
     }
 }
 

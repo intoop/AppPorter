@@ -87,14 +87,14 @@
         const result: FileTreeNode[] = [];
 
         const shouldIncludeNode = (node: FileTreeNode): boolean => {
-            if (folderOnlyMode && node.node_type !== "directory") {
+            if (folderOnlyMode && node.nodeType !== "directory") {
                 return false;
             }
 
             if (
                 extensionFilterSet.size === 0 ||
                 extensionFilterSet.has("*") ||
-                node.node_type === "directory"
+                node.nodeType === "directory"
             ) {
                 return true;
             }
@@ -109,7 +109,7 @@
                 }
 
                 if (
-                    item.node_type === "directory" &&
+                    item.nodeType === "directory" &&
                     item.expanded &&
                     item.children &&
                     item.children.length > 0
@@ -172,7 +172,7 @@
     const offsetY = $derived(startIndex * ITEM_HEIGHT);
 
     function canSelectNode(node: FileTreeNode): boolean {
-        if (node.node_type === "directory") {
+        if (node.nodeType === "directory") {
             return true;
         }
 
@@ -195,7 +195,7 @@
     }
 
     function handleSelectNode(node: FileTreeNode) {
-        if (node.node_type === "directory") {
+        if (node.nodeType === "directory") {
             selectedPath = node.path;
             handleToggleNode(node);
             return;
@@ -228,7 +228,7 @@
                                         selectedPath === node.path
                                             ? "bg-primary text-primary-foreground"
                                             : "hover:bg-muted",
-                                        !canSelectNode(node) && node.node_type !== "directory"
+                                        !canSelectNode(node) && node.nodeType !== "directory"
                                             ? "cursor-not-allowed opacity-50"
                                             : "",
                                     )}
@@ -237,7 +237,7 @@
                                     disabled={!canSelectNode(node)}
                                     title={node.path}
                                 >
-                                    {#if node.node_type === "directory" && node.has_children}
+                                    {#if node.nodeType === "directory" && node.hasChildren}
                                         <span class="mr-2 flex h-4 w-4 items-center justify-center">
                                             {#if node.expanded}
                                                 <ChevronDown class="h-4 w-4" />
@@ -250,7 +250,7 @@
                                     {/if}
 
                                     <span class="mr-2 flex h-4 w-4 items-center justify-center">
-                                        {#if node.node_type === "directory"}
+                                        {#if node.nodeType === "directory"}
                                             {#if node.expanded}
                                                 <FolderOpen class="h-4 w-4" />
                                             {:else}

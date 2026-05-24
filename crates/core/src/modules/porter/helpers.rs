@@ -239,7 +239,7 @@ pub(super) fn build_helper_wrappers_script() -> String {
 
         let _ = writeln!(
             script,
-            "globalThis.{js_name} = {async_prefix}function(...args) {{ return {parse_wrapper}{await_prefix}__original{js_name}(...args){parse_closer}; }};"
+            "globalThis.{js_name} = {async_prefix}function(...args) {{ try {{ return {parse_wrapper}{await_prefix}__original{js_name}(...args){parse_closer}; }} catch (error) {{ const message = error instanceof Error ? error.message : String(error); throw new Error({js_name:?} + ' failed: ' + message); }} }};"
         );
     }
 
