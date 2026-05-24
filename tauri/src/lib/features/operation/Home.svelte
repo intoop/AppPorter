@@ -1,10 +1,8 @@
 <script lang="ts">
     import { Button } from "$lib/components/ui/button";
     import PorterSelect from "$lib/components/select/PorterSelect.svelte";
-    import * as InputGroup from "$lib/components/ui/input-group";
-    import { ChevronRight, Clipboard, File, FolderOpen, X } from "@lucide/svelte";
-    import { open } from "@tauri-apps/plugin-dialog";
-    import { readText } from "@tauri-apps/plugin-clipboard-manager";
+    import PathInput from "$lib/components/common/PathInput.svelte";
+    import { ChevronRight } from "@lucide/svelte";
     import { commands, type EntryInput, type Porter, type InstallDraft } from "$lib/bindings";
     import { openInstallConfig } from "$lib/stores/operation";
 
@@ -16,42 +14,6 @@
     let selectedPorterIdentifier = $state("");
 
     const canContinue = $derived(Boolean(input.trim()));
-
-    async function handlePaste() {
-        const text = await readText();
-        if (text) {
-            input = text;
-            inputError = "";
-        }
-    }
-
-    function handleClear() {
-        input = "";
-        inputError = "";
-    }
-
-    async function selectFolder() {
-        const selected = await open({
-            multiple: false,
-            directory: true,
-        });
-        if (selected) {
-            input = selected;
-            inputError = "";
-        }
-    }
-
-    async function selectFile() {
-        const selected = await open({
-            multiple: false,
-            directory: false,
-            filters: [{ name: "All Files", extensions: ["*"] }],
-        });
-        if (selected) {
-            input = selected;
-            inputError = "";
-        }
-    }
 
     async function handleContinue() {
         inputError = "";
@@ -122,49 +84,7 @@
 </script>
 
 <div class="flex flex-col gap-6">
-    <div class="flex flex-col gap-3">
-        <InputGroup.Root class="h-12">
-            <InputGroup.Input
-                bind:value={input}
-                placeholder="Enter a file or folder path"
-                class="text-base"
-                aria-invalid={Boolean(inputError)}
-            />
-            <InputGroup.Addon align="inline-end">
-                <InputGroup.Button
-                    onclick={handlePaste}
-                    variant="ghost"
-                    size="icon-sm"
-                    title="Paste"
-                    aria-label="Paste"
-                >
-                    <Clipboard class="size-4" />
-                </InputGroup.Button>
-                <InputGroup.Button
-                    onclick={handleClear}
-                    variant="ghost"
-                    size="icon-sm"
-                    title="Clear"
-                    aria-label="Clear"
-                >
-                    <X class="size-4" />
-                </InputGroup.Button>
-            </InputGroup.Addon>
-        </InputGroup.Root>
-        {#if inputError}
-            <p class="text-destructive text-sm">{inputError}</p>
-        {/if}
-        <div class="flex gap-3">
-            <Button onclick={selectFile} variant="outline" class="h-11 flex-1 gap-2">
-                <File class="size-4" />
-                Browse Files
-            </Button>
-            <Button onclick={selectFolder} variant="outline" class="h-11 flex-1 gap-2">
-                <FolderOpen class="size-4" />
-                Browse Folders
-            </Button>
-        </div>
-    </div>
+    <PathInput bind:value={input} bind:error={inputError} />
 
     <div class="flex justify-end pt-2">
         <Button
