@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Button } from "$lib/components/ui/button";
-    import * as Drawer from "$lib/components/ui/drawer/index.js";
+    import * as Sheet from "$lib/components/ui/sheet/index.js";
     import { FolderOpen } from "@lucide/svelte";
     import ArchiveSelect from "./ArchiveSelect.svelte";
 
@@ -26,18 +26,18 @@
     }
 </script>
 
-<Drawer.Root bind:open>
-    <Drawer.Content class="h-full">
-        <div class="flex h-[95%] flex-col">
-            <Drawer.Header>
-                <Drawer.Title class="flex items-center gap-2">
+<Sheet.Root bind:open>
+    <Sheet.Content side="bottom" class="h-[95vh] gap-0" showCloseButton={false}>
+        <div class="flex min-h-0 flex-1 flex-col">
+            <Sheet.Header>
+                <Sheet.Title class="flex items-center gap-2">
                     <FolderOpen class="size-4" />
                     Select Directory
-                </Drawer.Title>
-                <Drawer.Description>
+                </Sheet.Title>
+                <Sheet.Description>
                     Choose a directory from the archive for PATH configuration
-                </Drawer.Description>
-            </Drawer.Header>
+                </Sheet.Description>
+            </Sheet.Header>
 
             <div class="h-full min-h-0 flex-1 px-4">
                 <ArchiveSelect
@@ -62,5 +62,5 @@
                 </div>
             </div>
         </div>
-    </Drawer.Content>
-</Drawer.Root>
+    </Sheet.Content>
+</Sheet.Root>

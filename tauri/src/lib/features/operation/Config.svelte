@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
-    import * as Drawer from "$lib/components/ui/drawer/index.js";
+    import * as Sheet from "$lib/components/ui/sheet/index.js";
     import { Input } from "$lib/components/ui/input";
     import { Label } from "$lib/components/ui/label";
     import { Switch } from "$lib/components/ui/switch";
@@ -29,6 +29,7 @@
 
     let ready = $state(false);
     let loading = $state(false);
+    let loadedDraft = $state<InstallDraft | null>(null);
 
     let configResult = $state<Record<string, JsonValue>>({});
     let configState = $state<JsonValue>(null);
@@ -179,7 +180,7 @@
                 return;
             }
 
-            const result = await commands.getPorterConfig(draft.porter, draft.entryInput);
+            const result = await commands.draftConfig({ install: draft });
             config = result.config;
             configState = result.state;
             configResult = draft.configResult
@@ -199,8 +200,12 @@
     }
 
     $effect(() => {
+        if (!open || draft === loadedDraft) {
+            return;
+        }
+        loadedDraft = draft;
         ready = false;
-        loadConfig();
+        void loadConfig();
     });
 
     $effect(() => {
@@ -221,18 +226,16 @@
     });
 </script>
 
-<Drawer.Root bind:open>
-    <Drawer.Content class="h-full">
-        <div class="flex h-[95%] flex-col">
-            <Drawer.Header>
-                <Drawer.Title class="flex items-center gap-2">
+<Sheet.Root bind:open>
+    <Sheet.Content side="bottom" class="h-[95vh] gap-0" showCloseButton={false}>
+        <div class="flex min-h-0 flex-1 flex-col">
+            <Sheet.Header>
+                <Sheet.Title class="flex items-center gap-2">
                     <Settings class="size-4" />
                     Configure Installation
-                </Drawer.Title>
-                <Drawer.Description
-                    >Review installation options before continuing</Drawer.Description
-                >
-            </Drawer.Header>
+                </Sheet.Title>
+                <Sheet.Description>Review installation options before continuing</Sheet.Description>
+            </Sheet.Header>
 
             <div class="flex-1 overflow-y-auto px-4">
                 {#if loading}
@@ -382,9 +385,9 @@
                 {/if}
             </div>
 
-            <Drawer.Footer>
+            <Sheet.Footer>
                 <Button onclick={() => (open = false)} disabled={loading}>Done</Button>
-            </Drawer.Footer>
+            </Sheet.Footer>
         </div>
-    </Drawer.Content>
-</Drawer.Root>
+    </Sheet.Content>
+</Sheet.Root>

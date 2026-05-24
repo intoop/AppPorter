@@ -10,16 +10,15 @@
     import { listen } from "@tauri-apps/api/event";
     import { ModeWatcher } from "mode-watcher";
     import { onMount } from "svelte";
-    import ConfigDrawer from "$lib/components/operation/Config.svelte";
+    import Config from "$lib/features/operation/Config.svelte";
     import "../app.css";
     import { commands } from "$lib/bindings";
-    import { window } from "$lib/utils";
+    import { installConfigDraft, installConfigOpen } from "$lib/stores/operation";
+    import { window } from "$lib/utils/window";
 
     let { children } = $props();
 
     let showCloseConfirmDialog = $state(false);
-    let configDrawerOpen = $state(false);
-
     onMount(() => {
         const handleAuxClick = (event: MouseEvent) => {
             if (event.button === 1) {
@@ -72,25 +71,6 @@
             unlistenThemeChange = unlisten;
         });
 
-        let unlistenCloseRequested: (() => void) | null = null;
-        window
-            .onCloseRequested(async (event) => {
-                const installing = await new Promise<boolean>((resolve) => {
-                    const unsubscribe = isInstalling.subscribe((value) => {
-                        resolve(value);
-                        unsubscribe();
-                    });
-                });
-
-                if (installing) {
-                    event.preventDefault();
-                    showCloseConfirmDialog = true;
-                }
-            })
-            .then((unlisten) => {
-                unlistenCloseRequested = unlisten;
-            });
-
         const init = async () => {
             await commands.getAccentColor();
 
@@ -106,9 +86,6 @@
             observer.disconnect();
             if (unlistenThemeChange) {
                 unlistenThemeChange();
-            }
-            if (unlistenCloseRequested) {
-                unlistenCloseRequested();
             }
         };
     });
@@ -139,7 +116,9 @@
     </div>
 </div>
 
-<ConfigDrawer bind:open={configDrawerOpen} />
+{#if $installConfigDraft}
+    <Config bind:open={$installConfigOpen} draft={$installConfigDraft} />
+{/if}
 
 <Dialog.Root bind:open={showCloseConfirmDialog}>
     <Dialog.Content>

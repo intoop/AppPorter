@@ -1,6 +1,6 @@
 <script lang="ts">
-    import Progress from "$lib/components/Progress.svelte";
-    import OperationConfirmDialog from "$lib/components/operation/Confirm.svelte";
+    import Progress from "$lib/components/common/Progress.svelte";
+    import OperationConfirmDialog from "$lib/features/operation/Confirm.svelte";
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
     import { CheckCircle, Home, Image, X, Loader2 } from "@lucide/svelte";

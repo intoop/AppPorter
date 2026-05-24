@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Home from "$lib/components/operation/Home.svelte";
+    import Home from "$lib/features/operation/Home.svelte";
     import * as Card from "$lib/components/ui/card/index.js";
 </script>
 

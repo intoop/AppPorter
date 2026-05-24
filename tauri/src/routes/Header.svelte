@@ -2,33 +2,33 @@
     import { commands } from "$lib/bindings";
     import { Button } from "$lib/components/ui/button/index.js";
     import { settingsStore } from "$lib/stores/settings";
-    import { window as tauriWindow } from "$lib/utils";
+    import { window } from "$lib/utils/window";
     import { onMount } from "svelte";
 
     let isMaximized = $state(false);
 
     onMount(() => {
-        tauriWindow.isMaximized().then((v: boolean) => (isMaximized = v));
-        tauriWindow.onResized(() => {
-            tauriWindow.isMaximized().then((v: boolean) => (isMaximized = v));
+        window.isMaximized().then((v: boolean) => (isMaximized = v));
+        window.onResized(() => {
+            window.isMaximized().then((v: boolean) => (isMaximized = v));
         });
     });
 
     function handleMinimize() {
-        tauriWindow.minimize();
+        window.minimize();
     }
 
     function handleMaximize() {
         if (isMaximized) {
-            tauriWindow.unmaximize();
+            window.unmaximize();
         } else {
-            tauriWindow.maximize();
+            window.maximize();
         }
     }
 
     function handleClose() {
         if ($settingsStore.minimizeToTrayOnClose) {
-            tauriWindow.hide();
+            window.hide();
         } else {
             commands.exit(0);
         }

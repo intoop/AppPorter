@@ -1,11 +1,12 @@
 <script lang="ts">
     import { Button } from "$lib/components/ui/button";
-    import PorterSelect from "$lib/components/PorterSelect.svelte";
-    import { Input } from "$lib/components/ui/input";
+    import PorterSelect from "$lib/components/select/PorterSelect.svelte";
+    import * as InputGroup from "$lib/components/ui/input-group";
     import { ChevronRight, Clipboard, File, FolderOpen, X } from "@lucide/svelte";
     import { open } from "@tauri-apps/plugin-dialog";
     import { readText } from "@tauri-apps/plugin-clipboard-manager";
     import { commands, type EntryInput, type Porter, type InstallDraft } from "$lib/bindings";
+    import { openInstallConfig } from "$lib/stores/operation";
 
     let input = $state("");
     let inputError = $state("");
@@ -82,6 +83,7 @@
                     entryInput,
                     configResult: null,
                 };
+                openInstallConfig(draft);
             } else {
                 pendingEntryInput = entryInput;
                 matchedPorters = porters;
@@ -111,7 +113,7 @@
                 entryInput,
                 configResult: null,
             } satisfies InstallDraft;
-            void draft;
+            openInstallConfig(draft);
         } else {
             pendingEntryInput = null;
             matchedPorters = [];
@@ -121,20 +123,34 @@
 
 <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-3">
-        <div class="flex gap-2">
-            <Input
+        <InputGroup.Root class="h-12">
+            <InputGroup.Input
                 bind:value={input}
                 placeholder="Enter a file or folder path"
-                class="h-12 flex-1 text-base"
-                data-invalid={Boolean(inputError)}
+                class="text-base"
+                aria-invalid={Boolean(inputError)}
             />
-            <Button onclick={handlePaste} variant="outline" class="h-12 px-3" title="Paste">
-                <Clipboard class="size-4" />
-            </Button>
-            <Button onclick={handleClear} variant="outline" class="h-12 px-3" title="Clear">
-                <X class="size-4" />
-            </Button>
-        </div>
+            <InputGroup.Addon align="inline-end">
+                <InputGroup.Button
+                    onclick={handlePaste}
+                    variant="ghost"
+                    size="icon-sm"
+                    title="Paste"
+                    aria-label="Paste"
+                >
+                    <Clipboard class="size-4" />
+                </InputGroup.Button>
+                <InputGroup.Button
+                    onclick={handleClear}
+                    variant="ghost"
+                    size="icon-sm"
+                    title="Clear"
+                    aria-label="Clear"
+                >
+                    <X class="size-4" />
+                </InputGroup.Button>
+            </InputGroup.Addon>
+        </InputGroup.Root>
         {#if inputError}
             <p class="text-destructive text-sm">{inputError}</p>
         {/if}

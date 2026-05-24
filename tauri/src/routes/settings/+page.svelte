@@ -1,6 +1,5 @@
 <script lang="ts">
     import { commands, type Scope } from "$lib/bindings";
-    import DisksSelect from "$lib/components/LibrarySelect.svelte";
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
     import { Input } from "$lib/components/ui/input";
@@ -15,7 +14,6 @@
     import { enable, disable } from "@tauri-apps/plugin-autostart";
 
     let initialSettings: typeof $settings | null = $state(null);
-    let disksSelectOpen = $state(false);
 
     const isSettingsChanged = $derived(() => {
         if (!initialSettings) return false;
@@ -45,8 +43,8 @@
         value: Scope;
         icon: Component;
     }[] = [
-        { label: "Current User", value: "current_user", icon: User },
-        { label: "All Users", value: "all_users", icon: Users },
+        { label: "Current User", value: "currentUser", icon: User },
+        { label: "All Users", value: "allUsers", icon: Users },
     ];
 
     onMount(async () => {
@@ -67,8 +65,8 @@
     });
 
     $effect(() => {
-        if (initialSettings && $settings.context_menu !== initialSettings.context_menu) {
-            if ($settings.context_menu) {
+        if (initialSettings && $settings.contextMenu !== initialSettings.contextMenu) {
+            if ($settings.contextMenu) {
                 commands.registerContextMenu();
             } else {
                 commands.unregisterContextMenu();
@@ -78,8 +76,8 @@
     });
 
     $effect(() => {
-        if (initialSettings && $settings.auto_startup !== initialSettings.auto_startup) {
-            if ($settings.auto_startup) {
+        if (initialSettings && $settings.autoStartup !== initialSettings.autoStartup) {
+            if ($settings.autoStartup) {
                 enable();
             } else {
                 disable();
@@ -139,18 +137,18 @@
                     </div>
                     <div class="flex items-center justify-between">
                         <Label>Minimize to Tray</Label>
-                        <Switch bind:checked={$settings.minimize_to_tray_on_close} />
+                        <Switch bind:checked={$settings.minimizeToTrayOnClose} />
                     </div>
                     <div class="flex items-center justify-between">
                         <Label>Auto Startup</Label>
                         <Switch
-                            bind:checked={$settings.auto_startup}
-                            disabled={!$settings.minimize_to_tray_on_close}
+                            bind:checked={$settings.autoStartup}
+                            disabled={!$settings.minimizeToTrayOnClose}
                         />
                     </div>
                     <div class="flex items-center justify-between">
                         <Label>Context Menu</Label>
-                        <Switch bind:checked={$settings.context_menu} />
+                        <Switch bind:checked={$settings.contextMenu} />
                     </div>
                 </div>
             </Card.Content>
@@ -170,12 +168,12 @@
                         <div class="flex gap-2">
                             {#each installModeOptions as option (option.value)}
                                 <Button
-                                    variant={$preferences.install_preferences.scope === option.value
+                                    variant={$preferences.installPreferences.scope === option.value
                                         ? "default"
                                         : "outline"}
                                     size="sm"
                                     onclick={() =>
-                                        ($preferences.install_preferences.scope = option.value)}
+                                        ($preferences.installPreferences.scope = option.value)}
                                     class="flex items-center gap-2"
                                 >
                                     <option.icon class="size-4" />
@@ -186,17 +184,12 @@
                     </div>
                     <div class="flex items-center gap-2">
                         <Input
-                            bind:value={$preferences.install_preferences.library_path}
+                            bind:value={$preferences.installPreferences.libraryPath}
                             placeholder="Library"
                             class="flex-1"
                             readonly
                         />
-                        <Button
-                            onclick={() => (disksSelectOpen = true)}
-                            variant="outline"
-                            size="icon"
-                            class="shrink-0"
-                        >
+                        <Button onclick={() => null} variant="outline" size="icon" class="shrink-0">
                             <HardDrive class="size-4" />
                         </Button>
                     </div>
@@ -214,8 +207,8 @@
                                         <Label>Desktop Shortcut</Label>
                                         <Switch
                                             bind:checked={
-                                                $preferences.install_preferences.current_user
-                                                    .desktop_shortcut
+                                                $preferences.installPreferences.currentUser
+                                                    .desktopShortcut
                                             }
                                         />
                                     </div>
@@ -223,8 +216,8 @@
                                         <Label>Registry Key</Label>
                                         <Switch
                                             bind:checked={
-                                                $preferences.install_preferences.current_user
-                                                    .registry_key
+                                                $preferences.installPreferences.currentUser
+                                                    .registryKey
                                             }
                                         />
                                     </div>
@@ -232,8 +225,8 @@
                                         <Label>Start Menu Shortcut</Label>
                                         <Switch
                                             bind:checked={
-                                                $preferences.install_preferences.current_user
-                                                    .start_menu_shortcut
+                                                $preferences.installPreferences.currentUser
+                                                    .startMenuShortcut
                                             }
                                         />
                                     </div>
@@ -241,8 +234,8 @@
                                         <Label>Add to PATH</Label>
                                         <Switch
                                             bind:checked={
-                                                $preferences.install_preferences.current_user
-                                                    .path_entries
+                                                $preferences.installPreferences.currentUser
+                                                    .pathEntries
                                             }
                                         />
                                     </div>
@@ -262,8 +255,8 @@
                                         <Label>Desktop Shortcut</Label>
                                         <Switch
                                             bind:checked={
-                                                $preferences.install_preferences.all_users
-                                                    .desktop_shortcut
+                                                $preferences.installPreferences.allUsers
+                                                    .desktopShortcut
                                             }
                                         />
                                     </div>
@@ -271,8 +264,7 @@
                                         <Label>Registry Key</Label>
                                         <Switch
                                             bind:checked={
-                                                $preferences.install_preferences.all_users
-                                                    .registry_key
+                                                $preferences.installPreferences.allUsers.registryKey
                                             }
                                         />
                                     </div>
@@ -280,8 +272,8 @@
                                         <Label>Start Menu Shortcut</Label>
                                         <Switch
                                             bind:checked={
-                                                $preferences.install_preferences.all_users
-                                                    .start_menu_shortcut
+                                                $preferences.installPreferences.allUsers
+                                                    .startMenuShortcut
                                             }
                                         />
                                     </div>
@@ -289,8 +281,7 @@
                                         <Label>Add to PATH</Label>
                                         <Switch
                                             bind:checked={
-                                                $preferences.install_preferences.all_users
-                                                    .path_entries
+                                                $preferences.installPreferences.allUsers.pathEntries
                                             }
                                         />
                                     </div>
@@ -303,8 +294,3 @@
         </Card.Root>
     </div>
 </div>
-
-<DisksSelect
-    bind:open={disksSelectOpen}
-    bind:selectedLibrary={$preferences.install_preferences.library_path}
-/>
