@@ -1,9 +1,10 @@
 <script lang="ts">
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
+    import * as Field from "$lib/components/ui/field/index.js";
     import * as Sheet from "$lib/components/ui/sheet/index.js";
     import { Input } from "$lib/components/ui/input";
-    import { Label } from "$lib/components/ui/label";
+    import { Spinner } from "$lib/components/ui/spinner";
     import { Switch } from "$lib/components/ui/switch";
     import * as Select from "$lib/components/ui/select";
     import { FolderOpen, Settings } from "@lucide/svelte";
@@ -38,6 +39,9 @@
     let loadError = $state<string | null>(null);
     const draftTokens = new WeakMap<InstallDraft, number>();
     let nextDraftToken = 0;
+    const fieldContentClass =
+        "min-w-0 @md/field-group:ml-auto @md/field-group:w-96 @md/field-group:max-w-[52%] @md/field-group:flex-none";
+    const switchFieldContentClass = `${fieldContentClass} @md/field-group:items-end`;
 
     const sections = $derived(() => {
         if (!config) {
@@ -240,9 +244,12 @@
 </script>
 
 <Sheet.Root bind:open>
-    <Sheet.Content side="bottom" class="h-[95vh] gap-0" showCloseButton={false}>
-        <div class="flex min-h-0 flex-1 flex-col">
-            <Sheet.Header>
+    <Sheet.Content
+        side="bottom"
+        class="flex h-[95vh] max-h-[95vh] min-h-0 gap-0 overflow-hidden rounded-t-lg p-0"
+    >
+        <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <Sheet.Header class="shrink-0 border-b px-6 py-4">
                 <Sheet.Title class="flex items-center gap-2">
                     <Settings class="size-4" />
                     Configure Installation
@@ -250,13 +257,11 @@
                 <Sheet.Description>Review installation options before continuing</Sheet.Description>
             </Sheet.Header>
 
-            <div class="flex-1 overflow-y-auto px-4">
+            <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
                 {#if loading}
                     <div class="flex h-full items-center justify-center">
                         <div class="flex items-center gap-2">
-                            <div
-                                class="border-primary size-4 animate-spin rounded-full border-2 border-t-transparent"
-                            ></div>
+                            <Spinner />
                             <span class="text-muted-foreground text-sm"
                                 >Loading configuration...</span
                             >
@@ -267,130 +272,153 @@
                         <p class="text-destructive text-sm">{loadError}</p>
                     </div>
                 {:else}
-                    <div class="flex flex-col gap-4 pb-4">
+                    <div class="mx-auto flex w-full max-w-5xl flex-col gap-4">
                         {#each sections() as section (section.name)}
-                            <Card.Root>
-                                <Card.Header>
+                            <Card.Root size="sm" class="rounded-lg">
+                                <Card.Header class="pb-0">
                                     <Card.Title
-                                        class="flex items-center gap-2 text-lg font-semibold"
+                                        class="flex items-center gap-2 text-base font-semibold"
                                     >
-                                        <Settings class="mr-2 size-4" />
+                                        <Settings class="size-4" />
                                         {section.name}
                                     </Card.Title>
                                 </Card.Header>
                                 <Card.Content>
-                                    <div class="flex flex-col gap-4">
+                                    <Field.Group class="gap-5">
                                         {#each section.config as input (input.name)}
-                                            <div class="flex items-center gap-4">
-                                                <Label class="w-40">{input.label}</Label>
-                                                {#if input.type === "string"}
-                                                    <Input
-                                                        class="flex-1"
-                                                        bind:value={
-                                                            configResult[input.name] as string
-                                                        }
-                                                    />
-                                                {:else if input.type === "number"}
-                                                    <Input
-                                                        type="number"
-                                                        class="flex-1"
-                                                        value={String(
-                                                            configResult[input.name] ?? "",
-                                                        )}
-                                                        oninput={(event) => {
-                                                            const nextValue = Number(
-                                                                (
-                                                                    event.currentTarget as HTMLInputElement
-                                                                ).value,
-                                                            );
-                                                            updateValue(
-                                                                input.name,
-                                                                Number.isNaN(nextValue)
-                                                                    ? 0
-                                                                    : nextValue,
-                                                            );
-                                                        }}
-                                                    />
-                                                {:else if input.type === "bool"}
-                                                    <Switch
-                                                        checked={getBoolValue(input)}
-                                                        onCheckedChange={(checked) =>
-                                                            updateValue(input.name, checked)}
-                                                    />
-                                                {:else if input.type === "path"}
-                                                    <div class="flex flex-1 gap-2">
+                                            <Field.Field
+                                                orientation="responsive"
+                                                class="@md/field-group:has-[>[data-slot=field-content]]:items-center"
+                                            >
+                                                <Field.Label>{input.label}</Field.Label>
+                                                <Field.Content
+                                                    class={input.type === "bool"
+                                                        ? switchFieldContentClass
+                                                        : fieldContentClass}
+                                                >
+                                                    {#if input.type === "string"}
                                                         <Input
-                                                            class="flex-1"
                                                             bind:value={
                                                                 configResult[input.name] as string
                                                             }
                                                         />
-                                                        <Button
-                                                            variant="outline"
-                                                            size="icon"
-                                                            onclick={() => selectPath(input.name)}
-                                                        >
-                                                            <FolderOpen class="size-4" />
-                                                        </Button>
-                                                    </div>
-                                                {:else if isSelectInput(input.type)}
-                                                    {@const selectType = getSelectType(input.type)}
-                                                    {@const options = getSelectOptions(input.type)}
-                                                    {#if selectType === "multiple"}
-                                                        <Select.Root
-                                                            bind:value={
-                                                                configResult[input.name] as string[]
-                                                            }
-                                                            type="multiple"
-                                                        >
-                                                            <Select.Trigger class="w-full">
-                                                                {getSelectDisplay(
-                                                                    configResult[input.name],
-                                                                    options,
-                                                                    selectType,
-                                                                )}
-                                                            </Select.Trigger>
-                                                            <Select.Content>
-                                                                {#each options as option (option.value)}
-                                                                    <Select.Item
-                                                                        value={option.value}
-                                                                        label={option.label}
-                                                                    >
-                                                                        {option.label}
-                                                                    </Select.Item>
-                                                                {/each}
-                                                            </Select.Content>
-                                                        </Select.Root>
-                                                    {:else}
-                                                        <Select.Root
-                                                            bind:value={
-                                                                configResult[input.name] as string
-                                                            }
-                                                            type="single"
-                                                        >
-                                                            <Select.Trigger class="w-full">
-                                                                {getSelectDisplay(
-                                                                    configResult[input.name],
-                                                                    options,
-                                                                    selectType,
-                                                                )}
-                                                            </Select.Trigger>
-                                                            <Select.Content>
-                                                                {#each options as option (option.value)}
-                                                                    <Select.Item
-                                                                        value={option.value}
-                                                                        label={option.label}
-                                                                    >
-                                                                        {option.label}
-                                                                    </Select.Item>
-                                                                {/each}
-                                                            </Select.Content>
-                                                        </Select.Root>
+                                                    {:else if input.type === "number"}
+                                                        <Input
+                                                            type="number"
+                                                            value={String(
+                                                                configResult[input.name] ?? "",
+                                                            )}
+                                                            oninput={(event) => {
+                                                                const nextValue = Number(
+                                                                    (
+                                                                        event.currentTarget as HTMLInputElement
+                                                                    ).value,
+                                                                );
+                                                                updateValue(
+                                                                    input.name,
+                                                                    Number.isNaN(nextValue)
+                                                                        ? 0
+                                                                        : nextValue,
+                                                                );
+                                                            }}
+                                                        />
+                                                    {:else if input.type === "bool"}
+                                                        <Switch
+                                                            checked={getBoolValue(input)}
+                                                            onCheckedChange={(checked) =>
+                                                                updateValue(input.name, checked)}
+                                                        />
+                                                    {:else if input.type === "path"}
+                                                        <div class="flex gap-2">
+                                                            <Input
+                                                                class="flex-1"
+                                                                bind:value={
+                                                                    configResult[
+                                                                        input.name
+                                                                    ] as string
+                                                                }
+                                                            />
+                                                            <Button
+                                                                class="shrink-0"
+                                                                variant="outline"
+                                                                size="icon"
+                                                                onclick={() =>
+                                                                    selectPath(input.name)}
+                                                            >
+                                                                <FolderOpen class="size-4" />
+                                                            </Button>
+                                                        </div>
+                                                    {:else if isSelectInput(input.type)}
+                                                        {@const selectType = getSelectType(
+                                                            input.type,
+                                                        )}
+                                                        {@const options = getSelectOptions(
+                                                            input.type,
+                                                        )}
+                                                        {#if selectType === "multiple"}
+                                                            <Select.Root
+                                                                bind:value={
+                                                                    configResult[
+                                                                        input.name
+                                                                    ] as string[]
+                                                                }
+                                                                type="multiple"
+                                                            >
+                                                                <Select.Trigger
+                                                                    class="w-full min-w-0"
+                                                                >
+                                                                    {getSelectDisplay(
+                                                                        configResult[input.name],
+                                                                        options,
+                                                                        selectType,
+                                                                    )}
+                                                                </Select.Trigger>
+                                                                <Select.Content>
+                                                                    {#each options as option (option.value)}
+                                                                        <Select.Item
+                                                                            value={option.value}
+                                                                            label={option.label}
+                                                                        >
+                                                                            {option.label}
+                                                                        </Select.Item>
+                                                                    {/each}
+                                                                </Select.Content>
+                                                            </Select.Root>
+                                                        {:else}
+                                                            <Select.Root
+                                                                bind:value={
+                                                                    configResult[
+                                                                        input.name
+                                                                    ] as string
+                                                                }
+                                                                type="single"
+                                                            >
+                                                                <Select.Trigger
+                                                                    class="w-full min-w-0"
+                                                                >
+                                                                    {getSelectDisplay(
+                                                                        configResult[input.name],
+                                                                        options,
+                                                                        selectType,
+                                                                    )}
+                                                                </Select.Trigger>
+                                                                <Select.Content>
+                                                                    {#each options as option (option.value)}
+                                                                        <Select.Item
+                                                                            value={option.value}
+                                                                            label={option.label}
+                                                                        >
+                                                                            {option.label}
+                                                                        </Select.Item>
+                                                                    {/each}
+                                                                </Select.Content>
+                                                            </Select.Root>
+                                                        {/if}
                                                     {/if}
-                                                {/if}
-                                            </div>
+                                                </Field.Content>
+                                            </Field.Field>
                                         {/each}
-                                    </div>
+                                    </Field.Group>
                                 </Card.Content>
                             </Card.Root>
                         {/each}
@@ -398,7 +426,7 @@
                 {/if}
             </div>
 
-            <Sheet.Footer>
+            <Sheet.Footer class="shrink-0 border-t px-6 py-4">
                 <Button onclick={() => (open = false)} disabled={loading}>Done</Button>
             </Sheet.Footer>
         </div>
