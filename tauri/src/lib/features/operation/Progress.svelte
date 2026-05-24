@@ -1,6 +1,5 @@
 <script lang="ts">
     import Progress from "$lib/components/common/Progress.svelte";
-    import OperationConfirmDialog from "$lib/features/operation/Confirm.svelte";
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
     import { CheckCircle, Home, Image, X, Loader2 } from "@lucide/svelte";
@@ -43,7 +42,6 @@
         error: string | null;
     }
 
-    let showConfirmDialog = $state(false);
     let progress = $state<OperationProgress>({
         mode: "indeterminate",
         value: 0,
@@ -52,16 +50,16 @@
         canClose: false,
         error: null,
     });
+    let operationStarted = $state(false);
 
     $effect(() => {
-        if (
-            open &&
-            tasks.length > 0 &&
-            !progress.isFinished &&
-            !showConfirmDialog &&
-            !progress.error
-        ) {
-            showConfirmDialog = true;
+        if (!open) {
+            operationStarted = false;
+            return;
+        }
+        if (tasks.length > 0 && !operationStarted && !progress.isFinished && !progress.error) {
+            operationStarted = true;
+            void execute();
         }
     });
 
@@ -122,13 +120,7 @@
         }
     }
 
-    function handleConfirm() {
-        showConfirmDialog = false;
-        execute();
-    }
-
     function handleCancel() {
-        showConfirmDialog = false;
         open = false;
         onClose();
     }
@@ -247,10 +239,3 @@
         </div>
     </div>
 {/if}
-
-<OperationConfirmDialog
-    bind:open={showConfirmDialog}
-    {tasks}
-    onConfirm={handleConfirm}
-    onCancel={handleCancel}
-/>

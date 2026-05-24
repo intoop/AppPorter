@@ -11,16 +11,43 @@
         Link,
         CheckCircle2,
     } from "@lucide/svelte";
+    import { commands } from "$lib/bindings";
     import type { Archive, Dir, PathShim, Shortcut, Task, File } from "$lib/bindings";
+    import {
+        resetOperationConfirm,
+        installConfigOpen,
+        operationConfirmOperation,
+        operationConfirmOpen,
+        operationConfirmTasks,
+    } from "$lib/stores/operation";
 
-    interface Props {
-        open: boolean;
-        tasks: Task[];
-        onConfirm: () => void;
-        onCancel: () => void;
+    let confirming = $state(false);
+
+    async function handleConfirm() {
+        if (confirming) {
+            return;
+        }
+        confirming = true;
+        try {
+            const operation = $operationConfirmOperation;
+            if (!operation) {
+                resetOperationConfirm();
+                return;
+            }
+            resetOperationConfirm();
+            installConfigOpen.set(false);
+            await commands.executeOperation(operation);
+        } finally {
+            confirming = false;
+        }
     }
 
-    let { open = $bindable(), tasks, onConfirm, onCancel }: Props = $props();
+    async function handleCancel() {
+        if (confirming) {
+            return;
+        }
+        resetOperationConfirm();
+    }
 
     function getTaskIcon(task: Task) {
         if (task === null) return CheckCircle2;
@@ -111,7 +138,7 @@
     }
 </script>
 
-<Dialog.Root bind:open>
+<Dialog.Root bind:open={$operationConfirmOpen}>
     <Dialog.Content class="max-h-[80vh] max-w-3xl">
         <Dialog.Header>
             <Dialog.Title>Confirm Installation</Dialog.Title>
@@ -123,7 +150,7 @@
 
         <div class="overflow-y-auto pr-2" style="max-height: 50vh;">
             <div class="space-y-3">
-                {#each tasks as task, index (index)}
+                {#each $operationConfirmTasks as task, index (index)}
                     {@const Icon = getTaskIcon(task)}
                     <Card.Root>
                         <Card.Content class="p-4">
@@ -157,11 +184,15 @@
 
         <Dialog.Footer class="flex items-center justify-between pt-4">
             <div class="text-muted-foreground text-sm">
-                {tasks.length} operation{tasks.length !== 1 ? "s" : ""}
+                {$operationConfirmTasks.length} operation{$operationConfirmTasks.length !== 1
+                    ? "s"
+                    : ""}
             </div>
             <div class="flex gap-2">
-                <Button variant="outline" onclick={onCancel}>Cancel</Button>
-                <Button onclick={onConfirm}>Confirm Install</Button>
+                <Button variant="outline" onclick={handleCancel} disabled={confirming}
+                    >Cancel</Button
+                >
+                <Button onclick={handleConfirm} disabled={confirming}>Confirm Install</Button>
             </div>
         </Dialog.Footer>
     </Dialog.Content>

@@ -11,6 +11,7 @@
     import { ModeWatcher } from "mode-watcher";
     import { onMount } from "svelte";
     import Config from "$lib/features/operation/Config.svelte";
+    import Confirm from "$lib/features/operation/Confirm.svelte";
     import "../app.css";
     import { commands } from "$lib/bindings";
     import { installConfigDraft, installConfigOpen } from "$lib/stores/operation";
@@ -119,6 +120,8 @@
 {#if $installConfigDraft}
     <Config bind:open={$installConfigOpen} draft={$installConfigDraft} />
 {/if}
+
+<Confirm />
 
 <Dialog.Root bind:open={showCloseConfirmDialog}>
     <Dialog.Content>

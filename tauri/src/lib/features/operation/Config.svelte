@@ -10,6 +10,7 @@
     import { FolderOpen, Settings } from "@lucide/svelte";
     import { open as openDialog } from "@tauri-apps/plugin-dialog";
     import { commands } from "$lib/bindings";
+    import { openOperationConfirm } from "$lib/stores/operation";
     import type {
         Config,
         JsonValue,
@@ -30,6 +31,7 @@
 
     let ready = $state(false);
     let loading = $state(false);
+    let installing = $state(false);
     let loadedDraftToken = $state<number | null>(null);
 
     let configResult = $state<Record<string, JsonValue>>({});
@@ -212,6 +214,26 @@
             ready = false;
         } finally {
             loading = false;
+        }
+    }
+
+    async function install() {
+        if (installing || loading || !ready) {
+            return;
+        }
+        installing = true;
+        try {
+            draft.configResult = { state: configState, config: configResult };
+            const operation = await commands.planOperation({ install: draft });
+            if (!("install" in operation)) {
+                return;
+            }
+            openOperationConfirm(operation);
+        } catch (error) {
+            console.error(error);
+            loadError = "Failed to prepare installation";
+        } finally {
+            installing = false;
         }
     }
 
@@ -427,7 +449,8 @@
             </div>
 
             <Sheet.Footer class="shrink-0 border-t px-6 py-4">
-                <Button onclick={() => (open = false)} disabled={loading}>Done</Button>
+                <Button onclick={install} disabled={loading || installing || !ready}>Install</Button
+                >
             </Sheet.Footer>
         </div>
     </Sheet.Content>
