@@ -3,16 +3,16 @@ import { get, writable } from "svelte/store";
 
 const initialState: Preferences = {
     installPreferences: {
-        scope: null,
+        scope: "currentUser",
         allUsers: {
-            installPath: null,
+            installPath: "",
             desktopShortcut: false,
             registryKey: false,
             startMenuShortcut: false,
             pathEntries: false,
         },
         currentUser: {
-            installPath: null,
+            installPath: "",
             desktopShortcut: false,
             registryKey: false,
             startMenuShortcut: false,

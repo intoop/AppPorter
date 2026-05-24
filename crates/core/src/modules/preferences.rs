@@ -28,27 +28,28 @@ mod inner {
             Self {
                 install_preferences: InstallPreferences {
                     #[cfg(windows)]
-                    scope: Some(Scope::CurrentUser),
+                    scope: Scope::CurrentUser,
                     #[cfg(windows)]
                     all_users: InstallOptions {
-                        install_path: Some({
+                        install_path: {
                             PathBuf::from(get_system_drive_letter()).join("Program Files")
-                        }),
-                        desktop_shortcut: Some(false),
-                        registry_key: None,
-                        start_menu_shortcut: Some(true),
-                        path_entries: Some(false),
+                        },
+                        desktop_shortcut: false,
+                        registry_key: true,
+                        start_menu_shortcut: true,
+                        path_entries: false,
                     },
                     #[cfg(windows)]
                     current_user: InstallOptions {
                         install_path: {
                             dirs::config_local_dir()
                                 .map(|config_local_dir| config_local_dir.join("Programs"))
+                                .unwrap_or_default()
                         },
-                        desktop_shortcut: Some(false),
-                        registry_key: None,
-                        start_menu_shortcut: Some(true),
-                        path_entries: Some(false),
+                        desktop_shortcut: false,
+                        registry_key: true,
+                        start_menu_shortcut: true,
+                        path_entries: false,
                     },
                 },
             }
@@ -59,7 +60,7 @@ mod inner {
     #[serde(rename_all = "camelCase")]
     pub(crate) struct InstallPreferences {
         #[cfg(windows)]
-        pub(crate) scope: Option<Scope>,
+        pub(crate) scope: Scope,
         #[cfg(windows)]
         pub(crate) all_users: InstallOptions,
         #[cfg(windows)]
@@ -70,10 +71,10 @@ mod inner {
     #[derive(Debug, Clone, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct InstallOptions {
-        pub(crate) install_path: Option<PathBuf>,
-        pub(crate) desktop_shortcut: Option<bool>,
-        pub(crate) registry_key: Option<bool>,
-        pub(crate) start_menu_shortcut: Option<bool>,
-        pub(crate) path_entries: Option<bool>,
+        pub(crate) install_path: PathBuf,
+        pub(crate) desktop_shortcut: bool,
+        pub(crate) registry_key: bool,
+        pub(crate) start_menu_shortcut: bool,
+        pub(crate) path_entries: bool,
     }
 }
