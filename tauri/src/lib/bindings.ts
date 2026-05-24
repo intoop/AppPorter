@@ -219,14 +219,14 @@ export type InstallDraft = {
 };
 export type InstallOperation = { app: App; tasks: Task[] };
 export type InstallOptions = {
-    desktopShortcut: boolean;
-    registryKey: boolean;
-    startMenuShortcut: boolean;
-    pathEntries: boolean;
+    installPath: string | null;
+    desktopShortcut: boolean | null;
+    registryKey: boolean | null;
+    startMenuShortcut: boolean | null;
+    pathEntries: boolean | null;
 };
 export type InstallPreferences = {
-    libraryPath: string;
-    scope: Scope;
+    scope: Scope | null;
     allUsers: InstallOptions;
     currentUser: InstallOptions;
 };

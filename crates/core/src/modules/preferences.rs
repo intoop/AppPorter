@@ -27,32 +27,28 @@ mod inner {
         fn default() -> Self {
             Self {
                 install_preferences: InstallPreferences {
-                    library_path: {
-                        #[cfg(windows)]
-                        {
-                            PathBuf::from(format!(
-                                r"{}:\{}",
-                                get_system_drive_letter(),
-                                "AppPorter-Library"
-                            ))
-                        }
-
-                        #[cfg(not(windows))]
-                        PathBuf::new()
+                    #[cfg(windows)]
+                    scope: Some(Scope::CurrentUser),
+                    #[cfg(windows)]
+                    all_users: InstallOptions {
+                        install_path: Some({
+                            PathBuf::from(get_system_drive_letter()).join("Program Files")
+                        }),
+                        desktop_shortcut: Some(false),
+                        registry_key: None,
+                        start_menu_shortcut: Some(true),
+                        path_entries: Some(false),
                     },
                     #[cfg(windows)]
-                    scope: Scope::CurrentUser,
-                    all_users: InstallOptions {
-                        desktop_shortcut: false,
-                        registry_key: true,
-                        start_menu_shortcut: true,
-                        path_entries: false,
-                    },
                     current_user: InstallOptions {
-                        desktop_shortcut: false,
-                        registry_key: true,
-                        start_menu_shortcut: true,
-                        path_entries: false,
+                        install_path: {
+                            dirs::config_local_dir()
+                                .map(|config_local_dir| config_local_dir.join("Programs"))
+                        },
+                        desktop_shortcut: Some(false),
+                        registry_key: None,
+                        start_menu_shortcut: Some(true),
+                        path_entries: Some(false),
                     },
                 },
             }
@@ -62,19 +58,22 @@ mod inner {
     #[derive(Debug, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct InstallPreferences {
-        pub(crate) library_path: PathBuf,
         #[cfg(windows)]
-        pub(crate) scope: Scope,
+        pub(crate) scope: Option<Scope>,
+        #[cfg(windows)]
         pub(crate) all_users: InstallOptions,
+        #[cfg(windows)]
         pub(crate) current_user: InstallOptions,
     }
 
-    #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
+    #[cfg(windows)]
+    #[derive(Debug, Clone, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct InstallOptions {
-        pub(crate) desktop_shortcut: bool,
-        pub(crate) registry_key: bool,
-        pub(crate) start_menu_shortcut: bool,
-        pub(crate) path_entries: bool,
+        pub(crate) install_path: Option<PathBuf>,
+        pub(crate) desktop_shortcut: Option<bool>,
+        pub(crate) registry_key: Option<bool>,
+        pub(crate) start_menu_shortcut: Option<bool>,
+        pub(crate) path_entries: Option<bool>,
     }
 }
