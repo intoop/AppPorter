@@ -125,7 +125,7 @@ mod inner {
                             )?;
                             js_ctx.globals().set(
                                 "__planConfigResult",
-                                serde_json::to_string(&config_result)
+                                serde_json::to_string(&config_values(config_result.as_ref()))
                                     .context("Failed to serialize install config result")?,
                             )?;
                             js_ctx.globals().set(
@@ -197,7 +197,7 @@ mod inner {
                             )?;
                             js_ctx.globals().set(
                                 "__planConfigResult",
-                                serde_json::to_string(&config_result)
+                                serde_json::to_string(&config_values(config_result.as_ref()))
                                     .context("Failed to serialize uninstall config result")?,
                             )?;
                             js_ctx.globals().set(
@@ -267,7 +267,7 @@ mod inner {
                             )?;
                             js_ctx.globals().set(
                                 "__planConfigResult",
-                                serde_json::to_string(&config_result)
+                                serde_json::to_string(&config_values(config_result.as_ref()))
                                     .context("Failed to serialize repair config result")?,
                             )?;
                             js_ctx.globals().set(
@@ -317,7 +317,7 @@ mod inner {
                             )?;
                             js_ctx.globals().set(
                                 "__planConfigResult",
-                                serde_json::to_string(&config_result)
+                                serde_json::to_string(&config_values(config_result.as_ref()))
                                     .context("Failed to serialize modify config result")?,
                             )?;
 
@@ -359,7 +359,7 @@ mod inner {
                             )?;
                             js_ctx.globals().set(
                                 "__planConfigResult",
-                                serde_json::to_string(&config_result)
+                                serde_json::to_string(&config_values(config_result.as_ref()))
                                     .context("Failed to serialize update config result")?,
                             )?;
 
@@ -532,6 +532,12 @@ mod inner {
             state: JsonValue::Null,
             config: crate::porter::Config::default(),
         }
+    }
+
+    fn config_values(config_result: Option<&ConfigResult>) -> JsonValue {
+        config_result
+            .as_ref()
+            .map_or(JsonValue::Null, |value| value.config.clone())
     }
 
     fn has_class(module: &Object<'_>, class_name: &str) -> rquickjs::Result<bool> {

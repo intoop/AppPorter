@@ -11,6 +11,7 @@
     import { open as openDialog } from "@tauri-apps/plugin-dialog";
     import { commands } from "$lib/bindings";
     import { openOperationConfirm } from "$lib/stores/operation";
+    import { tick } from "svelte";
     import type {
         Config,
         JsonValue,
@@ -119,16 +120,28 @@
     }
 
     function getDefaultValue(input: InputConfig): JsonValue {
-        if (input.default !== null && input.default !== undefined) {
-            return input.default;
-        }
         if (isSelectInput(input.type)) {
             const selectType = getSelectType(input.type);
             const options = getSelectOptions(input.type);
             if (selectType === "multiple") {
-                return [];
+                if (!Array.isArray(input.default)) {
+                    return [];
+                }
+                const optionValues = new Set(options.map((option) => option.value));
+                return input.default.filter(
+                    (value): value is string => typeof value === "string" && optionValues.has(value),
+                );
+            }
+            if (
+                typeof input.default === "string" &&
+                options.some((option) => option.value === input.default)
+            ) {
+                return input.default;
             }
             return options[0]?.value ?? "";
+        }
+        if (input.default !== null && input.default !== undefined) {
+            return input.default;
         }
         switch (input.type) {
             case "string":
@@ -144,6 +157,60 @@
         }
     }
 
+    function getBoolValue(input: InputConfig): boolean {
+        const value = configResult[input.name];
+        if (typeof value === "boolean") {
+            return value;
+        }
+        return input.default === true;
+    }
+
+    function normalizeValue(input: InputConfig, value: JsonValue | undefined): JsonValue {
+        if (value === undefined) {
+            return getDefaultValue(input);
+        }
+        if (isSelectInput(input.type)) {
+            const selectType = getSelectType(input.type);
+            const options = getSelectOptions(input.type);
+            const optionValues = new Set(options.map((option) => option.value));
+            if (selectType === "multiple") {
+                if (!Array.isArray(value)) {
+                    return getDefaultValue(input);
+                }
+                return value.filter(
+                    (item): item is string => typeof item === "string" && optionValues.has(item),
+                );
+            }
+            if (typeof value === "string" && optionValues.has(value)) {
+                return value;
+            }
+            return getDefaultValue(input);
+        }
+        switch (input.type) {
+            case "string":
+            case "path":
+                return typeof value === "string" ? value : getDefaultValue(input);
+            case "number":
+                return typeof value === "number" ? value : getDefaultValue(input);
+            case "bool":
+                return typeof value === "boolean" ? value : getDefaultValue(input);
+            default:
+                return value;
+        }
+    }
+
+    function normalizeConfigValues(values: JsonValue, config: Config): Record<string, JsonValue> {
+        const source =
+            values !== null && typeof values === "object" && !Array.isArray(values) ? values : {};
+        const normalized: Record<string, JsonValue> = {};
+        for (const section of config) {
+            for (const input of section.config) {
+                normalized[input.name] = normalizeValue(input, source[input.name]);
+            }
+        }
+        return normalized;
+    }
+
     function updateValue(name: string, value: JsonValue) {
         configResult[name] = value;
     }
@@ -156,27 +223,6 @@
         nextDraftToken += 1;
         draftTokens.set(draft, nextDraftToken);
         return nextDraftToken;
-    }
-
-    function normalizeConfigValues(values: JsonValue): Record<string, JsonValue> {
-        const normalized: Record<string, JsonValue> = {};
-        if (values === null || typeof values !== "object" || Array.isArray(values)) {
-            return normalized;
-        }
-        for (const [key, value] of Object.entries(values)) {
-            if (value !== undefined) {
-                normalized[key] = value;
-            }
-        }
-        return normalized;
-    }
-
-    function getBoolValue(input: InputConfig): boolean {
-        const value = configResult[input.name];
-        if (typeof value === "boolean") {
-            return value;
-        }
-        return input.default === true;
     }
 
     async function selectPath(name: string) {
@@ -202,8 +248,8 @@
             config = result.config;
             configState = result.state;
             configResult = draft.configResult
-                ? normalizeConfigValues(draft.configResult.config)
-                : {};
+                ? normalizeConfigValues(draft.configResult.config, result.config)
+                : normalizeConfigValues(null, result.config);
             ready = true;
         } catch (error) {
             console.error(error);
@@ -222,12 +268,16 @@
             return;
         }
         installing = true;
+        loadError = null;
         try {
+            configResult = normalizeConfigValues(configResult, config ?? []);
             draft.configResult = { state: configState, config: configResult };
             const operation = await commands.planOperation({ install: draft });
             if (!("install" in operation)) {
                 return;
             }
+            open = false;
+            await tick();
             openOperationConfirm(operation);
         } catch (error) {
             console.error(error);
@@ -257,12 +307,18 @@
     $effect(() => {
         for (const section of sections()) {
             for (const input of section.config) {
-                if (configResult[input.name] === undefined) {
-                    configResult[input.name] = getDefaultValue(input);
+                const value = configResult[input.name];
+                const normalized = normalizeValue(input, value);
+                if (!isSameJsonValue(value, normalized)) {
+                    configResult[input.name] = normalized;
                 }
             }
         }
     });
+
+    function isSameJsonValue(left: JsonValue | undefined, right: JsonValue): boolean {
+        return JSON.stringify(left) === JSON.stringify(right);
+    }
 </script>
 
 <Sheet.Root bind:open>
@@ -449,8 +505,9 @@
             </div>
 
             <Sheet.Footer class="shrink-0 border-t px-6 py-4">
-                <Button onclick={install} disabled={loading || installing || !ready}>Install</Button
-                >
+                <Button onclick={install} disabled={loading || installing || !ready}>
+                    {installing ? "Preparing..." : "Install"}
+                </Button>
             </Sheet.Footer>
         </div>
     </Sheet.Content>
