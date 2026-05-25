@@ -8,11 +8,11 @@
     publish = false
 
 [dependencies]
-    syn = { version = "2", features = [
+    syn = { version = "2.0.117", features = [
         "full",
         "visit",
     ] }
-    walkdir = "2"
+    walkdir = "2.5.0"
 
 [lints.rust]
     missing_copy_implementations = "warn"

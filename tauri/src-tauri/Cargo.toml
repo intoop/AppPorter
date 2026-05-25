@@ -30,7 +30,7 @@
     tauri-plugin-dialog = "2.7.1"
     tauri-plugin-prevent-default = "5.0.0"
     tauri-plugin-window-state = "2.4.1"
-    tauri-specta = { version = "2.0.0-rc.21", features = [
+    tauri-specta = { version = "=2.0.0-rc.21", features = [
         "derive",
         "typescript",
     ] }
