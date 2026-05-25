@@ -57,31 +57,23 @@ impl PorterDatabase {
         .execute(&self.pool)
         .await?;
 
-        self.add_column_if_missing(
-            "porter_metadata",
-            "entries_json",
-            "TEXT NOT NULL DEFAULT '{}'",
-        )
-        .await?;
+        self.add_column_if_missing().await?;
 
         Ok(())
     }
 
-    async fn add_column_if_missing(
-        &self,
-        table: &str,
-        column: &str,
-        definition: &str,
-    ) -> Result<()> {
-        let pragma_sql = format!("PRAGMA table_info({table})");
-        let rows = query(&pragma_sql).fetch_all(&self.pool).await?;
+    async fn add_column_if_missing(&self) -> Result<()> {
+        let rows = query("PRAGMA table_info(porter_metadata)")
+            .fetch_all(&self.pool)
+            .await?;
         let has_column = rows
             .iter()
-            .any(|row| row.get::<String, _>(1).eq_ignore_ascii_case(column));
+            .any(|row| row.get::<String, _>(1).eq_ignore_ascii_case("entries_json"));
 
         if !has_column {
-            let alter_sql = format!("ALTER TABLE {table} ADD COLUMN {column} {definition}");
-            query(&alter_sql).execute(&self.pool).await?;
+            query("ALTER TABLE porter_metadata ADD COLUMN entries_json TEXT NOT NULL DEFAULT '{}'")
+                .execute(&self.pool)
+                .await?;
         }
 
         Ok(())
