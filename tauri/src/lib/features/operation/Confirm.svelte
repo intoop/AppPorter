@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button } from "$lib/components/ui/button";
     import * as Dialog from "$lib/components/ui/dialog";
-    import * as Card from "$lib/components/ui/card";
+    import * as Item from "$lib/components/ui/item";
     import {
         Archive as ArchiveIcon,
         Folder,
@@ -72,13 +72,13 @@
             const t = task as Dir & {
                 "dir.copy": { from: string; to: string };
             };
-            return `Copy directory: ${t["dir.copy"].from} → ${t["dir.copy"].to}`;
+            return `Copy directory: ${t["dir.copy"].from} -> ${t["dir.copy"].to}`;
         }
         if ("dir.move" in task) {
             const t = task as Dir & {
                 "dir.move": { from: string; to: string };
             };
-            return `Move directory: ${t["dir.move"].from} → ${t["dir.move"].to}`;
+            return `Move directory: ${t["dir.move"].from} -> ${t["dir.move"].to}`;
         }
         if ("dir.delete" in task) {
             const t = task as Dir & { "dir.delete": { path: string } };
@@ -86,7 +86,7 @@
         }
         if ("file.copy" in task) {
             const t = task as File;
-            return `Copy file: ${t["file.copy"].from} → ${t["file.copy"].to}`;
+            return `Copy file: ${t["file.copy"].from} -> ${t["file.copy"].to}`;
         }
         if ("pathShim.add" in task) {
             const t = task as PathShim & {
@@ -149,37 +149,32 @@
         </Dialog.Header>
 
         <div class="overflow-y-auto pr-2" style="max-height: 50vh;">
-            <div class="space-y-3">
+            <Item.Group>
                 {#each $operationConfirmTasks as task, index (index)}
                     {@const Icon = getTaskIcon(task)}
-                    <Card.Root>
-                        <Card.Content class="p-4">
-                            <div class="flex items-start gap-3">
-                                <div
-                                    class="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded"
-                                >
-                                    <Icon class="size-4" />
-                                </div>
-                                <div class="min-w-0 flex-1">
-                                    <div class="mb-1 flex items-center justify-between">
-                                        <h4 class="text-sm font-semibold">
-                                            {getTaskType(task)}
-                                        </h4>
-                                        <span
-                                            class="bg-muted text-muted-foreground rounded px-2 py-0.5 text-xs font-medium"
-                                        >
-                                            Step {index + 1}
-                                        </span>
-                                    </div>
-                                    <p class="text-muted-foreground text-sm break-all">
-                                        {getTaskDescription(task)}
-                                    </p>
-                                </div>
-                            </div>
-                        </Card.Content>
-                    </Card.Root>
+                    <Item.Root variant="outline">
+                        <Item.Media
+                            class="bg-primary/10 text-primary size-8 rounded"
+                            variant="icon"
+                        >
+                            <Icon class="size-4" />
+                        </Item.Media>
+                        <Item.Content class="min-w-0">
+                            <Item.Title>{getTaskType(task)}</Item.Title>
+                            <Item.Description class="break-all line-clamp-none">
+                                {getTaskDescription(task)}
+                            </Item.Description>
+                        </Item.Content>
+                        <Item.Actions>
+                            <span
+                                class="bg-muted text-muted-foreground rounded px-2 py-0.5 text-xs font-medium"
+                            >
+                                Step {index + 1}
+                            </span>
+                        </Item.Actions>
+                    </Item.Root>
                 {/each}
-            </div>
+            </Item.Group>
         </div>
 
         <Dialog.Footer class="flex items-center justify-between pt-4">
