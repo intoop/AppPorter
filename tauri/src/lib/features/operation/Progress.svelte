@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Progress from "$lib/components/common/Progress.svelte";
+    import { Progress as ProgressBar } from "$lib/components/ui/progress/index.js";
     import { Button } from "$lib/components/ui/button";
     import * as Card from "$lib/components/ui/card/index.js";
     import { CheckCircle, Home, Image, X, Loader2 } from "@lucide/svelte";
@@ -202,11 +202,20 @@
                                     </div>
                                 </div>
 
-                                <Progress
-                                    mode={progress.mode}
-                                    value={progress.value}
-                                    status={progress.status}
-                                />
+                                <div class="space-y-3">
+                                    {#if progress.status}
+                                        <p class="text-muted-foreground text-sm">
+                                            {progress.status}
+                                        </p>
+                                    {/if}
+                                    <ProgressBar
+                                        value={progress.mode === "determinate"
+                                            ? progress.value
+                                            : undefined}
+                                        max={100}
+                                        class="h-2"
+                                    />
+                                </div>
 
                                 {#if progress.isFinished && children}
                                     {@render children()}
