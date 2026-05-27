@@ -1,5 +1,5 @@
 <script lang="ts">
-    import OperationProgress from "./Progress.svelte";
+    import OperationProgress from "$lib/components/common/Progress.svelte";
     import { Button } from "$lib/components/ui/button";
     import { Archive, CheckCircle, Copy, Folder, Play } from "@lucide/svelte";
     import {

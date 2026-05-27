@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button } from "$lib/components/ui/button";
-    import PorterSelect from "$lib/components/select/PorterSelect.svelte";
-    import PathInput from "$lib/components/common/PathInput.svelte";
+    import PorterSelect from "$lib/components/input/PorterSelect.svelte";
+    import PathInput from "$lib/components/base/PathInput.svelte";
     import { ChevronRight } from "@lucide/svelte";
     import { commands, type EntryInput, type Porter, type InstallDraft } from "$lib/bindings";
     import { openInstallConfig } from "$lib/stores/operation";

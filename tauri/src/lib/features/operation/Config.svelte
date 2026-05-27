@@ -2,7 +2,7 @@
     import { Button } from "$lib/components/ui/button";
     import * as Sheet from "$lib/components/ui/sheet/index.js";
     import { Spinner } from "$lib/components/ui/spinner";
-    import ConfigForm, { normalizeValues } from "$lib/components/Config.svelte";
+    import ConfigForm, { normalizeValues } from "$lib/components/common/Config.svelte";
     import { Settings } from "@lucide/svelte";
     import { commands } from "$lib/bindings";
     import { openOperationConfirm } from "$lib/stores/operation";

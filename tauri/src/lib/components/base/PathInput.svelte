@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Button } from "$lib/components/ui/button";
-    import ComplexInput from "$lib/components/common/ComplexInput.svelte";
+    import ComplexInput from "$lib/components/base/ComplexInput.svelte";
     import { File, FolderOpen } from "@lucide/svelte";
     import { open } from "@tauri-apps/plugin-dialog";
 
