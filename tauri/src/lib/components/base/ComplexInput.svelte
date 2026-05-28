@@ -1,6 +1,7 @@
 <script lang="ts">
+    import * as Alert from "$lib/components/ui/alert/index.js";
     import * as InputGroup from "$lib/components/ui/input-group";
-    import { Clipboard, X } from "@lucide/svelte";
+    import { AlertCircle, Clipboard, X } from "@lucide/svelte";
     import { readText } from "@tauri-apps/plugin-clipboard-manager";
     import * as ContextMenu from "$lib/components/ui/context-menu/index.js";
 
@@ -92,9 +93,13 @@
                     </InputGroup.Button>
                 </InputGroup.Addon>
             </InputGroup.Root>
-            {#if error}
-                <p class="text-destructive text-sm">{error}</p>
-            {/if}
         </ContextMenu.Trigger>
     </ContextMenu.Root>
+    {#if error}
+        <Alert.Root variant="destructive">
+            <AlertCircle class="size-4" />
+            <Alert.Title>Invalid input</Alert.Title>
+            <Alert.Description>{error}</Alert.Description>
+        </Alert.Root>
+    {/if}
 </div>
