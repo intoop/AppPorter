@@ -1,66 +1,23 @@
-use utils::folder::{CopyHandle, DeleteHandle, MoveHandle, copy, delete, r#move};
+use utils::folder;
 
 use crate::{
     prelude::*,
     transaction::{
         progress::{self, TaskProgressWeight},
-        tasks::{Handle, HandleList, Task, TaskList, impl_handle_category, impl_task_category},
+        tasks::{Handle, HandleList, Task, TaskList},
     },
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) enum Dir {
-    #[serde(rename = "dir.copy")]
-    CopyForward(DirCopyForward),
-    #[serde(skip)]
-    CopyInverse(DirCopyInverse),
-    #[serde(rename = "dir.move")]
-    MoveForward(DirMoveForward),
-    #[serde(skip)]
-    MoveInverse(DirMoveInverse),
-    #[serde(rename = "dir.delete")]
-    DeleteForward(DirDeleteForward),
-    #[serde(skip)]
-    DeleteInverse(DirDeleteInverse),
-}
-impl_task_category!(Dir {
-    CopyForward,
-    CopyInverse,
-    MoveForward,
-    MoveInverse,
-    DeleteForward,
-    DeleteInverse
-});
-
-#[derive(Debug)]
-pub(crate) enum DirHandle {
-    CopyForward(Box<CopyForwardHandle>),
-    CopyInverse(Box<CopyInverseHandle>),
-    MoveForward(Box<MoveForwardHandle>),
-    MoveInverse(Box<MoveInverseHandle>),
-    DeleteForward(Box<DeleteForwardHandle>),
-    DeleteInverse(Box<DeleteInverseHandle>),
-}
-impl_handle_category!(DirHandle {
-    CopyForward,
-    CopyInverse,
-    MoveForward,
-    MoveInverse,
-    DeleteForward,
-    DeleteInverse
-});
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
 #[serde(rename = "DirCopy")]
-pub(crate) struct DirCopyForward {
+pub(crate) struct Copy {
     from: PathBuf,
     to: PathBuf,
 }
 
 #[async_trait]
-impl Task for DirCopyForward {
+impl Task for Copy {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.02,
@@ -74,33 +31,30 @@ impl Task for DirCopyForward {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Dir(Dir::CopyInverse(DirCopyInverse {
+        Ok(TaskList::DirCopyInverse(CopyInverse {
             to: self.to.clone(),
             to_existed_before: self.to.exists(),
-        })))
+        }))
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        let handle = copy(&self.from, &self.to, &progress::PROGRESS.get_sender()?).await?;
-        Ok(HandleList::Dir(DirHandle::CopyForward(Box::from(
-            CopyForwardHandle {
-                handle,
-                from: self.from,
-                to: self.to,
-            },
-        ))))
+        let handle = folder::copy(&self.from, &self.to, &progress::PROGRESS.get_sender()?).await?;
+        Ok(HandleList::DirCopy(Box::from(CopyHandle {
+            handle,
+            from: self.from,
+            to: self.to,
+        })))
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct DirCopyInverse {
+#[derive(Debug, Clone)]
+pub(crate) struct CopyInverse {
     to: PathBuf,
     to_existed_before: bool,
 }
 
 #[async_trait]
-impl Task for DirCopyInverse {
+impl Task for CopyInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.01,
@@ -115,29 +69,27 @@ impl Task for DirCopyInverse {
 
     async fn prepare(self) -> Result<HandleList> {
         let backup = if self.to_existed_before {
-            delete(&self.to)
+            folder::delete(&self.to)
                 .with_context(|| format!("Failed to backup directory {}", self.to.display()))?
         } else {
             None
         };
-        Ok(HandleList::Dir(DirHandle::CopyInverse(Box::from(
-            CopyInverseHandle {
-                to: self.to,
-                backup,
-            },
-        ))))
+        Ok(HandleList::DirCopyInverse(Box::from(CopyInverseHandle {
+            to: self.to,
+            backup,
+        })))
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct CopyForwardHandle {
-    handle: CopyHandle,
+pub(crate) struct CopyHandle {
+    handle: folder::CopyHandle,
     from: PathBuf,
     to: PathBuf,
 }
 
 #[async_trait]
-impl Handle for CopyForwardHandle {
+impl Handle for CopyHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
@@ -158,7 +110,7 @@ impl Handle for CopyForwardHandle {
 #[derive(Debug)]
 pub(crate) struct CopyInverseHandle {
     to: PathBuf,
-    backup: Option<DeleteHandle>,
+    backup: Option<folder::DeleteHandle>,
 }
 
 #[async_trait]
@@ -194,13 +146,13 @@ impl Handle for CopyInverseHandle {
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "DirMove")]
-pub(crate) struct DirMoveForward {
+pub(crate) struct Move {
     from: PathBuf,
     to: PathBuf,
 }
 
 #[async_trait]
-impl Task for DirMoveForward {
+impl Task for Move {
     fn progress_weight(&self) -> TaskProgressWeight {
         let is_same_volume = same_volume(&self.from, &self.to);
 
@@ -220,35 +172,33 @@ impl Task for DirMoveForward {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Dir(Dir::MoveInverse(DirMoveInverse {
+        Ok(TaskList::DirMoveInverse(MoveInverse {
             from: self.from,
             to: self.to.clone(),
             to_existed_before: self.to.exists(),
-        })))
+        }))
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        let handle = r#move(&self.from, &self.to, &progress::PROGRESS.get_sender()?).await?;
-        Ok(HandleList::Dir(DirHandle::MoveForward(Box::from(
-            MoveForwardHandle {
-                handle,
-                from: self.from,
-                to: self.to,
-            },
-        ))))
+        let handle =
+            folder::r#move(&self.from, &self.to, &progress::PROGRESS.get_sender()?).await?;
+        Ok(HandleList::DirMove(Box::from(MoveHandle {
+            handle,
+            from: self.from,
+            to: self.to,
+        })))
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct DirMoveInverse {
+#[derive(Debug, Clone)]
+pub(crate) struct MoveInverse {
     from: PathBuf,
     to: PathBuf,
     to_existed_before: bool,
 }
 
 #[async_trait]
-impl Task for DirMoveInverse {
+impl Task for MoveInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.01,
@@ -263,30 +213,28 @@ impl Task for DirMoveInverse {
 
     async fn prepare(self) -> Result<HandleList> {
         let backup = if self.to_existed_before {
-            delete(&self.to)
+            folder::delete(&self.to)
                 .with_context(|| format!("Failed to backup directory {}", self.to.display()))?
         } else {
             None
         };
-        Ok(HandleList::Dir(DirHandle::MoveInverse(Box::from(
-            MoveInverseHandle {
-                from: self.from,
-                to: self.to,
-                backup,
-            },
-        ))))
+        Ok(HandleList::DirMoveInverse(Box::from(MoveInverseHandle {
+            from: self.from,
+            to: self.to,
+            backup,
+        })))
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct MoveForwardHandle {
-    handle: MoveHandle,
+pub(crate) struct MoveHandle {
+    handle: folder::MoveHandle,
     from: PathBuf,
     to: PathBuf,
 }
 
 #[async_trait]
-impl Handle for MoveForwardHandle {
+impl Handle for MoveHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let from = self.from.clone();
         let to = self.to.clone();
@@ -308,7 +256,7 @@ impl Handle for MoveForwardHandle {
 pub(crate) struct MoveInverseHandle {
     from: PathBuf,
     to: PathBuf,
-    backup: Option<DeleteHandle>,
+    backup: Option<folder::DeleteHandle>,
 }
 
 #[async_trait]
@@ -346,12 +294,12 @@ impl Handle for MoveInverseHandle {
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "DirDelete")]
-pub(crate) struct DirDeleteForward {
+pub(crate) struct Delete {
     path: PathBuf,
 }
 
 #[async_trait]
-impl Task for DirDeleteForward {
+impl Task for Delete {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.02,
@@ -361,33 +309,30 @@ impl Task for DirDeleteForward {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Dir(Dir::DeleteInverse(DirDeleteInverse {
+        Ok(TaskList::DirDeleteInverse(DeleteInverse {
             path: self.path.clone(),
             path_existed_before: self.path.exists(),
-        })))
+        }))
     }
 
     async fn prepare(self) -> Result<HandleList> {
         let path_c = self.path.clone();
-        let handle = tokio::task::spawn_blocking(move || delete(&path_c)).await??;
-        Ok(HandleList::Dir(DirHandle::DeleteForward(Box::from(
-            DeleteForwardHandle {
-                handle,
-                path: self.path,
-            },
-        ))))
+        let handle = tokio::task::spawn_blocking(move || folder::delete(&path_c)).await??;
+        Ok(HandleList::DirDelete(Box::from(DeleteHandle {
+            handle,
+            path: self.path,
+        })))
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct DirDeleteInverse {
+#[derive(Debug, Clone)]
+pub(crate) struct DeleteInverse {
     path: PathBuf,
     path_existed_before: bool,
 }
 
 #[async_trait]
-impl Task for DirDeleteInverse {
+impl Task for DeleteInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.01,
@@ -402,25 +347,25 @@ impl Task for DirDeleteInverse {
 
     async fn prepare(self) -> Result<HandleList> {
         let backup = if self.path_existed_before {
-            delete(&self.path)
+            folder::delete(&self.path)
                 .with_context(|| format!("Failed to backup directory {}", self.path.display()))?
         } else {
             None
         };
-        Ok(HandleList::Dir(DirHandle::DeleteInverse(Box::from(
+        Ok(HandleList::DirDeleteInverse(Box::from(
             DeleteInverseHandle { backup },
-        ))))
+        )))
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct DeleteForwardHandle {
-    handle: Option<DeleteHandle>,
+pub(crate) struct DeleteHandle {
+    handle: Option<folder::DeleteHandle>,
     path: PathBuf,
 }
 
 #[async_trait]
-impl Handle for DeleteForwardHandle {
+impl Handle for DeleteHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(h) = self.handle {
             tokio::task::spawn_blocking(move || h.commit())
@@ -433,7 +378,7 @@ impl Handle for DeleteForwardHandle {
 
 #[derive(Debug)]
 pub(crate) struct DeleteInverseHandle {
-    backup: Option<DeleteHandle>,
+    backup: Option<folder::DeleteHandle>,
 }
 
 #[async_trait]

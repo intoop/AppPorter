@@ -1,51 +1,17 @@
-use path_shim::{AddHandle, DeleteHandle, InitHandle};
 use utils::windows::path_shim;
 
 use crate::{
     prelude::*,
     transaction::{
         progress::TaskProgressWeight,
-        tasks::{Handle, HandleList, Task, TaskList, impl_handle_category, impl_task_category},
+        tasks::{Handle, HandleList, Task, TaskList},
     },
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) enum PathShim {
-    #[serde(rename = "pathShim.add")]
-    AddForward(PathShimAddForward),
-    #[serde(skip)]
-    AddInverse(PathShimAddInverse),
-    #[serde(rename = "pathShim.delete")]
-    DeleteForward(PathShimDeleteForward),
-    #[serde(skip)]
-    DeleteInverse(PathShimDeleteInverse),
-}
-impl_task_category!(PathShim {
-    AddForward,
-    AddInverse,
-    DeleteForward,
-    DeleteInverse
-});
-
-#[derive(Debug)]
-pub(crate) enum PathShimHandle {
-    AddForward(Box<AddForwardHandle>),
-    AddInverse(Box<AddInverseHandle>),
-    DeleteForward(Box<DeleteForwardHandle>),
-    DeleteInverse(Box<DeleteInverseHandle>),
-}
-impl_handle_category!(PathShimHandle {
-    AddForward,
-    AddInverse,
-    DeleteForward,
-    DeleteInverse
-});
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
 #[serde(rename = "PathShimAdd")]
-pub(crate) struct PathShimAddForward {
+pub(crate) struct Add {
     scope: Scope,
     main_library_path: PathBuf,
     name: String,
@@ -54,7 +20,7 @@ pub(crate) struct PathShimAddForward {
 }
 
 #[async_trait]
-impl Task for PathShimAddForward {
+impl Task for Add {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.03,
@@ -67,14 +33,12 @@ impl Task for PathShimAddForward {
         let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
             .context("Failed to check path shim state")?;
         let existed_before = handle.bin_path.exists();
-        Ok(TaskList::PathShim(PathShim::AddInverse(
-            PathShimAddInverse {
-                scope: self.scope,
-                main_library_path: self.main_library_path,
-                name: self.name,
-                existed_before,
-            },
-        )))
+        Ok(TaskList::PathShimAddInverse(AddInverse {
+            scope: self.scope,
+            main_library_path: self.main_library_path,
+            name: self.name,
+            existed_before,
+        }))
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -91,18 +55,15 @@ impl Task for PathShimAddForward {
         .await
         .context("Failed to add to path shim")?;
 
-        Ok(HandleList::PathShim(PathShimHandle::AddForward(Box::from(
-            AddForwardHandle {
-                init_handle,
-                add_handle,
-            },
-        ))))
+        Ok(HandleList::PathShimAdd(Box::from(AddHandle {
+            init_handle,
+            add_handle,
+        })))
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct PathShimAddInverse {
+#[derive(Debug, Clone)]
+pub(crate) struct AddInverse {
     scope: Scope,
     main_library_path: PathBuf,
     name: String,
@@ -110,7 +71,7 @@ pub(crate) struct PathShimAddInverse {
 }
 
 #[async_trait]
-impl Task for PathShimAddInverse {
+impl Task for AddInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.01,
@@ -125,29 +86,29 @@ impl Task for PathShimAddInverse {
 
     async fn prepare(self) -> Result<HandleList> {
         if self.existed_before {
-            Ok(HandleList::PathShim(PathShimHandle::AddInverse(Box::from(
+            Ok(HandleList::PathShimAddInverse(Box::from(
                 AddInverseHandle::None,
-            ))))
+            )))
         } else {
-            Ok(HandleList::PathShim(PathShimHandle::AddInverse(Box::from(
+            Ok(HandleList::PathShimAddInverse(Box::from(
                 AddInverseHandle::Delete {
                     scope: self.scope,
                     main_library_path: self.main_library_path,
                     name: self.name,
                 },
-            ))))
+            )))
         }
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct AddForwardHandle {
-    init_handle: Option<InitHandle>,
-    add_handle: AddHandle,
+pub(crate) struct AddHandle {
+    init_handle: Option<path_shim::InitHandle>,
+    add_handle: path_shim::AddHandle,
 }
 
 #[async_trait]
-impl Handle for AddForwardHandle {
+impl Handle for AddHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(init_handle) = self.init_handle {
             init_handle.commit().context("Failed to add to path shim")?;
@@ -196,14 +157,14 @@ impl Handle for AddInverseHandle {
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "PathShimDelete")]
-pub(crate) struct PathShimDeleteForward {
+pub(crate) struct Delete {
     scope: Scope,
     main_library_path: PathBuf,
     name: String,
 }
 
 #[async_trait]
-impl Task for PathShimDeleteForward {
+impl Task for Delete {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.05,
@@ -225,37 +186,33 @@ impl Task for PathShimDeleteForward {
             None
         };
 
-        Ok(TaskList::PathShim(PathShim::DeleteInverse(
-            PathShimDeleteInverse {
-                scope: self.scope,
-                main_library_path: self.main_library_path,
-                name: self.name,
-                restore_info,
-            },
-        )))
+        Ok(TaskList::PathShimDeleteInverse(DeleteInverse {
+            scope: self.scope,
+            main_library_path: self.main_library_path,
+            name: self.name,
+            restore_info,
+        }))
     }
 
     async fn prepare(self) -> Result<HandleList> {
         let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
             .context("Failed to add to path shim")?;
-        Ok(HandleList::PathShim(PathShimHandle::DeleteForward(
-            Box::from(DeleteForwardHandle { handle }),
-        )))
+        Ok(HandleList::PathShimDelete(Box::from(DeleteHandle {
+            handle,
+        })))
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct PathShimDeleteInverse {
+#[derive(Debug, Clone)]
+pub(crate) struct DeleteInverse {
     scope: Scope,
     main_library_path: PathBuf,
     name: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
     restore_info: Option<(String, bool)>,
 }
 
 #[async_trait]
-impl Task for PathShimDeleteInverse {
+impl Task for DeleteInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.01,
@@ -274,30 +231,30 @@ impl Task for PathShimDeleteInverse {
 
     async fn prepare(self) -> Result<HandleList> {
         if let Some((target_path_str, is_gui)) = self.restore_info {
-            Ok(HandleList::PathShim(PathShimHandle::DeleteInverse(
-                Box::from(DeleteInverseHandle::Restore {
+            Ok(HandleList::PathShimDeleteInverse(Box::from(
+                DeleteInverseHandle::Restore {
                     scope: self.scope,
                     main_library_path: self.main_library_path,
                     name: self.name,
                     target_path: PathBuf::from(target_path_str),
                     is_gui,
-                }),
+                },
             )))
         } else {
-            Ok(HandleList::PathShim(PathShimHandle::DeleteInverse(
-                Box::from(DeleteInverseHandle::None),
+            Ok(HandleList::PathShimDeleteInverse(Box::from(
+                DeleteInverseHandle::None,
             )))
         }
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct DeleteForwardHandle {
-    handle: DeleteHandle,
+pub(crate) struct DeleteHandle {
+    handle: path_shim::DeleteHandle,
 }
 
 #[async_trait]
-impl Handle for DeleteForwardHandle {
+impl Handle for DeleteHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle
             .commit()

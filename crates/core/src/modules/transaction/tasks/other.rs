@@ -4,10 +4,10 @@ use crate::{
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(untagged)]
 #[serde(rename = "Task")]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum TaskList {
+    #[serde(skip)]
     Noop(NoopTask),
 }
 impl_task_list! {

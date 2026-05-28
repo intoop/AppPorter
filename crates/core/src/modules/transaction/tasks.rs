@@ -27,38 +27,6 @@ pub(crate) trait TaskEnum: Send + Sync + Debug {
     async fn prepare(self) -> Result<HandleList>;
 }
 
-macro_rules! impl_task_category {
-    ($category:ty { $($variant:ident),+ $(,)? }) => {
-        #[async_trait]
-        impl crate::transaction::tasks::TaskEnum for $category {
-            fn progress_weight(&self) -> crate::transaction::tasks::TaskProgressWeight {
-                match self {
-                    $(Self::$variant(task) => task.progress_weight(),)+
-                }
-            }
-
-            async fn get_rollback_task(
-                self,
-            ) -> crate::prelude::Result<crate::transaction::tasks::TaskList>
-            {
-                match self {
-                    $(Self::$variant(task) => task.get_rollback_task().await,)+
-                }
-            }
-
-            async fn prepare(
-                self,
-            ) -> crate::prelude::Result<crate::transaction::tasks::HandleList>
-            {
-                match self {
-                    $(Self::$variant(task) => task.prepare().await,)+
-                }
-            }
-        }
-    }
-}
-use impl_task_category;
-
 macro_rules! impl_task_list {
     ($category_list:ident { $($variant:ident),+ $(,)? }) => {
         use crate::transaction::tasks::Task as _;
@@ -93,48 +61,7 @@ macro_rules! impl_task_list {
 }
 use impl_task_list;
 
-#[async_trait]
-pub(crate) trait Handle: Send + Sync + Debug {
-    async fn commit(self: Box<Self>) -> Result<()>;
-}
-
-#[async_trait]
-pub(crate) trait HandleEnum: Send + Sync + Debug {
-    async fn commit(self) -> Result<()>;
-}
-
-macro_rules! impl_handle_category {
-    ($handle_enum:ident { $($variant:ident),+ $(,)? }) => {
-        #[async_trait]
-        impl crate::transaction::tasks::HandleEnum for $handle_enum {
-            async fn commit(self) -> crate::prelude::Result<()> {
-                match self {
-                    $(Self::$variant(handle) => handle.commit().await,)+
-                }
-            }
-        }
-    };
-}
-use impl_handle_category;
-
-macro_rules! impl_handle_list {
-    ($handle_enum:ident { $($variant:ident),+ $(,)? }) => {
-        use crate::transaction::tasks::Handle as _;
-
-        #[async_trait]
-        impl crate::transaction::tasks::HandleEnum for $handle_enum {
-            async fn commit(self) -> crate::prelude::Result<()> {
-                match self {
-                    $(Self::$variant(handle) => handle.commit().await,)+
-                }
-            }
-        }
-    };
-}
-use impl_handle_list;
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 pub(crate) struct NoopTask;
 
 #[async_trait]
@@ -155,6 +82,32 @@ impl Task for NoopTask {
         Ok(HandleList::Noop(Box::from(NoopHandle)))
     }
 }
+
+#[async_trait]
+pub(crate) trait Handle: Send + Sync + Debug {
+    async fn commit(self: Box<Self>) -> Result<()>;
+}
+
+#[async_trait]
+pub(crate) trait HandleEnum: Send + Sync + Debug {
+    async fn commit(self) -> Result<()>;
+}
+
+macro_rules! impl_handle_list {
+    ($handle_enum:ident { $($variant:ident),+ $(,)? }) => {
+        use crate::transaction::tasks::Handle as _;
+
+        #[async_trait]
+        impl crate::transaction::tasks::HandleEnum for $handle_enum {
+            async fn commit(self) -> crate::prelude::Result<()> {
+                match self {
+                    $(Self::$variant(handle) => handle.commit().await,)+
+                }
+            }
+        }
+    };
+}
+use impl_handle_list;
 
 #[derive(Debug)]
 pub(crate) struct NoopHandle;

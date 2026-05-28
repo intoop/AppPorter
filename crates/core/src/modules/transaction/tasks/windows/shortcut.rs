@@ -4,42 +4,9 @@ use crate::{
     prelude::*,
     transaction::{
         progress::TaskProgressWeight,
-        tasks::{Handle, HandleList, Task, TaskList, impl_handle_category, impl_task_category},
+        tasks::{Handle, HandleList, Task, TaskList},
     },
 };
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum Shortcut {
-    #[serde(rename = "shortcut.create")]
-    CreateForward(ShortcutCreateForward),
-    #[serde(skip)]
-    CreateInverse(ShortcutCreateInverse),
-    #[serde(rename = "shortcut.delete")]
-    DeleteForward(ShortcutDeleteForward),
-    #[serde(skip)]
-    DeleteInverse(ShortcutDeleteInverse),
-}
-impl_task_category!(Shortcut {
-    CreateForward,
-    CreateInverse,
-    DeleteForward,
-    DeleteInverse
-});
-
-#[derive(Debug)]
-pub(crate) enum ShortcutHandle {
-    CreateForward(Box<CreateForwardHandle>),
-    CreateInverse(Box<CreateInverseHandle>),
-    DeleteForward(Box<DeleteForwardHandle>),
-    DeleteInverse(Box<DeleteInverseHandle>),
-}
-impl_handle_category!(ShortcutHandle {
-    CreateForward,
-    CreateInverse,
-    DeleteForward,
-    DeleteInverse
-});
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -82,7 +49,7 @@ impl ShortcutPath {
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "ShortcutCreate")]
-pub(crate) struct ShortcutCreateForward {
+pub(crate) struct Create {
     shortcut_dir_path: ShortcutPath,
     shortcut_name: String,
     shortcut_icon_path: Option<String>,
@@ -90,7 +57,7 @@ pub(crate) struct ShortcutCreateForward {
 }
 
 #[async_trait]
-impl Task for ShortcutCreateForward {
+impl Task for Create {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.02,
@@ -107,13 +74,11 @@ impl Task for ShortcutCreateForward {
             .join(format!("{}.lnk", self.shortcut_name));
         let existed_before = path.exists();
 
-        Ok(TaskList::Shortcut(Shortcut::CreateInverse(
-            ShortcutCreateInverse {
-                shortcut_dir_path: self.shortcut_dir_path,
-                shortcut_name: self.shortcut_name,
-                existed_before,
-            },
-        )))
+        Ok(TaskList::ShortcutCreateInverse(CreateInverse {
+            shortcut_dir_path: self.shortcut_dir_path,
+            shortcut_name: self.shortcut_name,
+            existed_before,
+        }))
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -135,22 +100,21 @@ impl Task for ShortcutCreateForward {
                 resolved_dir.display()
             )
         })?;
-        Ok(HandleList::Shortcut(ShortcutHandle::CreateForward(
-            Box::from(CreateForwardHandle { handle }),
-        )))
+        Ok(HandleList::ShortcutCreate(Box::from(CreateHandle {
+            handle,
+        })))
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct ShortcutCreateInverse {
+#[derive(Debug, Clone)]
+pub(crate) struct CreateInverse {
     shortcut_dir_path: ShortcutPath,
     shortcut_name: String,
     existed_before: bool,
 }
 
 #[async_trait]
-impl Task for ShortcutCreateInverse {
+impl Task for CreateInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.01,
@@ -165,30 +129,30 @@ impl Task for ShortcutCreateInverse {
 
     async fn prepare(self) -> Result<HandleList> {
         if self.existed_before {
-            Ok(HandleList::Shortcut(ShortcutHandle::CreateInverse(
-                Box::from(CreateInverseHandle::None),
+            Ok(HandleList::ShortcutCreateInverse(Box::from(
+                CreateInverseHandle::None,
             )))
         } else {
-            Ok(HandleList::Shortcut(ShortcutHandle::CreateInverse(
-                Box::from(CreateInverseHandle::Delete {
+            Ok(HandleList::ShortcutCreateInverse(Box::from(
+                CreateInverseHandle::Delete {
                     path: self
                         .shortcut_dir_path
                         .resolve()
                         .context("Failed to resolve shortcut path")?
                         .join(format!("{}.lnk", self.shortcut_name)),
-                }),
+                },
             )))
         }
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct CreateForwardHandle {
+pub(crate) struct CreateHandle {
     handle: shortcut::ShortcutHandle,
 }
 
 #[async_trait]
-impl Handle for CreateForwardHandle {
+impl Handle for CreateHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle.commit().context("Failed to create shortcut")?;
         Ok(())
@@ -221,13 +185,13 @@ impl Handle for CreateInverseHandle {
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "ShortcutDelete")]
-pub(crate) struct ShortcutDeleteForward {
+pub(crate) struct Delete {
     shortcut_path: ShortcutPath,
     shortcut_name: String,
 }
 
 #[async_trait]
-impl Task for ShortcutDeleteForward {
+impl Task for Delete {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.02,
@@ -249,14 +213,12 @@ impl Task for ShortcutDeleteForward {
             None
         };
 
-        Ok(TaskList::Shortcut(Shortcut::DeleteInverse(
-            ShortcutDeleteInverse {
-                shortcut_path: self.shortcut_path,
-                shortcut_name: self.shortcut_name,
-                restore_target_path,
-                restore_icon_path: None,
-            },
-        )))
+        Ok(TaskList::ShortcutDeleteInverse(DeleteInverse {
+            shortcut_path: self.shortcut_path,
+            shortcut_name: self.shortcut_name,
+            restore_target_path,
+            restore_icon_path: None,
+        }))
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -268,25 +230,22 @@ impl Task for ShortcutDeleteForward {
             &self.shortcut_name,
         )
         .context("Failed to prepare shortcut deletion")?;
-        Ok(HandleList::Shortcut(ShortcutHandle::DeleteForward(
-            Box::from(DeleteForwardHandle { handle }),
-        )))
+        Ok(HandleList::ShortcutDelete(Box::from(DeleteHandle {
+            handle,
+        })))
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct ShortcutDeleteInverse {
+#[derive(Debug, Clone)]
+pub(crate) struct DeleteInverse {
     shortcut_path: ShortcutPath,
     shortcut_name: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
     restore_target_path: Option<PathBuf>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     restore_icon_path: Option<String>,
 }
 
 #[async_trait]
-impl Task for ShortcutDeleteInverse {
+impl Task for DeleteInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.01,
@@ -304,24 +263,24 @@ impl Task for ShortcutDeleteInverse {
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        Ok(HandleList::Shortcut(ShortcutHandle::DeleteInverse(
-            Box::from(DeleteInverseHandle {
+        Ok(HandleList::ShortcutDeleteInverse(Box::from(
+            DeleteInverseHandle {
                 shortcut_path: self.shortcut_path,
                 shortcut_name: self.shortcut_name,
                 restore_target_path: self.restore_target_path,
                 restore_icon_path: self.restore_icon_path,
-            }),
+            },
         )))
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct DeleteForwardHandle {
+pub(crate) struct DeleteHandle {
     handle: Option<shortcut::ShortcutDeleteHandle>,
 }
 
 #[async_trait]
-impl Handle for DeleteForwardHandle {
+impl Handle for DeleteHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(h) = self.handle {
             h.commit().await.context("Failed to delete shortcut")?;

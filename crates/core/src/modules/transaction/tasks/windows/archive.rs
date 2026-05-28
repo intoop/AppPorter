@@ -4,44 +4,21 @@ use crate::{
     prelude::*,
     transaction::{
         progress::{self, TaskProgressWeight},
-        tasks::{Handle, HandleList, Task, TaskList, impl_handle_category, impl_task_category},
+        tasks::{Handle, HandleList, Task, TaskList},
     },
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) enum Archive {
-    #[serde(rename = "archive.extract")]
-    ExtractForward(ExtractForward),
-    #[serde(skip)]
-    ExtractInverse(ExtractInverse),
-}
-impl_task_category!(Archive {
-    ExtractForward,
-    ExtractInverse
-});
-
-#[derive(Debug)]
-pub(crate) enum ArchiveHandle {
-    ExtractForward(Box<ExtractForwardHandle>),
-    ExtractInverse(Box<ExtractInverseHandle>),
-}
-impl_handle_category!(ArchiveHandle {
-    ExtractForward,
-    ExtractInverse
-});
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-#[serde(rename = "Extract")]
-pub(crate) struct ExtractForward {
+#[serde(rename = "ArchiveExtract")]
+pub(crate) struct Extract {
     archive_path: PathBuf,
     destination_path: PathBuf,
     password: Option<String>,
 }
 
 #[async_trait]
-impl Task for ExtractForward {
+impl Task for Extract {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.02,
@@ -57,10 +34,10 @@ impl Task for ExtractForward {
     async fn get_rollback_task(self) -> Result<TaskList> {
         let destination_path = self.destination_path;
         let existed_before = destination_path.exists();
-        Ok(TaskList::Archive(Archive::ExtractInverse(ExtractInverse {
+        Ok(TaskList::ArchiveExtractInverse(ExtractInverse {
             destination_path,
             existed_before,
-        })))
+        }))
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -72,14 +49,13 @@ impl Task for ExtractForward {
         )
         .await
         .with_context(|| format!("Failed to extract archive {}", self.archive_path.display()))?;
-        Ok(HandleList::Archive(ArchiveHandle::ExtractForward(
-            Box::from(ExtractForwardHandle { handle }),
-        )))
+        Ok(HandleList::ArchiveExtract(Box::from(ExtractHandle {
+            handle,
+        })))
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 pub(crate) struct ExtractInverse {
     destination_path: PathBuf,
     existed_before: bool,
@@ -104,22 +80,22 @@ impl Task for ExtractInverse {
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        Ok(HandleList::Archive(ArchiveHandle::ExtractInverse(
-            Box::from(ExtractInverseHandle {
+        Ok(HandleList::ArchiveExtractInverse(Box::from(
+            ExtractInverseHandle {
                 existed_before: self.existed_before,
                 destination_path: self.destination_path,
-            }),
+            },
         )))
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct ExtractForwardHandle {
+pub(crate) struct ExtractHandle {
     handle: archive::ExtractHandle,
 }
 
 #[async_trait]
-impl Handle for ExtractForwardHandle {
+impl Handle for ExtractHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle
             .commit()

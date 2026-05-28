@@ -124,7 +124,6 @@ export type App = {
     forwardTasks: Task[];
     inverseTasks: Task[];
 };
-export type Archive = { "archive.extract": Extract };
 export type ArchiveEntry = Record<string, never>;
 export type ArchiveEntryInput = {
     path: string;
@@ -132,10 +131,14 @@ export type ArchiveEntryInput = {
     name: string;
     password: string | null;
 };
+export type ArchiveExtract = {
+    archivePath: string;
+    destinationPath: string;
+    password: string | null;
+};
 export type Config = Section[];
 export type ConfigResult = { state: JsonValue; config: JsonValue };
 export type ConfigState = { state: JsonValue; config: Config };
-export type Dir = { "dir.copy": DirCopy } | { "dir.move": DirMove } | { "dir.delete": DirDelete };
 export type DirCopy = { from: string; to: string };
 export type DirDelete = { path: string };
 export type DirEntry = Record<string, never>;
@@ -188,8 +191,6 @@ export type ExeDetails = {
     executableType: ExecutableType;
 };
 export type ExecutableType = "gui" | "cli";
-export type Extract = { archivePath: string; destinationPath: string; password: string | null };
-export type File = { "file.copy": FileCopy };
 export type FileCopy = { from: string; to: string };
 export type FileEntry = { supportedExtensions: string[] };
 export type FileEntryInput = { path: string; parentPath: string; name: string; extension: string };
@@ -237,6 +238,9 @@ export type JsonValue =
     | string
     | JsonValue[]
     | Partial<{ [key in string]: JsonValue }>;
+export type KeyPath =
+    | { uninstall: { scope: Scope; name: string } }
+    | { custom: { scope: Scope; path: string } };
 export type LanguageType = "en" | "zhHans" | "zhHant" | "fr" | "de" | "es" | "ja" | "ko" | "ru";
 export type Metadata = {
     name: string;
@@ -256,7 +260,6 @@ export type NewApp = {
     version: string | null;
     entryPoints: EntryPoint[];
 };
-export type NoopTask = null;
 export type Operation =
     | { install: InstallOperation }
     | { uninstall: UninstallOperation }
@@ -265,7 +268,6 @@ export type Operation =
     | { update: UpdateOperation };
 export type OtherEntry = Record<string, never>;
 export type OtherEntryInput = { value: string };
-export type PathShim = { "pathShim.add": PathShimAdd } | { "pathShim.delete": PathShimDelete };
 export type PathShimAdd = {
     scope: Scope;
     mainLibraryPath: string;
@@ -276,14 +278,8 @@ export type PathShimAdd = {
 export type PathShimDelete = { scope: Scope; mainLibraryPath: string; name: string };
 export type Porter = { identifier: string; metadata: Metadata; entries: Entries; script: string };
 export type Preferences = { installPreferences: InstallPreferences };
-export type Registry =
-    | { "registry.create": RegistryCreate }
-    | { "registry.remove": RegistryRemove };
-export type RegistryCreate = { keyPath: RegistryKeyPath; value: [string, string][] };
-export type RegistryKeyPath =
-    | { uninstall: { scope: Scope; name: string } }
-    | { custom: { scope: Scope; path: string } };
-export type RegistryRemove = { keyPath: RegistryKeyPath };
+export type RegistryCreate = { keyPath: KeyPath; value: [string, string][] };
+export type RegistryRemove = { keyPath: KeyPath };
 export type RepairDraft = { porter: Porter; appId: string; configResult: ConfigResult | null };
 export type RepairOperation = { appId: string; tasks: Task[] };
 export type Scope = "currentUser" | "allUsers";
@@ -299,9 +295,6 @@ export type Settings = {
     color: string;
     runAsAdmin: boolean;
 };
-export type Shortcut =
-    | { "shortcut.create": ShortcutCreate }
-    | { "shortcut.delete": ShortcutDelete };
 export type ShortcutCreate = {
     shortcutDirPath: ShortcutPath;
     shortcutName: string;
@@ -314,7 +307,18 @@ export type ShortcutPath =
     | { startMenu: { scope: Scope; id: string } }
     | { startUp: { scope: Scope; id: string } }
     | { custom: string };
-export type Task = NoopTask | Archive | Dir | File | PathShim | Registry | Shortcut;
+export type Task =
+    | { "archive.extract": ArchiveExtract }
+    | { "dir.copy": DirCopy }
+    | { "dir.move": DirMove }
+    | { "dir.delete": DirDelete }
+    | { "file.copy": FileCopy }
+    | { "pathShim.add": PathShimAdd }
+    | { "pathShim.delete": PathShimDelete }
+    | { "registry.create": RegistryCreate }
+    | { "registry.remove": RegistryRemove }
+    | { "shortcut.create": ShortcutCreate }
+    | { "shortcut.delete": ShortcutDelete };
 export type ThemeType = "system" | "light" | "dark";
 export type UninstallDraft = { porter: Porter; appId: string; configResult: ConfigResult | null };
 export type UninstallOperation = { appId: string; tasks: Task[] };
