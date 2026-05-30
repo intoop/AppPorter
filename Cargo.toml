@@ -38,7 +38,9 @@
         mslnk = "0.1.8"
         once_cell = "1.21.4"
         oxc = { version = "0.132.0", features = [
-            "full",
+            "codegen",
+            "semantic",
+            "transformer",
         ] }
         rand = "0.10.1"
         reqwest = { version = "0.13.4", features = [
@@ -47,7 +49,6 @@
         rquickjs = { version = "0.11.0", features = [
             "futures",
             "loader",
-            "macro",
             "parallel",
         ] }
         serde = { version = "1.0.228", features = [
@@ -65,22 +66,23 @@
         sqlx = { version = "0.9.0", features = [
             "runtime-tokio",
             "sqlite",
-            "tls-rustls",
         ] }
         sysinfo = "0.39.2"
         systemicons = "0.9.13"
         tempfile = "3.27.0"
         thiserror = "2.0.18"
         tokio = { version = "1.52.3", features = [
-            "full",
+            "fs",
+            "io-util",
+            "macros",
+            "process",
+            "rt-multi-thread",
+            "sync",
+            "time",
         ] }
         url = "2.5.8"
         windows = { version = "0.62.2", features = [
             "Win32_Foundation",
-            "Win32_Graphics_Gdi",
-            "Win32_Storage_FileSystem",
-            "Win32_System_IO",
-            "Win32_System_Registry",
             "Win32_UI_WindowsAndMessaging",
         ] }
         windows-registry = "0.6.1"

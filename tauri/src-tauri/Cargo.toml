@@ -9,8 +9,7 @@
     version = { workspace = true }
 
 [build-dependencies]
-    tauri-build = { version = "2.6.2", features = [
-    ] }
+    tauri-build = "2.6.2"
 
 [dependencies]
     appporter-app = { workspace = true }
@@ -24,8 +23,7 @@
     thiserror = { workspace = true }
     tokio = { workspace = true }
 
-    tauri = { version = "2.11.2", features = [
-    ] }
+    tauri = "2.11.2"
     tauri-plugin-clipboard-manager = "2.3.2"
     tauri-plugin-dialog = "2.7.1"
     tauri-plugin-prevent-default = "5.0.0"
