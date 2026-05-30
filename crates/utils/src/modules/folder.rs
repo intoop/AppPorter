@@ -51,9 +51,9 @@ pub async fn r#move(src: &Path, dst: &Path, tx: &OptionalSender<f64>) -> Result<
                     } else {
                         100.0_f64
                     };
-                    if let Some(sender) = &tx_clone.0 {
-                        let _ = sender.blocking_send(pct);
-                    }
+
+                    tx_clone.send(pct);
+
                     fs_extra::dir::TransitProcessResult::ContinueOrAbort
                 },
             )
@@ -113,9 +113,7 @@ pub async fn copy(src: &Path, dst: &Path, tx: &OptionalSender<f64>) -> Result<Co
                 } else {
                     100.0_f64
                 };
-                if let Some(sender) = &tx_clone.0 {
-                    let _ = sender.blocking_send(pct);
-                }
+                tx_clone.send(pct);
                 fs_extra::dir::TransitProcessResult::ContinueOrAbort
             },
         )

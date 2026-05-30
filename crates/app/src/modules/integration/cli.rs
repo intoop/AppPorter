@@ -19,7 +19,7 @@ pub async fn cli(tx: &OptionalSender<(String, Vec<String>)>) -> Result<()> {
         .filter(|arg| arg != "--silent")
         .collect();
     if args.len() == 3 || args.len() == 4 {
-        match_cases(tx, &args).await?;
+        match_cases(tx, &args)?;
     }
 
     let mut receiver = CHANNEL.1.resubscribe();
@@ -27,25 +27,21 @@ pub async fn cli(tx: &OptionalSender<(String, Vec<String>)>) -> Result<()> {
         if let Ok(new_args) = receiver.recv().await
             && (new_args.len() == 3 || new_args.len() == 4)
         {
-            match_cases(tx, &new_args).await?;
+            match_cases(tx, &new_args)?;
         }
     }
 }
 
-async fn match_cases(tx: &OptionalSender<(String, Vec<String>)>, args: &[String]) -> Result<()> {
+fn match_cases(tx: &OptionalSender<(String, Vec<String>)>, args: &[String]) -> Result<()> {
     match args[1].as_str() {
         "preview" => {
             let value = args[2].clone();
             let uuid = id::generate()?;
-            tx.send(("preview".to_owned(), vec![value, uuid]))
-                .await
-                .map_err(|e| anyhow!("Failed to send CLI message: {e}"))?;
+            tx.send(("preview".to_owned(), vec![value, uuid]));
         }
         "uninstall_app" => {
             let id = args[2].clone();
-            tx.send(("uninstall_app".to_owned(), vec![id]))
-                .await
-                .map_err(|e| anyhow!("Failed to send CLI message: {e}"))?;
+            tx.send(("uninstall_app".to_owned(), vec![id]));
         }
         _ => {}
     }

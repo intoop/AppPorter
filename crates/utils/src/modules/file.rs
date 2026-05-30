@@ -87,7 +87,7 @@ pub async fn copy(from: &Path, to: &Path, tx: &OptionalSender<f64>) -> Result<Co
             1000_u16
         };
         if ratio != last_ratio {
-            let _ = tx.send(f64::from(ratio) / 10.0).await;
+            tx.send(f64::from(ratio) / 10.0);
             last_ratio = ratio;
         }
     }

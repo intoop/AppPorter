@@ -63,13 +63,9 @@ mod inner {
                 index: 0,
             }));
             for (index, task) in self.tasks.clone().into_iter().enumerate() {
-                let _ = PROGRESS
-                    .set_index(index, 0.0, task.progress_weight().get_rollback_task)
-                    .await;
+                let _ = PROGRESS.set_index(index, 0.0, task.progress_weight().get_rollback_task);
                 rollback_tasks.push(task.clone().get_rollback_task().await?);
-                let _ = PROGRESS
-                    .set_index(index, 100.0, task.progress_weight().get_rollback_task)
-                    .await;
+                let _ = PROGRESS.set_index(index, 100.0, task.progress_weight().get_rollback_task);
             }
 
             let _ = PROGRESS.set_stage(progress::Stage::Preparing(UnitProgress {
@@ -78,16 +74,12 @@ mod inner {
             }));
             for (index, task) in self.tasks.into_iter().enumerate() {
                 let progress_weight = task.progress_weight();
-                let _ = PROGRESS
-                    .set_index(index, 0.0, progress_weight.prepare)
-                    .await;
+                let _ = PROGRESS.set_index(index, 0.0, progress_weight.prepare);
                 handles.push(PreparedHandle {
                     handle: task.prepare().await?,
                     execute_weight: progress_weight.execute,
                 });
-                let _ = PROGRESS
-                    .set_index(index, 100.0, progress_weight.prepare)
-                    .await;
+                let _ = PROGRESS.set_index(index, 100.0, progress_weight.prepare);
             }
 
             Ok(PreparedTransaction {
@@ -107,18 +99,14 @@ mod inner {
                 index: 0,
             }));
             for (index, prepared_handle) in handles.into_iter().enumerate() {
-                let _ = PROGRESS
-                    .set_index(index, 0.0, prepared_handle.execute_weight)
-                    .await;
+                let _ = PROGRESS.set_index(index, 0.0, prepared_handle.execute_weight);
                 if let Err(commit_error) = prepared_handle.handle.commit().await {
                     self.last_finished_index = Some(index);
                     self.abort().await?;
                     return Err(commit_error);
                 }
                 self.last_finished_index = Some(index);
-                let _ = PROGRESS
-                    .set_index(index, 100.0, prepared_handle.execute_weight)
-                    .await;
+                let _ = PROGRESS.set_index(index, 100.0, prepared_handle.execute_weight);
             }
 
             Ok(())

@@ -5,7 +5,7 @@ use tokio::io::AsyncWriteExt as _;
 
 use crate::prelude::*;
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DownloadProgress {
     pub downloaded: u64,
@@ -53,7 +53,7 @@ pub async fn from_url(url: &str, tx: &OptionalSender<DownloadProgress>) -> Resul
             percentage,
         };
 
-        let _ = tx.send(progress).await;
+        tx.send(progress);
     }
 
     Ok(file_path)

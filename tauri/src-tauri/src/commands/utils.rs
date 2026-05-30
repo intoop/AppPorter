@@ -8,7 +8,7 @@ use crate::prelude::*;
 #[command(async)]
 #[specta]
 pub(crate) async fn download_from_url(url: &str, app_handle: AppHandle) -> Result<PathBuf> {
-    let tx = forward_channel_with_name(app_handle, "download-progress".to_owned()).await?;
+    let tx = forward_channel_with_name(app_handle, "download-progress".to_owned()).await;
     download::from_url(url, &tx).await.e()
 }
 

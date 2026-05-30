@@ -54,7 +54,7 @@ pub(crate) async fn open_program_from_archive(
     password: Option<&str>,
     app_handle: AppHandle,
 ) -> Result<()> {
-    let tx = forward_channel_with_name(app_handle, "extract-progress".to_owned()).await?;
+    let tx = forward_channel_with_name(app_handle, "extract-progress".to_owned()).await;
     open::program_from_archive(Path::new(archive_path), executable_path, password, &tx)
         .await
         .e()

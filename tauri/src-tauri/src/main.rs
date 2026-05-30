@@ -85,12 +85,13 @@ async fn run() -> Result<()> {
             #[cfg(windows)]
             {
                 if let Ok(native) = window.hwnd() {
-                    let (tx, mut rx) = tokio::sync::mpsc::channel(100);
+                    let (tx, mut rx) = tokio::sync::watch::channel(Some(String::new()));
 
                     let app_handle = app_handle.clone();
 
                     tokio::spawn(async move {
-                        while let Some(color) = rx.recv().await {
+                        while rx.changed().await.is_ok() {
+                            let color = rx.borrow().clone();
                             let _ = app_handle.emit("theme-color-changed", color);
                         }
                     });

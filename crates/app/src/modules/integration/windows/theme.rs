@@ -50,7 +50,7 @@ pub fn get_accent_color() -> Result<String> {
     Ok(format!("#{r:02x}{g:02x}{b:02x}"))
 }
 
-async fn handle_theme_change() {
+fn handle_theme_change() {
     {
         let Ok(mut last_change) = LAST_THEME_CHANGE.lock() else {
             return;
@@ -64,7 +64,7 @@ async fn handle_theme_change() {
     }
 
     if let (Some(tx), Ok(color)) = (TX_THEME.get(), get_accent_color()) {
-        let _ = tx.send(color).await;
+        tx.send(color);
     }
 }
 
@@ -79,7 +79,7 @@ unsafe extern "system" fn sub_wnd_proc(
         if !setting_changed.is_null()
             && unsafe { setting_changed.to_string() }.is_ok_and(|name| name == "ImmersiveColorSet")
         {
-            tokio::spawn(handle_theme_change());
+            handle_theme_change();
         }
     }
 

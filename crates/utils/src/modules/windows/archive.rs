@@ -281,7 +281,7 @@ pub async fn extract_all(
             }
             let output = String::from_utf8_lossy(&buffer[..n]);
             if let Some(percentage) = parse_7z_progress(&output) {
-                let _ = tx_clone.send(percentage).await;
+                tx_clone.send(percentage);
             }
         }
     });

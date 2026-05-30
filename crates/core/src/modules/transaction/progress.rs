@@ -87,7 +87,7 @@ impl TransactionProgress {
         Ok(())
     }
 
-    pub(super) async fn set_index(&self, index: usize, progress: f64, weight: f64) -> Result<()> {
+    pub(super) fn set_index(&self, index: usize, progress: f64, weight: f64) -> Result<()> {
         let index_progress = IndexProgress { index, progress };
         let task_progress = {
             let mut binding = self
@@ -136,11 +136,10 @@ impl TransactionProgress {
 
         self.sender_task_progress
             .read()
-            .map_or_else(|_| None.into(), |guard| guard.clone())
-            .send(task_progress)
-            .await?;
+            .map_or_else(|_| OptionalSender(None), |guard| guard.clone())
+            .send(task_progress);
 
-        let _ = self.send_progress().await;
+        let _ = self.send_progress();
 
         Ok(())
     }
@@ -149,7 +148,7 @@ impl TransactionProgress {
         let sender_task_progress = self
             .sender_task_progress
             .read()
-            .map_or_else(|_| None.into(), |guard| guard.clone());
+            .map_or_else(|_| OptionalSender(None), |guard| guard.clone());
 
         let status = self
             .state
@@ -157,7 +156,7 @@ impl TransactionProgress {
             .map_err(|_| anyhow!("Failed to get progress state"))?
             .0;
 
-        let (tx, mut rx) = tokio::sync::mpsc::channel::<f64>(100);
+        let (tx, mut rx) = OptionalSender::new(100.0);
 
         tokio::spawn(async move {
             while let Some(progress) = rx.recv().await {
@@ -190,15 +189,15 @@ impl TransactionProgress {
                     }
                 };
 
-                let _ = sender_task_progress.send(task_progress).await;
-                let _ = self.send_progress().await;
+                sender_task_progress.send(task_progress);
+                let _ = self.send_progress();
             }
         });
 
-        Ok(OptionalSender(Some(tx)))
+        Ok(tx)
     }
 
-    async fn send_progress(&self) -> Result<()> {
+    fn send_progress(&self) -> Result<()> {
         let (total_progress, stage_progress) = {
             let binding = self
                 .state
@@ -243,15 +242,15 @@ impl TransactionProgress {
         let sender_total_progress = self
             .sender_total_progress
             .read()
-            .map_or_else(|_| None.into(), |guard| guard.clone());
+            .map_or_else(|_| OptionalSender(None), |guard| guard.clone());
 
         let sender_stage_progress = self
             .sender_stage_progress
             .read()
-            .map_or_else(|_| None.into(), |guard| guard.clone());
+            .map_or_else(|_| OptionalSender(None), |guard| guard.clone());
 
-        sender_total_progress.send(total_progress).await?;
-        sender_stage_progress.send(stage_progress).await?;
+        sender_total_progress.send(total_progress);
+        sender_stage_progress.send(stage_progress);
 
         Ok(())
     }

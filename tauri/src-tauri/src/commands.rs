@@ -60,12 +60,12 @@ pub(super) fn build() -> tauri_specta::Builder<tauri::Wry> {
 }
 
 pub(crate) async fn forward_channel<
-    T1: 'static + Send + AsRef<str>,
-    T2: 'static + Clone + Send + serde::Serialize,
+    T1: 'static + Clone + Send + AsRef<str> + Sync,
+    T2: 'static + Clone + Send + serde::Serialize + Sync,
 >(
     app_handle: AppHandle,
-) -> Result<OptionalSender<(T1, T2)>> {
-    let (tx, mut rx) = tokio::sync::mpsc::channel::<(T1, T2)>(100);
+) -> OptionalSender<(T1, T2)> {
+    let (tx, mut rx) = OptionalSender::<(T1, T2)>::new_none();
 
     tokio::spawn(async move {
         while let Some(msg) = rx.recv().await {
@@ -73,14 +73,16 @@ pub(crate) async fn forward_channel<
         }
     });
 
-    Ok(OptionalSender(Some(tx)))
+    tx
 }
 
-pub(crate) async fn forward_channel_with_name<T: 'static + Clone + Send + serde::Serialize>(
+pub(crate) async fn forward_channel_with_name<
+    T: 'static + Clone + Send + serde::Serialize + Sync,
+>(
     app_handle: AppHandle,
     event_name: String,
-) -> Result<OptionalSender<T>> {
-    let (tx, mut rx) = tokio::sync::mpsc::channel::<T>(100);
+) -> OptionalSender<T> {
+    let (tx, mut rx) = OptionalSender::<T>::new_none();
 
     tokio::spawn(async move {
         while let Some(msg) = rx.recv().await {
@@ -88,5 +90,5 @@ pub(crate) async fn forward_channel_with_name<T: 'static + Clone + Send + serde:
         }
     });
 
-    Ok(OptionalSender(Some(tx)))
+    tx
 }

@@ -1,6 +1,6 @@
 pub(crate) use std::path::{Path, PathBuf};
 
-pub(crate) use appporter_utils::mpsc::OptionalSender;
+pub(crate) use appporter_utils::channel::OptionalSender;
 pub(crate) use specta::specta;
 pub(crate) use tauri::{AppHandle, Emitter, command};
 pub(crate) use thiserror::Error;

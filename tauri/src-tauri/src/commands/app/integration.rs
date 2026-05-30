@@ -14,6 +14,6 @@ pub(crate) async fn exit(code: i32) -> Result<()> {
 #[command(async)]
 #[specta]
 pub(crate) async fn cli(app_handle: AppHandle) -> Result<()> {
-    let tx = forward_channel(app_handle).await?;
+    let tx = forward_channel(app_handle).await;
     cli::cli(&tx).await.e()
 }
