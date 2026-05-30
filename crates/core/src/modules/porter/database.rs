@@ -1,4 +1,7 @@
-use sqlx::{Row as _, query, sqlite::SqlitePool};
+use sqlx::{
+    FromRow, Row as _, query, query_as,
+    sqlite::{SqlitePool, SqliteRow},
+};
 use tokio::sync::OnceCell;
 
 use crate::{
@@ -10,6 +13,18 @@ use crate::{
 #[derive(Debug)]
 pub struct PorterDatabase {
     pub(crate) pool: SqlitePool,
+}
+
+impl<'r> FromRow<'r, SqliteRow> for Metadata {
+    fn from_row(row: &'r SqliteRow) -> sqlx::Result<Self> {
+        Ok(Self {
+            name: row.try_get("name")?,
+            icon: row.try_get("icon")?,
+            version: row.try_get("version")?,
+            author: row.try_get("author")?,
+            description: row.try_get("description")?,
+        })
+    }
 }
 
 impl PorterDatabase {
@@ -66,9 +81,10 @@ impl PorterDatabase {
         let rows = query("PRAGMA table_info(porter_metadata)")
             .fetch_all(&self.pool)
             .await?;
-        let has_column = rows
-            .iter()
-            .any(|row| row.get::<String, _>(1).eq_ignore_ascii_case("entries_json"));
+        let has_column = rows.iter().any(|row| {
+            row.get::<String, _>("name")
+                .eq_ignore_ascii_case("entries_json")
+        });
 
         if !has_column {
             query("ALTER TABLE porter_metadata ADD COLUMN entries_json TEXT NOT NULL DEFAULT '{}'")
@@ -115,14 +131,13 @@ impl PorterDatabase {
         let entries = porter.entries;
         let entries_json = serde_json::to_string(&entries)?;
 
-        let existing: Option<(String, i64)> =
-            query("SELECT identifier, last_modified FROM porter_metadata WHERE identifier = ?")
+        let existing =
+            query_as::<_, (i64,)>("SELECT last_modified FROM porter_metadata WHERE identifier = ?")
                 .bind(identifier)
                 .fetch_optional(&self.pool)
-                .await?
-                .map(|row| (row.get::<String, _>(0), row.get::<i64, _>(1)));
+                .await?;
 
-        if let Some((_, stored_modified)) = existing
+        if let Some((stored_modified,)) = existing
             && stored_modified >= last_modified
         {
             return Ok(());
@@ -169,75 +184,32 @@ impl PorterDatabase {
     }
 
     pub async fn get_metadata(&self, identifier: &str) -> Result<Option<Metadata>> {
-        let row: Option<(String, String, Option<String>, String, String, String)> = query(
-            "SELECT identifier, name, icon, version, author, description FROM porter_metadata WHERE identifier = ?",
+        query_as::<_, Metadata>(
+            "SELECT name, icon, version, author, description FROM porter_metadata WHERE identifier = ?",
         )
         .bind(identifier)
         .fetch_optional(&self.pool)
-        .await?
-        .map(|row| {
-            (
-                row.get::<String, _>(0),
-                row.get::<String, _>(1),
-                row.get::<Option<String>, _>(2),
-                row.get::<String, _>(3),
-                row.get::<String, _>(4),
-                row.get::<String, _>(5),
-            )
-        });
-
-        Ok(
-            row.map(|(_, name, icon, version, author, description)| Metadata {
-                name,
-                icon,
-                version,
-                author,
-                description,
-            }),
-        )
+        .await
+        .map_err(Into::into)
     }
 
     pub async fn get_all_metadata(&self) -> Result<Vec<Metadata>> {
-        let rows: Vec<(String, String, Option<String>, String, String, String)> = query(
-            "SELECT identifier, name, icon, version, author, description FROM porter_metadata",
+        query_as::<_, Metadata>(
+            "SELECT name, icon, version, author, description FROM porter_metadata",
         )
         .fetch_all(&self.pool)
-        .await?
-        .into_iter()
-        .map(|row| {
-            (
-                row.get::<String, _>(0),
-                row.get::<String, _>(1),
-                row.get::<Option<String>, _>(2),
-                row.get::<String, _>(3),
-                row.get::<String, _>(4),
-                row.get::<String, _>(5),
-            )
-        })
-        .collect();
-
-        Ok(rows
-            .into_iter()
-            .map(|(_, name, icon, version, author, description)| Metadata {
-                name,
-                icon,
-                version,
-                author,
-                description,
-            })
-            .collect())
+        .await
+        .map_err(Into::into)
     }
 
     pub async fn get_entries(&self, identifier: &str) -> Result<Option<Entries>> {
-        let entries_json: Option<String> =
-            query("SELECT entries_json FROM porter_metadata WHERE identifier = ?")
-                .bind(identifier)
-                .fetch_optional(&self.pool)
-                .await?
-                .map(|row| row.get::<String, _>(0));
-
-        entries_json
-            .map(|value| serde_json::from_str::<Entries>(&value).map_err(Into::into))
+        query_as::<_, (String,)>("SELECT entries_json FROM porter_metadata WHERE identifier = ?")
+            .bind(identifier)
+            .fetch_optional(&self.pool)
+            .await?
+            .map(|(entries_json,)| {
+                serde_json::from_str::<Entries>(&entries_json).map_err(Into::into)
+            })
             .transpose()
     }
 
@@ -245,19 +217,18 @@ impl PorterDatabase {
         &self,
         entry_input: &EntryInput,
     ) -> Result<Option<Vec<Porter>>> {
-        let rows = query("SELECT entries_json, file_path FROM porter_metadata")
-            .fetch_all(&self.pool)
-            .await?;
+        let rows =
+            query_as::<_, (String, String)>("SELECT entries_json, file_path FROM porter_metadata")
+                .fetch_all(&self.pool)
+                .await?;
         let mut matched = Vec::new();
 
-        for row in rows {
-            let entries_json: String = row.get(0);
+        for (entries_json, file_path) in rows {
             let Ok(entries) = serde_json::from_str::<Entries>(&entries_json) else {
                 continue;
             };
 
             if is_entry_supported(&entries, entry_input) {
-                let file_path: String = row.get(1);
                 matched.push(Porter::from_path(Path::new(&file_path)).await?);
             }
         }

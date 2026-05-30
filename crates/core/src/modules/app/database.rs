@@ -1,4 +1,8 @@
-use sqlx::{Row as _, query, sqlite::SqlitePool};
+use serde::de::DeserializeOwned;
+use sqlx::{
+    FromRow, Row as _, query, query_as,
+    sqlite::{SqlitePool, SqliteRow},
+};
 use tokio::sync::OnceCell;
 
 use crate::{app::App, prelude::*};
@@ -6,6 +10,40 @@ use crate::{app::App, prelude::*};
 #[derive(Debug)]
 pub struct AppDatabase {
     pub(crate) pool: SqlitePool,
+}
+
+impl<'r> FromRow<'r, SqliteRow> for App {
+    fn from_row(row: &'r SqliteRow) -> sqlx::Result<Self> {
+        let entry_points_json: String = row.try_get("entry_points_json")?;
+        let forward_tasks_json: String = row.try_get("forward_tasks_json")?;
+        let inverse_tasks_json: String = row.try_get("inverse_tasks_json")?;
+
+        Ok(Self {
+            id: row.try_get("id")?,
+            created_at: row.try_get("created_at")?,
+            updated_at: row.try_get("updated_at")?,
+            last_checked_at: row.try_get("last_checked_at")?,
+            name: row.try_get("name")?,
+            icon: row.try_get("icon")?,
+            publisher: row.try_get("publisher")?,
+            version: row.try_get("version")?,
+            porter_identifier: row.try_get("porter_identifier")?,
+            porter_version: row.try_get("porter_version")?,
+            entry_points: decode_json_column("entry_points_json", &entry_points_json)?,
+            forward_tasks: decode_json_column("forward_tasks_json", &forward_tasks_json)?,
+            inverse_tasks: decode_json_column("inverse_tasks_json", &inverse_tasks_json)?,
+        })
+    }
+}
+
+fn decode_json_column<T>(column: &str, value: &str) -> sqlx::Result<T>
+where
+    T: DeserializeOwned,
+{
+    serde_json::from_str(value).map_err(|source| sqlx::Error::ColumnDecode {
+        index: column.to_owned(),
+        source: Box::new(source),
+    })
 }
 
 impl AppDatabase {
@@ -116,31 +154,28 @@ impl AppDatabase {
     }
 
     pub(crate) async fn get_app(&self, app_id: &str) -> Result<Option<App>> {
-        query("SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM apps WHERE id = ?")
+        query_as::<_, App>("SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM apps WHERE id = ?")
             .bind(app_id)
             .fetch_optional(&self.pool)
-            .await?
-            .map(|row| Self::decode_app_row(&row))
-            .transpose()
+            .await
+            .map_err(Into::into)
     }
 
     pub async fn list_apps(&self) -> Result<Vec<App>> {
-        query("SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM apps")
+        query_as::<_, App>("SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM apps")
             .fetch_all(&self.pool)
-            .await?
-            .iter()
-            .map(Self::decode_app_row)
-            .collect()
+            .await
+            .map_err(Into::into)
     }
 
     pub(crate) async fn list_apps_by_porter(&self, porter_identifier: &str) -> Result<Vec<App>> {
-        query("SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM apps WHERE porter_identifier = ?")
+        query_as::<_, App>(
+            "SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM apps WHERE porter_identifier = ?",
+        )
             .bind(porter_identifier)
             .fetch_all(&self.pool)
-            .await?
-            .iter()
-            .map(Self::decode_app_row)
-            .collect()
+            .await
+            .map_err(Into::into)
     }
 
     pub(crate) async fn delete_app(&self, app_id: &str) -> Result<bool> {
@@ -149,47 +184,6 @@ impl AppDatabase {
             .execute(&self.pool)
             .await?;
         Ok(result.rows_affected() > 0)
-    }
-
-    fn decode_app_row(row: &sqlx::sqlite::SqliteRow) -> Result<App> {
-        let entry_points_json: String = row.get(10);
-        let forward_tasks_json: String = row.get(11);
-        let inverse_tasks_json: String = row.get(12);
-
-        let entry_points = serde_json::from_str(&entry_points_json).with_context(|| {
-            format!(
-                "Failed to parse entry_points_json for app {}",
-                row.get::<String, _>(0)
-            )
-        })?;
-        let forward_tasks = serde_json::from_str(&forward_tasks_json).with_context(|| {
-            format!(
-                "Failed to parse forward_tasks_json for app {}",
-                row.get::<String, _>(0)
-            )
-        })?;
-        let inverse_tasks = serde_json::from_str(&inverse_tasks_json).with_context(|| {
-            format!(
-                "Failed to parse inverse_tasks_json for app {}",
-                row.get::<String, _>(0)
-            )
-        })?;
-
-        Ok(App {
-            id: row.get(0),
-            created_at: row.get(1),
-            updated_at: row.get(2),
-            last_checked_at: row.get(3),
-            name: row.get(4),
-            icon: row.get(5),
-            publisher: row.get(6),
-            version: row.get(7),
-            porter_identifier: row.get(8),
-            porter_version: row.get(9),
-            entry_points,
-            forward_tasks,
-            inverse_tasks,
-        })
     }
 }
 
