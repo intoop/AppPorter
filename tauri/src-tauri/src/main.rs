@@ -24,7 +24,9 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
 }
 
 async fn run() -> Result<()> {
-    settings::Settings::initialize().await.e()?;
+    if let Err(err) = settings::Settings::initialize().await {
+        eprintln!("Failed to initialize settings: {err}");
+    }
 
     let builder = commands::build();
 

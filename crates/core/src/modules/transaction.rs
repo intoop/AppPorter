@@ -36,7 +36,7 @@ mod inner {
             tx_stage_progress: OptionalSender<StageProgress>,
             tx_task_progress: OptionalSender<TaskProgress>,
         ) -> Self {
-            let _ = PROGRESS.set_sender(tx_total_progress, tx_stage_progress, tx_task_progress);
+            PROGRESS.set_sender(tx_total_progress, tx_stage_progress, tx_task_progress);
             Self { tasks }
         }
 
@@ -56,30 +56,30 @@ mod inner {
                 total_prepare += progress_weight.prepare * 100.0;
                 total_execute += progress_weight.execute * 100.0;
             }
-            let _ = PROGRESS.set_total(total_get_rollback_task, total_prepare, total_execute);
+            PROGRESS.set_total(total_get_rollback_task, total_prepare, total_execute);
 
-            let _ = PROGRESS.set_stage(progress::Stage::GettingRollbackTask(UnitProgress {
+            PROGRESS.set_stage(progress::Stage::GettingRollbackTask(UnitProgress {
                 current: 0.0,
                 index: 0,
             }));
             for (index, task) in self.tasks.clone().into_iter().enumerate() {
-                let _ = PROGRESS.set_index(index, 0.0, task.progress_weight().get_rollback_task);
+                PROGRESS.set_index(index, 0.0, task.progress_weight().get_rollback_task);
                 rollback_tasks.push(task.clone().get_rollback_task().await?);
-                let _ = PROGRESS.set_index(index, 100.0, task.progress_weight().get_rollback_task);
+                PROGRESS.set_index(index, 100.0, task.progress_weight().get_rollback_task);
             }
 
-            let _ = PROGRESS.set_stage(progress::Stage::Preparing(UnitProgress {
+            PROGRESS.set_stage(progress::Stage::Preparing(UnitProgress {
                 current: 0.0,
                 index: 0,
             }));
             for (index, task) in self.tasks.into_iter().enumerate() {
                 let progress_weight = task.progress_weight();
-                let _ = PROGRESS.set_index(index, 0.0, progress_weight.prepare);
+                PROGRESS.set_index(index, 0.0, progress_weight.prepare);
                 handles.push(PreparedHandle {
                     handle: task.prepare().await?,
                     execute_weight: progress_weight.execute,
                 });
-                let _ = PROGRESS.set_index(index, 100.0, progress_weight.prepare);
+                PROGRESS.set_index(index, 100.0, progress_weight.prepare);
             }
 
             Ok(PreparedTransaction {
@@ -94,19 +94,19 @@ mod inner {
         pub(crate) async fn execute(mut self) -> Result<()> {
             let handles = std::mem::take(&mut self.handles);
 
-            let _ = PROGRESS.set_stage(progress::Stage::Executing(UnitProgress {
+            PROGRESS.set_stage(progress::Stage::Executing(UnitProgress {
                 current: 0.0,
                 index: 0,
             }));
             for (index, prepared_handle) in handles.into_iter().enumerate() {
-                let _ = PROGRESS.set_index(index, 0.0, prepared_handle.execute_weight);
+                PROGRESS.set_index(index, 0.0, prepared_handle.execute_weight);
                 if let Err(commit_error) = prepared_handle.handle.commit().await {
                     self.last_finished_index = Some(index);
                     self.abort().await?;
                     return Err(commit_error);
                 }
                 self.last_finished_index = Some(index);
-                let _ = PROGRESS.set_index(index, 100.0, prepared_handle.execute_weight);
+                PROGRESS.set_index(index, 100.0, prepared_handle.execute_weight);
             }
 
             Ok(())

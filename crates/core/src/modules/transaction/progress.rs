@@ -30,26 +30,18 @@ impl TransactionProgress {
         tx_total_progress: OptionalSender<TotalProgress>,
         tx_stage_progress: OptionalSender<StageProgress>,
         tx_task_progress: OptionalSender<TaskProgress>,
-    ) -> Result<()> {
-        let mut sender_total_progress_guard = self
-            .sender_total_progress
-            .write()
-            .map_err(|_| anyhow!("Failed to set progress sender"))?;
-        *sender_total_progress_guard = tx_total_progress;
+    ) {
+        if let Ok(mut sender_total_progress_guard) = self.sender_total_progress.write() {
+            *sender_total_progress_guard = tx_total_progress;
+        }
 
-        let mut sender_stage_progress_guard = self
-            .sender_stage_progress
-            .write()
-            .map_err(|_| anyhow!("Failed to set progress sender"))?;
-        *sender_stage_progress_guard = tx_stage_progress;
+        if let Ok(mut sender_stage_progress_guard) = self.sender_stage_progress.write() {
+            *sender_stage_progress_guard = tx_stage_progress;
+        }
 
-        let mut sender_task_progress_guard = self
-            .sender_task_progress
-            .write()
-            .map_err(|_| anyhow!("Failed to set progress sender"))?;
-        *sender_task_progress_guard = tx_task_progress;
-
-        Ok(())
+        if let Ok(mut sender_task_progress_guard) = self.sender_task_progress.write() {
+            *sender_task_progress_guard = tx_task_progress;
+        }
     }
 
     pub(super) fn set_total(
@@ -57,43 +49,36 @@ impl TransactionProgress {
         total_get_rollback_task: f64,
         total_prepare: f64,
         total_execute: f64,
-    ) -> Result<()> {
-        let binding = &mut self
-            .state
-            .write()
-            .map_err(|_| anyhow!("Failed to set progress sender"))?;
+    ) {
+        let Ok(binding) = &mut self.state.write() else {
+            return;
+        };
         let progress_state = match &mut binding.0 {
             Status::Running(progress_state) | Status::RollingBack(progress_state) => progress_state,
         };
         progress_state.get_rollback_task = total_get_rollback_task;
         progress_state.prepare = total_prepare;
         progress_state.execute = total_execute;
-
-        Ok(())
     }
 
-    pub(super) fn set_stage(&self, stage: Stage<UnitProgress>) -> Result<()> {
-        match &mut self
-            .state
-            .write()
-            .map_err(|_| anyhow!("Failed to set progress sender"))?
-            .0
-        {
+    pub(super) fn set_stage(&self, stage: Stage<UnitProgress>) {
+        let Ok(mut progress_state) = self.state.write() else {
+            return;
+        };
+
+        match &mut progress_state.0 {
             Status::Running(progress_state) | Status::RollingBack(progress_state) => {
                 progress_state.stage = stage;
             }
         }
-
-        Ok(())
     }
 
-    pub(super) fn set_index(&self, index: usize, progress: f64, weight: f64) -> Result<()> {
+    pub(super) fn set_index(&self, index: usize, progress: f64, weight: f64) {
         let index_progress = IndexProgress { index, progress };
         let task_progress = {
-            let mut binding = self
-                .state
-                .write()
-                .map_err(|_| anyhow!("Failed to set progress state"))?;
+            let Ok(mut binding) = self.state.write() else {
+                return;
+            };
             let progress_state = match &mut binding.0 {
                 Status::Running(progress_state) | Status::RollingBack(progress_state) => {
                     progress_state
@@ -139,9 +124,7 @@ impl TransactionProgress {
             .map_or_else(|_| OptionalSender(None), |guard| guard.clone())
             .send(task_progress);
 
-        let _ = self.send_progress();
-
-        Ok(())
+        self.send_progress();
     }
 
     pub(super) fn get_sender(&'static self) -> Result<OptionalSender<f64>> {
@@ -190,19 +173,18 @@ impl TransactionProgress {
                 };
 
                 sender_task_progress.send(task_progress);
-                let _ = self.send_progress();
+                self.send_progress();
             }
         });
 
         Ok(tx)
     }
 
-    fn send_progress(&self) -> Result<()> {
+    fn send_progress(&self) {
         let (total_progress, stage_progress) = {
-            let binding = self
-                .state
-                .read()
-                .map_err(|_| anyhow!("Failed to get progress state"))?;
+            let Ok(binding) = self.state.read() else {
+                return;
+            };
 
             let progress_state = match &binding.0 {
                 Status::Running(progress_state) | Status::RollingBack(progress_state) => {
@@ -251,8 +233,6 @@ impl TransactionProgress {
 
         sender_total_progress.send(total_progress);
         sender_stage_progress.send(stage_progress);
-
-        Ok(())
     }
 }
 
