@@ -32,7 +32,7 @@ mod inner {
                     #[cfg(windows)]
                     all_users: InstallOptions {
                         install_path: {
-                            PathBuf::from(get_system_drive_letter()).join("Program Files")
+                            PathBuf::from(get_system_drive_letter()).join("AppPorter-Library")
                         },
                         desktop_shortcut: false,
                         registry_key: true,
@@ -43,7 +43,9 @@ mod inner {
                     current_user: InstallOptions {
                         install_path: {
                             dirs::config_local_dir()
-                                .map(|config_local_dir| config_local_dir.join("Programs"))
+                                .map(|config_local_dir| {
+                                    config_local_dir.join("Programs").join("AppPorter-Library")
+                                })
                                 .unwrap_or_default()
                         },
                         desktop_shortcut: false,
