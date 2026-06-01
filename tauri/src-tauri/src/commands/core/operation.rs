@@ -1,4 +1,4 @@
-use appporter_core::{operation::Operation, porter::ConfigState};
+use appporter_core::operation::Operation;
 
 use crate::prelude::*;
 

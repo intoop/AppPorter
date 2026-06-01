@@ -19,7 +19,7 @@ where
     Ok(value)
 }
 
-pub(crate) async fn load_porter_helpers<'js>(ctx: Ctx<'js>) -> Result<()> {
+pub(crate) async fn load_porter_helpers(ctx: Ctx<'_>) -> Result<()> {
     let (_module, promise) = ctx.e(Module::evaluate_def::<
         crate::porter::helpers::js_porter_helpers_rqjs,
         _,
@@ -30,10 +30,10 @@ pub(crate) async fn load_porter_helpers<'js>(ctx: Ctx<'js>) -> Result<()> {
     Ok(())
 }
 
-pub(crate) async fn load_porter_module<'js>(
-    ctx: Ctx<'js>,
+pub(crate) async fn load_porter_module(
+    ctx: Ctx<'_>,
     script: impl Into<Vec<u8>>,
-) -> Result<Object<'js>> {
+) -> Result<Object<'_>> {
     let module = ctx.e(Module::declare(ctx.clone(), "porter.js", script))?;
     let (module, promise) = ctx.e(module.eval())?;
     ctx.e(promise.into_future::<()>().await)?;
@@ -41,11 +41,11 @@ pub(crate) async fn load_porter_module<'js>(
     ctx.e(module.namespace())
 }
 
-pub(crate) trait JsCtxExt<'js> {
+pub(crate) trait JsCtxExt {
     fn e<T>(&self, result: rquickjs::Result<T>) -> Result<T>;
 }
 
-impl<'js> JsCtxExt<'js> for Ctx<'js> {
+impl JsCtxExt for Ctx<'_> {
     fn e<T>(&self, result: rquickjs::Result<T>) -> Result<T> {
         result.map_err(|err| {
             if matches!(err, rquickjs::Error::Exception)
