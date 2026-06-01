@@ -1,7 +1,8 @@
 {
     "compilerOptions": {
         "paths": {
-            "porter-sdk": ["./types/types.d.ts"]
+            "porter-types": ["./types/types.d.ts"],
+            "porter-helpers": ["./types/generated-helpers.d.ts"]
         },
         "allowJs": true,
         "checkJs": true,

@@ -1,19 +1,12 @@
-import {
+import type {
     ConfigResult,
     ConfigState,
     EntryInput,
-    archiveSelectPath,
-    getFileMetadata,
-    extractFile,
     Task,
-    joinPaths,
     Metadata,
     Entries,
-    generateAppId,
     InstallOperation,
-    selectPath,
-    getPreferences,
-} from "porter-sdk";
+} from "porter-types";
 
 export const identifier = "portable-apps";
 export const metadata: Metadata = {
@@ -34,6 +27,9 @@ export const entries = {
 
 export class Install {
     async config(entryInput: EntryInput<typeof entries>) {
+        const { archiveSelectPath, getFileMetadata, extractFile, selectPath, getPreferences } =
+            await import("porter-helpers");
+
         const preferences = await getPreferences();
         const scope = preferences.installPreferences.scope;
         const installPath =
@@ -139,6 +135,8 @@ export class Install {
         configResult: ConfigResult<typeof this.config>,
         configState: ConfigState<typeof this.config>,
     ): Promise<InstallOperation> {
+        const { joinPaths, generateAppId } = await import("porter-helpers");
+
         const tasks: Task[] = [];
         const appId = generateAppId();
 

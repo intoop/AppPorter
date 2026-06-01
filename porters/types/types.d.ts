@@ -1,5 +1,4 @@
 export * from "./generated-types";
-export * from "./generated-functions";
 
 import type { Entries, EntryInput as BaseEntryInput, JsonValue } from "./generated-types";
 
