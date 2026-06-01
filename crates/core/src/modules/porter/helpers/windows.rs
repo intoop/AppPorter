@@ -10,35 +10,6 @@ define_porter_helpers!(
     pub(crate) mod porter_helpers {
         use super::*;
 
-        fn is_preferred_executable(path: &str) -> bool {
-            let lower = path.to_ascii_lowercase();
-            [
-                ".exe", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".wsf", ".com", ".scr",
-            ]
-            .iter()
-            .any(|ext| lower.ends_with(ext))
-        }
-
-        fn choose_default_child_path(
-            nodes: &[utils::windows::file_viewer::FileTreeNode],
-        ) -> Option<String> {
-            let flat = utils::windows::file_viewer::flatten_tree(nodes).ok()?;
-
-            flat.iter()
-                .find(|node| node.node_type == "file" && is_preferred_executable(&node.path))
-                .map(|node| node.path.clone())
-                .or_else(|| {
-                    flat.iter()
-                        .find(|node| node.node_type == "file")
-                        .map(|node| node.path.clone())
-                })
-                .or_else(|| {
-                    flat.iter()
-                        .find(|node| node.node_type == "directory")
-                        .map(|node| node.path.clone())
-                })
-        }
-
         #[specta::specta]
         pub(crate) async fn get_preferences()
         -> std::result::Result<crate::preferences::Preferences, String> {
@@ -120,6 +91,35 @@ define_porter_helpers!(
         #[specta::specta]
         pub(crate) fn generate_app_id() -> std::result::Result<String, String> {
             id::generate().map_err(|e| e.to_string())
+        }
+
+        fn is_preferred_executable(path: &str) -> bool {
+            let lower = path.to_ascii_lowercase();
+            [
+                ".exe", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".wsf", ".com", ".scr",
+            ]
+            .iter()
+            .any(|ext| lower.ends_with(ext))
+        }
+
+        fn choose_default_child_path(
+            nodes: &[utils::windows::file_viewer::FileTreeNode],
+        ) -> Option<String> {
+            let flat = utils::windows::file_viewer::flatten_tree(nodes).ok()?;
+
+            flat.iter()
+                .find(|node| node.node_type == "file" && is_preferred_executable(&node.path))
+                .map(|node| node.path.clone())
+                .or_else(|| {
+                    flat.iter()
+                        .find(|node| node.node_type == "file")
+                        .map(|node| node.path.clone())
+                })
+                .or_else(|| {
+                    flat.iter()
+                        .find(|node| node.node_type == "directory")
+                        .map(|node| node.path.clone())
+                })
         }
     }
 );

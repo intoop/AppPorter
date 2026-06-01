@@ -20,15 +20,7 @@ pub fn export() {
         .export_to("./porters/types/generated-types.d.ts", &types)
         .unwrap();
 
-    let functions = specta::function::collect_functions![
-        crate::porter::helpers::porter_helpers::get_preferences,
-        crate::porter::helpers::porter_helpers::get_file_metadata,
-        crate::porter::helpers::porter_helpers::extract_file,
-        crate::porter::helpers::porter_helpers::join_paths,
-        crate::porter::helpers::porter_helpers::generate_app_id,
-        crate::porter::helpers::porter_helpers::select_path,
-        crate::porter::helpers::porter_helpers::archive_select_path,
-    ](&mut types);
+    let functions = crate::porter::helpers::porter_helpers_specta(&mut types);
 
     export_functions_to_dts(&functions, "./porters/types/generated-functions.d.ts").unwrap();
 
