@@ -1,18 +1,18 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod commands;
+pub(crate) mod error;
 pub(crate) mod prelude;
 
 #[cfg(windows)]
 use appporter_app::integration::windows::theme;
 use appporter_app::settings;
 use appporter_utils::config_file::ConfigFile as _;
-use commands::error::CommandError;
 use prelude::*;
 use tauri::Manager as _;
 use tauri_plugin_autostart::ManagerExt as _;
 
-use crate::commands::app;
+use crate::{commands::app, error::CommandError};
 
 #[tokio::main]
 async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
