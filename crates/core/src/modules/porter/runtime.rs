@@ -1,20 +1,44 @@
-use std::fmt::Write as _;
+use std::{future::Future, pin::Pin};
 
-use anyhow::Context as _;
-use rquickjs::{
-    AsyncContext, AsyncRuntime, Ctx, Module, Object,
-    loader::{BuiltinLoader, BuiltinResolver},
-};
+use rquickjs::{AsyncContext, AsyncRuntime, Ctx, Module, Object};
 
-use crate::{
-    porter::helpers::{
-        build_helper_wrappers_script, build_types_module_script, definitions::register_helpers,
-    },
-    prelude::*,
-};
+use crate::prelude::*;
 
-pub(crate) struct JsRuntime {
-    pub(crate) context: AsyncContext,
+pub(crate) async fn with_runtime<F, T>(f: F) -> Result<T>
+where
+    F: for<'js> FnOnce(Ctx<'js>) -> Pin<Box<dyn Future<Output = Result<T>> + 'js>> + Send,
+    T: Send + 'static,
+{
+    let rt = AsyncRuntime::new()?;
+    let ctx = AsyncContext::full(&rt).await?;
+
+    let value = rquickjs::async_with!(ctx => |ctx| { f(ctx).await }).await?;
+
+    rt.idle().await;
+
+    Ok(value)
+}
+
+pub(crate) async fn load_porter_helpers<'js>(ctx: Ctx<'js>) -> Result<()> {
+    let (_module, promise) = ctx.e(Module::evaluate_def::<
+        crate::porter::helpers::js_porter_helpers_rqjs,
+        _,
+    >(ctx.clone(), "porter-helpers"))?;
+
+    ctx.e(promise.into_future::<()>().await)?;
+
+    Ok(())
+}
+
+pub(crate) async fn load_porter_module<'js>(
+    ctx: Ctx<'js>,
+    script: impl Into<Vec<u8>>,
+) -> Result<Object<'js>> {
+    let module = ctx.e(Module::declare(ctx.clone(), "porter.js", script))?;
+    let (module, promise) = ctx.e(module.eval())?;
+    ctx.e(promise.into_future::<()>().await)?;
+
+    ctx.e(module.namespace())
 }
 
 pub(crate) trait JsCtxExt<'js> {
@@ -41,85 +65,4 @@ impl<'js> JsCtxExt<'js> for Ctx<'js> {
             anyhow!(err)
         })
     }
-}
-
-impl JsRuntime {
-    pub(crate) async fn new() -> Result<Self> {
-        let resolver = BuiltinResolver::default();
-        let loader = BuiltinLoader::default();
-        let runtime = AsyncRuntime::new().context("Failed to create QuickJS runtime")?;
-        runtime.set_loader(resolver, loader).await;
-        let context = AsyncContext::full(&runtime)
-            .await
-            .context("Failed to create QuickJS context")?;
-        Ok(Self { context })
-    }
-
-    pub(crate) async fn with<F, R>(&self, f: F) -> R
-    where
-        F: for<'js> FnOnce(Ctx<'js>) -> R + Send,
-        R: Send,
-    {
-        self.context.with(f).await
-    }
-}
-
-pub(crate) fn load_porter_module<'js>(
-    js_ctx: &Ctx<'js>,
-    porter_script: &str,
-    with_helpers: bool,
-) -> Result<Object<'js>> {
-    if with_helpers {
-        register_helpers(js_ctx)?;
-
-        let wrappers_script = build_helper_wrappers_script();
-        js_ctx.e(js_ctx.eval::<(), _>(wrappers_script.as_str()))?;
-    }
-
-    let types_module = build_types_module_script();
-
-    let modules = [
-        ("porter-sdk/types", types_module.as_str()),
-        ("porter-sdk/config-input", "export {}"),
-    ];
-
-    for (name, code) in modules {
-        let module = js_ctx.e(Module::declare(js_ctx.clone(), name, code))?;
-        let (_module, promise) = js_ctx.e(module.eval())?;
-        while js_ctx.execute_pending_job() {}
-        js_ctx.e(promise.finish::<()>())?;
-    }
-
-    let mut transformed = String::with_capacity(porter_script.len());
-
-    for line in porter_script.lines() {
-        if (line.contains("porter-sdk/types") || is_porter_sdk_import(line))
-            && let (Some(start), Some(end)) = (line.find('{'), line.rfind('}'))
-        {
-            let names = line[start + 1..end].trim();
-            let indent: String = line.chars().take_while(|c| c.is_whitespace()).collect();
-            let _ = writeln!(transformed, "{indent}const {{ {names} }} = globalThis;");
-            continue;
-        }
-
-        if line.contains("porter-sdk/config-input") {
-            continue;
-        }
-
-        transformed.push_str(line);
-        transformed.push('\n');
-    }
-
-    let module = js_ctx.e(Module::declare(js_ctx.clone(), "porter", transformed))?;
-    let (module, promise) = js_ctx.e(module.eval())?;
-
-    while js_ctx.execute_pending_job() {}
-    js_ctx.e(promise.finish::<()>())?;
-
-    js_ctx.e(module.namespace())
-}
-
-fn is_porter_sdk_import(line: &str) -> bool {
-    (line.contains("from \"porter-sdk\"") || line.contains("from 'porter-sdk'"))
-        && !line.contains("porter-sdk/")
 }

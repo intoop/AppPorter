@@ -10,19 +10,11 @@ pub(crate) enum TaskList {
     #[serde(skip)]
     Noop(NoopTask),
 }
-impl_task_list! {
-    TaskList {
-        Noop,
-    }
-}
+impl_task_list!(TaskList { Noop });
 
 #[derive(Debug)]
 pub(crate) enum HandleList {
     Noop(Box<NoopHandle>),
 }
 
-impl_handle_list! {
-    HandleList {
-        Noop,
-    }
-}
+impl_handle_list!(HandleList { Noop });

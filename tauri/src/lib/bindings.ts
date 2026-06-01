@@ -6,11 +6,17 @@
 /** user-defined commands **/
 
 export const commands = {
-    async exportTypes(types: Draft): Promise<void> {
-        await TAURI_INVOKE("export_types", { types });
+    async exportTypes(): Promise<void> {
+        await TAURI_INVOKE("export_types");
     },
     async initAppDatabase(): Promise<App[]> {
         return await TAURI_INVOKE("init_app_database");
+    },
+    async draftConfig(draft: Draft): Promise<ConfigState> {
+        return await TAURI_INVOKE("draft_config", { draft });
+    },
+    async planOperation(draft: Draft): Promise<Operation> {
+        return await TAURI_INVOKE("plan_operation", { draft });
     },
     async getEntryInput(input: string): Promise<EntryInput | null> {
         return await TAURI_INVOKE("get_entry_input", { input });
@@ -23,12 +29,6 @@ export const commands = {
     },
     async getAllPorterMetadata(): Promise<Metadata[]> {
         return await TAURI_INVOKE("get_all_porter_metadata");
-    },
-    async draftConfig(draft: Draft): Promise<ConfigState> {
-        return await TAURI_INVOKE("draft_config", { draft });
-    },
-    async planOperation(draft: Draft): Promise<Operation> {
-        return await TAURI_INVOKE("plan_operation", { draft });
     },
     async executeOperation(operation: Operation): Promise<null> {
         return await TAURI_INVOKE("execute_operation", { operation });

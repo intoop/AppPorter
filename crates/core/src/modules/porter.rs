@@ -1,10 +1,9 @@
 pub use database::PorterDatabase;
 pub use inner::{Config, ConfigResult, ConfigState, Metadata, Porter};
-pub(crate) use runtime::{JsCtxExt, JsRuntime, load_porter_module};
 
 mod database;
-mod helpers;
-mod runtime;
+pub(crate) mod helpers;
+pub(crate) mod runtime;
 pub mod sdk;
 
 mod inner {
@@ -18,11 +17,11 @@ mod inner {
 
     use crate::{
         entry::Entries,
-        porter::runtime::{JsCtxExt as _, JsRuntime, load_porter_module},
+        porter::runtime::{JsCtxExt as _, load_porter_module, with_runtime},
         prelude::*,
     };
 
-    #[derive(Debug, Default, Serialize, Deserialize, Type)]
+    #[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct Porter {
         pub(crate) identifier: String,
@@ -32,7 +31,7 @@ mod inner {
         pub(crate) script: String,
     }
 
-    #[derive(Debug, Default, Serialize, Deserialize, Type)]
+    #[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct Metadata {
         pub(crate) name: String,
@@ -89,7 +88,7 @@ mod inner {
         Multiple,
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Clone, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct ConfigResult {
         pub(crate) state: JsonValue,
@@ -109,11 +108,12 @@ mod inner {
             let script = to_js(&source).with_context(|| {
                 format!("Failed to compile porter script to JS: {}", path.display())
             })?;
+            let (identifier, metadata, entries) = Self::get_manifest(&script).await?;
 
             Ok(Self {
-                identifier: Self::get_identifier(&script).await?,
-                metadata: Self::get_metadata(&script).await?,
-                entries: Self::get_entries(&script).await?,
+                identifier,
+                metadata,
+                entries,
                 script: script.clone(),
             })
         }
@@ -147,49 +147,26 @@ mod inner {
             Ok(candidates.remove(0))
         }
 
-        pub async fn get_identifier(script: &str) -> Result<String> {
-            let runtime = JsRuntime::new().await?;
+        pub async fn get_manifest(script: &str) -> Result<(String, Metadata, Entries)> {
+            let script = script.to_owned();
 
-            runtime
-                .with(|js_ctx| {
-                    let porter_module = load_porter_module(&js_ctx, script, false)?;
-                    porter_module
-                        .get::<_, String>("identifier")
-                        .context("Porter must export `identifier`")
+            let manifest = with_runtime(|ctx| {
+                Box::pin(async move {
+                    let ns = load_porter_module(ctx.clone(), script).await?;
+                    let identifier: String = ctx.e(ns.get("identifier"))?;
+                    let metadata_value = ctx.e(ns.get("metadata"))?;
+                    let metadata: Metadata = rquickjs_serde::from_value(metadata_value)?;
+                    let entries_value = ctx.e(ns.get("entries"))?;
+                    let entries: Entries = rquickjs_serde::from_value(entries_value)?;
+
+                    Ok::<(String, Metadata, Entries), anyhow::Error>((
+                        identifier, metadata, entries,
+                    ))
                 })
-                .await
-        }
+            })
+            .await?;
 
-        pub async fn get_metadata(script: &str) -> Result<Metadata> {
-            let runtime = JsRuntime::new().await?;
-
-            runtime
-                .with(|js_ctx| {
-                    let porter_module = load_porter_module(&js_ctx, script, false)?;
-                    js_ctx.globals().set("__porterModule", porter_module)?;
-                    let metadata_json = js_ctx.e(js_ctx
-                        .eval::<String, _>("JSON.stringify(globalThis.__porterModule.metadata)"))?;
-                    serde_json::from_str(&metadata_json).context("Porter must export `metadata`")
-                })
-                .await
-        }
-
-        pub async fn get_entries(script: &str) -> Result<Entries> {
-            let runtime = JsRuntime::new().await?;
-
-            runtime
-                .with(|js_ctx| {
-                    let porter_module = load_porter_module(&js_ctx, script, false)?;
-                    js_ctx.globals().set("__porterModule", porter_module)?;
-                    let entries_json = js_ctx.e(js_ctx.eval::<String, _>(
-                        "JSON.stringify(globalThis.__porterModule.entries ?? null)",
-                    ))?;
-                    let entries = serde_json::from_str::<Option<Entries>>(&entries_json)
-                        .context("Failed to parse porter entries")?;
-                    let entries = entries.unwrap_or_default();
-                    Ok(entries)
-                })
-                .await
+            Ok(manifest)
         }
     }
 }

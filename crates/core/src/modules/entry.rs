@@ -4,7 +4,7 @@ pub use inner::{Entries, EntryInput, get_entry_input};
 mod inner {
     use crate::prelude::*;
 
-    #[derive(Debug, Default, Serialize, Deserialize, Type)]
+    #[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     #[serde(default)]
     pub struct Entries {
@@ -17,7 +17,7 @@ mod inner {
         pub(crate) other: Option<OtherEntry>,
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Clone, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct FileEntry {
         pub(crate) supported_extensions: Vec<String>,
@@ -35,7 +35,7 @@ mod inner {
     #[serde(rename_all = "camelCase")]
     pub(crate) struct UrlEntry {}
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Clone, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub(crate) struct NameEntry {
         pub(crate) supported_names: Vec<String>,
@@ -46,7 +46,7 @@ mod inner {
     #[serde(rename_all = "camelCase")]
     pub(crate) struct OtherEntry {}
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Clone, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     #[serde(tag = "type")]
     pub enum EntryInput {
@@ -59,7 +59,7 @@ mod inner {
         Other(OtherEntryInput),
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Clone, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct FileEntryInput {
         pub(crate) path: String,
@@ -68,7 +68,7 @@ mod inner {
         pub(crate) extension: String,
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Clone, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct ArchiveEntryInput {
         pub(crate) path: String,
@@ -77,7 +77,7 @@ mod inner {
         pub(crate) password: Option<String>,
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Clone, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct DirEntryInput {
         pub(crate) path: String,
@@ -85,20 +85,20 @@ mod inner {
         pub(crate) name: String,
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Clone, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct UrlEntryInput {
         pub(crate) url: String,
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Clone, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct NameEntryInput {
         pub(crate) name: String,
         pub(crate) version: Option<String>,
     }
 
-    #[derive(Debug, Serialize, Deserialize, Type)]
+    #[derive(Debug, Clone, Serialize, Deserialize, Type)]
     #[serde(rename_all = "camelCase")]
     pub struct OtherEntryInput {
         pub(crate) value: String,

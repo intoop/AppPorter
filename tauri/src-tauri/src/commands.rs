@@ -7,21 +7,21 @@ use crate::prelude::*;
 
 #[command(async)]
 #[specta]
-fn export_types(_types: appporter_core::operation::Draft) {}
+fn export_types() {}
 
 macro_rules! universal_commands {
     ($($platform_command:ident $(:: $platform_command_segment:ident)*),* $(,)?) => {
         tauri_specta::Builder::<tauri::Wry>::new()
             .error_handling(tauri_specta::ErrorHandlingMode::Throw)
-            .commands(tauri_specta::collect_commands![
+            .commands(tauri_specta::collect_commands!(
                 export_types,
                 core::app::init_app_database,
+                core::draft::draft_config,
+                core::draft::plan_operation,
                 core::entry::get_entry_input,
                 core::entry::get_matching_porters,
                 core::porter::index_porters,
                 core::porter::get_all_porter_metadata,
-                core::operation::draft_config,
-                core::operation::plan_operation,
                 core::operation::execute_operation,
                 core::preferences::read_preferences,
                 core::preferences::save_preferences,
@@ -33,18 +33,18 @@ macro_rules! universal_commands {
                 utils::download_from_url,
                 utils::is_file,
                 $($platform_command $(:: $platform_command_segment)*,)*
-            ])
+            ))
     };
 }
 
 #[cfg(not(windows))]
 pub(super) fn build() -> tauri_specta::Builder<tauri::Wry> {
-    universal_commands![]
+    universal_commands!()
 }
 
 #[cfg(windows)]
 pub(super) fn build() -> tauri_specta::Builder<tauri::Wry> {
-    universal_commands![
+    universal_commands!(
         app::integration::windows::elevate,
         app::integration::windows::get_accent_color,
         app::integration::windows::register_context_menu,
@@ -56,7 +56,7 @@ pub(super) fn build() -> tauri_specta::Builder<tauri::Wry> {
         utils::windows::icon_to_base64,
         utils::windows::open_program_from_archive,
         utils::windows::toggle_node_expansion,
-    ]
+    )
 }
 
 pub(crate) async fn forward_channel<
