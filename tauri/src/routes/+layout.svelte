@@ -16,6 +16,7 @@
     import { commands } from "$lib/bindings";
     import { installConfigDraft, installConfigOpen } from "$lib/stores/operation";
     import { window } from "$lib/utils/window";
+    import { preferences } from "$lib/stores/preferences";
 
     let { children } = $props();
 
@@ -46,6 +47,7 @@
         };
 
         settings.load();
+        preferences.load();
 
         applySystemTheme();
 
