@@ -111,7 +111,7 @@
 
 <Dialog.Root bind:open>
     <Dialog.Content
-        class="flex h-[95vh] max-h-[calc(100vh-2rem)] min-h-0 max-w-4xl gap-0 overflow-hidden p-0 sm:max-w-4xl"
+        class="flex h-[95vh] max-h-[calc(100vh-2rem)] min-h-0 max-w-2xl gap-0 overflow-hidden p-0 sm:max-w-2xl"
     >
         <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
             <Dialog.Header class="shrink-0 border-b px-6 py-4 pr-12">

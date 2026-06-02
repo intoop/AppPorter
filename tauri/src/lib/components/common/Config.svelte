@@ -225,7 +225,7 @@
     });
 </script>
 
-<div class="mx-auto flex w-full max-w-5xl flex-col gap-4">
+<div class="mx-auto flex w-full max-w-2xl flex-col gap-4">
     {#each config as section (section.name)}
         <Card.Root size="sm" class="rounded-lg">
             <Card.Header class="pb-0">

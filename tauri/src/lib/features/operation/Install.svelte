@@ -68,11 +68,9 @@
     }
 
     function handleOpenInstallFolder() {
-        // Implementation for opening folder
     }
 
     function handleOpenExecutable() {
-        // Implementation for opening executable
     }
 
     function handleClose() {
