@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Button } from "$lib/components/ui/button";
-    import * as Sheet from "$lib/components/ui/sheet/index.js";
+    import * as Dialog from "$lib/components/ui/dialog";
     import { Spinner } from "$lib/components/ui/spinner";
     import ConfigForm, { normalizeValues } from "$lib/components/common/Config.svelte";
     import { Settings } from "@lucide/svelte";
@@ -109,19 +109,20 @@
     });
 </script>
 
-<Sheet.Root bind:open>
-    <Sheet.Content
-        side="bottom"
-        class="flex h-[95vh] max-h-[95vh] min-h-0 gap-0 overflow-hidden rounded-t-lg p-0"
+<Dialog.Root bind:open>
+    <Dialog.Content
+        class="flex h-[95vh] max-h-[calc(100vh-2rem)] min-h-0 max-w-4xl gap-0 overflow-hidden p-0 sm:max-w-4xl"
     >
         <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <Sheet.Header class="shrink-0 border-b px-6 py-4">
-                <Sheet.Title class="flex items-center gap-2">
+            <Dialog.Header class="shrink-0 border-b px-6 py-4 pr-12">
+                <Dialog.Title class="flex items-center gap-2">
                     <Settings class="size-4" />
                     Configure Installation
-                </Sheet.Title>
-                <Sheet.Description>Review installation options before continuing</Sheet.Description>
-            </Sheet.Header>
+                </Dialog.Title>
+                <Dialog.Description
+                    >Review installation options before continuing</Dialog.Description
+                >
+            </Dialog.Header>
 
             <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
                 {#if loading}
@@ -142,11 +143,11 @@
                 {/if}
             </div>
 
-            <Sheet.Footer class="shrink-0 border-t px-6 py-4">
+            <Dialog.Footer class="shrink-0 border-t px-6 py-4">
                 <Button onclick={install} disabled={loading || installing || !ready}>
                     {installing ? "Preparing..." : "Install"}
                 </Button>
-            </Sheet.Footer>
+            </Dialog.Footer>
         </div>
-    </Sheet.Content>
-</Sheet.Root>
+    </Dialog.Content>
+</Dialog.Root>
