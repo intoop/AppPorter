@@ -12,7 +12,8 @@
         CheckCircle2,
     } from "@lucide/svelte";
     import { commands } from "$lib/bindings";
-    import type { Archive, Dir, PathShim, Shortcut, Task, File } from "$lib/bindings";
+    import type { Operation, Task } from "$lib/bindings";
+    import type { LucideIcon } from "@lucide/svelte";
     import {
         resetOperationConfirm,
         installConfigOpen,
@@ -49,8 +50,16 @@
         resetOperationConfirm();
     }
 
-    function getTaskIcon(task: Task) {
-        if (task === null) return CheckCircle2;
+    function getOperationName(operation: Operation | null): string {
+        if (!operation) return "Operation";
+        if ("install" in operation) return "Installation";
+        if ("uninstall" in operation) return "Uninstallation";
+        if ("repair" in operation) return "Repair";
+        if ("modify" in operation) return "Modification";
+        return "Update";
+    }
+
+    function getTaskIcon(task: Task): LucideIcon {
         if ("archive.extract" in task) return ArchiveIcon;
         if ("dir.copy" in task || "dir.move" in task || "dir.delete" in task) return Folder;
         if ("file.copy" in task) return FileIcon;
@@ -61,44 +70,26 @@
     }
 
     function getTaskDescription(task: Task): string {
-        if (task === null) {
-            return "No operation";
-        }
         if ("archive.extract" in task) {
-            const t = task as Archive;
-            return `Extract archive: ${t["archive.extract"].archivePath} -> ${t["archive.extract"].destinationPath}`;
+            return `Extract archive: ${task["archive.extract"].archivePath} -> ${task["archive.extract"].destinationPath}`;
         }
         if ("dir.copy" in task) {
-            const t = task as Dir & {
-                "dir.copy": { from: string; to: string };
-            };
-            return `Copy directory: ${t["dir.copy"].from} -> ${t["dir.copy"].to}`;
+            return `Copy directory: ${task["dir.copy"].from} -> ${task["dir.copy"].to}`;
         }
         if ("dir.move" in task) {
-            const t = task as Dir & {
-                "dir.move": { from: string; to: string };
-            };
-            return `Move directory: ${t["dir.move"].from} -> ${t["dir.move"].to}`;
+            return `Move directory: ${task["dir.move"].from} -> ${task["dir.move"].to}`;
         }
         if ("dir.delete" in task) {
-            const t = task as Dir & { "dir.delete": { path: string } };
-            return `Delete directory: ${t["dir.delete"].path}`;
+            return `Delete directory: ${task["dir.delete"].path}`;
         }
         if ("file.copy" in task) {
-            const t = task as File;
-            return `Copy file: ${t["file.copy"].from} -> ${t["file.copy"].to}`;
+            return `Copy file: ${task["file.copy"].from} -> ${task["file.copy"].to}`;
         }
         if ("pathShim.add" in task) {
-            const t = task as PathShim & {
-                "pathShim.add": { name: string };
-            };
-            return `Add to PATH: ${t["pathShim.add"].name}`;
+            return `Add to PATH: ${task["pathShim.add"].name}`;
         }
         if ("pathShim.delete" in task) {
-            const t = task as PathShim & {
-                "pathShim.delete": { name: string };
-            };
-            return `Remove from PATH: ${t["pathShim.delete"].name}`;
+            return `Remove from PATH: ${task["pathShim.delete"].name}`;
         }
         if ("registry.create" in task) {
             return `Create registry key`;
@@ -107,22 +98,15 @@
             return `Remove registry key`;
         }
         if ("shortcut.create" in task) {
-            const t = task as Shortcut & {
-                "shortcut.create": { shortcutName: string };
-            };
-            return `Create shortcut: ${t["shortcut.create"].shortcutName}`;
+            return `Create shortcut: ${task["shortcut.create"].shortcutName}`;
         }
         if ("shortcut.delete" in task) {
-            const t = task as Shortcut & {
-                "shortcut.delete": { shortcutName: string };
-            };
-            return `Delete shortcut: ${t["shortcut.delete"].shortcutName}`;
+            return `Delete shortcut: ${task["shortcut.delete"].shortcutName}`;
         }
         return "Unknown task";
     }
 
     function getTaskType(task: Task): string {
-        if (task === null) return "No Operation";
         if ("archive.extract" in task) return "Extract Archive";
         if ("dir.copy" in task) return "Copy Directory";
         if ("dir.move" in task) return "Move Directory";
@@ -139,9 +123,9 @@
 </script>
 
 <Dialog.Root bind:open={$operationConfirmOpen}>
-    <Dialog.Content class="max-h-[80vh] max-w-3xl">
+    <Dialog.Content class="max-w-3xl">
         <Dialog.Header>
-            <Dialog.Title>Confirm Installation</Dialog.Title>
+            <Dialog.Title>Confirm {getOperationName($operationConfirmOperation)}</Dialog.Title>
             <Dialog.Description>
                 The following operations will be executed. Please review carefully before
                 confirming.
@@ -187,7 +171,7 @@
                 <Button variant="outline" onclick={handleCancel} disabled={confirming}
                     >Cancel</Button
                 >
-                <Button onclick={handleConfirm} disabled={confirming}>Confirm Install</Button>
+                <Button onclick={handleConfirm} disabled={confirming}>Confirm</Button>
             </div>
         </Dialog.Footer>
     </Dialog.Content>
