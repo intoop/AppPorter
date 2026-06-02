@@ -22,10 +22,10 @@ pub fn export() {
 
     let functions = crate::porter::helpers::porter_helpers_specta(&mut types);
 
-    export_functions_to_dts(&functions, "./porters/types/generated-functions.d.ts").unwrap();
+    export_functions_to_dts(&functions, "./porters/types/generated-helpers.d.ts").unwrap();
 
     format("./porters/types/generated-types.d.ts");
-    format("./porters/types/generated-functions.d.ts");
+    format("./porters/types/generated-helpers.d.ts");
 }
 
 fn format(path: &str) {

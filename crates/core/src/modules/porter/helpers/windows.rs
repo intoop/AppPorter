@@ -51,28 +51,6 @@ define_porter_helpers!(
         }
 
         #[specta::specta]
-        pub(crate) async fn select_path(path: String) -> std::result::Result<String, String> {
-            let nodes = utils::windows::file_viewer::build_file_tree(&path, None)
-                .await
-                .map_err(|e| e.to_string())?;
-
-            choose_default_child_path(&nodes)
-                .ok_or_else(|| format!("No selectable child path found in '{path}'"))
-        }
-
-        #[specta::specta]
-        pub(crate) async fn archive_select_path(
-            path: String,
-        ) -> std::result::Result<String, String> {
-            let nodes = utils::windows::file_viewer::build_file_tree(&path, None)
-                .await
-                .map_err(|e| e.to_string())?;
-
-            choose_default_child_path(&nodes)
-                .ok_or_else(|| format!("No selectable child path found in archive '{path}'"))
-        }
-
-        #[specta::specta]
         pub(crate) fn join_paths(
             path1: String,
             path2: String,
@@ -100,6 +78,28 @@ define_porter_helpers!(
             ]
             .iter()
             .any(|ext| lower.ends_with(ext))
+        }
+
+        #[specta::specta]
+        pub(crate) async fn select_path(path: String) -> std::result::Result<String, String> {
+            let nodes = utils::windows::file_viewer::build_file_tree(&path, None)
+                .await
+                .map_err(|e| e.to_string())?;
+
+            choose_default_child_path(&nodes)
+                .ok_or_else(|| format!("No selectable child path found in '{path}'"))
+        }
+
+        #[specta::specta]
+        pub(crate) async fn archive_select_path(
+            path: String,
+        ) -> std::result::Result<String, String> {
+            let nodes = utils::windows::file_viewer::build_file_tree(&path, None)
+                .await
+                .map_err(|e| e.to_string())?;
+
+            choose_default_child_path(&nodes)
+                .ok_or_else(|| format!("No selectable child path found in archive '{path}'"))
         }
 
         fn choose_default_child_path(

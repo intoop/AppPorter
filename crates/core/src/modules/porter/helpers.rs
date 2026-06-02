@@ -1,7 +1,7 @@
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-pub(crate) use windows::{js_porter_helpers_rqjs, porter_helpers, porter_helpers_specta};
+pub(crate) use windows::{js_porter_helpers_rqjs, porter_helpers_specta};
 
 #[cfg(not(windows))]
 crate::porter::helpers::define_porter_helpers!(
@@ -28,7 +28,7 @@ macro_rules! define_porter_helpers {
         crate::porter::helpers::define_porter_helpers_specta! {
             @collect
             $source_mod
-            []
+            [;]
             $($items)*
         }
     };
@@ -36,12 +36,12 @@ macro_rules! define_porter_helpers {
 use define_porter_helpers;
 
 macro_rules! define_porter_helpers_specta {
-    (@collect $source_mod:ident [$($functions:path,)*]) => {
+    (@collect $source_mod:ident [$($functions:ident,)* ;]) => {
         pub(crate) fn porter_helpers_specta(
             types: &mut specta::TypeCollection,
         ) -> Vec<specta::datatype::Function> {
             specta::function::collect_functions![
-                $($functions,)*
+                $($source_mod::$functions,)*
             ](types)
         }
     };
@@ -49,7 +49,7 @@ macro_rules! define_porter_helpers_specta {
     (
         @collect
         $source_mod:ident
-        [$($functions:path,)*]
+        [$($functions:ident,)* ;]
         #[specta::specta]
         $vis:vis async fn $name:ident(
             $($arg:ident: $arg_ty:ty),* $(,)?
@@ -59,7 +59,7 @@ macro_rules! define_porter_helpers_specta {
         crate::porter::helpers::define_porter_helpers_specta! {
             @collect
             $source_mod
-            [$($functions,)* $source_mod::$name,]
+            [$($functions,)* $name, ;]
             $($rest)*
         }
     };
@@ -67,7 +67,7 @@ macro_rules! define_porter_helpers_specta {
     (
         @collect
         $source_mod:ident
-        [$($functions:path,)*]
+        [$($functions:ident,)* ;]
         #[specta::specta]
         $vis:vis fn $name:ident(
             $($arg:ident: $arg_ty:ty),* $(,)?
@@ -77,16 +77,16 @@ macro_rules! define_porter_helpers_specta {
         crate::porter::helpers::define_porter_helpers_specta! {
             @collect
             $source_mod
-            [$($functions,)* $source_mod::$name,]
+            [$($functions,)* $name, ;]
             $($rest)*
         }
     };
 
-    (@collect $source_mod:ident [$($functions:path,)*] $item:item $($rest:tt)*) => {
+    (@collect $source_mod:ident [$($functions:ident,)* ;] $item:item $($rest:tt)*) => {
         crate::porter::helpers::define_porter_helpers_specta! {
             @collect
             $source_mod
-            [$($functions,)*]
+            [$($functions,)* ;]
             $($rest)*
         }
     };
