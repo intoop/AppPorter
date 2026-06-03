@@ -21,29 +21,25 @@ impl ShortcutPath {
     fn resolve(&self) -> Option<PathBuf> {
         match self {
             ShortcutPath::Desktop => dirs::desktop_dir(),
-            ShortcutPath::StartMenu { scope, id } => Some({
-                match scope {
-                    Scope::CurrentUser => PathBuf::from(format!(
-                        r"%APPDATA%\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{id}",
-                    )),
-                    Scope::AllUsers => PathBuf::from(format!(
-                        r"%ProgramData%\Microsoft\Windows\Start Menu\Programs\AppPorter-Library\{id}",
-                    )),
-                }
-            }),
-            ShortcutPath::StartUp { scope, id } => Some({
-                match scope {
-                    Scope::CurrentUser => PathBuf::from(format!(
-                        r"%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\AppPorter-Library\{id}",
-                    )),
-                    Scope::AllUsers => PathBuf::from(format!(
-                        r"%ProgramData%\Microsoft\Windows\Start Menu\Programs\Startup\AppPorter-Library\{id}",
-                    )),
-                }
-            }),
+            ShortcutPath::StartMenu { scope, id } => {
+                start_menu_base_path(scope).map(|path| path.join("AppPorter-Library").join(id))
+            }
+            ShortcutPath::StartUp { scope, id } => start_menu_base_path(scope)
+                .map(|path| path.join("Startup").join("AppPorter-Library").join(id)),
             ShortcutPath::Custom(path) => Some(path.clone()),
         }
     }
+}
+
+fn start_menu_base_path(scope: &Scope) -> Option<PathBuf> {
+    let env_var = match scope {
+        Scope::CurrentUser => "APPDATA",
+        Scope::AllUsers => "ProgramData",
+    };
+
+    std::env::var_os(env_var)
+        .map(PathBuf::from)
+        .map(|path| path.join(r"Microsoft\Windows\Start Menu\Programs"))
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
