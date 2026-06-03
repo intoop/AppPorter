@@ -15,7 +15,6 @@ pub(crate) struct Copy {
     from: PathBuf,
     to: PathBuf,
 }
-
 #[async_trait]
 impl Task for Copy {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -47,12 +46,36 @@ impl Task for Copy {
     }
 }
 
+#[derive(Debug)]
+pub(crate) struct CopyHandle {
+    handle: folder::CopyHandle,
+    from: PathBuf,
+    to: PathBuf,
+}
+#[async_trait]
+impl Handle for CopyHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        let from = self.from.clone();
+        let to = self.to.clone();
+        tokio::task::spawn_blocking(move || {
+            self.handle.commit().with_context(|| {
+                format!(
+                    "Failed to copy directory from {} to {}",
+                    from.display(),
+                    to.display()
+                )
+            })
+        })
+        .await??;
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct CopyInverse {
     to: PathBuf,
     to_existed_before: bool,
 }
-
 #[async_trait]
 impl Task for CopyInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -82,37 +105,10 @@ impl Task for CopyInverse {
 }
 
 #[derive(Debug)]
-pub(crate) struct CopyHandle {
-    handle: folder::CopyHandle,
-    from: PathBuf,
-    to: PathBuf,
-}
-
-#[async_trait]
-impl Handle for CopyHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        let from = self.from.clone();
-        let to = self.to.clone();
-        tokio::task::spawn_blocking(move || {
-            self.handle.commit().with_context(|| {
-                format!(
-                    "Failed to copy directory from {} to {}",
-                    from.display(),
-                    to.display()
-                )
-            })
-        })
-        .await??;
-        Ok(())
-    }
-}
-
-#[derive(Debug)]
 pub(crate) struct CopyInverseHandle {
     to: PathBuf,
     backup: Option<folder::DeleteHandle>,
 }
-
 #[async_trait]
 impl Handle for CopyInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
@@ -150,7 +146,6 @@ pub(crate) struct Move {
     from: PathBuf,
     to: PathBuf,
 }
-
 #[async_trait]
 impl Task for Move {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -190,13 +185,37 @@ impl Task for Move {
     }
 }
 
+#[derive(Debug)]
+pub(crate) struct MoveHandle {
+    handle: folder::MoveHandle,
+    from: PathBuf,
+    to: PathBuf,
+}
+#[async_trait]
+impl Handle for MoveHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        let from = self.from.clone();
+        let to = self.to.clone();
+        tokio::task::spawn_blocking(move || {
+            self.handle.commit().with_context(|| {
+                format!(
+                    "Failed to move directory from {} to {}",
+                    from.display(),
+                    to.display()
+                )
+            })
+        })
+        .await??;
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct MoveInverse {
     from: PathBuf,
     to: PathBuf,
     to_existed_before: bool,
 }
-
 #[async_trait]
 impl Task for MoveInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -227,38 +246,11 @@ impl Task for MoveInverse {
 }
 
 #[derive(Debug)]
-pub(crate) struct MoveHandle {
-    handle: folder::MoveHandle,
-    from: PathBuf,
-    to: PathBuf,
-}
-
-#[async_trait]
-impl Handle for MoveHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        let from = self.from.clone();
-        let to = self.to.clone();
-        tokio::task::spawn_blocking(move || {
-            self.handle.commit().with_context(|| {
-                format!(
-                    "Failed to move directory from {} to {}",
-                    from.display(),
-                    to.display()
-                )
-            })
-        })
-        .await??;
-        Ok(())
-    }
-}
-
-#[derive(Debug)]
 pub(crate) struct MoveInverseHandle {
     from: PathBuf,
     to: PathBuf,
     backup: Option<folder::DeleteHandle>,
 }
-
 #[async_trait]
 impl Handle for MoveInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
@@ -297,7 +289,6 @@ impl Handle for MoveInverseHandle {
 pub(crate) struct Delete {
     path: PathBuf,
 }
-
 #[async_trait]
 impl Task for Delete {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -325,12 +316,28 @@ impl Task for Delete {
     }
 }
 
+#[derive(Debug)]
+pub(crate) struct DeleteHandle {
+    handle: Option<folder::DeleteHandle>,
+    path: PathBuf,
+}
+#[async_trait]
+impl Handle for DeleteHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        if let Some(h) = self.handle {
+            tokio::task::spawn_blocking(move || h.commit())
+                .await
+                .with_context(|| format!("Failed to delete directory {}", self.path.display()))??;
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct DeleteInverse {
     path: PathBuf,
     path_existed_before: bool,
 }
-
 #[async_trait]
 impl Task for DeleteInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -359,28 +366,9 @@ impl Task for DeleteInverse {
 }
 
 #[derive(Debug)]
-pub(crate) struct DeleteHandle {
-    handle: Option<folder::DeleteHandle>,
-    path: PathBuf,
-}
-
-#[async_trait]
-impl Handle for DeleteHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        if let Some(h) = self.handle {
-            tokio::task::spawn_blocking(move || h.commit())
-                .await
-                .with_context(|| format!("Failed to delete directory {}", self.path.display()))??;
-        }
-        Ok(())
-    }
-}
-
-#[derive(Debug)]
 pub(crate) struct DeleteInverseHandle {
     backup: Option<folder::DeleteHandle>,
 }
-
 #[async_trait]
 impl Handle for DeleteInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {

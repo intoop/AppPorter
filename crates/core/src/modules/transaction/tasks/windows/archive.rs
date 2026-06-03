@@ -16,7 +16,6 @@ pub(crate) struct Extract {
     destination_path: PathBuf,
     password: Option<String>,
 }
-
 #[async_trait]
 impl Task for Extract {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -55,12 +54,26 @@ impl Task for Extract {
     }
 }
 
+#[derive(Debug)]
+pub(crate) struct ExtractHandle {
+    handle: archive::ExtractHandle,
+}
+#[async_trait]
+impl Handle for ExtractHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        self.handle
+            .commit()
+            .await
+            .context("Failed to extract archive")?;
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct ExtractInverse {
     destination_path: PathBuf,
     existed_before: bool,
 }
-
 #[async_trait]
 impl Task for ExtractInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -90,27 +103,10 @@ impl Task for ExtractInverse {
 }
 
 #[derive(Debug)]
-pub(crate) struct ExtractHandle {
-    handle: archive::ExtractHandle,
-}
-
-#[async_trait]
-impl Handle for ExtractHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        self.handle
-            .commit()
-            .await
-            .context("Failed to extract archive")?;
-        Ok(())
-    }
-}
-
-#[derive(Debug)]
 pub(crate) struct ExtractInverseHandle {
     destination_path: PathBuf,
     existed_before: bool,
 }
-
 #[async_trait]
 impl Handle for ExtractInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {

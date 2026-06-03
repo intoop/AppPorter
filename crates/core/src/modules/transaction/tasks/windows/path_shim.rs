@@ -18,7 +18,6 @@ pub(crate) struct Add {
     target_path: PathBuf,
     is_gui: bool,
 }
-
 #[async_trait]
 impl Task for Add {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -62,6 +61,26 @@ impl Task for Add {
     }
 }
 
+#[derive(Debug)]
+pub(crate) struct AddHandle {
+    init_handle: Option<path_shim::InitHandle>,
+    add_handle: path_shim::AddHandle,
+}
+#[async_trait]
+impl Handle for AddHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        if let Some(init_handle) = self.init_handle {
+            init_handle.commit().context("Failed to add to path shim")?;
+        }
+
+        self.add_handle
+            .commit()
+            .await
+            .context("Failed to add to path shim")?;
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct AddInverse {
     scope: Scope,
@@ -69,7 +88,6 @@ pub(crate) struct AddInverse {
     name: String,
     existed_before: bool,
 }
-
 #[async_trait]
 impl Task for AddInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -102,27 +120,6 @@ impl Task for AddInverse {
 }
 
 #[derive(Debug)]
-pub(crate) struct AddHandle {
-    init_handle: Option<path_shim::InitHandle>,
-    add_handle: path_shim::AddHandle,
-}
-
-#[async_trait]
-impl Handle for AddHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        if let Some(init_handle) = self.init_handle {
-            init_handle.commit().context("Failed to add to path shim")?;
-        }
-
-        self.add_handle
-            .commit()
-            .await
-            .context("Failed to add to path shim")?;
-        Ok(())
-    }
-}
-
-#[derive(Debug)]
 pub(crate) enum AddInverseHandle {
     Delete {
         scope: Scope,
@@ -131,7 +128,6 @@ pub(crate) enum AddInverseHandle {
     },
     None,
 }
-
 #[async_trait]
 impl Handle for AddInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
@@ -162,7 +158,6 @@ pub(crate) struct Delete {
     main_library_path: PathBuf,
     name: String,
 }
-
 #[async_trait]
 impl Task for Delete {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -203,6 +198,21 @@ impl Task for Delete {
     }
 }
 
+#[derive(Debug)]
+pub(crate) struct DeleteHandle {
+    handle: path_shim::DeleteHandle,
+}
+#[async_trait]
+impl Handle for DeleteHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        self.handle
+            .commit()
+            .await
+            .context("Failed to add to path shim")?;
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct DeleteInverse {
     scope: Scope,
@@ -210,7 +220,6 @@ pub(crate) struct DeleteInverse {
     name: String,
     restore_info: Option<(String, bool)>,
 }
-
 #[async_trait]
 impl Task for DeleteInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -249,22 +258,6 @@ impl Task for DeleteInverse {
 }
 
 #[derive(Debug)]
-pub(crate) struct DeleteHandle {
-    handle: path_shim::DeleteHandle,
-}
-
-#[async_trait]
-impl Handle for DeleteHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        self.handle
-            .commit()
-            .await
-            .context("Failed to add to path shim")?;
-        Ok(())
-    }
-}
-
-#[derive(Debug)]
 pub(crate) enum DeleteInverseHandle {
     Restore {
         scope: Scope,
@@ -275,7 +268,6 @@ pub(crate) enum DeleteInverseHandle {
     },
     None,
 }
-
 #[async_trait]
 impl Handle for DeleteInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {

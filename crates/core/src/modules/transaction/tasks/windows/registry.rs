@@ -65,7 +65,6 @@ pub(crate) struct Create {
     key_path: KeyPath,
     value: Vec<(String, String)>,
 }
-
 #[async_trait]
 impl Task for Create {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -104,13 +103,38 @@ impl Task for Create {
     }
 }
 
+#[derive(Debug)]
+pub(crate) struct CreateHandle {
+    task: Create,
+}
+#[async_trait]
+impl Handle for CreateHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        let Create { key_path, value } = self.task;
+
+        let key = key_path
+            .create()
+            .context("Failed to create registry entry")?;
+
+        for (k, v) in value {
+            key.set_string(&k, &v).with_context(|| {
+                format!(
+                    "Failed to set registry value {} in key {}",
+                    k,
+                    key_path.path()
+                )
+            })?;
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct CreateInverse {
     key_path: KeyPath,
     old_values: Vec<(String, Option<String>)>,
     key_existed_before: bool,
 }
-
 #[async_trait]
 impl Task for CreateInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -143,39 +167,11 @@ impl Task for CreateInverse {
 }
 
 #[derive(Debug)]
-pub(crate) struct CreateHandle {
-    task: Create,
-}
-
-#[async_trait]
-impl Handle for CreateHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        let Create { key_path, value } = self.task;
-
-        let key = key_path
-            .create()
-            .context("Failed to create registry entry")?;
-
-        for (k, v) in value {
-            key.set_string(&k, &v).with_context(|| {
-                format!(
-                    "Failed to set registry value {} in key {}",
-                    k,
-                    key_path.path()
-                )
-            })?;
-        }
-        Ok(())
-    }
-}
-
-#[derive(Debug)]
 pub(crate) struct CreateInverseHandle {
     key_path: KeyPath,
     old_values: Vec<(String, Option<String>)>,
     key_existed_before: bool,
 }
-
 #[async_trait]
 impl Handle for CreateInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
@@ -214,7 +210,6 @@ impl Handle for CreateInverseHandle {
 pub(crate) struct Remove {
     key_path: KeyPath,
 }
-
 #[async_trait]
 impl Task for Remove {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -254,9 +249,27 @@ impl Task for Remove {
     }
 }
 
+#[derive(Debug)]
+pub(crate) struct RemoveHandle {
+    task: Remove,
+}
+#[async_trait]
+impl Handle for RemoveHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        let Remove { key_path } = self.task;
+
+        let path = key_path.path();
+        match key_path.scope() {
+            Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
+            Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
+        }
+        .with_context(|| format!("Failed to remove registry tree {path}"))?;
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct RemoveInverse;
-
 #[async_trait]
 impl Task for RemoveInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -279,28 +292,7 @@ impl Task for RemoveInverse {
 }
 
 #[derive(Debug)]
-pub(crate) struct RemoveHandle {
-    task: Remove,
-}
-
-#[async_trait]
-impl Handle for RemoveHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        let Remove { key_path } = self.task;
-
-        let path = key_path.path();
-        match key_path.scope() {
-            Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
-            Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
-        }
-        .with_context(|| format!("Failed to remove registry tree {path}"))?;
-        Ok(())
-    }
-}
-
-#[derive(Debug)]
 pub(crate) struct RemoveInverseHandle {}
-
 #[async_trait]
 impl Handle for RemoveInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {

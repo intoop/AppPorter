@@ -22,16 +22,16 @@ impl ShortcutPath {
         match self {
             ShortcutPath::Desktop => dirs::desktop_dir(),
             ShortcutPath::StartMenu { scope, id } => {
-                start_menu_base_path(scope).map(|path| path.join("AppPorter-Library").join(id))
+                start_menu_base_path(*scope).map(|path| path.join("AppPorter-Library").join(id))
             }
-            ShortcutPath::StartUp { scope, id } => start_menu_base_path(scope)
+            ShortcutPath::StartUp { scope, id } => start_menu_base_path(*scope)
                 .map(|path| path.join("Startup").join("AppPorter-Library").join(id)),
             ShortcutPath::Custom(path) => Some(path.clone()),
         }
     }
 }
 
-fn start_menu_base_path(scope: &Scope) -> Option<PathBuf> {
+fn start_menu_base_path(scope: Scope) -> Option<PathBuf> {
     let env_var = match scope {
         Scope::CurrentUser => "APPDATA",
         Scope::AllUsers => "ProgramData",
@@ -51,7 +51,6 @@ pub(crate) struct Create {
     shortcut_icon_path: Option<String>,
     target_path: PathBuf,
 }
-
 #[async_trait]
 impl Task for Create {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -102,13 +101,24 @@ impl Task for Create {
     }
 }
 
+#[derive(Debug)]
+pub(crate) struct CreateHandle {
+    handle: shortcut::ShortcutHandle,
+}
+#[async_trait]
+impl Handle for CreateHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        self.handle.commit().context("Failed to create shortcut")?;
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct CreateInverse {
     shortcut_dir_path: ShortcutPath,
     shortcut_name: String,
     existed_before: bool,
 }
-
 #[async_trait]
 impl Task for CreateInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -143,24 +153,10 @@ impl Task for CreateInverse {
 }
 
 #[derive(Debug)]
-pub(crate) struct CreateHandle {
-    handle: shortcut::ShortcutHandle,
-}
-
-#[async_trait]
-impl Handle for CreateHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        self.handle.commit().context("Failed to create shortcut")?;
-        Ok(())
-    }
-}
-
-#[derive(Debug)]
 pub(crate) enum CreateInverseHandle {
     Delete { path: PathBuf },
     None,
 }
-
 #[async_trait]
 impl Handle for CreateInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
@@ -185,7 +181,6 @@ pub(crate) struct Delete {
     shortcut_path: ShortcutPath,
     shortcut_name: String,
 }
-
 #[async_trait]
 impl Task for Delete {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -232,6 +227,20 @@ impl Task for Delete {
     }
 }
 
+#[derive(Debug)]
+pub(crate) struct DeleteHandle {
+    handle: Option<shortcut::ShortcutDeleteHandle>,
+}
+#[async_trait]
+impl Handle for DeleteHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        if let Some(h) = self.handle {
+            h.commit().await.context("Failed to delete shortcut")?;
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct DeleteInverse {
     shortcut_path: ShortcutPath,
@@ -239,7 +248,6 @@ pub(crate) struct DeleteInverse {
     restore_target_path: Option<PathBuf>,
     restore_icon_path: Option<String>,
 }
-
 #[async_trait]
 impl Task for DeleteInverse {
     fn progress_weight(&self) -> TaskProgressWeight {
@@ -271,28 +279,12 @@ impl Task for DeleteInverse {
 }
 
 #[derive(Debug)]
-pub(crate) struct DeleteHandle {
-    handle: Option<shortcut::ShortcutDeleteHandle>,
-}
-
-#[async_trait]
-impl Handle for DeleteHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        if let Some(h) = self.handle {
-            h.commit().await.context("Failed to delete shortcut")?;
-        }
-        Ok(())
-    }
-}
-
-#[derive(Debug)]
 pub(crate) struct DeleteInverseHandle {
     shortcut_path: ShortcutPath,
     shortcut_name: String,
     restore_target_path: Option<PathBuf>,
     restore_icon_path: Option<String>,
 }
-
 #[async_trait]
 impl Handle for DeleteInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
