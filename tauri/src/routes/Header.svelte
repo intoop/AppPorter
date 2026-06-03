@@ -1,6 +1,5 @@
 <script lang="ts">
     import { commands } from "$lib/bindings";
-    import { Button } from "$lib/components/ui/button/index.js";
     import { settingsStore } from "$lib/stores/settings";
     import { window } from "$lib/utils/window";
     import { onMount } from "svelte";
@@ -35,28 +34,26 @@
     }
 </script>
 
-<header class="bg-sidebar sticky top-0 flex h-10 w-full items-center">
+<header class="bg-sidebar sticky top-0 flex h-8 w-full items-center">
     <div class="flex h-full w-full items-center gap-2 px-4">
         <div class="fixed left-3 flex items-center gap-2">
-            <img src="/appporter.svg" class="size-6" alt="AppPorter" />
-            <span class="font-semibold">AppPorter</span>
+            <img src="/appporter.svg" class="size-5" alt="AppPorter" />
+            <span class="font-semibold text-sm">AppPorter</span>
         </div>
-        <div class="fixed top-0 right-0 flex h-7" style="-webkit-app-region: no-drag">
-            <Button
-                class="flex h-10 w-11 items-center justify-center rounded-none hover:bg-[#e9e9e9] dark:hover:bg-[#2d2d2d]"
-                variant="ghost"
-                size="icon"
+        <div class="fixed top-0 right-0 flex h-8" style="-webkit-app-region: no-drag">
+            <button
+                type="button"
+                class="flex w-12 h-full items-center justify-center hover:bg-[#e9e9e9] dark:hover:bg-[#2d2d2d]"
                 onclick={handleMinimize}
             >
                 <span
                     class="windows-native-icon flex items-center justify-center text-base leading-none"
                     >&#xe921;</span
                 >
-            </Button>
-            <Button
-                class="flex h-10 w-11 items-center justify-center rounded-none hover:bg-[#e9e9e9] dark:hover:bg-[#2d2d2d]"
-                variant="ghost"
-                size="icon"
+            </button>
+            <button
+                type="button"
+                class="flex w-12 h-full items-center justify-center hover:bg-[#e9e9e9] dark:hover:bg-[#2d2d2d]"
                 onclick={handleMaximize}
             >
                 {#if isMaximized}
@@ -70,18 +67,17 @@
                         >&#xe922;</span
                     >
                 {/if}
-            </Button>
-            <Button
-                class="group flex h-10 w-11 items-center justify-center rounded-none hover:bg-[#c42b1c] dark:hover:bg-[#c42b1c]"
-                variant="ghost"
-                size="icon"
+            </button>
+            <button
+                type="button"
+                class="group flex w-12 h-full items-center justify-center hover:bg-[#c42b1c] dark:hover:bg-[#c42b1c]"
                 onclick={handleClose}
             >
                 <span
                     class="windows-native-icon flex items-center justify-center text-base leading-none group-hover:text-white"
                     >&#xe8bb;</span
                 >
-            </Button>
+            </button>
         </div>
     </div>
 </header>
