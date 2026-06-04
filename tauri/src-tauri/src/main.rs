@@ -12,20 +12,28 @@ use prelude::*;
 use tauri::Manager as _;
 use tauri_plugin_autostart::ManagerExt as _;
 
-use crate::{commands::app, error::CommandError};
+use crate::{commands::app, error::TauriAppError};
 
 #[tokio::main]
 async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
-    if let Err(e) = run().await {
-        eprintln!("Application error: {e}");
-        let _ = app::integration::exit(1).await;
+    if let Err(err) = error::init_tracing() {
+        return Err(err.into());
     }
+
+    if let Err(e) = run().await {
+        tracing::error!(error = %e, "application error");
+
+        if let Err(err) = app::integration::exit(1).await {
+            tracing::error!(error = %err, "failed to exit application");
+        }
+    }
+
     Ok(())
 }
 
-async fn run() -> Result<()> {
+async fn run() -> anyhow::Result<()> {
     if let Err(err) = settings::Settings::initialize().await {
-        eprintln!("Failed to initialize settings: {err}");
+        tracing::error!(error = %err, "failed to initialize settings");
     }
 
     let builder = commands::build();
@@ -49,7 +57,7 @@ async fn run() -> Result<()> {
             .bigint(specta_typescript::BigIntExportBehavior::BigInt),
         "../src/lib/bindings.ts",
     ) {
-        eprintln!("Failed to export typescript bindings: {e}");
+        tracing::error!(error = %e, "failed to export typescript bindings");
     }
 
     tauri::Builder::default()
@@ -82,7 +90,7 @@ async fn run() -> Result<()> {
 
             let window = app
                 .get_webview_window("main")
-                .ok_or("Failed to get main window")?;
+                .ok_or(TauriAppError::MainWindowNotFound)?;
 
             #[cfg(windows)]
             {
@@ -94,7 +102,9 @@ async fn run() -> Result<()> {
                     tokio::spawn(async move {
                         while rx.changed().await.is_ok() {
                             let color = rx.borrow().clone();
-                            let _ = app_handle.emit("theme-color-changed", color);
+                            if let Err(err) = app_handle.emit("theme-color-changed", color) {
+                                tracing::error!(error = %err, "failed to emit theme color change");
+                            }
                         }
                     });
 
@@ -114,19 +124,19 @@ async fn run() -> Result<()> {
         .plugin(tauri_plugin_single_instance::init(move |app, args, _| {
             tokio::spawn(async move {
                 if let Err(err) = appporter_app::integration::cli::CHANNEL.0.send(args) {
-                    eprintln!("Failed to send args: {err}");
+                    tracing::error!(error = %err, "failed to send args");
                 }
             });
 
             if let Some(window) = app.get_webview_window("main") {
                 if let Err(err) = window.show() {
-                    eprintln!("window failed to show: {err}");
+                    tracing::error!(error = %err, "window failed to show");
                 }
                 if let Err(err) = window.unminimize() {
-                    eprintln!("window failed to unminimize: {err}");
+                    tracing::error!(error = %err, "window failed to unminimize");
                 }
                 if let Err(err) = window.set_focus() {
-                    eprintln!("window failed to focus: {err}");
+                    tracing::error!(error = %err, "window failed to focus");
                 }
             }
         }))
@@ -138,7 +148,6 @@ async fn run() -> Result<()> {
             Some(vec!["--silent"]),
         ))
         .plugin(tauri_plugin_window_state::Builder::default().build())
-        .run(tauri::generate_context!())
-        .map_err(|e| Box::new(CommandError::Other(e.to_string())))?;
+        .run(tauri::generate_context!())?;
     Ok(())
 }

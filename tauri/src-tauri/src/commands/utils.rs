@@ -7,6 +7,7 @@ use crate::prelude::*;
 
 #[command(async)]
 #[specta]
+#[tracing::instrument(skip(app_handle), err)]
 pub(crate) async fn download_from_url(url: &str, app_handle: AppHandle) -> Result<PathBuf> {
     let tx = forward_channel_with_name(app_handle, "download-progress".to_owned()).await;
     download::from_url(url, &tx).await.e()
@@ -14,12 +15,14 @@ pub(crate) async fn download_from_url(url: &str, app_handle: AppHandle) -> Resul
 
 #[command(async)]
 #[specta]
+#[tracing::instrument]
 pub(crate) fn is_file(input: &str) -> Option<PathBuf> {
     validation::is_file(input)
 }
 
 #[command(async)]
 #[specta]
+#[tracing::instrument(err)]
 pub(crate) async fn check_url(url_str: &str) -> Result<validation::UrlStatus> {
     validation::check_url(url_str).await.e()
 }

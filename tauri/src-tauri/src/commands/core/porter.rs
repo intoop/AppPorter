@@ -4,6 +4,7 @@ use crate::prelude::*;
 
 #[command(async)]
 #[specta]
+#[tracing::instrument(err)]
 pub(crate) async fn index_porters() -> Result<()> {
     PorterDatabase::global()
         .await
@@ -15,6 +16,7 @@ pub(crate) async fn index_porters() -> Result<()> {
 
 #[command(async)]
 #[specta]
+#[tracing::instrument(err)]
 pub(crate) async fn get_all_porter_metadata() -> Result<Vec<Metadata>> {
     PorterDatabase::global()
         .await

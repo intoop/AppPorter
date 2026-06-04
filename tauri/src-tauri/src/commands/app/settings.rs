@@ -5,12 +5,14 @@ use crate::prelude::*;
 
 #[command(async)]
 #[specta]
+#[tracing::instrument(err)]
 pub(crate) async fn read_settings() -> Result<Settings> {
     Settings::read().await.e()
 }
 
 #[command(async)]
 #[specta]
+#[tracing::instrument(skip(settings), err)]
 pub(crate) async fn save_settings(settings: Settings) -> Result<()> {
-    settings.save().await.map_err(|e| Box::new(e.into()))
+    settings.save().await.e()
 }

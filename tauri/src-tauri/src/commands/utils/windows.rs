@@ -4,12 +4,14 @@ use crate::prelude::*;
 
 #[command(async)]
 #[specta]
+#[tracing::instrument(err)]
 pub(crate) async fn get_disk_list() -> Result<Vec<system_info::Disk>> {
     system_info::get_disk_list().e()
 }
 
 #[command(async)]
 #[specta]
+#[tracing::instrument(err)]
 pub(crate) async fn build_file_tree(
     path: &str,
     password: Option<&str>,
@@ -19,6 +21,7 @@ pub(crate) async fn build_file_tree(
 
 #[command(async)]
 #[specta]
+#[tracing::instrument(skip(tree), err)]
 pub(crate) fn toggle_node_expansion(
     tree: Vec<file_viewer::FileTreeNode>,
     target_key: &str,
@@ -28,6 +31,7 @@ pub(crate) fn toggle_node_expansion(
 
 #[command(async)]
 #[specta]
+#[tracing::instrument(skip(nodes), err)]
 pub(crate) fn flatten_tree(
     nodes: Vec<file_viewer::FileTreeNode>,
 ) -> Result<Vec<file_viewer::FileTreeNode>> {
@@ -36,18 +40,21 @@ pub(crate) fn flatten_tree(
 
 #[command(async)]
 #[specta]
+#[tracing::instrument(err)]
 pub(crate) async fn icon_to_base64(path: &str) -> Result<String> {
     icon::into_base64(path).await.e()
 }
 
 #[command(async)]
 #[specta]
+#[tracing::instrument(err)]
 pub(crate) async fn get_metadata(input: &str) -> Result<metadata::ExeDetails> {
     metadata::get(input).await.e()
 }
 
 #[command(async)]
 #[specta]
+#[tracing::instrument(skip(app_handle), err)]
 pub(crate) async fn open_program_from_archive(
     archive_path: &str,
     executable_path: &str,
