@@ -19,10 +19,11 @@ pub struct Settings {
 
 #[async_trait::async_trait]
 impl ConfigFile for Settings {
+    #[tracing::instrument(err)]
     fn get_file_path() -> Result<PathBuf> {
         Ok(std::env::current_exe()?
             .parent()
-            .ok_or_else(|| anyhow!("Failed to get parent directory of current executable"))?
+            .ok_or(AppError::ExecutableDirectoryUnavailable)?
             .join("settings.json"))
     }
 }
@@ -43,19 +44,18 @@ impl Default for Settings {
 }
 
 impl Settings {
+    #[tracing::instrument(err)]
     pub async fn initialize() -> Result<()> {
-        let mut settings = Settings::read().await.context("Failed to read settings")?;
+        let mut settings = Settings::read().await?;
 
         #[cfg(windows)]
         {
             settings.run_as_admin =
-                integration::windows::elevate::check_run_as_admin(&get_user_sid().await?)
-                    .context("Failed to check run as admin")?;
-            settings.context_menu = integration::windows::context_menu::check_and_fix()
-                .context("Failed to check context menu")?;
+                integration::windows::elevate::check_run_as_admin(&get_user_sid().await?)?;
+            settings.context_menu = integration::windows::context_menu::check_and_fix()?;
         }
 
-        settings.save().await.context("Failed to save settings")?;
+        settings.save().await?;
         Ok(())
     }
 }

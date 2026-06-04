@@ -12,6 +12,7 @@ type CliChannel = (
 
 pub static CHANNEL: LazyLock<CliChannel> = LazyLock::new(|| broadcast::channel(1));
 
+#[tracing::instrument(skip(tx), err)]
 pub async fn cli(tx: &OptionalSender<(String, Vec<String>)>) -> Result<()> {
     let init_args: Vec<String> = std::env::args().collect();
     let args: Vec<String> = init_args

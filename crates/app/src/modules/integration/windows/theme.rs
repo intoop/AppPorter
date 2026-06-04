@@ -36,13 +36,10 @@ pub fn init_theme(hwnd: *mut std::ffi::c_void, tx: OptionalSender<String>) {
     }
 }
 
+#[tracing::instrument(err)]
 pub fn get_accent_color() -> Result<String> {
-    let key = CURRENT_USER
-        .open(r"Software\Microsoft\Windows\DWM")
-        .map_err(|e| anyhow!("Failed to open registry key: {e}"))?;
-    let color = key
-        .get_u32("AccentColor")
-        .map_err(|e| anyhow!("Failed to get registry value: {e}"))?;
+    let key = CURRENT_USER.open(r"Software\Microsoft\Windows\DWM")?;
+    let color = key.get_u32("AccentColor")?;
 
     let b = (color >> 16) & 0xFF;
     let g = (color >> 8) & 0xFF;

@@ -115,6 +115,7 @@ dependencies = [
  "once_cell",
  "serde",
  "specta",
+ "thiserror 2.0.18",
  "tokio",
  "tracing",
  "windows 0.62.2",

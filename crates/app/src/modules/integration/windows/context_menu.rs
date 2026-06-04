@@ -4,55 +4,50 @@ use crate::prelude::*;
 
 const SUPPORTED_EXTENSIONS: [&str; 8] = ["zip", "7z", "rar", "tar", "gz", "bz2", "xz", "cab"];
 
-pub fn register() -> Result<()> {
-    let app_path = std::env::current_exe()
-        .context("Failed to get current exe path")?
+fn get_app_path() -> Result<String> {
+    let app_path = std::env::current_exe()?;
+    Ok(app_path
         .to_str()
-        .context("Failed to convert exe path to string")?
-        .to_owned();
+        .ok_or_else(|| AppError::InvalidUtf8Path {
+            path: app_path.clone(),
+        })?
+        .to_owned())
+}
+
+#[tracing::instrument(err)]
+pub fn register() -> Result<()> {
+    let app_path = get_app_path()?;
 
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
             format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
 
-        let shell_key = CURRENT_USER
-            .create(&base_path)
-            .with_context(|| format!("Failed to create registry key {base_path}"))?;
-        shell_key
-            .set_string("", "Install using AppPorter")
-            .with_context(|| format!("Failed to set display name in {base_path}"))?;
-        shell_key
-            .set_string("Icon", &app_path)
-            .with_context(|| format!("Failed to set icon in {base_path}"))?;
+        let shell_key = CURRENT_USER.create(&base_path)?;
+        shell_key.set_string("", "Install using AppPorter")?;
+        shell_key.set_string("Icon", &app_path)?;
 
         let command_path = format!("{base_path}\\command");
         CURRENT_USER
-            .create(&command_path)
-            .with_context(|| format!("Failed to create registry key {command_path}"))?
-            .set_string("", format!(r#""{app_path}" preview "%1""#))
-            .with_context(|| format!("Failed to set command in {command_path}"))?;
+            .create(&command_path)?
+            .set_string("", format!(r#""{app_path}" preview "%1""#))?;
     }
 
     Ok(())
 }
 
+#[tracing::instrument(err)]
 pub fn unregister() -> Result<()> {
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
             format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
-        CURRENT_USER
-            .remove_tree(&base_path)
-            .with_context(|| format!("Failed to remove registry tree {base_path}"))?;
+        CURRENT_USER.remove_tree(&base_path)?;
     }
     Ok(())
 }
 
+#[tracing::instrument(err)]
 pub fn check_and_fix() -> Result<bool> {
-    let app_path = std::env::current_exe()
-        .context("Failed to get current exe path")?
-        .to_str()
-        .context("Failed to convert exe path to string")?
-        .to_owned();
+    let app_path = get_app_path()?;
     let expected_command = format!(r#""{app_path}" preview "%1""#);
     let expected_display_name = "Install using AppPorter";
 

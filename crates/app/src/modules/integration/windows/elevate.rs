@@ -3,6 +3,7 @@ use utils::windows::system_info::get_user_sid;
 
 use crate::prelude::*;
 
+#[tracing::instrument(err)]
 pub async fn elevate(revert: bool) -> Result<()> {
     let operation = if revert {
         "Remove-ItemProperty -Path $regPath -Name $programPath -ErrorAction SilentlyContinue"
@@ -17,9 +18,7 @@ pub async fn elevate(revert: bool) -> Result<()> {
         $adminFlag = "~ RUNASADMIN"
         {}
         "#,
-        std::env::current_exe()
-            .context("Failed to get current exe path")?
-            .to_string_lossy(),
+        std::env::current_exe()?.to_string_lossy(),
         get_user_sid().await?,
         operation
     );
@@ -35,29 +34,25 @@ pub async fn elevate(revert: bool) -> Result<()> {
         ])
         .creation_flags(0x0800_0000)
         .output()
-        .await
-        .context("Failed to execute PowerShell command")?;
+        .await?;
 
     if !output.status.success() {
-        anyhow::bail!(
-            "PowerShell command failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
+        return Err(AppError::PowerShellCommandFailed {
+            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+        }
+        .into());
     }
     Ok(())
 }
 
+#[tracing::instrument(skip(user_sid), err)]
 pub fn check_run_as_admin(user_sid: &str) -> Result<bool> {
     let registry_path =
         format!(r"{user_sid}\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers");
-    let exe_path = std::env::current_exe()
-        .context("Failed to get current exe path")?
-        .to_string_lossy()
-        .to_string();
+    let exe_path = std::env::current_exe()?.to_string_lossy().into_owned();
 
     Ok(windows_registry::USERS
-        .open(registry_path)
-        .map_err(|e| anyhow!("Failed to open registry key: {e}"))?
+        .open(registry_path)?
         .get_string(exe_path)
         .is_ok_and(|value| value.contains("RUNASADMIN")))
 }
