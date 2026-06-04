@@ -4,6 +4,7 @@ use rquickjs::{AsyncContext, AsyncRuntime, Ctx, Module, Object};
 
 use crate::prelude::*;
 
+#[tracing::instrument(skip(f), err)]
 pub(crate) async fn with_runtime<F, T>(f: F) -> Result<T>
 where
     F: for<'js> FnOnce(Ctx<'js>) -> Pin<Box<dyn Future<Output = Result<T>> + 'js>> + Send,
@@ -19,6 +20,7 @@ where
     Ok(value)
 }
 
+#[tracing::instrument(skip(ctx), err)]
 pub(crate) async fn load_porter_helpers(ctx: Ctx<'_>) -> Result<()> {
     let (_module, promise) = ctx.e(Module::evaluate_def::<
         crate::porter::helpers::js_porter_helpers_rqjs,
@@ -30,6 +32,7 @@ pub(crate) async fn load_porter_helpers(ctx: Ctx<'_>) -> Result<()> {
     Ok(())
 }
 
+#[tracing::instrument(skip(ctx, script), err)]
 pub(crate) async fn load_porter_module(
     ctx: Ctx<'_>,
     script: impl Into<Vec<u8>>,
@@ -58,11 +61,16 @@ impl JsCtxExt for Ctx<'_> {
                 let stack: String = exception.get("stack").unwrap_or_default();
 
                 if stack.is_empty() {
-                    return anyhow!("{name}: {message}");
+                    return CoreError::JavaScriptException { name, message }.into();
                 }
-                return anyhow!("{name}: {message}\n{stack}");
+                return CoreError::JavaScriptExceptionWithStack {
+                    name,
+                    message,
+                    stack,
+                }
+                .into();
             }
-            anyhow!(err)
+            err.into()
         })
     }
 }

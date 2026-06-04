@@ -47,17 +47,18 @@ where
 }
 
 impl AppDatabase {
+    #[tracing::instrument(err)]
     pub async fn global() -> Result<&'static Self> {
         APP_DATABASE.get_or_try_init(Self::init).await
     }
 
+    #[tracing::instrument(err)]
     pub async fn init() -> Result<Self> {
-        let exe_path =
-            std::env::current_exe().context("Failed to locate current executable path")?;
+        let exe_path = std::env::current_exe()?;
         let exe_dir = exe_path
             .parent()
             .map(Path::to_path_buf)
-            .context("Failed to get executable directory")?;
+            .ok_or(CoreError::ExecutableDirectoryUnavailable)?;
         let db_path = exe_dir.join("app_data.db");
 
         let options = sqlx::sqlite::SqliteConnectOptions::new()
@@ -96,6 +97,7 @@ impl AppDatabase {
         Ok(())
     }
 
+    #[tracing::instrument(skip(self, app), err)]
     pub(crate) async fn upsert_app(&self, app: &App) -> Result<()> {
         let entry_points_json = serde_json::to_string(&app.entry_points)?;
         let forward_tasks_json = serde_json::to_string(&app.forward_tasks)?;
@@ -153,6 +155,7 @@ impl AppDatabase {
         Ok(())
     }
 
+    #[tracing::instrument(skip(self), err)]
     pub(crate) async fn get_app(&self, app_id: &str) -> Result<Option<App>> {
         query_as::<_, App>("SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM apps WHERE id = ?")
             .bind(app_id)
@@ -161,6 +164,7 @@ impl AppDatabase {
             .map_err(Into::into)
     }
 
+    #[tracing::instrument(skip(self), err)]
     pub async fn list_apps(&self) -> Result<Vec<App>> {
         query_as::<_, App>("SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM apps")
             .fetch_all(&self.pool)
@@ -168,6 +172,7 @@ impl AppDatabase {
             .map_err(Into::into)
     }
 
+    #[tracing::instrument(skip(self), err)]
     pub(crate) async fn list_apps_by_porter(&self, porter_identifier: &str) -> Result<Vec<App>> {
         query_as::<_, App>(
             "SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM apps WHERE porter_identifier = ?",
@@ -178,6 +183,7 @@ impl AppDatabase {
             .map_err(Into::into)
     }
 
+    #[tracing::instrument(skip(self), err)]
     pub(crate) async fn delete_app(&self, app_id: &str) -> Result<bool> {
         let result = query("DELETE FROM apps WHERE id = ?")
             .bind(app_id)

@@ -136,7 +136,7 @@ impl TransactionProgress {
         let status = self
             .state
             .read()
-            .map_err(|_| anyhow!("Failed to get progress state"))?
+            .map_err(|_| CoreError::ProgressStateUnavailable)?
             .0;
 
         let (tx, mut rx) = OptionalSender::new(100.0);

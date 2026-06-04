@@ -40,6 +40,7 @@ mod inner {
             Self { tasks }
         }
 
+        #[tracing::instrument(skip(self), err)]
         pub(crate) async fn prepare(self) -> Result<PreparedTransaction> {
             let task_count = self.tasks.len();
 
@@ -91,6 +92,7 @@ mod inner {
     }
 
     impl PreparedTransaction {
+        #[tracing::instrument(skip(self), err)]
         pub(crate) async fn execute(mut self) -> Result<()> {
             let handles = std::mem::take(&mut self.handles);
 
@@ -112,6 +114,7 @@ mod inner {
             Ok(())
         }
 
+        #[tracing::instrument(skip(self), err)]
         async fn abort(mut self) -> Result<()> {
             let Some(last_finished_index) = self.last_finished_index else {
                 return Ok(());

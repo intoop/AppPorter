@@ -46,8 +46,7 @@ impl Task for Extract {
             &progress::PROGRESS.get_sender()?,
             self.password.as_deref(),
         )
-        .await
-        .with_context(|| format!("Failed to extract archive {}", self.archive_path.display()))?;
+        .await?;
         Ok(HandleList::ArchiveExtract(Box::from(ExtractHandle {
             handle,
         })))
@@ -61,10 +60,7 @@ pub(crate) struct ExtractHandle {
 #[async_trait]
 impl Handle for ExtractHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        self.handle
-            .commit()
-            .await
-            .context("Failed to extract archive")?;
+        self.handle.commit().await?;
         Ok(())
     }
 }
@@ -113,12 +109,11 @@ impl Handle for ExtractInverseHandle {
         if !self.existed_before && self.destination_path.exists() {
             let path = self.destination_path.clone();
             tokio::task::spawn_blocking(move || {
-                (if path.is_dir() {
+                if path.is_dir() {
                     std::fs::remove_dir_all(&path)
                 } else {
                     std::fs::remove_file(&path)
-                })
-                .with_context(|| format!("Failed to delete directory {}", path.display()))
+                }
             })
             .await??;
         }

@@ -65,7 +65,7 @@ impl Task for Create {
         let path = self
             .shortcut_dir_path
             .resolve()
-            .context("Failed to resolve shortcut path for inverse operation")?
+            .ok_or(CoreError::ShortcutPathUnavailable)?
             .join(format!("{}.lnk", self.shortcut_name));
         let existed_before = path.exists();
 
@@ -80,21 +80,14 @@ impl Task for Create {
         let resolved_dir = self
             .shortcut_dir_path
             .resolve()
-            .context("Failed to resolve shortcut path")?;
+            .ok_or(CoreError::ShortcutPathUnavailable)?;
 
         let handle = shortcut::create(
             &resolved_dir,
             &self.shortcut_name,
             self.shortcut_icon_path.as_deref(),
             &self.target_path,
-        )
-        .with_context(|| {
-            format!(
-                "Failed to prepare shortcut creation for {} in {}",
-                self.shortcut_name,
-                resolved_dir.display()
-            )
-        })?;
+        )?;
         Ok(HandleList::ShortcutCreate(Box::from(CreateHandle {
             handle,
         })))
@@ -108,7 +101,7 @@ pub(crate) struct CreateHandle {
 #[async_trait]
 impl Handle for CreateHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        self.handle.commit().context("Failed to create shortcut")?;
+        self.handle.commit()?;
         Ok(())
     }
 }
@@ -144,7 +137,7 @@ impl Task for CreateInverse {
                     path: self
                         .shortcut_dir_path
                         .resolve()
-                        .context("Failed to resolve shortcut path")?
+                        .ok_or(CoreError::ShortcutPathUnavailable)?
                         .join(format!("{}.lnk", self.shortcut_name)),
                 },
             )))
@@ -163,9 +156,7 @@ impl Handle for CreateInverseHandle {
         match *self {
             CreateInverseHandle::Delete { path } => {
                 if path.exists() {
-                    tokio::fs::remove_file(&path).await.with_context(|| {
-                        format!("Failed to delete shortcut at {}", path.display())
-                    })?;
+                    tokio::fs::remove_file(&path).await?;
                 }
             }
             CreateInverseHandle::None => {}
@@ -195,7 +186,7 @@ impl Task for Delete {
         let path = self
             .shortcut_path
             .resolve()
-            .context("Failed to resolve shortcut path")?
+            .ok_or(CoreError::ShortcutPathUnavailable)?
             .join(format!("{}.lnk", self.shortcut_name));
 
         let restore_target_path = if path.exists() {
@@ -217,10 +208,9 @@ impl Task for Delete {
             &self
                 .shortcut_path
                 .resolve()
-                .context("Failed to resolve shortcut path")?,
+                .ok_or(CoreError::ShortcutPathUnavailable)?,
             &self.shortcut_name,
-        )
-        .context("Failed to prepare shortcut deletion")?;
+        )?;
         Ok(HandleList::ShortcutDelete(Box::from(DeleteHandle {
             handle,
         })))
@@ -235,7 +225,7 @@ pub(crate) struct DeleteHandle {
 impl Handle for DeleteHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(h) = self.handle {
-            h.commit().await.context("Failed to delete shortcut")?;
+            h.commit().await?;
         }
         Ok(())
     }
@@ -292,15 +282,14 @@ impl Handle for DeleteInverseHandle {
             let resolved_dir = self
                 .shortcut_path
                 .resolve()
-                .context("Failed to resolve shortcut path")?;
+                .ok_or(CoreError::ShortcutPathUnavailable)?;
             let handle = shortcut::create(
                 &resolved_dir,
                 &self.shortcut_name,
                 self.restore_icon_path.as_deref(),
                 &target_path,
-            )
-            .context("Failed to prepare shortcut restore")?;
-            handle.commit().context("Failed to restore shortcut")?;
+            )?;
+            handle.commit()?;
         }
         Ok(())
     }

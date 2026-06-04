@@ -27,6 +27,10 @@ mod inner {
     }
 
     impl Operation {
+        #[tracing::instrument(
+            skip(self, tx_total_progress, tx_stage_progress, tx_task_progress),
+            err
+        )]
         pub async fn execute(
             self,
             tx_total_progress: OptionalSender<TotalProgress>,

@@ -21,6 +21,7 @@
     specta = { workspace = true }
     specta-typescript = { workspace = true }
     sqlx = { workspace = true }
+    thiserror = { workspace = true }
     tokio = { workspace = true }
     tracing = { workspace = true }
 

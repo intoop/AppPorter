@@ -48,12 +48,8 @@ impl KeyPath {
         let scope = self.scope();
 
         match scope {
-            Scope::CurrentUser => CURRENT_USER
-                .create(&path)
-                .with_context(|| format!("Failed to create registry key {path} in CURRENT_USER")),
-            Scope::AllUsers => LOCAL_MACHINE
-                .create(&path)
-                .with_context(|| format!("Failed to create registry key {path} in LOCAL_MACHINE")),
+            Scope::CurrentUser => Ok(CURRENT_USER.create(&path)?),
+            Scope::AllUsers => Ok(LOCAL_MACHINE.create(&path)?),
         }
     }
 }
@@ -112,18 +108,10 @@ impl Handle for CreateHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let Create { key_path, value } = self.task;
 
-        let key = key_path
-            .create()
-            .context("Failed to create registry entry")?;
+        let key = key_path.create()?;
 
         for (k, v) in value {
-            key.set_string(&k, &v).with_context(|| {
-                format!(
-                    "Failed to set registry value {} in key {}",
-                    k,
-                    key_path.path()
-                )
-            })?;
+            key.set_string(&k, &v)?;
         }
         Ok(())
     }
@@ -176,18 +164,10 @@ pub(crate) struct CreateInverseHandle {
 impl Handle for CreateInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if self.key_existed_before {
-            let key = self
-                .key_path
-                .create()
-                .context("Failed to resolve registry key for restoration")?;
+            let key = self.key_path.create()?;
             for (k, v) in self.old_values {
                 if let Some(val) = v {
-                    key.set_string(&k, &val).with_context(|| {
-                        format!(
-                            "Failed to restore registry value {k} in key {}",
-                            self.key_path.path()
-                        )
-                    })?;
+                    key.set_string(&k, &val)?;
                 } else {
                     let _ = key.remove_value(&k);
                 }
@@ -197,8 +177,7 @@ impl Handle for CreateInverseHandle {
             match self.key_path.scope() {
                 Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
                 Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
-            }
-            .with_context(|| format!("Failed to remove registry tree {path}"))?;
+            }?;
         }
         Ok(())
     }
@@ -262,8 +241,7 @@ impl Handle for RemoveHandle {
         match key_path.scope() {
             Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
             Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
-        }
-        .with_context(|| format!("Failed to remove registry tree {path}"))?;
+        }?;
         Ok(())
     }
 }

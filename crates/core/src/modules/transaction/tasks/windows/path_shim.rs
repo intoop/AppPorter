@@ -29,8 +29,7 @@ impl Task for Add {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
-            .context("Failed to check path shim state")?;
+        let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)?;
         let existed_before = handle.bin_path.exists();
         Ok(TaskList::PathShimAddInverse(AddInverse {
             scope: self.scope,
@@ -41,8 +40,7 @@ impl Task for Add {
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        let init_handle = path_shim::init(self.scope, &self.main_library_path)
-            .context("Failed to add to path shim")?;
+        let init_handle = path_shim::init(self.scope, &self.main_library_path)?;
 
         let add_handle = path_shim::add(
             self.scope,
@@ -51,8 +49,7 @@ impl Task for Add {
             &self.target_path,
             self.is_gui,
         )
-        .await
-        .context("Failed to add to path shim")?;
+        .await?;
 
         Ok(HandleList::PathShimAdd(Box::from(AddHandle {
             init_handle,
@@ -70,13 +67,10 @@ pub(crate) struct AddHandle {
 impl Handle for AddHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(init_handle) = self.init_handle {
-            init_handle.commit().context("Failed to add to path shim")?;
+            init_handle.commit()?;
         }
 
-        self.add_handle
-            .commit()
-            .await
-            .context("Failed to add to path shim")?;
+        self.add_handle.commit().await?;
         Ok(())
     }
 }
@@ -137,12 +131,8 @@ impl Handle for AddInverseHandle {
                 main_library_path,
                 name,
             } => {
-                let handle = path_shim::delete(scope, &main_library_path, &name)
-                    .context("Failed to add to path shim")?;
-                handle
-                    .commit()
-                    .await
-                    .context("Failed to add to path shim")?;
+                let handle = path_shim::delete(scope, &main_library_path, &name)?;
+                handle.commit().await?;
             }
             AddInverseHandle::None => {}
         }
@@ -169,13 +159,10 @@ impl Task for Delete {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
-            .context("Failed to check path shim state")?;
+        let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)?;
 
         let restore_info = if handle.shim_config_path.exists() {
-            let target_path_str = tokio::fs::read_to_string(&handle.shim_config_path)
-                .await
-                .context("Invalid path")?;
+            let target_path_str = tokio::fs::read_to_string(&handle.shim_config_path).await?;
             Some((target_path_str, false))
         } else {
             None
@@ -190,8 +177,7 @@ impl Task for Delete {
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)
-            .context("Failed to add to path shim")?;
+        let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)?;
         Ok(HandleList::PathShimDelete(Box::from(DeleteHandle {
             handle,
         })))
@@ -205,10 +191,7 @@ pub(crate) struct DeleteHandle {
 #[async_trait]
 impl Handle for DeleteHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        self.handle
-            .commit()
-            .await
-            .context("Failed to add to path shim")?;
+        self.handle.commit().await?;
         Ok(())
     }
 }
@@ -279,13 +262,9 @@ impl Handle for DeleteInverseHandle {
                 target_path,
                 is_gui,
             } => {
-                let handle = path_shim::add(scope, &main_library_path, &name, &target_path, is_gui)
-                    .await
-                    .context("Failed to add to path shim")?;
-                handle
-                    .commit()
-                    .await
-                    .context("Failed to add to path shim")?;
+                let handle =
+                    path_shim::add(scope, &main_library_path, &name, &target_path, is_gui).await?;
+                handle.commit().await?;
             }
             DeleteInverseHandle::None => {}
         }

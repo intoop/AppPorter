@@ -1,7 +1,6 @@
 pub use inner::{Draft, InstallDraft, ModifyDraft, RepairDraft, UninstallDraft, UpdateDraft};
 
 mod inner {
-    use anyhow::Context as _;
     use rquickjs::function::This;
     use serde::de::DeserializeOwned;
     use serde_json::Value as JsonValue;
@@ -30,37 +29,33 @@ mod inner {
     }
 
     impl Draft {
+        #[tracing::instrument(skip(self), err)]
         pub async fn config(&self) -> Result<ConfigState> {
             let (porter, class_name, input) = match self {
                 Draft::Install(install) => (
                     &install.porter,
                     "Install",
-                    serde_json::to_value(&install.entry_input)
-                        .context("Failed to convert install entry input")?,
+                    serde_json::to_value(&install.entry_input)?,
                 ),
                 Draft::Uninstall(uninstall) => (
                     &uninstall.porter,
                     "Uninstall",
-                    serde_json::to_value(&uninstall.app_id)
-                        .context("Failed to convert uninstall app id")?,
+                    serde_json::to_value(&uninstall.app_id)?,
                 ),
                 Draft::Repair(repair) => (
                     &repair.porter,
                     "Repair",
-                    serde_json::to_value(&repair.app_id)
-                        .context("Failed to convert repair app id")?,
+                    serde_json::to_value(&repair.app_id)?,
                 ),
                 Draft::Modify(modify) => (
                     &modify.porter,
                     "Modify",
-                    serde_json::to_value(&modify.app_id)
-                        .context("Failed to convert modify app id")?,
+                    serde_json::to_value(&modify.app_id)?,
                 ),
                 Draft::Update(update) => (
                     &update.porter,
                     "Update",
-                    serde_json::to_value(&update.app_id)
-                        .context("Failed to convert update app id")?,
+                    serde_json::to_value(&update.app_id)?,
                 ),
             };
 
@@ -88,41 +83,37 @@ mod inner {
             Ok(config_state)
         }
 
+        #[tracing::instrument(skip(self), err)]
         pub async fn plan_operation(self) -> Result<Operation> {
             let (porter, class_name, input, config_result) = match self.clone() {
                 Draft::Install(install) => (
                     install.porter,
                     "Install",
-                    serde_json::to_value(&install.entry_input)
-                        .context("Failed to convert install entry input")?,
+                    serde_json::to_value(&install.entry_input)?,
                     install.config_result,
                 ),
                 Draft::Uninstall(uninstall) => (
                     uninstall.porter,
                     "Uninstall",
-                    serde_json::to_value(&uninstall.app_id)
-                        .context("Failed to convert uninstall app id")?,
+                    serde_json::to_value(&uninstall.app_id)?,
                     uninstall.config_result,
                 ),
                 Draft::Repair(repair) => (
                     repair.porter,
                     "Repair",
-                    serde_json::to_value(&repair.app_id)
-                        .context("Failed to convert repair app id")?,
+                    serde_json::to_value(&repair.app_id)?,
                     repair.config_result,
                 ),
                 Draft::Modify(modify) => (
                     modify.porter,
                     "Modify",
-                    serde_json::to_value(&modify.app_id)
-                        .context("Failed to convert modify app id")?,
+                    serde_json::to_value(&modify.app_id)?,
                     modify.config_result,
                 ),
                 Draft::Update(update) => (
                     update.porter,
                     "Update",
-                    serde_json::to_value(&update.app_id)
-                        .context("Failed to convert update app id")?,
+                    serde_json::to_value(&update.app_id)?,
                     update.config_result,
                 ),
             };
@@ -154,32 +145,27 @@ mod inner {
 
                     let operation: Operation = match self {
                         Draft::Install(_) => {
-                            let mut operation: InstallOperation = from_js_json_value(value)
-                                .context("Failed to deserialize install operation")?;
+                            let mut operation: InstallOperation = from_js_json_value(value)?;
                             operation.porter = porter;
                             Operation::Install(Box::new(operation))
                         }
                         Draft::Uninstall(_) => {
-                            let mut operation: UninstallOperation = from_js_json_value(value)
-                                .context("Failed to deserialize uninstall operation")?;
+                            let mut operation: UninstallOperation = from_js_json_value(value)?;
                             operation.porter = porter;
                             Operation::Uninstall(Box::new(operation))
                         }
                         Draft::Repair(_) => {
-                            let mut operation: RepairOperation = from_js_json_value(value)
-                                .context("Failed to deserialize repair operation")?;
+                            let mut operation: RepairOperation = from_js_json_value(value)?;
                             operation.porter = porter;
                             Operation::Repair(Box::new(operation))
                         }
                         Draft::Modify(_) => {
-                            let mut operation: ModifyOperation = from_js_json_value(value)
-                                .context("Failed to deserialize modify operation")?;
+                            let mut operation: ModifyOperation = from_js_json_value(value)?;
                             operation.porter = porter;
                             Operation::Modify(Box::new(operation))
                         }
                         Draft::Update(_) => {
-                            let mut operation: UpdateOperation = from_js_json_value(value)
-                                .context("Failed to deserialize update operation")?;
+                            let mut operation: UpdateOperation = from_js_json_value(value)?;
                             operation.porter = porter;
                             Operation::Update(Box::new(operation))
                         }
@@ -196,7 +182,7 @@ mod inner {
 
     fn from_js_json_value<T: DeserializeOwned>(value: rquickjs::Value<'_>) -> Result<T> {
         let json_value: JsonValue = rquickjs_serde::from_value(value)?;
-        serde_json::from_value(json_value).context("Failed to deserialize JSON value")
+        Ok(serde_json::from_value(json_value)?)
     }
 
     #[derive(Debug, Clone, Deserialize, Type)]

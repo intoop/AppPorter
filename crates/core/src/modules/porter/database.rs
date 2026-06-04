@@ -28,17 +28,18 @@ impl<'r> FromRow<'r, SqliteRow> for Metadata {
 }
 
 impl PorterDatabase {
+    #[tracing::instrument(err)]
     pub async fn global() -> Result<&'static Self> {
         PORTER_DATABASE.get_or_try_init(Self::init).await
     }
 
+    #[tracing::instrument(err)]
     pub async fn init() -> Result<Self> {
-        let exe_path =
-            std::env::current_exe().context("Failed to locate current executable path")?;
+        let exe_path = std::env::current_exe()?;
         let exe_dir = exe_path
             .parent()
             .map(Path::to_path_buf)
-            .context("Failed to get executable directory")?;
+            .ok_or(CoreError::ExecutableDirectoryUnavailable)?;
         let db_path = exe_dir.join("porter_index.db");
 
         let opt = sqlx::sqlite::SqliteConnectOptions::new()
@@ -95,6 +96,7 @@ impl PorterDatabase {
         Ok(())
     }
 
+    #[tracing::instrument(skip(self), err)]
     pub async fn index_porters(&self) -> Result<()> {
         let porters_path = Porter::resolve_porters_dir()?;
         if !porters_path.exists() {
@@ -116,7 +118,11 @@ impl PorterDatabase {
     }
 
     async fn index_porter(&self, file_path: &Path) -> Result<()> {
-        let file_path_str = file_path.to_str().context("Invalid file path")?;
+        let file_path_str = file_path
+            .to_str()
+            .ok_or_else(|| CoreError::InvalidUtf8Path {
+                path: file_path.to_path_buf(),
+            })?;
 
         let metadata_result = std::fs::metadata(file_path)?;
         let last_modified: i64 = metadata_result
@@ -183,6 +189,7 @@ impl PorterDatabase {
         Ok(())
     }
 
+    #[tracing::instrument(skip(self), err)]
     pub async fn get_metadata(&self, identifier: &str) -> Result<Option<Metadata>> {
         query_as::<_, Metadata>(
             "SELECT name, icon, version, author, description FROM porter_metadata WHERE identifier = ?",
@@ -193,6 +200,7 @@ impl PorterDatabase {
         .map_err(Into::into)
     }
 
+    #[tracing::instrument(skip(self), err)]
     pub async fn get_all_metadata(&self) -> Result<Vec<Metadata>> {
         query_as::<_, Metadata>(
             "SELECT name, icon, version, author, description FROM porter_metadata",
@@ -202,6 +210,7 @@ impl PorterDatabase {
         .map_err(Into::into)
     }
 
+    #[tracing::instrument(skip(self), err)]
     pub async fn get_entries(&self, identifier: &str) -> Result<Option<Entries>> {
         query_as::<_, (String,)>("SELECT entries_json FROM porter_metadata WHERE identifier = ?")
             .bind(identifier)
@@ -213,6 +222,7 @@ impl PorterDatabase {
             .transpose()
     }
 
+    #[tracing::instrument(skip(self, entry_input), err)]
     pub async fn get_matching_porters(
         &self,
         entry_input: &EntryInput,

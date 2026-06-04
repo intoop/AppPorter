@@ -96,18 +96,16 @@ mod inner {
     }
 
     impl Porter {
+        #[tracing::instrument(err)]
         pub async fn from_identifier(identifier: &str) -> Result<Self> {
             let porter_path = Self::resolve_porters_dir()?.join(format!("{identifier}.ts"));
             Self::from_path(&porter_path).await
         }
 
+        #[tracing::instrument(err)]
         pub async fn from_path(path: &Path) -> Result<Self> {
-            let source = tokio::fs::read_to_string(path)
-                .await
-                .with_context(|| format!("Failed to read porter script: {}", path.display()))?;
-            let script = to_js(&source).with_context(|| {
-                format!("Failed to compile porter script to JS: {}", path.display())
-            })?;
+            let source = tokio::fs::read_to_string(path).await?;
+            let script = to_js(&source)?;
             let (identifier, metadata, entries) = Self::get_manifest(&script).await?;
 
             Ok(Self {
@@ -118,12 +116,12 @@ mod inner {
             })
         }
 
+        #[tracing::instrument(err)]
         pub(crate) fn resolve_porters_dir() -> Result<PathBuf> {
-            let exe_parent = std::env::current_exe()
-                .context("Failed to get current executable path")?
+            let exe_parent = std::env::current_exe()?
                 .parent()
                 .map(Path::to_path_buf)
-                .ok_or_else(|| anyhow!("Failed to get parent directory of current executable"))?;
+                .ok_or(CoreError::ExecutableDirectoryUnavailable)?;
 
             let mut candidates = vec![exe_parent.join("porters")];
 
@@ -147,6 +145,7 @@ mod inner {
             Ok(candidates.remove(0))
         }
 
+        #[tracing::instrument(skip(script), err)]
         pub async fn get_manifest(script: &str) -> Result<(String, Metadata, Entries)> {
             let script = script.to_owned();
 

@@ -35,35 +35,18 @@ impl Task for Copy {
 
     async fn prepare(self) -> Result<HandleList> {
         let handle = file::copy(&self.from, &self.to, &progress::PROGRESS.get_sender()?).await?;
-        Ok(HandleList::FileCopy(Box::from(CopyHandle {
-            handle,
-            from: self.from,
-            to: self.to,
-        })))
+        Ok(HandleList::FileCopy(Box::from(CopyHandle { handle })))
     }
 }
 
 #[derive(Debug)]
 pub(crate) struct CopyHandle {
     handle: file::CopyHandle,
-    from: PathBuf,
-    to: PathBuf,
 }
 #[async_trait]
 impl Handle for CopyHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        let from = self.from.clone();
-        let to = self.to.clone();
-        tokio::task::spawn_blocking(move || {
-            self.handle.commit().with_context(|| {
-                format!(
-                    "Failed to copy file from {} to {}",
-                    from.display(),
-                    to.display()
-                )
-            })
-        })
-        .await??;
+        tokio::task::spawn_blocking(move || self.handle.commit()).await??;
         Ok(())
     }
 }
@@ -97,8 +80,7 @@ impl Task for CopyInverse {
 
     async fn prepare(self) -> Result<HandleList> {
         let backup = if self.to_existed_before {
-            folder::delete(&self.to)
-                .with_context(|| format!("Failed to backup file {}", self.to.display()))?
+            folder::delete(&self.to)?
         } else {
             None
         };
@@ -121,24 +103,17 @@ impl Handle for CopyInverseHandle {
             tokio::task::spawn_blocking({
                 let to_clone = self.to.clone();
                 move || {
-                    (if to_clone.is_dir() {
+                    if to_clone.is_dir() {
                         std::fs::remove_dir_all(&to_clone)
                     } else {
                         std::fs::remove_file(&to_clone)
-                    })
-                    .with_context(|| format!("Failed to delete file {}", to_clone.display()))
+                    }
                 }
             })
             .await??;
         }
         if let Some(handle) = self.backup {
-            let path = handle.original_path.clone();
-            tokio::task::spawn_blocking(move || {
-                handle
-                    .rollback()
-                    .with_context(|| format!("Failed to rollback file {}", path.display()))
-            })
-            .await??;
+            tokio::task::spawn_blocking(move || handle.rollback()).await??;
         }
         Ok(())
     }
