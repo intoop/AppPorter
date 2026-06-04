@@ -15,14 +15,20 @@ pub struct ExeDetails {
     pub executable_type: ExecutableType,
 }
 
+#[tracing::instrument(err)]
 pub async fn get(file_path: &str) -> Result<ExeDetails> {
     let file = Path::new(&file_path);
 
     if !file.exists() {
-        anyhow::bail!("File not found: {}", file.display());
+        return Err(UtilsError::FileNotFound {
+            path: file.to_path_buf(),
+        }
+        .into());
     }
 
-    let raw_icon = get_icon(file_path, 64).map_err(|e| anyhow!("Failed to extract icon: {e:?}"))?;
+    let raw_icon = get_icon(file_path, 64).map_err(|error| UtilsError::IconExtractionFailed {
+        details: format!("{error:?}"),
+    })?;
     let icon = format!("data:image/png;base64,{}", STANDARD.encode(&raw_icon));
 
     let safe_path_for_ps = file_path.replace('\'', "''");
@@ -59,19 +65,18 @@ pub async fn get(file_path: &str) -> Result<ExeDetails> {
         ])
         .creation_flags(0x0800_0000)
         .output()
-        .await
-        .context("PowerShell execution failed")?;
+        .await?;
 
     if !output.status.success() {
-        anyhow::bail!(
-            "PowerShell returned error: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
+        return Err(UtilsError::ExternalCommandFailed {
+            operation: "Reading executable metadata with PowerShell",
+            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+        }
+        .into());
     }
 
     let output_str = String::from_utf8_lossy(&output.stdout);
-    let details: Value =
-        serde_json::from_str(&output_str).context("Failed to parse version metadata")?;
+    let details: Value = serde_json::from_str(&output_str)?;
 
     let name = get_valid_str(&details["name"])
         .or_else(|| get_valid_str(&details["file_description"]))

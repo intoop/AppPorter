@@ -2,6 +2,7 @@ use goblin::pe::PE;
 
 use crate::{prelude::*, types::ExecutableType};
 
+#[tracing::instrument(err)]
 pub async fn get_executable_type(file_path: &Path) -> Result<ExecutableType> {
     let buffer = tokio::fs::read(file_path).await?;
 
@@ -10,7 +11,7 @@ pub async fn get_executable_type(file_path: &Path) -> Result<ExecutableType> {
     let optional_header = pe
         .header
         .optional_header
-        .ok_or_else(|| anyhow!("PE file does not have an optional header"))?;
+        .ok_or(UtilsError::PeOptionalHeaderUnavailable)?;
 
     let subsystem = optional_header.windows_fields.subsystem;
 

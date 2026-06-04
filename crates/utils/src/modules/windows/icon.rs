@@ -2,20 +2,19 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 
 use crate::prelude::*;
 
+#[tracing::instrument(skip(base64_data), err)]
 pub async fn from_base64(base64_data: &str, install_path: &Path) -> Result<String> {
     let base64_clean = if base64_data.starts_with("data:") {
         base64_data
             .split(',')
             .nth(1)
-            .context("Invalid base64 data URL format")?
+            .ok_or(UtilsError::InvalidBase64DataUrl)?
             .to_owned()
     } else {
         base64_data.to_owned()
     };
 
-    let image_data = STANDARD
-        .decode(&base64_clean)
-        .context("Failed to decode base64 data")?;
+    let image_data = STANDARD.decode(&base64_clean)?;
 
     let output_path = install_path.join("icon.ico");
 
@@ -32,8 +31,7 @@ pub async fn from_base64(base64_data: &str, install_path: &Path) -> Result<Strin
     tokio::task::spawn_blocking({
         let output_path = output_path.clone();
         move || -> Result<()> {
-            let img =
-                image::load_from_memory(&image_data).context("Failed to decode image data")?;
+            let img = image::load_from_memory(&image_data)?;
 
             let resized_img = img.resize(32, 32, image::imageops::FilterType::Lanczos3);
 
@@ -41,62 +39,63 @@ pub async fn from_base64(base64_data: &str, install_path: &Path) -> Result<Strin
 
             let mut ico_dir = ico::IconDir::new(ico::ResourceType::Icon);
             let ico_image = ico::IconImage::from_rgba_data(32, 32, rgba_img.into_raw());
-            let entry = ico::IconDirEntry::encode(&ico_image).context("Failed to encode ico")?;
+            let entry = ico::IconDirEntry::encode(&ico_image)?;
             ico_dir.add_entry(entry);
 
-            let mut file = std::fs::File::create(&output_path)
-                .with_context(|| format!("Failed to create icon file {}", output_path.display()))?;
-            ico_dir.write(&mut file).context("Failed to encode ico")?;
+            let mut file = std::fs::File::create(&output_path)?;
+            ico_dir.write(&mut file)?;
 
             Ok(())
         }
     })
-    .await
-    .context("Failed to join blocking task")??;
+    .await??;
 
     Ok(output_path.to_string_lossy().to_string())
 }
 
+#[tracing::instrument(err)]
 pub async fn into_base64(path: &str) -> Result<String> {
     let path = Path::new(&path);
 
     if !path.exists() {
-        anyhow::bail!("Icon file does not exist {}", path.display());
+        return Err(UtilsError::FileNotFound {
+            path: path.to_path_buf(),
+        }
+        .into());
     }
 
     let extension = path
         .extension()
         .and_then(|ext| ext.to_str())
         .map(str::to_lowercase)
-        .with_context(|| format!("Failed to get file extension for {}", path.display()))?;
+        .ok_or(UtilsError::FileExtensionUnavailable)?;
 
     match extension.as_str() {
         "exe" => {
-            let raw_icon = systemicons::get_icon(&path.to_string_lossy(), 64)
-                .map_err(|e| anyhow!("Failed to extract icon from executable: {e:?}"))?;
+            let raw_icon = systemicons::get_icon(&path.to_string_lossy(), 64).map_err(|error| {
+                UtilsError::IconExtractionFailed {
+                    details: format!("{error:?}"),
+                }
+            })?;
             Ok(format!(
                 "data:image/png;base64,{}",
                 STANDARD.encode(&raw_icon)
             ))
         }
         "ico" => {
-            let icon_data = tokio::fs::read(&path)
-                .await
-                .with_context(|| format!("Failed to read icon file {}", path.display()))?;
+            let icon_data = tokio::fs::read(&path).await?;
             Ok(format!(
                 "data:image/x-icon;base64,{}",
                 STANDARD.encode(&icon_data)
             ))
         }
         "png" => {
-            let icon_data = tokio::fs::read(&path)
-                .await
-                .with_context(|| format!("Failed to read icon file {}", path.display()))?;
+            let icon_data = tokio::fs::read(&path).await?;
             Ok(format!(
                 "data:image/png;base64,{}",
                 STANDARD.encode(&icon_data)
             ))
         }
-        _ => anyhow::bail!("Unsupported icon format {extension}"),
+        _ => Err(UtilsError::UnsupportedIconFormat { extension }.into()),
     }
 }

@@ -69,6 +69,7 @@ pub struct FileTreeNode {
     pub has_children: bool,
 }
 
+#[tracing::instrument(skip(password), err)]
 pub async fn build_file_tree(path: &str, password: Option<&str>) -> Result<Vec<FileTreeNode>> {
     let source_type = determine_path_source(path).await?;
 
@@ -81,9 +82,7 @@ pub async fn build_file_tree(path: &str, password: Option<&str>) -> Result<Vec<F
 async fn determine_path_source(path: &str) -> Result<PathSource> {
     let path_buf = PathBuf::from(path);
 
-    let metadata = tokio::fs::metadata(&path_buf)
-        .await
-        .with_context(|| format!("Failed to read metadata for {}", path_buf.display()))?;
+    let metadata = tokio::fs::metadata(&path_buf).await?;
 
     if metadata.is_dir() {
         Ok(PathSource::Folder)
@@ -179,28 +178,14 @@ fn collect_folder_nodes<'a>(
     all_nodes: &'a mut HashMap<String, FileTreeNode>,
 ) -> BoxFuture<'a, Result<()>> {
     Box::pin(async move {
-        let mut entries = tokio::fs::read_dir(current_path)
-            .await
-            .with_context(|| format!("Failed to read directory {}", current_path.display()))?;
+        let mut entries = tokio::fs::read_dir(current_path).await?;
 
-        while let Some(entry) = entries.next_entry().await.with_context(|| {
-            format!(
-                "Failed to read directory entry in {}",
-                current_path.display()
-            )
-        })? {
+        while let Some(entry) = entries.next_entry().await? {
             let entry_path = entry.path();
-            let relative_path = entry_path.strip_prefix(root_path).with_context(|| {
-                format!(
-                    "Failed to compute relative path for {}",
-                    entry_path.display()
-                )
-            })?;
+            let relative_path = entry_path.strip_prefix(root_path)?;
             let relative_str = relative_path.to_string_lossy().replace('/', "\\");
 
-            let file_type = entry.file_type().await.with_context(|| {
-                format!("Failed to read file type for {}", entry_path.display())
-            })?;
+            let file_type = entry.file_type().await?;
 
             let is_dir = file_type.is_dir();
             let level = path_depth(&relative_str);
@@ -263,6 +248,7 @@ fn set_has_children(nodes: &mut [FileTreeNode]) {
     }
 }
 
+#[tracing::instrument(skip(tree), err)]
 pub fn toggle_node_expansion(
     mut tree: Vec<FileTreeNode>,
     target_key: &str,
@@ -286,6 +272,7 @@ pub fn toggle_node_expansion(
     Ok(tree)
 }
 
+#[tracing::instrument(skip(nodes), err)]
 pub fn flatten_tree(nodes: &[FileTreeNode]) -> Result<Vec<FileTreeNode>> {
     fn flat(nodes: &[FileTreeNode]) -> Vec<FileTreeNode> {
         let mut res = Vec::new();
@@ -330,29 +317,28 @@ pub fn flatten_tree(nodes: &[FileTreeNode]) -> Result<Vec<FileTreeNode>> {
     Ok(flat(nodes))
 }
 
+#[tracing::instrument(skip(password), err)]
 pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<Vec<String>> {
     let mut args = vec!["l".to_owned(), path.to_owned(), "-y".to_owned()];
     if let Some(password_value) = password {
         args.push(format!("-p{password_value}"));
     }
 
-    let output = Command::new(
-        archive::get_7z_path()
-            .await
-            .context("Failed to obtain 7-Zip path")?,
-    )
-    .args(&args)
-    .creation_flags(archive::CREATE_NO_WINDOW)
-    .output()
-    .await
-    .context("Failed to execute archive listing command")?;
+    let output = Command::new(archive::get_7z_path().await?)
+        .args(&args)
+        .creation_flags(archive::CREATE_NO_WINDOW)
+        .output()
+        .await?;
 
     if !output.status.success() {
         let error_str = String::from_utf8_lossy(&output.stderr);
         if error_str.contains("Cannot open encrypted archive. Wrong password?") {
-            anyhow::bail!("Wrong archive password");
+            return Err(UtilsError::WrongArchivePassword.into());
         }
-        anyhow::bail!("Archive listing failed: {error_str}");
+        return Err(UtilsError::ArchiveListingFailedWithDetails {
+            details: error_str.into_owned(),
+        }
+        .into());
     }
 
     let output_str = String::from_utf8_lossy(&output.stdout);

@@ -15,6 +15,7 @@ impl std::fmt::Debug for ShortcutHandle {
     }
 }
 
+#[tracing::instrument(err)]
 pub fn create(
     shortcut_dir_path: &Path,
     shortcut_name: &str,
@@ -25,29 +26,20 @@ pub fn create(
 
     let parent = target_path
         .parent()
-        .ok_or_else(|| anyhow!("Target path has no parent directory"))?;
-    let parent_str = parent
-        .to_str()
-        .ok_or_else(|| anyhow!("Parent path contains invalid UTF-8"))?;
+        .ok_or(UtilsError::ParentDirectoryUnavailable)?;
+    let parent_str = parent.to_str().ok_or(UtilsError::InvalidUtf8)?;
     shell_link.set_working_dir(Some(parent_str.to_owned()));
     let file_name = target_path
         .file_name()
-        .ok_or_else(|| anyhow!("Target path has no file name"))?;
-    let file_name_str = file_name
-        .to_str()
-        .ok_or_else(|| anyhow!("File name contains invalid UTF-8"))?;
+        .ok_or(UtilsError::FileNameUnavailable)?;
+    let file_name_str = file_name.to_str().ok_or(UtilsError::InvalidUtf8)?;
     shell_link.set_relative_path(Some(format!("./{file_name_str}")));
 
     if let Some(shortcut_icon_path) = shortcut_icon_path {
         shell_link.set_icon_location(Some(shortcut_icon_path.to_owned()));
     }
 
-    std::fs::create_dir_all(shortcut_dir_path).with_context(|| {
-        format!(
-            "Failed to create shortcut directory {}",
-            shortcut_dir_path.display()
-        )
-    })?;
+    std::fs::create_dir_all(shortcut_dir_path)?;
 
     let shortcut_path = shortcut_dir_path.join(format!("{shortcut_name}.lnk"));
     Ok(ShortcutHandle {
@@ -57,12 +49,10 @@ pub fn create(
 }
 
 impl ShortcutHandle {
+    #[tracing::instrument(skip(self), err)]
     pub fn commit(self) -> Result<()> {
         self.shell_link
-            .create_lnk(self.shortcut_path.display().to_string())
-            .with_context(|| {
-                format!("Failed to create shortcut {}", self.shortcut_path.display())
-            })?;
+            .create_lnk(self.shortcut_path.display().to_string())?;
         Ok(())
     }
 }
@@ -72,6 +62,7 @@ pub struct ShortcutDeleteHandle {
     shortcut_path: PathBuf,
 }
 
+#[tracing::instrument(err)]
 pub fn delete(shortcut_dir_path: &Path, name: &str) -> Result<Option<ShortcutDeleteHandle>> {
     let shortcut_path = shortcut_dir_path.join(format!("{name}.lnk"));
     if shortcut_path.exists() {
@@ -82,12 +73,9 @@ pub fn delete(shortcut_dir_path: &Path, name: &str) -> Result<Option<ShortcutDel
 }
 
 impl ShortcutDeleteHandle {
+    #[tracing::instrument(skip(self), err)]
     pub async fn commit(self) -> Result<()> {
-        tokio::fs::remove_file(&self.shortcut_path)
-            .await
-            .with_context(|| {
-                format!("Failed to delete shortcut {}", self.shortcut_path.display())
-            })?;
+        tokio::fs::remove_file(&self.shortcut_path).await?;
         Ok(())
     }
 }

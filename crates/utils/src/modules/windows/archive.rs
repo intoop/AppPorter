@@ -76,9 +76,7 @@ fn is_safe_relative_archive_path(path: &str) -> bool {
 
 async fn ensure_embedded_file(path: &Path, bytes: &[u8]) -> Result<()> {
     let needs_write = if path.exists() {
-        let metadata = tokio::fs::metadata(path)
-            .await
-            .with_context(|| format!("Failed to read metadata for {}", path.display()))?;
+        let metadata = tokio::fs::metadata(path).await?;
 
         metadata.len() != bytes.len() as u64
     } else {
@@ -86,20 +84,19 @@ async fn ensure_embedded_file(path: &Path, bytes: &[u8]) -> Result<()> {
     };
 
     if needs_write {
-        tokio::fs::write(path, bytes)
-            .await
-            .with_context(|| format!("Failed to write embedded 7-Zip file {}", path.display()))?;
+        tokio::fs::write(path, bytes).await?;
     }
 
     Ok(())
 }
 
+#[tracing::instrument(err)]
 pub async fn get_7z_path() -> Result<PathBuf> {
-    let current_exe = env::current_exe().context("Failed to locate current executable path")?;
+    let current_exe = env::current_exe()?;
     let current_dir = current_exe
         .parent()
         .map(Path::to_path_buf)
-        .context("Failed to get executable directory")?;
+        .ok_or(UtilsError::ExecutableDirectoryUnavailable)?;
 
     let files: [(&str, &[u8]); 2] = [
         (
@@ -196,6 +193,7 @@ pub struct ExtractHandle {
     output_path: PathBuf,
 }
 
+#[tracing::instrument(skip(tx, password), err)]
 pub async fn extract_all(
     archive_path: &Path,
     output_path: &Path,
@@ -208,37 +206,31 @@ pub async fn extract_all(
     let mut list_args = vec!["l".to_owned(), archive_arg.clone(), "-y".to_owned()];
     append_password_arg(&mut list_args, password);
 
-    let output = run_7z_output(&path_7z, &list_args)
-        .await
-        .with_context(|| format!("Failed to list archive {}", archive_path.display()))?;
+    let output = run_7z_output(&path_7z, &list_args).await?;
 
     if !output.status.success() {
         if is_wrong_password(&output.stderr) {
-            anyhow::bail!("Wrong password for archive");
+            return Err(UtilsError::WrongArchivePassword.into());
         }
-        anyhow::bail!("Failed to list archive contents");
+        return Err(UtilsError::ArchiveListingFailed.into());
     }
 
     let paths = parse_7z_output(&String::from_utf8_lossy(&output.stdout));
-    tokio::fs::create_dir_all(output_path)
-        .await
-        .with_context(|| format!("Failed to create directory {}", output_path.display()))?;
+    tokio::fs::create_dir_all(output_path).await?;
 
     for path in &paths {
         if !is_safe_relative_archive_path(path) {
-            anyhow::bail!("Path traversal detected in archive entry {path}");
+            return Err(UtilsError::UnsafeArchivePath {
+                path: PathBuf::from(path),
+            }
+            .into());
         }
     }
 
     let parent_path = output_path
         .parent()
-        .context("Failed to get parent directory")?;
-    let temp_dir = tempfile::TempDir::new_in(parent_path).with_context(|| {
-        format!(
-            "Failed to create temporary extraction directory in {}",
-            parent_path.display()
-        )
-    })?;
+        .ok_or(UtilsError::ParentDirectoryUnavailable)?;
+    let temp_dir = tempfile::TempDir::new_in(parent_path)?;
 
     let mut extract_args = vec![
         "-bsp2".to_owned(),
@@ -252,16 +244,16 @@ pub async fn extract_all(
 
     append_password_arg(&mut extract_args, password);
 
-    let mut child = spawn_7z(&path_7z, &extract_args).context("Failed to spawn 7-Zip process")?;
+    let mut child = spawn_7z(&path_7z, &extract_args)?;
 
     let mut stderr = child
         .stderr
         .take()
-        .context("Failed to capture 7-Zip stderr")?;
+        .ok_or(UtilsError::ProcessStderrUnavailable)?;
     let mut stdout = child
         .stdout
         .take()
-        .context("Failed to capture 7-Zip stdout")?;
+        .ok_or(UtilsError::ProcessStdoutUnavailable)?;
 
     let tx_clone = tx.clone();
     let stderr_task = tokio::task::spawn(async move {
@@ -286,19 +278,12 @@ pub async fn extract_all(
         }
     });
 
-    let status = child
-        .wait()
-        .await
-        .context("Failed to wait for 7-Zip process")?;
-    stderr_task
-        .await
-        .context("Failed to join 7-Zip stderr reader task")?;
-    stdout_task
-        .await
-        .context("Failed to join 7-Zip stdout reader task")?;
+    let status = child.wait().await?;
+    stderr_task.await?;
+    stdout_task.await?;
 
     if !status.success() {
-        anyhow::bail!("7-Zip extraction failed");
+        return Err(UtilsError::ArchiveExtractionFailed.into());
     }
 
     Ok(ExtractHandle {
@@ -308,22 +293,12 @@ pub async fn extract_all(
 }
 
 impl ExtractHandle {
+    #[tracing::instrument(skip(self), err)]
     pub async fn commit(self) -> Result<()> {
         if self.output_path.exists() {
-            tokio::fs::remove_dir_all(&self.output_path)
-                .await
-                .with_context(|| {
-                    format!("Failed to remove directory {}", self.output_path.display())
-                })?;
+            tokio::fs::remove_dir_all(&self.output_path).await?;
         }
-        tokio::fs::rename(self.temp_dir.path(), &self.output_path)
-            .await
-            .with_context(|| {
-                format!(
-                    "Failed to rename directory to {}",
-                    self.output_path.display()
-                )
-            })?;
+        tokio::fs::rename(self.temp_dir.path(), &self.output_path).await?;
         Ok(())
     }
 }
@@ -335,6 +310,7 @@ pub struct ExtractFileHandle {
     _temp_dir: tempfile::TempDir,
 }
 
+#[tracing::instrument(skip(password), err)]
 pub async fn extract_file(
     archive_path: &Path,
     file_path_in_archive: &str,
@@ -342,24 +318,27 @@ pub async fn extract_file(
     password: Option<&str>,
 ) -> Result<ExtractFileHandle> {
     if !archive_path.exists() {
-        anyhow::bail!("Archive not found: {}", archive_path.display());
+        return Err(UtilsError::ArchiveNotFound {
+            path: archive_path.to_path_buf(),
+        }
+        .into());
     }
 
     if !is_supported_archive(archive_path) {
-        anyhow::bail!("Not a supported archive: {}", archive_path.display());
+        return Err(UtilsError::UnsupportedArchive {
+            path: archive_path.to_path_buf(),
+        }
+        .into());
     }
 
-    let temp_dir = tempfile::TempDir::new_in(env::temp_dir())
-        .context("Failed to create temporary extraction directory")?;
+    let temp_dir = tempfile::TempDir::new_in(env::temp_dir())?;
 
     let sanitized_path = sanitize_path(file_path_in_archive);
     if sanitized_path.is_empty() {
-        anyhow::bail!("Invalid path inside archive");
+        return Err(UtilsError::InvalidArchivePath.into());
     }
 
-    let temp_dir_canonical = tokio::fs::canonicalize(temp_dir.path())
-        .await
-        .with_context(|| format!("Failed to canonicalize path {}", temp_dir.path().display()))?;
+    let temp_dir_canonical = tokio::fs::canonicalize(temp_dir.path()).await?;
 
     let mut args = vec![
         "e".to_owned(),
@@ -374,34 +353,39 @@ pub async fn extract_file(
     append_password_arg(&mut args, password);
 
     let path_7z = get_7z_path().await?;
-    let output = run_7z_output(&path_7z, &args)
-        .await
-        .context("Failed to extract from archive")?;
+    let output = run_7z_output(&path_7z, &args).await?;
 
     if !output.status.success() {
         if is_wrong_password(&output.stderr) {
-            anyhow::bail!("Wrong archive password");
+            return Err(UtilsError::WrongArchivePassword.into());
         }
         let error_str = String::from_utf8_lossy(&output.stderr);
-        anyhow::bail!("Archive extraction failed: {error_str}");
+        return Err(UtilsError::ArchiveExtractionFailedWithDetails {
+            details: error_str.into_owned(),
+        }
+        .into());
     }
 
     let file_name = Path::new(&sanitized_path)
         .file_name()
-        .context("Failed to locate file name")?;
+        .ok_or(UtilsError::FileNameUnavailable)?;
 
     let extracted_file = temp_dir.path().join(file_name);
 
     if !extracted_file.exists() {
-        anyhow::bail!("File not found in archive: {}", extracted_file.display());
+        return Err(UtilsError::FileNotFound {
+            path: extracted_file,
+        }
+        .into());
     }
 
-    let canonical_file = tokio::fs::canonicalize(&extracted_file)
-        .await
-        .with_context(|| format!("Failed to canonicalize path {}", extracted_file.display()))?;
+    let canonical_file = tokio::fs::canonicalize(&extracted_file).await?;
 
     if !canonical_file.starts_with(&temp_dir_canonical) {
-        anyhow::bail!("Path traversal detected for {}", canonical_file.display());
+        return Err(UtilsError::UnsafeArchivePath {
+            path: canonical_file,
+        }
+        .into());
     }
 
     Ok(ExtractFileHandle {
@@ -412,22 +396,13 @@ pub async fn extract_file(
 }
 
 impl ExtractFileHandle {
+    #[tracing::instrument(skip(self), err)]
     pub async fn commit(self) -> Result<()> {
         if let Some(parent) = self.target_path.parent() {
-            tokio::fs::create_dir_all(parent)
-                .await
-                .with_context(|| format!("Failed to create directory {}", parent.display()))?;
+            tokio::fs::create_dir_all(parent).await?;
         }
 
-        tokio::fs::copy(&self.temp_file, &self.target_path)
-            .await
-            .with_context(|| {
-                format!(
-                    "Failed to copy file from {} to {}",
-                    self.temp_file.display(),
-                    self.target_path.display()
-                )
-            })?;
+        tokio::fs::copy(&self.temp_file, &self.target_path).await?;
 
         Ok(())
     }

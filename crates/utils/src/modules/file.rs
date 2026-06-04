@@ -10,14 +10,15 @@ pub struct WriteHandle {
     dest: PathBuf,
 }
 
+#[tracing::instrument(skip(content), err)]
 pub fn write(path: &Path, content: &[u8]) -> Result<WriteHandle> {
-    let parent_path = path.parent().context("Invalid path")?;
-    let mut temp = tempfile::NamedTempFile::new_in(parent_path).context("File system error")?;
+    let parent_path = path
+        .parent()
+        .ok_or(UtilsError::ParentDirectoryUnavailable)?;
+    let mut temp = tempfile::NamedTempFile::new_in(parent_path)?;
 
-    temp.as_file_mut()
-        .write_all(content)
-        .context("File system error")?;
-    temp.as_file().sync_all().context("File system error")?;
+    temp.as_file_mut().write_all(content)?;
+    temp.as_file().sync_all()?;
 
     Ok(WriteHandle {
         temp,
@@ -26,10 +27,9 @@ pub fn write(path: &Path, content: &[u8]) -> Result<WriteHandle> {
 }
 
 impl WriteHandle {
+    #[tracing::instrument(skip(self), err)]
     pub fn commit(self) -> Result<()> {
-        self.temp
-            .persist(&self.dest)
-            .with_context(|| format!("Failed to persist temp file for {}", self.dest.display()))?;
+        self.temp.persist(&self.dest)?;
         Ok(())
     }
 }
@@ -40,45 +40,32 @@ pub struct CopyHandle {
     dest: PathBuf,
 }
 
+#[tracing::instrument(skip(tx), err)]
 pub async fn copy(from: &Path, to: &Path, tx: &OptionalSender<f64>) -> Result<CopyHandle> {
-    let parent_path = to.parent().context("Invalid path")?;
-    tokio::fs::create_dir_all(parent_path)
-        .await
-        .with_context(|| format!("Failed to create directory {}", parent_path.display()))?;
+    let parent_path = to.parent().ok_or(UtilsError::ParentDirectoryUnavailable)?;
+    tokio::fs::create_dir_all(parent_path).await?;
 
-    let named_temp = tempfile::NamedTempFile::new_in(parent_path)
-        .with_context(|| format!("Failed to create temp file in {}", parent_path.display()))?;
+    let named_temp = tempfile::NamedTempFile::new_in(parent_path)?;
     let temp_path = named_temp.into_temp_path();
 
-    let total = tokio::fs::metadata(from)
-        .await
-        .with_context(|| format!("Failed to read metadata for {}", from.display()))?
-        .len();
+    let total = tokio::fs::metadata(from).await?.len();
 
-    let mut src = tokio::fs::File::open(from)
-        .await
-        .with_context(|| format!("Failed to open source file {}", from.display()))?;
+    let mut src = tokio::fs::File::open(from).await?;
     let mut dst = tokio::fs::OpenOptions::new()
         .write(true)
         .open(&temp_path)
-        .await
-        .context("Failed to open temp file for writing")?;
+        .await?;
 
     let mut buf = vec![0u8; 64 * 1024];
     let mut copied = 0u64;
     let mut last_ratio = u16::MAX;
 
     loop {
-        let n = src
-            .read(&mut buf)
-            .await
-            .context("Failed to read source file")?;
+        let n = src.read(&mut buf).await?;
         if n == 0 {
             break;
         }
-        dst.write_all(&buf[..n])
-            .await
-            .context("Failed to write to temp file")?;
+        dst.write_all(&buf[..n]).await?;
         copied += n as u64;
         let ratio = if total > 0 {
             u16::try_from((u128::from(copied.min(total)) * 1000) / u128::from(total))
@@ -92,7 +79,7 @@ pub async fn copy(from: &Path, to: &Path, tx: &OptionalSender<f64>) -> Result<Co
         }
     }
 
-    dst.sync_all().await.context("Failed to sync temp file")?;
+    dst.sync_all().await?;
 
     Ok(CopyHandle {
         temp_path,
@@ -101,10 +88,9 @@ pub async fn copy(from: &Path, to: &Path, tx: &OptionalSender<f64>) -> Result<Co
 }
 
 impl CopyHandle {
+    #[tracing::instrument(skip(self), err)]
     pub fn commit(self) -> Result<()> {
-        self.temp_path
-            .persist(&self.dest)
-            .with_context(|| format!("Failed to persist temp path for {}", self.dest.display()))?;
+        self.temp_path.persist(&self.dest)?;
         Ok(())
     }
 }

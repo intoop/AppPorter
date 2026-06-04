@@ -126,6 +126,7 @@ pub enum UrlStatus {
     InvalidUrl(String),
 }
 
+#[tracing::instrument(err)]
 pub async fn check_url(url_str: &str) -> Result<UrlStatus> {
     let normalized = normalize_input(url_str);
     let url = match Url::parse(&normalized) {

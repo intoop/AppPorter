@@ -5,12 +5,11 @@ use crate::prelude::*;
 const LETTERS: &[u8] = b"bcdfghjkmnpqrstvwxyz";
 const ALPHANUMERIC: &[u8] = b"bcdfghjkmnpqrstvwxyz23456789";
 
+#[tracing::instrument(err)]
 pub fn generate() -> Result<String> {
     let mut rng = rand::rng();
-    let letter_dist =
-        Uniform::new(0, LETTERS.len()).with_context(|| "Failed to create letter distribution")?;
-    let alphanum_dist = Uniform::new(0, ALPHANUMERIC.len())
-        .with_context(|| "Failed to create alphanumeric distribution")?;
+    let letter_dist = Uniform::new(0, LETTERS.len())?;
+    let alphanum_dist = Uniform::new(0, ALPHANUMERIC.len())?;
 
     let mut result = String::with_capacity(14);
 

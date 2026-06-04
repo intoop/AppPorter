@@ -13,36 +13,31 @@ pub struct DownloadProgress {
     pub percentage: u64,
 }
 
+#[tracing::instrument(skip(tx), err)]
 pub async fn from_url(url: &str, tx: &OptionalSender<DownloadProgress>) -> Result<PathBuf> {
     let temp_dir = std::env::temp_dir().join("AppPorter").join("Downloads");
-    tokio::fs::create_dir_all(&temp_dir)
-        .await
-        .with_context(|| format!("Failed to create download directory {}", temp_dir.display()))?;
+    tokio::fs::create_dir_all(&temp_dir).await?;
 
     let url_path = url
         .split('/')
         .next_back()
-        .context("Failed to extract filename from url")?;
+        .ok_or(UtilsError::UrlFileNameUnavailable)?;
     let file_path = temp_dir.join(url_path);
 
     let client = reqwest::Client::new();
 
-    let res = client.get(url).send().await.context("Request failed")?;
+    let res = client.get(url).send().await?;
     let total_size = res
         .content_length()
-        .context("Failed to get content length")?;
+        .ok_or(UtilsError::ContentLengthUnavailable)?;
 
-    let mut file = tokio::fs::File::create(&file_path)
-        .await
-        .with_context(|| format!("Failed to create file {}", file_path.display()))?;
+    let mut file = tokio::fs::File::create(&file_path).await?;
     let mut downloaded: u64 = 0;
     let mut stream = res.bytes_stream();
 
     while let Some(item) = stream.next().await {
-        let chunk = item.context("Request failed")?;
-        file.write_all(&chunk).await.with_context(|| {
-            format!("Failed to write download chunk to {}", file_path.display())
-        })?;
+        let chunk = item?;
+        file.write_all(&chunk).await?;
         let new = min(downloaded + (chunk.len() as u64), total_size);
         downloaded = new;
 

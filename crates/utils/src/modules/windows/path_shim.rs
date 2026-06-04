@@ -13,6 +13,7 @@ pub struct InitHandle {
     new_path: String,
 }
 
+#[tracing::instrument(err)]
 pub fn init(scope: Scope, main_library_path: &Path) -> Result<Option<InitHandle>> {
     let path_shim_path = resolve_shim_path(scope, main_library_path);
     let path_shim_path = path_shim_path.to_string_lossy();
@@ -44,6 +45,7 @@ pub fn init(scope: Scope, main_library_path: &Path) -> Result<Option<InitHandle>
 }
 
 impl InitHandle {
+    #[tracing::instrument(skip(self), err)]
     pub fn commit(self) -> Result<()> {
         env_var::set(&self.scope, self.path_name, &self.new_path)?;
         Ok(())
@@ -58,6 +60,7 @@ pub struct AddHandle {
     target_path_str: String,
 }
 
+#[tracing::instrument(err)]
 pub async fn add(
     scope: Scope,
     main_library_path: &Path,
@@ -70,14 +73,7 @@ pub async fn add(
     let path_shim_path = resolve_shim_path(scope, main_library_path);
     let path_shim_config_path = path_shim_path.join("config");
 
-    tokio::fs::create_dir_all(&path_shim_config_path)
-        .await
-        .with_context(|| {
-            format!(
-                "Failed to create directory {}",
-                path_shim_config_path.display()
-            )
-        })?;
+    tokio::fs::create_dir_all(&path_shim_config_path).await?;
 
     let bin_path = Path::new(&path_shim_path).join(format!("{name}.exe"));
     let shim_config_path = path_shim_config_path.join(format!("{name}.shim"));
@@ -91,14 +87,11 @@ pub async fn add(
 }
 
 impl AddHandle {
+    #[tracing::instrument(skip(self), err)]
     pub async fn commit(self) -> Result<()> {
-        tokio::fs::write(&self.bin_path, self.shim_bytes)
-            .await
-            .with_context(|| format!("Failed to write file {}", self.bin_path.display()))?;
+        tokio::fs::write(&self.bin_path, self.shim_bytes).await?;
 
-        tokio::fs::write(&self.shim_config_path, self.target_path_str.as_bytes())
-            .await
-            .with_context(|| format!("Failed to write file {}", self.shim_config_path.display()))?;
+        tokio::fs::write(&self.shim_config_path, self.target_path_str.as_bytes()).await?;
 
         Ok(())
     }
@@ -110,6 +103,7 @@ pub struct DeleteHandle {
     pub shim_config_path: PathBuf,
 }
 
+#[tracing::instrument(err)]
 pub fn delete(scope: Scope, main_library_path: &Path, name: &str) -> Result<DeleteHandle> {
     let path_shim_path = resolve_shim_path(scope, main_library_path);
     let path_shim_config_path = path_shim_path.join("config");
@@ -124,19 +118,14 @@ pub fn delete(scope: Scope, main_library_path: &Path, name: &str) -> Result<Dele
 }
 
 impl DeleteHandle {
+    #[tracing::instrument(skip(self), err)]
     pub async fn commit(self) -> Result<()> {
         if self.bin_path.exists() {
-            tokio::fs::remove_file(&self.bin_path)
-                .await
-                .with_context(|| format!("Failed to remove file {}", self.bin_path.display()))?;
+            tokio::fs::remove_file(&self.bin_path).await?;
         }
 
         if self.shim_config_path.exists() {
-            tokio::fs::remove_file(&self.shim_config_path)
-                .await
-                .with_context(|| {
-                    format!("Failed to remove file {}", self.shim_config_path.display())
-                })?;
+            tokio::fs::remove_file(&self.shim_config_path).await?;
         }
 
         Ok(())

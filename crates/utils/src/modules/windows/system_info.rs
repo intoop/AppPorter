@@ -9,8 +9,9 @@ pub fn get_debug() -> bool {
     cfg!(debug_assertions)
 }
 
+#[tracing::instrument(err)]
 pub fn get_elevated() -> Result<bool> {
-    is_elevated().context("Failed to check elevation status")
+    Ok(is_elevated()?)
 }
 
 #[must_use]
@@ -18,10 +19,12 @@ pub fn get_system_drive_letter() -> String {
     std::env::var("windir").map_or("C".to_owned(), |s| s[..1].to_owned())
 }
 
+#[tracing::instrument(err)]
 pub fn get_username() -> Result<String> {
-    std::env::var("USERNAME").context("Failed to get USERNAME environment variable")
+    Ok(std::env::var("USERNAME")?)
 }
 
+#[tracing::instrument(err)]
 pub async fn get_user_sid() -> Result<String> {
     let output = Command::new("powershell")
         .args([
@@ -34,18 +37,18 @@ pub async fn get_user_sid() -> Result<String> {
         ])
         .creation_flags(0x0800_0000)
         .output()
-        .await
-        .context("Failed to query user SID")?;
+        .await?;
 
     if !output.status.success() {
-        anyhow::bail!(
-            "Failed to read SID: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
+        return Err(UtilsError::ExternalCommandFailed {
+            operation: "Reading SID",
+            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+        }
+        .into());
     }
     let sid = String::from_utf8_lossy(&output.stdout).trim().to_owned();
     if sid.is_empty() {
-        anyhow::bail!("SID output parse error");
+        return Err(UtilsError::SidOutputInvalid.into());
     }
     Ok(sid)
 }
@@ -61,12 +64,13 @@ pub struct Disk {
     pub total_space: u64,
 }
 
+#[tracing::instrument(err)]
 pub fn get_disk_list() -> Result<Vec<Disk>> {
     let mut result = Vec::new();
 
     let disks = Disks::new_with_refreshed_list();
     if disks.is_empty() {
-        anyhow::bail!("No disks detected");
+        return Err(UtilsError::NoDisksDetected.into());
     }
     for disk in &disks {
         result.push(Disk {

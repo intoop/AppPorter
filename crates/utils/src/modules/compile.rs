@@ -9,6 +9,7 @@ use oxc::{
 
 use crate::prelude::*;
 
+#[tracing::instrument(skip(ts_code), err)]
 pub fn to_js(ts_code: &str) -> Result<String> {
     let allocator = Allocator::default();
     let source_type = SourceType::ts().with_module(true);
@@ -21,7 +22,11 @@ pub fn to_js(ts_code: &str) -> Result<String> {
     } = Parser::new(&allocator, ts_code, source_type).parse();
 
     if !errors.is_empty() {
-        return Err(anyhow!("Parse error: {errors:?}"));
+        return Err(UtilsError::CompilationFailed {
+            stage: "TypeScript parsing",
+            diagnostics: format!("{errors:?}"),
+        }
+        .into());
     }
 
     let semantic_return = SemanticBuilder::new()
@@ -30,7 +35,11 @@ pub fn to_js(ts_code: &str) -> Result<String> {
 
     errors.extend(semantic_return.errors);
     if !errors.is_empty() {
-        return Err(anyhow!("Semantic analysis error: {errors:?}"));
+        return Err(UtilsError::CompilationFailed {
+            stage: "TypeScript semantic analysis",
+            diagnostics: format!("{errors:?}"),
+        }
+        .into());
     }
 
     let transform_options = TransformOptions {
@@ -42,7 +51,11 @@ pub fn to_js(ts_code: &str) -> Result<String> {
         .build_with_scoping(semantic_return.semantic.into_scoping(), &mut program);
 
     if !transformer_return.errors.is_empty() {
-        return Err(anyhow!("Transform error: {:?}", transformer_return.errors));
+        return Err(UtilsError::CompilationFailed {
+            stage: "TypeScript transformation",
+            diagnostics: format!("{:?}", transformer_return.errors),
+        }
+        .into());
     }
 
     let codegen_options = CodegenOptions::default();
