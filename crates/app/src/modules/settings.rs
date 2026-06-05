@@ -1,4 +1,5 @@
 use utils::config_file::ConfigFile;
+use utils::error::{MapUtilsError as _, OptionUtilsError as _, UtilsError};
 #[cfg(windows)]
 use utils::windows::system_info::get_user_sid;
 
@@ -20,10 +21,11 @@ pub struct Settings {
 #[async_trait::async_trait]
 impl ConfigFile for Settings {
     #[tracing::instrument(err)]
-    fn get_file_path() -> Result<PathBuf> {
-        Ok(std::env::current_exe()?
+    fn get_file_path() -> utils::error::Result<PathBuf> {
+        Ok(std::env::current_exe()
+            .unknown()?
             .parent()
-            .ok_or(AppError::ExecutableDirectoryUnavailable)?
+            .ok_code(UtilsError::ExecutableDirectoryUnavailable)?
             .join("settings.json"))
     }
 }

@@ -2,6 +2,7 @@ pub use inner::Preferences;
 
 mod inner {
     use utils::config_file::ConfigFile;
+    use utils::error::{MapUtilsError as _, OptionUtilsError as _, UtilsError};
     #[cfg(windows)]
     use utils::windows::system_info::get_system_drive_letter;
 
@@ -15,10 +16,11 @@ mod inner {
 
     #[async_trait]
     impl ConfigFile for Preferences {
-        fn get_file_path() -> Result<PathBuf> {
-            Ok(std::env::current_exe()?
+        fn get_file_path() -> utils::error::Result<PathBuf> {
+            Ok(std::env::current_exe()
+                .unknown()?
                 .parent()
-                .ok_or(CoreError::ExecutableDirectoryUnavailable)?
+                .ok_code(UtilsError::ExecutableDirectoryUnavailable)?
                 .join("preferences.json"))
         }
     }

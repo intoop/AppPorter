@@ -14,11 +14,10 @@ pub async fn program(path: &Path) -> Result<()> {
         .output()
         .await?;
     if !output.stderr.is_empty() {
-        return Err(UtilsError::ExternalCommandFailed {
-            operation: "Launching program",
-            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-        }
-        .into());
+        return UtilsError::fail_with(
+            UtilsError::ExternalCommandFailed,
+            String::from_utf8_lossy(&output.stderr),
+        );
     }
     Ok(())
 }
@@ -31,11 +30,10 @@ pub async fn folder(path: &Path) -> Result<()> {
         .output()
         .await?;
     if !output.stderr.is_empty() {
-        return Err(UtilsError::ExternalCommandFailed {
-            operation: "Opening folder",
-            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-        }
-        .into());
+        return UtilsError::fail_with(
+            UtilsError::ExternalCommandFailed,
+            String::from_utf8_lossy(&output.stderr),
+        );
     }
     Ok(())
 }
@@ -72,11 +70,10 @@ pub async fn registry(name: &str, scope: &Scope) -> Result<()> {
         .await?;
 
     if !output.status.success() {
-        return Err(UtilsError::ExternalCommandFailed {
-            operation: "Opening registry",
-            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-        }
-        .into());
+        return UtilsError::fail_with(
+            UtilsError::ExternalCommandFailed,
+            String::from_utf8_lossy(&output.stderr),
+        );
     }
     Ok(())
 }
@@ -102,17 +99,14 @@ pub async fn program_from_archive(
     let exe_full_path = temp_dir.join(executable_path.replace('/', "\\"));
 
     if !exe_full_path.exists() {
-        return Err(UtilsError::FileNotFound {
-            path: exe_full_path,
-        }
-        .into());
+        return UtilsError::FileNotFound.log();
     }
 
     let output = Command::new(&exe_full_path)
         .current_dir(
             exe_full_path
                 .parent()
-                .ok_or(UtilsError::ParentDirectoryUnavailable)?,
+                .ok_code(UtilsError::ParentDirectoryUnavailable)?,
         )
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -125,10 +119,9 @@ pub async fn program_from_archive(
     if output.stderr.is_empty() {
         Ok(())
     } else {
-        Err(UtilsError::ExternalCommandFailed {
-            operation: "Running installer",
-            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-        }
-        .into())
+        UtilsError::fail_with(
+            UtilsError::ExternalCommandFailed,
+            String::from_utf8_lossy(&output.stderr),
+        )
     }
 }

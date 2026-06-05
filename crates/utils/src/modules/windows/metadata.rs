@@ -20,15 +20,10 @@ pub async fn get(file_path: &str) -> Result<ExeDetails> {
     let file = Path::new(&file_path);
 
     if !file.exists() {
-        return Err(UtilsError::FileNotFound {
-            path: file.to_path_buf(),
-        }
-        .into());
+        return UtilsError::FileNotFound.log();
     }
 
-    let raw_icon = get_icon(file_path, 64).map_err(|error| UtilsError::IconExtractionFailed {
-        details: format!("{error:?}"),
-    })?;
+    let raw_icon = get_icon(file_path, 64).code(UtilsError::IconExtractionFailed)?;
     let icon = format!("data:image/png;base64,{}", STANDARD.encode(&raw_icon));
 
     let safe_path_for_ps = file_path.replace('\'', "''");
@@ -68,11 +63,10 @@ pub async fn get(file_path: &str) -> Result<ExeDetails> {
         .await?;
 
     if !output.status.success() {
-        return Err(UtilsError::ExternalCommandFailed {
-            operation: "Reading executable metadata with PowerShell",
-            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-        }
-        .into());
+        return UtilsError::fail_with(
+            UtilsError::ExternalCommandFailed,
+            String::from_utf8_lossy(&output.stderr),
+        );
     }
 
     let output_str = String::from_utf8_lossy(&output.stdout);

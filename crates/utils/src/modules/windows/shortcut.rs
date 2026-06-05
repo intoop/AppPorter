@@ -26,13 +26,13 @@ pub fn create(
 
     let parent = target_path
         .parent()
-        .ok_or(UtilsError::ParentDirectoryUnavailable)?;
-    let parent_str = parent.to_str().ok_or(UtilsError::InvalidUtf8)?;
+        .ok_code(UtilsError::ParentDirectoryUnavailable)?;
+    let parent_str = parent.to_str().ok_code(UtilsError::InvalidUtf8)?;
     shell_link.set_working_dir(Some(parent_str.to_owned()));
     let file_name = target_path
         .file_name()
-        .ok_or(UtilsError::FileNameUnavailable)?;
-    let file_name_str = file_name.to_str().ok_or(UtilsError::InvalidUtf8)?;
+        .ok_code(UtilsError::FileNameUnavailable)?;
+    let file_name_str = file_name.to_str().ok_code(UtilsError::InvalidUtf8)?;
     shell_link.set_relative_path(Some(format!("./{file_name_str}")));
 
     if let Some(shortcut_icon_path) = shortcut_icon_path {

@@ -11,7 +11,7 @@ pub fn get_debug() -> bool {
 
 #[tracing::instrument(err)]
 pub fn get_elevated() -> Result<bool> {
-    Ok(is_elevated()?)
+    is_elevated().unknown()
 }
 
 #[must_use]
@@ -40,15 +40,14 @@ pub async fn get_user_sid() -> Result<String> {
         .await?;
 
     if !output.status.success() {
-        return Err(UtilsError::ExternalCommandFailed {
-            operation: "Reading SID",
-            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-        }
-        .into());
+        return UtilsError::fail_with(
+            UtilsError::ExternalCommandFailed,
+            String::from_utf8_lossy(&output.stderr),
+        );
     }
     let sid = String::from_utf8_lossy(&output.stdout).trim().to_owned();
     if sid.is_empty() {
-        return Err(UtilsError::SidOutputInvalid.into());
+        return UtilsError::SidOutputInvalid.log();
     }
     Ok(sid)
 }
@@ -70,7 +69,7 @@ pub fn get_disk_list() -> Result<Vec<Disk>> {
 
     let disks = Disks::new_with_refreshed_list();
     if disks.is_empty() {
-        return Err(UtilsError::NoDisksDetected.into());
+        return UtilsError::NoDisksDetected.log();
     }
     for disk in &disks {
         result.push(Disk {

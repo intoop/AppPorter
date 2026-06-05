@@ -33,13 +33,13 @@ macro_rules! impl_map_command_error {
         $(
             impl<T> MapCommandError<T> for std::result::Result<T, $error> {
                 fn e(self) -> CommandResult<T> {
-                    self.map_err(|error| Box::new(CommandError::from_error(error)))
+                    self.map_err(CommandError::from_error)
                 }
             }
         )*
     };
 }
-impl_map_command_error!();
+impl_map_command_error!(appporter_utils::error::UtilsError);
 
 impl<T> MapCommandError<T> for std::result::Result<T, anyhow::Error> {
     fn e(self) -> CommandResult<T> {

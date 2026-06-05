@@ -13,7 +13,7 @@ mod modules {
     #[cfg(windows)]
     pub mod windows;
 }
-pub(crate) mod error;
+pub mod error;
 pub(crate) mod prelude;
 
 pub use modules::*;
