@@ -4,8 +4,6 @@ mod commands;
 pub(crate) mod error;
 pub(crate) mod prelude;
 
-#[cfg(windows)]
-use appporter_app::integration::windows::theme;
 use appporter_app::settings;
 use appporter_utils::config_file::ConfigFile as _;
 use prelude::*;
@@ -24,7 +22,7 @@ async fn main() -> TauriAppResult<()> {
     if let Err(e) = run().await {
         tracing::error!(error = %e, "application error");
 
-        if let Err(err) = app::integration::exit(1).await {
+        if let Err(err) = app::exit(1).await {
             tracing::error!(error = %err, "failed to exit application");
         }
     }
@@ -87,7 +85,7 @@ async fn run() -> TauriAppResult<()> {
                 }
             });
 
-            tokio::spawn(app::integration::cli(app_handle.clone()));
+            tokio::spawn(app::cli(app_handle.clone()));
 
             let window = app
                 .get_webview_window("main")
@@ -109,7 +107,10 @@ async fn run() -> TauriAppResult<()> {
                         }
                     });
 
-                    theme::init_theme(native.0, OptionalSender(Some(tx)));
+                    appporter_app::integration::windows::theme::init_theme(
+                        native.0,
+                        OptionalSender(Some(tx)),
+                    );
                 }
             }
 
@@ -124,7 +125,7 @@ async fn run() -> TauriAppResult<()> {
         })
         .plugin(tauri_plugin_single_instance::init(move |app, args, _| {
             tokio::spawn(async move {
-                if let Err(err) = appporter_app::integration::cli::CHANNEL.0.send(args) {
+                if let Err(err) = appporter_app::cli::CHANNEL.0.send(args) {
                     tracing::error!(error = %err, "failed to send args");
                 }
             });

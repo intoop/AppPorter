@@ -5,7 +5,7 @@ use utils::{
     error::{OptionUtilsError, UtilsError},
 };
 
-use crate::{modules::integration, prelude::*};
+use crate::prelude::*;
 
 #[derive(Debug, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -56,8 +56,8 @@ impl Settings {
         #[cfg(windows)]
         {
             settings.run_as_admin =
-                integration::windows::elevate::check_run_as_admin(&get_user_sid().await?)?;
-            settings.context_menu = integration::windows::context_menu::check_and_fix()?;
+                utils::windows::elevate::check_run_as_admin(&get_user_sid().await?)?;
+            settings.context_menu = crate::windows::context_menu::check_and_fix()?;
         }
 
         settings.save().await?;
