@@ -39,7 +39,11 @@ macro_rules! impl_map_command_error {
         )*
     };
 }
-impl_map_command_error!(appporter_utils::error::UtilsError);
+impl_map_command_error!(
+    appporter_app::error::AppError,
+    appporter_core::error::CoreError,
+    appporter_utils::error::UtilsError,
+);
 
 impl<T> MapCommandError<T> for std::result::Result<T, anyhow::Error> {
     fn e(self) -> CommandResult<T> {

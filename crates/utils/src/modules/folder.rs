@@ -29,7 +29,9 @@ pub async fn r#move(src: &Path, dst: &Path, tx: &OptionalSender<f64>) -> Result<
             dst: dst.to_path_buf(),
         })
     } else {
-        let dst_parent_path = dst.parent().ok_code(UtilsError::ParentDirectoryUnavailable)?;
+        let dst_parent_path = dst
+            .parent()
+            .ok_code(UtilsError::ParentDirectoryUnavailable)?;
         std::fs::create_dir_all(dst_parent_path)?;
         let temp_dir = tempfile::TempDir::new_in(dst_parent_path)?;
         let src_c = src.to_path_buf();
@@ -90,7 +92,9 @@ pub struct CopyHandle {
 
 #[tracing::instrument(skip(tx), err)]
 pub async fn copy(src: &Path, dst: &Path, tx: &OptionalSender<f64>) -> Result<CopyHandle> {
-    let parent_path = dst.parent().ok_code(UtilsError::ParentDirectoryUnavailable)?;
+    let parent_path = dst
+        .parent()
+        .ok_code(UtilsError::ParentDirectoryUnavailable)?;
     tokio::fs::create_dir_all(parent_path).await?;
     let temp_dir = tempfile::TempDir::new_in(parent_path)?;
     let src_c = src.to_path_buf();

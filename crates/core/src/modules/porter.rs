@@ -121,7 +121,7 @@ mod inner {
             let exe_parent = std::env::current_exe()?
                 .parent()
                 .map(Path::to_path_buf)
-                .ok_or(CoreError::ExecutableDirectoryUnavailable)?;
+                .ok_code(CoreError::ExecutableDirectoryUnavailable)?;
 
             let mut candidates = vec![exe_parent.join("porters")];
 
@@ -158,9 +158,7 @@ mod inner {
                     let entries_value = ctx.e(ns.get("entries"))?;
                     let entries: Entries = rquickjs_serde::from_value(entries_value)?;
 
-                    Ok::<(String, Metadata, Entries), anyhow::Error>((
-                        identifier, metadata, entries,
-                    ))
+                    Ok::<(String, Metadata, Entries), CoreError>((identifier, metadata, entries))
                 })
             })
             .await?;

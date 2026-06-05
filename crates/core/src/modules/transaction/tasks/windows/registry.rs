@@ -48,8 +48,8 @@ impl KeyPath {
         let scope = self.scope();
 
         match scope {
-            Scope::CurrentUser => Ok(CURRENT_USER.create(&path)?),
-            Scope::AllUsers => Ok(LOCAL_MACHINE.create(&path)?),
+            Scope::CurrentUser => CURRENT_USER.create(&path).unknown(),
+            Scope::AllUsers => LOCAL_MACHINE.create(&path).unknown(),
         }
     }
 }
@@ -111,7 +111,7 @@ impl Handle for CreateHandle {
         let key = key_path.create()?;
 
         for (k, v) in value {
-            key.set_string(&k, &v)?;
+            key.set_string(&k, &v).unknown()?;
         }
         Ok(())
     }
@@ -167,7 +167,7 @@ impl Handle for CreateInverseHandle {
             let key = self.key_path.create()?;
             for (k, v) in self.old_values {
                 if let Some(val) = v {
-                    key.set_string(&k, &val)?;
+                    key.set_string(&k, &val).unknown()?;
                 } else {
                     let _ = key.remove_value(&k);
                 }
@@ -177,7 +177,8 @@ impl Handle for CreateInverseHandle {
             match self.key_path.scope() {
                 Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
                 Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
-            }?;
+            }
+            .unknown()?;
         }
         Ok(())
     }
@@ -241,7 +242,8 @@ impl Handle for RemoveHandle {
         match key_path.scope() {
             Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
             Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
-        }?;
+        }
+        .unknown()?;
         Ok(())
     }
 }

@@ -22,7 +22,7 @@ pub fn export() {
 
     let functions = crate::porter::helpers::porter_helpers_specta(&mut types);
 
-    export_functions_to_dts(&functions, "./porters/types/generated-helpers.d.ts").unwrap();
+    export_functions_to_dts(&functions, "./porters/types/generated-helpers.d.ts");
 
     format("./porters/types/generated-types.d.ts");
     format("./porters/types/generated-helpers.d.ts");
@@ -41,10 +41,7 @@ fn format(path: &str) {
         .unwrap();
 }
 
-fn export_functions_to_dts<P: AsRef<std::path::Path>>(
-    functions: &[Function],
-    output_path: P,
-) -> anyhow::Result<()> {
+fn export_functions_to_dts<P: AsRef<std::path::Path>>(functions: &[Function], output_path: P) {
     let mut content = String::new();
 
     for function in functions {
@@ -57,11 +54,10 @@ fn export_functions_to_dts<P: AsRef<std::path::Path>>(
         .create(true)
         .write(true)
         .truncate(true)
-        .open(output_path)?;
+        .open(output_path)
+        .unwrap();
 
-    file.write_all(content.as_bytes())?;
-
-    Ok(())
+    file.write_all(content.as_bytes()).unwrap();
 }
 
 fn function_to_ts(func: &Function) -> String {

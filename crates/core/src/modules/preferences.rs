@@ -1,10 +1,12 @@
 pub use inner::Preferences;
 
 mod inner {
-    use utils::config_file::ConfigFile;
-    use utils::error::{MapUtilsError as _, OptionUtilsError as _, UtilsError};
     #[cfg(windows)]
     use utils::windows::system_info::get_system_drive_letter;
+    use utils::{
+        config_file::ConfigFile,
+        error::{OptionUtilsError, UtilsError},
+    };
 
     use crate::prelude::*;
 
@@ -17,11 +19,13 @@ mod inner {
     #[async_trait]
     impl ConfigFile for Preferences {
         fn get_file_path() -> utils::error::Result<PathBuf> {
-            Ok(std::env::current_exe()
-                .unknown()?
-                .parent()
-                .ok_code(UtilsError::ExecutableDirectoryUnavailable)?
-                .join("preferences.json"))
+            let exe_path = utils::error::MapUtilsError::unknown(std::env::current_exe())?;
+            let exe_dir = OptionUtilsError::ok_code(
+                exe_path.parent(),
+                UtilsError::ExecutableDirectoryUnavailable,
+            )?;
+
+            Ok(exe_dir.join("preferences.json"))
         }
     }
 

@@ -109,13 +109,12 @@ dependencies = [
 name = "appporter-app"
 version = "0.4.0"
 dependencies = [
- "anyhow",
  "appporter-utils",
  "async-trait",
  "once_cell",
  "serde",
+ "serde_json",
  "specta",
- "thiserror 2.0.18",
  "tokio",
  "tracing",
  "windows 0.62.2",
@@ -126,7 +125,6 @@ dependencies = [
 name = "appporter-core"
 version = "0.4.0"
 dependencies = [
- "anyhow",
  "appporter-utils",
  "async-trait",
  "chrono",
@@ -138,7 +136,6 @@ dependencies = [
  "specta",
  "specta-typescript",
  "sqlx",
- "thiserror 2.0.18",
  "tokio",
  "tracing",
  "windows-registry",

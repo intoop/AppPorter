@@ -39,7 +39,7 @@ impl PorterDatabase {
         let exe_dir = exe_path
             .parent()
             .map(Path::to_path_buf)
-            .ok_or(CoreError::ExecutableDirectoryUnavailable)?;
+            .ok_code(CoreError::ExecutableDirectoryUnavailable)?;
         let db_path = exe_dir.join("porter_index.db");
 
         let opt = sqlx::sqlite::SqliteConnectOptions::new()
@@ -118,11 +118,7 @@ impl PorterDatabase {
     }
 
     async fn index_porter(&self, file_path: &Path) -> Result<()> {
-        let file_path_str = file_path
-            .to_str()
-            .ok_or_else(|| CoreError::InvalidUtf8Path {
-                path: file_path.to_path_buf(),
-            })?;
+        let file_path_str = file_path.to_str().ok_code(CoreError::InvalidUtf8Path)?;
 
         let metadata_result = std::fs::metadata(file_path)?;
         let last_modified: i64 = metadata_result
@@ -197,7 +193,7 @@ impl PorterDatabase {
         .bind(identifier)
         .fetch_optional(&self.pool)
         .await
-        .map_err(Into::into)
+        .unknown()
     }
 
     #[tracing::instrument(skip(self), err)]
@@ -207,7 +203,7 @@ impl PorterDatabase {
         )
         .fetch_all(&self.pool)
         .await
-        .map_err(Into::into)
+        .unknown()
     }
 
     #[tracing::instrument(skip(self), err)]
@@ -216,9 +212,7 @@ impl PorterDatabase {
             .bind(identifier)
             .fetch_optional(&self.pool)
             .await?
-            .map(|(entries_json,)| {
-                serde_json::from_str::<Entries>(&entries_json).map_err(Into::into)
-            })
+            .map(|(entries_json,)| serde_json::from_str::<Entries>(&entries_json).unknown())
             .transpose()
     }
 

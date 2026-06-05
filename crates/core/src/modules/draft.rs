@@ -75,7 +75,7 @@ mod inner {
 
                     let config_state: ConfigState = rquickjs_serde::from_value(value)?;
 
-                    Ok::<ConfigState, anyhow::Error>(config_state)
+                    Ok::<ConfigState, CoreError>(config_state)
                 })
             })
             .await?;
@@ -171,7 +171,7 @@ mod inner {
                         }
                     };
 
-                    Ok::<Operation, anyhow::Error>(operation)
+                    Ok::<Operation, CoreError>(operation)
                 })
             })
             .await?;

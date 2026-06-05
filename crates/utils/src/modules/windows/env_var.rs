@@ -32,10 +32,8 @@ pub fn delete(scope: &Scope, var: &str) -> Result<()> {
 fn resolve_scope(scope: Scope) -> Result<Key> {
     Ok(match scope {
         Scope::CurrentUser => CURRENT_USER.create("Environment").unknown()?,
-        Scope::AllUsers => {
-            LOCAL_MACHINE
-                .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
-                .unknown()?
-        }
+        Scope::AllUsers => LOCAL_MACHINE
+            .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
+            .unknown()?,
     })
 }

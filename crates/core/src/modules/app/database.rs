@@ -58,7 +58,7 @@ impl AppDatabase {
         let exe_dir = exe_path
             .parent()
             .map(Path::to_path_buf)
-            .ok_or(CoreError::ExecutableDirectoryUnavailable)?;
+            .ok_code(CoreError::ExecutableDirectoryUnavailable)?;
         let db_path = exe_dir.join("app_data.db");
 
         let options = sqlx::sqlite::SqliteConnectOptions::new()
@@ -161,7 +161,7 @@ impl AppDatabase {
             .bind(app_id)
             .fetch_optional(&self.pool)
             .await
-            .map_err(Into::into)
+            .unknown()
     }
 
     #[tracing::instrument(skip(self), err)]
@@ -169,7 +169,7 @@ impl AppDatabase {
         query_as::<_, App>("SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM apps")
             .fetch_all(&self.pool)
             .await
-            .map_err(Into::into)
+            .unknown()
     }
 
     #[tracing::instrument(skip(self), err)]
@@ -180,7 +180,7 @@ impl AppDatabase {
             .bind(porter_identifier)
             .fetch_all(&self.pool)
             .await
-            .map_err(Into::into)
+            .unknown()
     }
 
     #[tracing::instrument(skip(self), err)]

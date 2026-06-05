@@ -5,12 +5,10 @@ use crate::prelude::*;
 const SUPPORTED_EXTENSIONS: [&str; 8] = ["zip", "7z", "rar", "tar", "gz", "bz2", "xz", "cab"];
 
 fn get_app_path() -> Result<String> {
-    let app_path = std::env::current_exe()?;
+    let app_path = std::env::current_exe().unknown()?;
     Ok(app_path
         .to_str()
-        .ok_or_else(|| AppError::InvalidUtf8Path {
-            path: app_path.clone(),
-        })?
+        .ok_code(AppError::InvalidUtf8Path)?
         .to_owned())
 }
 
@@ -22,14 +20,18 @@ pub fn register() -> Result<()> {
         let base_path =
             format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
 
-        let shell_key = CURRENT_USER.create(&base_path)?;
-        shell_key.set_string("", "Install using AppPorter")?;
-        shell_key.set_string("Icon", &app_path)?;
+        let shell_key = CURRENT_USER.create(&base_path).unknown()?;
+        shell_key
+            .set_string("", "Install using AppPorter")
+            .unknown()?;
+        shell_key.set_string("Icon", &app_path).unknown()?;
 
         let command_path = format!("{base_path}\\command");
         CURRENT_USER
-            .create(&command_path)?
-            .set_string("", format!(r#""{app_path}" preview "%1""#))?;
+            .create(&command_path)
+            .unknown()?
+            .set_string("", format!(r#""{app_path}" preview "%1""#))
+            .unknown()?;
     }
 
     Ok(())
@@ -40,7 +42,7 @@ pub fn unregister() -> Result<()> {
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
             format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
-        CURRENT_USER.remove_tree(&base_path)?;
+        CURRENT_USER.remove_tree(&base_path).unknown()?;
     }
     Ok(())
 }

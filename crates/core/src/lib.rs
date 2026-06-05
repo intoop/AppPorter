@@ -9,7 +9,7 @@ mod modules {
     pub mod preferences;
     pub(crate) mod transaction;
 }
-pub(crate) mod error;
+pub mod error;
 pub(crate) mod prelude;
 
 pub use modules::*;

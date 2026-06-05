@@ -61,14 +61,12 @@ impl JsCtxExt for Ctx<'_> {
                 let stack: String = exception.get("stack").unwrap_or_default();
 
                 if stack.is_empty() {
-                    return CoreError::JavaScriptException { name, message }.into();
+                    return CoreError::from_error(CoreError::JavaScriptException, (name, message));
                 }
-                return CoreError::JavaScriptExceptionWithStack {
-                    name,
-                    message,
-                    stack,
-                }
-                .into();
+                return CoreError::from_error(
+                    CoreError::JavaScriptException,
+                    (name, message, stack),
+                );
             }
             err.into()
         })

@@ -18,8 +18,8 @@ pub async fn elevate(revert: bool) -> Result<()> {
         $adminFlag = "~ RUNASADMIN"
         {}
         "#,
-        std::env::current_exe()?.to_string_lossy(),
-        get_user_sid().await?,
+        std::env::current_exe().unknown()?.to_string_lossy(),
+        get_user_sid().await.unknown()?,
         operation
     );
 
@@ -34,13 +34,14 @@ pub async fn elevate(revert: bool) -> Result<()> {
         ])
         .creation_flags(0x0800_0000)
         .output()
-        .await?;
+        .await
+        .unknown()?;
 
     if !output.status.success() {
-        return Err(AppError::PowerShellCommandFailed {
-            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-        }
-        .into());
+        return Err(AppError::from_error(
+            AppError::PowerShellCommandFailed,
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+        ));
     }
     Ok(())
 }
@@ -49,10 +50,14 @@ pub async fn elevate(revert: bool) -> Result<()> {
 pub fn check_run_as_admin(user_sid: &str) -> Result<bool> {
     let registry_path =
         format!(r"{user_sid}\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers");
-    let exe_path = std::env::current_exe()?.to_string_lossy().into_owned();
+    let exe_path = std::env::current_exe()
+        .unknown()?
+        .to_string_lossy()
+        .into_owned();
 
     Ok(windows_registry::USERS
-        .open(registry_path)?
+        .open(registry_path)
+        .unknown()?
         .get_string(exe_path)
         .is_ok_and(|value| value.contains("RUNASADMIN")))
 }

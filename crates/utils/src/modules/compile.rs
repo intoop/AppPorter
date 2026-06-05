@@ -22,10 +22,7 @@ pub fn to_js(ts_code: &str) -> Result<String> {
     } = Parser::new(&allocator, ts_code, source_type).parse();
 
     if !errors.is_empty() {
-        return UtilsError::fail_with(
-            UtilsError::CompilationFailed,
-            errors,
-        );
+        return UtilsError::fail_with(UtilsError::CompilationFailed, errors);
     }
 
     let semantic_return = SemanticBuilder::new()
@@ -34,10 +31,7 @@ pub fn to_js(ts_code: &str) -> Result<String> {
 
     errors.extend(semantic_return.errors);
     if !errors.is_empty() {
-        return UtilsError::fail_with(
-            UtilsError::CompilationFailed,
-            errors,
-        );
+        return UtilsError::fail_with(UtilsError::CompilationFailed, errors);
     }
 
     let transform_options = TransformOptions {
@@ -49,10 +43,7 @@ pub fn to_js(ts_code: &str) -> Result<String> {
         .build_with_scoping(semantic_return.semantic.into_scoping(), &mut program);
 
     if !transformer_return.errors.is_empty() {
-        return UtilsError::fail_with(
-            UtilsError::CompilationFailed,
-            transformer_return.errors,
-        );
+        return UtilsError::fail_with(UtilsError::CompilationFailed, transformer_return.errors);
     }
 
     let codegen_options = CodegenOptions::default();
