@@ -44,10 +44,10 @@ pub(super) fn build() -> tauri_specta::Builder<tauri::Wry> {
 #[cfg(windows)]
 pub(super) fn build() -> tauri_specta::Builder<tauri::Wry> {
     universal_commands!(
-        app::integration::windows::elevate,
-        app::integration::windows::get_accent_color,
-        app::integration::windows::register_context_menu,
-        app::integration::windows::unregister_context_menu,
+        app::windows::elevate,
+        app::windows::get_accent_color,
+        app::windows::register_context_menu,
+        app::windows::unregister_context_menu,
         utils::windows::build_file_tree,
         utils::windows::flatten_tree,
         utils::windows::get_disk_list,

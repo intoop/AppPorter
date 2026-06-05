@@ -107,10 +107,7 @@ async fn run() -> TauriAppResult<()> {
                         }
                     });
 
-                    appporter_app::integration::windows::theme::init_theme(
-                        native.0,
-                        OptionalSender(Some(tx)),
-                    );
+                    appporter_app::windows::theme::init_theme(native.0, OptionalSender(Some(tx)));
                 }
             }
 

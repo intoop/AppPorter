@@ -56,7 +56,7 @@ impl Settings {
         #[cfg(windows)]
         {
             settings.run_as_admin =
-                utils::windows::elevate::check_run_as_admin(&get_user_sid().await?)?;
+                crate::windows::elevate::check_run_as_admin(&get_user_sid().await?)?;
             settings.context_menu = crate::windows::context_menu::check_and_fix()?;
         }
 
