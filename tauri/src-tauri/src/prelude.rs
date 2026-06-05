@@ -6,5 +6,5 @@ pub(crate) use tauri::{AppHandle, Emitter, command};
 
 pub(crate) use crate::{
     commands::{forward_channel, forward_channel_with_name},
-    error::CommandResult,
+    error::{CommandResult, next_trace_id},
 };

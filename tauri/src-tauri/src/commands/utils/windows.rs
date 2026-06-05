@@ -4,14 +4,14 @@ use crate::prelude::*;
 
 #[command(async)]
 #[specta]
-#[tracing::instrument(err)]
+#[tracing::instrument(err, fields(trace_id = next_trace_id()))]
 pub(crate) async fn get_disk_list() -> CommandResult<Vec<system_info::Disk>> {
     Ok(system_info::get_disk_list()?)
 }
 
 #[command(async)]
 #[specta]
-#[tracing::instrument(err)]
+#[tracing::instrument(err, fields(trace_id = next_trace_id()))]
 pub(crate) async fn build_file_tree(
     path: &str,
     password: Option<&str>,
@@ -21,7 +21,7 @@ pub(crate) async fn build_file_tree(
 
 #[command(async)]
 #[specta]
-#[tracing::instrument(skip(tree), err)]
+#[tracing::instrument(skip(tree), err, fields(trace_id = next_trace_id()))]
 pub(crate) fn toggle_node_expansion(
     tree: Vec<file_viewer::FileTreeNode>,
     target_key: &str,
@@ -31,7 +31,7 @@ pub(crate) fn toggle_node_expansion(
 
 #[command(async)]
 #[specta]
-#[tracing::instrument(skip(nodes), err)]
+#[tracing::instrument(skip(nodes), err, fields(trace_id = next_trace_id()))]
 pub(crate) fn flatten_tree(
     nodes: Vec<file_viewer::FileTreeNode>,
 ) -> CommandResult<Vec<file_viewer::FileTreeNode>> {
@@ -40,21 +40,21 @@ pub(crate) fn flatten_tree(
 
 #[command(async)]
 #[specta]
-#[tracing::instrument(err)]
+#[tracing::instrument(err, fields(trace_id = next_trace_id()))]
 pub(crate) async fn icon_to_base64(path: &str) -> CommandResult<String> {
     Ok(icon::into_base64(path).await?)
 }
 
 #[command(async)]
 #[specta]
-#[tracing::instrument(err)]
+#[tracing::instrument(err, fields(trace_id = next_trace_id()))]
 pub(crate) async fn get_metadata(input: &str) -> CommandResult<metadata::ExeDetails> {
     Ok(metadata::get(input).await?)
 }
 
 #[command(async)]
 #[specta]
-#[tracing::instrument(skip(app_handle), err)]
+#[tracing::instrument(skip(app_handle), err, fields(trace_id = next_trace_id()))]
 pub(crate) async fn open_program_from_archive(
     archive_path: &str,
     executable_path: &str,

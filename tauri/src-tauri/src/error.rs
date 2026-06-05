@@ -3,6 +3,14 @@ use std::fmt;
 use appporter_shared::{impl_error_code, impl_error_code_helpers};
 use serde::Serialize;
 
+pub(crate) fn next_trace_id() -> u64 {
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static NEXT_TRACE_ID: AtomicU64 = AtomicU64::new(1);
+
+    NEXT_TRACE_ID.fetch_add(1, Ordering::Relaxed)
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct CommandError {
     code: String,

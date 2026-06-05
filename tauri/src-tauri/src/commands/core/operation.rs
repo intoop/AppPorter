@@ -4,7 +4,7 @@ use crate::prelude::*;
 
 #[command(async)]
 #[specta]
-#[tracing::instrument(skip(app_handle, operation), err)]
+#[tracing::instrument(skip(app_handle, operation), err, fields(trace_id = next_trace_id()))]
 pub(crate) async fn execute_operation(
     app_handle: AppHandle,
     operation: Operation,
