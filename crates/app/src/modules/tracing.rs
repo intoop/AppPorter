@@ -11,7 +11,12 @@ pub fn init() -> Result<()> {
     let log_dir = log_dir()?;
     std::fs::create_dir_all(&log_dir).unknown()?;
 
-    let file_appender = tracing_appender::rolling::daily(&log_dir, "appporter.log");
+    let file_appender = tracing_appender::rolling::RollingFileAppender::builder()
+        .rotation(tracing_appender::rolling::Rotation::DAILY)
+        .filename_prefix("appporter")
+        .filename_suffix("log")
+        .build(&log_dir)
+        .unknown()?;
     let (file_writer, guard) = tracing_appender::non_blocking(file_appender);
 
     if LOG_GUARD.set(guard).is_err() {
