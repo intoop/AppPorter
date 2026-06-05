@@ -1,4 +1,3 @@
-
 use rquickjs::function::This;
 use serde::de::DeserializeOwned;
 use serde_json::Value as JsonValue;
