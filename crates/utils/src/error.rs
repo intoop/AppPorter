@@ -43,22 +43,27 @@ impl_error_code_helpers!(pub UtilsError, MapUtilsError, OptionUtilsError);
 impl_from_unknown!(
     UtilsError;
 
-    base64::DecodeError,
     fs_extra::error::Error,
-    goblin::error::Error,
-    image::ImageError,
-    mslnk::MSLinkError,
     rand::distr::uniform::Error,
     reqwest::Error,
     serde_json::Error,
     std::env::VarError,
     std::io::Error,
     std::path::StripPrefixError,
-    systemicons::Error,
     tempfile::PathPersistError,
     tempfile::PersistError,
     tokio::task::JoinError,
     url::ParseError,
+);
+#[cfg(windows)]
+impl_from_unknown!(
+    UtilsError;
+
+    base64::DecodeError,
+    goblin::error::Error,
+    image::ImageError,
+    mslnk::MSLinkError,
+    systemicons::Error,
 );
 
 pub type Result<T> = result::Result<T, UtilsError>;
