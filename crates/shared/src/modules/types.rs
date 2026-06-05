@@ -1,6 +1,7 @@
 use std::fmt::Display;
 
-use crate::prelude::*;
+use serde::{Deserialize, Serialize};
+use specta::Type;
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -17,4 +18,12 @@ impl Display for ExecutableType {
             ExecutableType::Cli => write!(f, "cli"),
         }
     }
+}
+
+#[cfg(windows)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Scope {
+    CurrentUser,
+    AllUsers,
 }

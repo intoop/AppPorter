@@ -1,9 +1,10 @@
+use appporter_shared::types::ExecutableType;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::Value;
 use systemicons::get_icon;
 use tokio::process::Command;
 
-use crate::{prelude::*, types::ExecutableType, windows::pe};
+use crate::{prelude::*, windows::pe};
 
 #[derive(Debug, Serialize, Type)]
 #[serde(rename_all = "camelCase")]

@@ -19,7 +19,7 @@ use crate::{
 
 #[tokio::main]
 async fn main() -> TauriAppResult<()> {
-    error::init_tracing()?;
+    appporter_app::tracing::init()?;
 
     if let Err(e) = run().await {
         tracing::error!(error = %e, "application error");

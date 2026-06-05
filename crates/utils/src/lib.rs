@@ -1,5 +1,4 @@
 mod modules {
-    pub mod channel;
     pub mod compile;
     pub mod config_file;
     pub mod download;
@@ -7,11 +6,21 @@ mod modules {
     pub mod folder;
     pub mod id;
     pub mod size;
-    pub mod types;
     pub mod validation;
 
     #[cfg(windows)]
-    pub mod windows;
+    pub mod windows {
+        pub mod archive;
+        pub mod env_var;
+        pub mod file_viewer;
+        pub mod icon;
+        pub mod metadata;
+        pub mod open;
+        pub mod path_shim;
+        pub mod pe;
+        pub mod shortcut;
+        pub mod system_info;
+    }
 }
 pub mod error;
 pub(crate) mod prelude;

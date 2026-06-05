@@ -6,13 +6,13 @@ use crate::prelude::*;
 #[command(async)]
 #[specta]
 #[tracing::instrument(err)]
-pub(crate) async fn read_settings() -> Result<Settings> {
+pub(crate) async fn read_settings() -> CommandResult<Settings> {
     Ok(Settings::read().await?)
 }
 
 #[command(async)]
 #[specta]
 #[tracing::instrument(skip(settings), err)]
-pub(crate) async fn save_settings(settings: Settings) -> Result<()> {
+pub(crate) async fn save_settings(settings: Settings) -> CommandResult<()> {
     Ok(settings.save().await?)
 }

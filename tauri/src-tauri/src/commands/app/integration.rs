@@ -8,14 +8,14 @@ use crate::prelude::*;
 #[command(async)]
 #[specta]
 #[tracing::instrument(err)]
-pub(crate) async fn exit(code: i32) -> Result<()> {
+pub(crate) async fn exit(code: i32) -> CommandResult<()> {
     Ok(exit::exit(code).await?)
 }
 
 #[command(async)]
 #[specta]
 #[tracing::instrument(skip(app_handle), err)]
-pub(crate) async fn cli(app_handle: AppHandle) -> Result<()> {
+pub(crate) async fn cli(app_handle: AppHandle) -> CommandResult<()> {
     let tx = forward_channel(app_handle).await;
     Ok(cli::cli(&tx).await?)
 }

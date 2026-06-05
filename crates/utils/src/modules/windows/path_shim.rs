@@ -1,7 +1,6 @@
-use crate::{
-    prelude::*,
-    windows::{env_var, types::Scope},
-};
+use appporter_shared::types::Scope;
+
+use crate::{prelude::*, windows::env_var};
 
 const SHIM_CLI_BIN: &[u8] = include_bytes!("../../../resources/appporter-shim-cli.exe");
 const SHIM_GUI_BIN: &[u8] = include_bytes!("../../../resources/appporter-shim-gui.exe");

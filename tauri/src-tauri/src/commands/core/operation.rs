@@ -5,7 +5,10 @@ use crate::prelude::*;
 #[command(async)]
 #[specta]
 #[tracing::instrument(skip(app_handle, operation), err)]
-pub(crate) async fn execute_operation(app_handle: AppHandle, operation: Operation) -> Result<()> {
+pub(crate) async fn execute_operation(
+    app_handle: AppHandle,
+    operation: Operation,
+) -> CommandResult<()> {
     let tx_total_progress =
         forward_channel_with_name(app_handle.clone(), "operation-total".to_owned()).await;
     let tx_stage_progress =

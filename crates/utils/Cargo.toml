@@ -9,6 +9,8 @@
     version = { workspace = true }
 
 [dependencies]
+    appporter-shared = { workspace = true }
+
     async-trait = { workspace = true }
     fs_extra = { workspace = true }
     futures-util = { workspace = true }

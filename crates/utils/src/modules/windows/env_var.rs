@@ -1,6 +1,7 @@
+use appporter_shared::types::Scope;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
-use crate::{prelude::*, windows::types::Scope};
+use crate::prelude::*;
 
 #[tracing::instrument(err)]
 pub fn read(scope: &Scope, var: &str) -> Result<String> {

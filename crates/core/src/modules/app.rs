@@ -4,7 +4,8 @@ pub use inner::{App, NewApp};
 mod database;
 
 mod inner {
-    use appporter_utils::{id, types::ExecutableType};
+    use appporter_shared::types::ExecutableType;
+    use appporter_utils::id;
 
     use crate::{prelude::*, transaction::tasks::TaskList};
 

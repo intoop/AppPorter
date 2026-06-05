@@ -83,9 +83,9 @@ version = "0.4.0"
 dependencies = [
  "appporter-app",
  "appporter-core",
+ "appporter-shared",
  "appporter-utils",
  "serde",
- "serde_json",
  "specta",
  "specta-typescript",
  "tauri",
@@ -99,23 +99,23 @@ dependencies = [
  "tauri-specta",
  "tokio",
  "tracing",
- "tracing-appender",
- "tracing-error",
- "tracing-subscriber",
 ]
 
 [[package]]
 name = "appporter-app"
 version = "0.4.0"
 dependencies = [
+ "appporter-shared",
  "appporter-utils",
  "async-trait",
  "once_cell",
  "serde",
- "serde_json",
  "specta",
  "tokio",
  "tracing",
+ "tracing-appender",
+ "tracing-error",
+ "tracing-subscriber",
  "windows 0.62.2",
  "windows-registry",
 ]
@@ -124,6 +124,7 @@ dependencies = [
 name = "appporter-core"
 version = "0.4.0"
 dependencies = [
+ "appporter-shared",
  "appporter-utils",
  "async-trait",
  "chrono",
@@ -148,9 +149,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "appporter-shared"
+version = "0.4.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "specta",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "appporter-utils"
 version = "0.4.0"
 dependencies = [
+ "appporter-shared",
  "async-trait",
  "base64 0.22.1",
  "check_elevation",
