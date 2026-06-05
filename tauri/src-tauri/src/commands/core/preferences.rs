@@ -7,12 +7,12 @@ use crate::prelude::*;
 #[specta]
 #[tracing::instrument(err)]
 pub(crate) async fn read_preferences() -> Result<Preferences> {
-    Preferences::read().await.e()
+    Ok(Preferences::read().await?)
 }
 
 #[command(async)]
 #[specta]
 #[tracing::instrument(skip(preferences), err)]
 pub(crate) async fn save_preferences(preferences: Preferences) -> Result<()> {
-    preferences.save().await.e()
+    Ok(preferences.save().await?)
 }

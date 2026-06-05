@@ -9,7 +9,7 @@ use crate::prelude::*;
 #[specta]
 #[tracing::instrument(err)]
 pub(crate) async fn exit(code: i32) -> Result<()> {
-    exit::exit(code).await.e()
+    Ok(exit::exit(code).await?)
 }
 
 #[command(async)]
@@ -17,5 +17,5 @@ pub(crate) async fn exit(code: i32) -> Result<()> {
 #[tracing::instrument(skip(app_handle), err)]
 pub(crate) async fn cli(app_handle: AppHandle) -> Result<()> {
     let tx = forward_channel(app_handle).await;
-    cli::cli(&tx).await.e()
+    Ok(cli::cli(&tx).await?)
 }

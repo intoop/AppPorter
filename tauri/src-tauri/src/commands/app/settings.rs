@@ -7,12 +7,12 @@ use crate::prelude::*;
 #[specta]
 #[tracing::instrument(err)]
 pub(crate) async fn read_settings() -> Result<Settings> {
-    Settings::read().await.e()
+    Ok(Settings::read().await?)
 }
 
 #[command(async)]
 #[specta]
 #[tracing::instrument(skip(settings), err)]
 pub(crate) async fn save_settings(settings: Settings) -> Result<()> {
-    settings.save().await.e()
+    Ok(settings.save().await?)
 }

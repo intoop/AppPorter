@@ -12,13 +12,14 @@ use prelude::*;
 use tauri::Manager as _;
 use tauri_plugin_autostart::ManagerExt as _;
 
-use crate::{commands::app, error::TauriAppError};
+use crate::{
+    commands::app,
+    error::{MapTauriAppError as _, OptionTauriAppError as _, TauriAppError, TauriAppResult},
+};
 
 #[tokio::main]
-async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
-    if let Err(err) = error::init_tracing() {
-        return Err(err.into());
-    }
+async fn main() -> TauriAppResult<()> {
+    error::init_tracing()?;
 
     if let Err(e) = run().await {
         tracing::error!(error = %e, "application error");
@@ -31,7 +32,7 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-async fn run() -> anyhow::Result<()> {
+async fn run() -> TauriAppResult<()> {
     if let Err(err) = settings::Settings::initialize().await {
         tracing::error!(error = %err, "failed to initialize settings");
     }
@@ -90,7 +91,7 @@ async fn run() -> anyhow::Result<()> {
 
             let window = app
                 .get_webview_window("main")
-                .ok_or(TauriAppError::MainWindowNotFound)?;
+                .ok_code(TauriAppError::MainWindowNotFound)?;
 
             #[cfg(windows)]
             {
@@ -148,6 +149,7 @@ async fn run() -> anyhow::Result<()> {
             Some(vec!["--silent"]),
         ))
         .plugin(tauri_plugin_window_state::Builder::default().build())
-        .run(tauri::generate_context!())?;
+        .run(tauri::generate_context!())
+        .unknown()?;
     Ok(())
 }

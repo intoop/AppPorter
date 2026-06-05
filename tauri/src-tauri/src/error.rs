@@ -1,55 +1,49 @@
-use std::sync::OnceLock;
+use std::{fmt, sync::OnceLock};
 
+use serde::Serialize;
 use tracing_error::ErrorLayer;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt as _, util::SubscriberInitExt as _};
 
 use crate::prelude::*;
 
-#[derive(Debug, Error)]
-pub(crate) enum CommandError {
-    #[error("{0}")]
-    Anyhow(anyhow::Error),
-    #[error("{0}")]
-    Error(#[source] Box<dyn std::error::Error + Send + Sync>),
-}
-
-pub(crate) type CommandResult<T> = std::result::Result<T, CommandError>;
-
-pub(crate) trait MapCommandError<T> {
-    fn e(self) -> CommandResult<T>;
+#[derive(Debug, Clone)]
+pub(crate) struct CommandError {
+    code: String,
 }
 
 impl CommandError {
-    pub(crate) fn from_error<E>(error: E) -> Self
-    where
-        E: std::error::Error + Send + Sync + 'static,
-    {
-        Self::Error(Box::new(error))
+    fn from_code(code: impl Into<String>) -> Self {
+        Self { code: code.into() }
     }
 }
 
-macro_rules! impl_map_command_error {
+macro_rules! impl_from_command_error {
     ($($error:ty),* $(,)?) => {
         $(
-            impl<T> MapCommandError<T> for std::result::Result<T, $error> {
-                fn e(self) -> CommandResult<T> {
-                    self.map_err(CommandError::from_error)
+            impl From<$error> for CommandError {
+                fn from(error: $error) -> Self {
+                    Self::from_code(error.to_string())
                 }
             }
         )*
     };
 }
-impl_map_command_error!(
+
+impl_from_command_error!(
     appporter_app::error::AppError,
     appporter_core::error::CoreError,
     appporter_utils::error::UtilsError,
 );
 
-impl<T> MapCommandError<T> for std::result::Result<T, anyhow::Error> {
-    fn e(self) -> CommandResult<T> {
-        self.map_err(CommandError::Anyhow)
+impl fmt::Display for CommandError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.code)
     }
 }
+
+impl std::error::Error for CommandError {}
+
+pub(crate) type CommandResult<T> = std::result::Result<T, CommandError>;
 
 impl specta::Type for CommandError {
     fn inline(
@@ -72,34 +66,86 @@ impl From<Box<CommandError>> for tauri::ipc::InvokeError {
     }
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub(crate) enum TauriAppError {
-    #[error("Failed to get executable directory")]
     ExecutableDirectoryNotFound,
-    #[error("Failed to get main window")]
     MainWindowNotFound,
-    #[error("Tracing has already been initialized")]
     TracingAlreadyInitialized,
+    Unknown,
 }
 
-pub(crate) fn init_tracing() -> anyhow::Result<()> {
+impl TauriAppError {
+    pub(crate) fn code(self) -> String {
+        match serde_json::to_value(self) {
+            Ok(serde_json::Value::String(code)) => code,
+            _ => "UNKNOWN".to_owned(),
+        }
+    }
+
+    pub(crate) fn from_error<E: fmt::Debug>(code: Self, error: E) -> Self {
+        tracing::error!(code = %code, error = ?error);
+        code
+    }
+}
+
+impl fmt::Display for TauriAppError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.code())
+    }
+}
+
+impl std::error::Error for TauriAppError {}
+
+pub(crate) type TauriAppResult<T> = std::result::Result<T, TauriAppError>;
+
+pub(crate) trait MapTauriAppError<T> {
+    fn code(self, code: TauriAppError) -> TauriAppResult<T>;
+    fn unknown(self) -> TauriAppResult<T>;
+}
+
+impl<T, E> MapTauriAppError<T> for std::result::Result<T, E>
+where
+    E: fmt::Debug,
+{
+    fn code(self, code: TauriAppError) -> TauriAppResult<T> {
+        self.map_err(|error| TauriAppError::from_error(code, error))
+    }
+
+    fn unknown(self) -> TauriAppResult<T> {
+        self.code(TauriAppError::Unknown)
+    }
+}
+
+pub(crate) trait OptionTauriAppError<T> {
+    fn ok_code(self, code: TauriAppError) -> TauriAppResult<T>;
+}
+
+impl<T> OptionTauriAppError<T> for Option<T> {
+    fn ok_code(self, code: TauriAppError) -> TauriAppResult<T> {
+        self.ok_or(code)
+    }
+}
+
+pub(crate) fn init_tracing() -> TauriAppResult<()> {
     static LOG_GUARD: OnceLock<tracing_appender::non_blocking::WorkerGuard> = OnceLock::new();
 
     let log_dir = log_dir()?;
-    std::fs::create_dir_all(&log_dir)?;
+    std::fs::create_dir_all(&log_dir).unknown()?;
 
     let file_appender = tracing_appender::rolling::daily(&log_dir, "appporter.log");
     let (file_writer, guard) = tracing_appender::non_blocking(file_appender);
 
     if LOG_GUARD.set(guard).is_err() {
-        return Err(TauriAppError::TracingAlreadyInitialized.into());
+        return Err(TauriAppError::TracingAlreadyInitialized);
     }
 
     let filter = match EnvFilter::try_from_default_env() {
         Ok(filter) => filter,
         Err(_) => EnvFilter::try_new(
             "appporter=debug,appporter_app=debug,appporter_core=debug,appporter_utils=debug,tauri=info",
-        )?,
+        )
+        .unknown()?,
     };
 
     let file_layer = tracing_subscriber::fmt::layer()
@@ -112,23 +158,25 @@ pub(crate) fn init_tracing() -> anyhow::Result<()> {
         .with(ErrorLayer::default())
         .with(file_layer)
         .with(tracing_subscriber::fmt::layer().with_writer(std::io::stderr))
-        .try_init()?;
+        .try_init()
+        .unknown()?;
 
     #[cfg(not(debug_assertions))]
     tracing_subscriber::registry()
         .with(filter)
         .with(ErrorLayer::default())
         .with(file_layer)
-        .try_init()?;
+        .try_init()
+        .unknown()?;
 
     Ok(())
 }
 
-fn log_dir() -> anyhow::Result<PathBuf> {
-    let exe_path = std::env::current_exe()?;
+fn log_dir() -> TauriAppResult<PathBuf> {
+    let exe_path = std::env::current_exe().unknown()?;
     let exe_dir = exe_path
         .parent()
-        .ok_or(TauriAppError::ExecutableDirectoryNotFound)?;
+        .ok_code(TauriAppError::ExecutableDirectoryNotFound)?;
 
     Ok(exe_dir.join("logs"))
 }

@@ -6,12 +6,12 @@ use crate::prelude::*;
 #[specta]
 #[tracing::instrument(skip(draft), err)]
 pub(crate) async fn draft_config(draft: Draft) -> Result<ConfigState> {
-    draft.config().await.e()
+    Ok(draft.config().await?)
 }
 
 #[command(async)]
 #[specta]
 #[tracing::instrument(skip(draft), err)]
 pub(crate) async fn plan_operation(draft: Draft) -> Result<Operation> {
-    draft.plan_operation().await.e()
+    Ok(draft.plan_operation().await?)
 }

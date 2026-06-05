@@ -6,26 +6,26 @@ use crate::prelude::*;
 #[specta]
 #[tracing::instrument(err)]
 pub(crate) fn register_context_menu() -> Result<()> {
-    context_menu::register().e()
+    Ok(context_menu::register()?)
 }
 
 #[command(async)]
 #[specta]
 #[tracing::instrument(err)]
 pub(crate) fn unregister_context_menu() -> Result<()> {
-    context_menu::unregister().e()
+    Ok(context_menu::unregister()?)
 }
 
 #[command(async)]
 #[specta]
 #[tracing::instrument(err)]
 pub(crate) async fn elevate(revert: bool) -> Result<()> {
-    elevate::elevate(revert).await.e()
+    Ok(elevate::elevate(revert).await?)
 }
 
 #[command(async)]
 #[specta]
 #[tracing::instrument(err)]
 pub(crate) async fn get_accent_color() -> Result<String> {
-    theme::get_accent_color().e()
+    Ok(theme::get_accent_color()?)
 }

@@ -14,6 +14,6 @@ pub(crate) async fn execute_operation(app_handle: AppHandle, operation: Operatio
 
     operation
         .execute(tx_total_progress, tx_stage_progress, tx_task_progress)
-        .await
-        .e()
+        .await?;
+    Ok(())
 }

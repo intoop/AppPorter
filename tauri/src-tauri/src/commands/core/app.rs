@@ -6,5 +6,6 @@ use crate::prelude::*;
 #[specta]
 #[tracing::instrument(err)]
 pub(crate) async fn init_app_database() -> Result<Vec<App>> {
-    AppDatabase::init().await.e()?.list_apps().await.e()
+    let app_database = AppDatabase::init().await?;
+    Ok(app_database.list_apps().await?)
 }

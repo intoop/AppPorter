@@ -81,11 +81,11 @@ checksum = "7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c"
 name = "appporter"
 version = "0.4.0"
 dependencies = [
- "anyhow",
  "appporter-app",
  "appporter-core",
  "appporter-utils",
  "serde",
+ "serde_json",
  "specta",
  "specta-typescript",
  "tauri",
@@ -97,7 +97,6 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-window-state",
  "tauri-specta",
- "thiserror 2.0.18",
  "tokio",
  "tracing",
  "tracing-appender",
