@@ -11,6 +11,7 @@
         "rust-lang.rust-analyzer",
         "svelte.svelte-vscode",
         "bradlc.vscode-tailwindcss",
-        "tauri-apps.tauri-vscode"
+        "tauri-apps.tauri-vscode",
+        "nefrob.vscode-just-syntax"
     ]
 }

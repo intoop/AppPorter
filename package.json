@@ -2,13 +2,8 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "pnpm --filter appporter dev",
-        "build": "pnpm --filter appporter build",
-        "check": "pnpm --filter appporter check",
-        "check:watch": "pnpm --filter appporter check:watch",
-        "knip": "pnpm --filter appporter knip",
         "fmt": "prettier --write .",
-        "eslint": "eslint ."
+        "lint": "eslint ."
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
