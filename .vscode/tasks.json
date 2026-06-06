@@ -14,32 +14,6 @@
             // change this to your `beforeDevCommand`:
             "command": "pnpm",
             "args": ["dev"]
-        },
-        {
-            "type": "shell",
-            "label": "Tauri Dev",
-            "command": "cargo",
-            "args": ["tauri", "dev"],
-            "group": "build",
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "panel": "dedicated",
-                "group": "build"
-            }
-        },
-        {
-            "type": "shell",
-            "label": "Tauri Build",
-            "command": "cargo",
-            "args": ["tauri", "build"],
-            "group": "build",
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "panel": "dedicated",
-                "group": "build"
-            }
         }
     ]
 }
