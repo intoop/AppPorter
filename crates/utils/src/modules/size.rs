@@ -2,31 +2,8 @@ use sysinfo::Disks;
 
 use crate::prelude::*;
 
-#[derive(Debug, Error)]
-pub enum SizeError {
-    #[error("Failed to read directory {path}")]
-    ReadDir {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to read directory entry in {path}")]
-    ReadDirEntry {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to read metadata for {path}")]
-    Metadata {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-}
-
-pub type SizeResult<T> = Result<T, SizeError>;
-
-pub fn check_disk(path: &Path, required_bytes: u64) -> SizeResult<bool> {
+#[tracing::instrument(err)]
+pub fn check_disk(path: &Path, required_bytes: u64) -> Result<bool> {
     let disks = Disks::new_with_refreshed_list();
 
     let disk = disks.iter().find(|d| path.starts_with(d.mount_point()));
@@ -39,7 +16,8 @@ pub fn check_disk(path: &Path, required_bytes: u64) -> SizeResult<bool> {
     }
 }
 
-pub async fn estimate_directory(path: &Path) -> SizeResult<u64> {
+#[tracing::instrument(err)]
+pub async fn estimate_directory(path: &Path) -> Result<u64> {
     if !path.exists() {
         return Ok(0);
     }
@@ -49,43 +27,18 @@ pub async fn estimate_directory(path: &Path) -> SizeResult<u64> {
 
     while let Some(current_path) = stack.pop() {
         if current_path.is_dir() {
-            let mut entries =
-                tokio::fs::read_dir(&current_path)
-                    .await
-                    .map_err(|source| SizeError::ReadDir {
-                        path: current_path.clone(),
-                        source,
-                    })?;
-            while let Some(entry) =
-                entries
-                    .next_entry()
-                    .await
-                    .map_err(|source| SizeError::ReadDirEntry {
-                        path: current_path.clone(),
-                        source,
-                    })?
-            {
+            let mut entries = tokio::fs::read_dir(&current_path).await?;
+            while let Some(entry) = entries.next_entry().await? {
                 let entry_path = entry.path();
                 if entry_path.is_dir() {
                     stack.push(entry_path);
                 } else {
-                    let metadata = tokio::fs::metadata(&entry_path).await.map_err(|source| {
-                        SizeError::Metadata {
-                            path: entry_path.clone(),
-                            source,
-                        }
-                    })?;
+                    let metadata = tokio::fs::metadata(&entry_path).await?;
                     total_size += metadata.len();
                 }
             }
         } else {
-            let metadata =
-                tokio::fs::metadata(&current_path)
-                    .await
-                    .map_err(|source| SizeError::Metadata {
-                        path: current_path.clone(),
-                        source,
-                    })?;
+            let metadata = tokio::fs::metadata(&current_path).await?;
             total_size += metadata.len();
         }
     }
@@ -93,7 +46,8 @@ pub async fn estimate_directory(path: &Path) -> SizeResult<u64> {
     Ok(total_size)
 }
 
-pub async fn estimate_requiring(contents_path: &Path, backup_needed: bool) -> SizeResult<u64> {
+#[tracing::instrument(err)]
+pub async fn estimate_requiring(contents_path: &Path, backup_needed: bool) -> Result<u64> {
     let contents_size = estimate_directory(contents_path).await?;
 
     let mut required = contents_size;

@@ -18,7 +18,7 @@
     data-slot="context-menu-label"
     data-inset={inset}
     class={cn(
-        "text-foreground px-2 py-1.5 text-sm font-medium data-[inset]:pl-8",
+        "text-muted-foreground px-2 py-1.5 text-xs font-medium data-inset:pl-8 data-inset:pl-8",
         className,
     )}
     {...restProps}

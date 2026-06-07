@@ -1,50 +1,26 @@
 <script lang="ts">
-    import { page } from "$app/stores";
-    import AppHeader from "$lib/components/app/Header.svelte";
-    import AppSidebar from "$lib/components/app/Sidebar.svelte";
-    import * as Sidebar from "$lib/components/ui/sidebar/index.js";
+    import AppHeader from "./Header.svelte";
+    import AppNavigation from "./NavigationBar.svelte";
     import { Toaster } from "$lib/components/ui/sonner/index.js";
     import * as Dialog from "$lib/components/ui/dialog/index.js";
     import { Button } from "$lib/components/ui/button";
-    import { env } from "$lib/stores/env";
-    import { library } from "$lib/stores/library";
     import { settings } from "$lib/stores/settings";
     import { showError } from "$lib/utils/error";
     import { applyTheme } from "$lib/utils/theme.js";
     import { listen } from "@tauri-apps/api/event";
     import { ModeWatcher } from "mode-watcher";
     import { onMount } from "svelte";
+    import Config from "$lib/features/operation/Config.svelte";
+    import Confirm from "$lib/features/operation/Confirm.svelte";
     import "../app.css";
     import { commands } from "$lib/bindings";
-    import { isInstalling } from "./install/_store";
-    import { window } from "$lib/utils";
+    import { installConfigDraft, installConfigOpen } from "$lib/stores/operation";
+    import { window } from "$lib/utils/window";
+    import { preferences } from "$lib/stores/preferences";
 
     let { children } = $props();
 
     let showCloseConfirmDialog = $state(false);
-
-    const getPageTitle = (pathname: string): string => {
-        const routeTitleMap: Record<string, string> = {
-            "/install": "Install",
-            "/install/home": "Install",
-            "/install/preview": "Preview",
-            "/install/config": "Config",
-            "/library": "Library",
-            "/library/modify/app": "App Modify",
-            "/library/modify/tool": "Tool Modify",
-            "/updates": "Updates",
-            "/settings": "Settings",
-            "/about": "About",
-        };
-
-        if (routeTitleMap[pathname]) {
-            return routeTitleMap[pathname];
-        }
-
-        return "AppPorter";
-    };
-    const currentTitle = $derived(getPageTitle($page.url.pathname));
-
     onMount(() => {
         const handleAuxClick = (event: MouseEvent) => {
             if (event.button === 1) {
@@ -61,34 +37,23 @@
         const handleRejection = (event: PromiseRejectionEvent) => {
             showError(event.reason);
         };
-        globalThis.window.addEventListener(
-            "unhandledrejection",
-            handleRejection,
-        );
+        globalThis.window.addEventListener("unhandledrejection", handleRejection);
 
         const applySystemTheme = async () => {
             const accentColor = await commands.getAccentColor();
-            if (
-                accentColor &&
-                typeof accentColor === "string" &&
-                accentColor.startsWith("#")
-            ) {
+            if (accentColor && typeof accentColor === "string" && accentColor.startsWith("#")) {
                 applyTheme(accentColor);
             }
         };
 
-        env.load();
         settings.load();
-        library.load();
+        preferences.load();
 
         applySystemTheme();
 
         const observer = new MutationObserver((mutations) => {
             mutations.forEach((mutation) => {
-                if (
-                    mutation.type === "attributes" &&
-                    mutation.attributeName === "class"
-                ) {
+                if (mutation.type === "attributes" && mutation.attributeName === "class") {
                     applySystemTheme();
                 }
             });
@@ -109,40 +74,21 @@
             unlistenThemeChange = unlisten;
         });
 
-        let unlistenCloseRequested: (() => void) | null = null;
-        window
-            .onCloseRequested(async (event) => {
-                const installing = await new Promise<boolean>((resolve) => {
-                    const unsubscribe = isInstalling.subscribe((value) => {
-                        resolve(value);
-                        unsubscribe();
-                    });
-                });
+        const init = async () => {
+            await commands.getAccentColor();
 
-                if (installing) {
-                    event.preventDefault();
-                    showCloseConfirmDialog = true;
-                }
-            })
-            .then((unlisten) => {
-                unlistenCloseRequested = unlisten;
-            });
-
-        commands.getAccentColor();
+            await commands.initAppDatabase();
+            await commands.indexPorters();
+        };
+        init();
 
         return () => {
             document.removeEventListener("auxclick", handleAuxClick);
             globalThis.window.removeEventListener("error", handleError);
-            globalThis.window.removeEventListener(
-                "unhandledrejection",
-                handleRejection,
-            );
+            globalThis.window.removeEventListener("unhandledrejection", handleRejection);
             observer.disconnect();
             if (unlistenThemeChange) {
                 unlistenThemeChange();
-            }
-            if (unlistenCloseRequested) {
-                unlistenCloseRequested();
             }
         };
     });
@@ -157,41 +103,41 @@
     }
 </script>
 
-<div class="h-screen overflow-hidden [--header-height:2.5rem]">
-    <Sidebar.Provider class="flex h-full flex-col">
-        <AppHeader />
-        <div class="flex flex-1 overflow-hidden">
-            <AppSidebar />
-            <div
-                class="bg-background flex size-full flex-col rounded-tl-lg border-t border-l"
-            >
-                <div class="border-b p-4">
-                    <h1 class="text-xl font-semibold">{currentTitle}</h1>
-                </div>
-                <main class="min-h-0 flex-1">
+<div class="h-screen overflow-hidden">
+    <div class="flex h-full flex-col">
+        <div style="-webkit-app-region: drag">
+            <AppHeader />
+            <AppNavigation />
+        </div>
+        <div class="min-h-0 flex-1 overflow-hidden">
+            <div class="bg-background flex size-full flex-col">
+                <main class="min-h-0 flex-1 overflow-auto">
                     {@render children?.()}
                 </main>
             </div>
         </div>
-    </Sidebar.Provider>
+    </div>
 </div>
+
+{#if $installConfigDraft}
+    <Config bind:open={$installConfigOpen} draft={$installConfigDraft} />
+{/if}
+
+<Confirm />
 
 <Dialog.Root bind:open={showCloseConfirmDialog}>
     <Dialog.Content>
         <Dialog.Header>
             <Dialog.Title>Installation in Progress</Dialog.Title>
             <Dialog.Description>
-                An installation is currently in progress. Are you sure you want
-                to close the application? This may cause the installation to
-                fail or leave the system in an inconsistent state.
+                An installation is currently in progress. Are you sure you want to close the
+                application? This may cause the installation to fail or leave the system in an
+                inconsistent state.
             </Dialog.Description>
         </Dialog.Header>
         <div class="flex justify-end gap-2">
-            <Button variant="outline" onclick={handleCancelClose}>Cancel</Button
-            >
-            <Button variant="destructive" onclick={handleForceClose}
-                >Force Close</Button
-            >
+            <Button variant="outline" onclick={handleCancelClose}>Cancel</Button>
+            <Button variant="destructive" onclick={handleForceClose}>Force Close</Button>
         </div>
     </Dialog.Content>
 </Dialog.Root>

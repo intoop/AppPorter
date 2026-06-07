@@ -12,19 +12,20 @@
     appporter-shared = { workspace = true }
     appporter-utils = { workspace = true }
 
-    anyhow = { workspace = true }
     async-trait = { workspace = true }
     chrono = { workspace = true }
-    dirs = { workspace = true }
-    mslnk = { workspace = true }
-    reqwest = { workspace = true }
+    rquickjs = { workspace = true }
+    rquickjs-serde = { workspace = true }
     serde = { workspace = true }
     serde_json = { workspace = true }
-    sha2 = { workspace = true }
     specta = { workspace = true }
-    thiserror = { workspace = true }
+    specta-typescript = { workspace = true }
+    sqlx = { workspace = true }
     tokio = { workspace = true }
-    uuid = { workspace = true }
+    tracing = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+    dirs = { workspace = true }
     windows-registry = { workspace = true }
 
 [lints]

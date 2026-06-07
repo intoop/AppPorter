@@ -2,5 +2,5 @@ import { redirect } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = () => {
-    throw redirect(301, "/install/home");
+    throw redirect(301, "/home");
 };

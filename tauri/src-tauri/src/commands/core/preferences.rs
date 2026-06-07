@@ -5,12 +5,14 @@ use crate::prelude::*;
 
 #[command(async)]
 #[specta]
-pub(crate) async fn read_preferences() -> Result<Preferences> {
-    Preferences::read().await.map_cmd_err()
+#[tracing::instrument(err, fields(trace_id = next_trace_id()))]
+pub(crate) async fn read_preferences() -> CommandResult<Preferences> {
+    Ok(Preferences::read().await?)
 }
 
 #[command(async)]
 #[specta]
-pub(crate) async fn save_preferences(preferences: Preferences) -> Result<()> {
-    preferences.save().await.map_cmd_err()
+#[tracing::instrument(skip(preferences), err, fields(trace_id = next_trace_id()))]
+pub(crate) async fn save_preferences(preferences: Preferences) -> CommandResult<()> {
+    Ok(preferences.save().await?)
 }

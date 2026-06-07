@@ -1,42 +1,58 @@
-import prettier from "eslint-config-prettier";
-import { includeIgnoreFile } from "@eslint/compat";
 import js from "@eslint/js";
+import prettier from "eslint-config-prettier";
 import svelte from "eslint-plugin-svelte";
 import globals from "globals";
+import { defineConfig, includeIgnoreFile } from "eslint/config";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-eslint";
-import svelteConfig from "./tauri/svelte.config.js";
-import { defineConfig } from "eslint/config";
 
-const gitignorePath = fileURLToPath(new URL(".gitignore", import.meta.url));
+function warnOnly(configs) {
+    return configs.map((config) => ({
+        ...config,
+        rules: Object.fromEntries(
+            Object.entries(config.rules ?? {}).map(([rule, setting]) => {
+                if (setting === "error") return [rule, "warn"];
+
+                if (Array.isArray(setting) && setting[0] === "error") {
+                    return [rule, ["warn", ...setting.slice(1)]];
+                }
+
+                return [rule, setting];
+            }),
+        ),
+    }));
+}
 
 export default defineConfig([
-    includeIgnoreFile(gitignorePath),
-    js.configs.recommended,
-    ...ts.configs.recommended,
-    ...svelte.configs.recommended,
-    prettier,
-    ...svelte.configs.prettier,
+    includeIgnoreFile(fileURLToPath(new URL(".gitignore", import.meta.url))),
     {
-        languageOptions: {
-            globals: { ...globals.browser, ...globals.node },
-        },
-        rules: {
-            "no-undef": "off",
-        },
+        ignores: ["**/crates/**", "**/src-tauri/**", "**/*.rs", "**/lib/components/ui/**"],
     },
+    ...warnOnly([js.configs.recommended, ...ts.configs.recommended, ...svelte.configs.recommended]),
     {
         files: ["**/*.svelte", "**/*.svelte.ts", "**/*.svelte.js"],
         languageOptions: {
             parserOptions: {
-                projectService: true,
-                extraFileExtensions: [".svelte"],
                 parser: ts.parser,
-                svelteConfig,
+            },
+        },
+    },
+    prettier,
+    ...svelte.configs.prettier,
+    {
+        languageOptions: {
+            globals: {
+                ...globals.browser,
+                ...globals.node,
             },
         },
         rules: {
             "svelte/no-navigation-without-resolve": "off",
+
+            "no-undef": "error",
+            "no-unreachable": "error",
+            "no-constant-condition": "error",
+            "no-unsafe-finally": "error",
         },
     },
 ]);

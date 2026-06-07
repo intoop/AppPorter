@@ -1,30 +1,14 @@
-use appporter_utils::{config_file::ConfigFile, env::Env};
-
-use crate::{
-    modules::integration::{self, context_menu::ContextMenuError, elevate::ElevateError},
-    prelude::*,
+#[cfg(windows)]
+use utils::windows::system_info::get_user_sid;
+use utils::{
+    config_file::ConfigFile,
+    error::{OptionUtilsError, UtilsError},
 };
 
-#[derive(Debug, Error)]
-pub enum SettingsError {
-    #[error("Failed to get config directory")]
-    NoConfigDir,
-    #[error("Failed to read settings")]
-    ReadSettings(#[source] appporter_utils::config_file::ConfigFileError),
-    #[error("Failed to read environment")]
-    ReadEnv(#[source] appporter_utils::env::EnvError),
-    #[error("Failed to check run as admin")]
-    CheckRunAsAdmin(#[source] ElevateError),
-    #[error("Failed to check context menu")]
-    CheckContextMenu(#[source] ContextMenuError),
-    #[error("Failed to save settings")]
-    SaveSettings(#[source] appporter_utils::config_file::ConfigFileError),
-}
+use crate::prelude::*;
 
-pub type SettingsResult<T> = Result<T, SettingsError>;
-
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type)]
-#[serde(default)]
+#[derive(Debug, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub first_run: bool,
     pub language: LanguageType,
@@ -38,17 +22,14 @@ pub struct Settings {
 
 #[async_trait::async_trait]
 impl ConfigFile for Settings {
-    fn get_file_path() -> Result<PathBuf, appporter_utils::config_file::ConfigFileError> {
-        let config_dir = dirs::config_dir().ok_or_else(|| {
-            appporter_utils::config_file::ConfigFileError::CreateDir {
-                path: PathBuf::from("AppPorter"),
-                source: std::io::Error::new(
-                    std::io::ErrorKind::NotFound,
-                    "Config directory not available",
-                ),
-            }
-        })?;
-        Ok(config_dir.join("AppPorter").join("settings.json"))
+    #[tracing::instrument(err)]
+    fn get_file_path() -> utils::error::Result<PathBuf> {
+        let exe_path = utils::error::MapUtilsError::unknown(std::env::current_exe())?;
+        let exe_dir = OptionUtilsError::ok_code(
+            exe_path.parent(),
+            UtilsError::ExecutableDirectoryUnavailable,
+        )?;
+        Ok(exe_dir.join("settings.json"))
     }
 }
 
@@ -68,31 +49,27 @@ impl Default for Settings {
 }
 
 impl Settings {
-    pub async fn initialize() -> SettingsResult<()> {
-        let mut settings = Settings::read()
-            .await
-            .map_err(SettingsError::ReadSettings)?;
-        let env = Env::read().await.map_err(SettingsError::ReadEnv)?;
+    #[tracing::instrument(err)]
+    pub async fn initialize() -> Result<()> {
+        let mut settings = Settings::read().await?;
 
-        settings.run_as_admin = integration::elevate::check_run_as_admin(&env.user_sid)
-            .map_err(SettingsError::CheckRunAsAdmin)?;
-        settings.context_menu =
-            integration::context_menu::check_and_fix().map_err(SettingsError::CheckContextMenu)?;
+        #[cfg(windows)]
+        {
+            settings.run_as_admin =
+                crate::windows::elevate::check_run_as_admin(&get_user_sid().await?)?;
+            settings.context_menu = crate::windows::context_menu::check_and_fix()?;
+        }
 
-        settings.save().await.map_err(SettingsError::SaveSettings)?;
+        settings.save().await?;
         Ok(())
     }
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
-#[serde(rename_all = "lowercase")]
-#[derive(Default)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub enum LanguageType {
-    #[default]
     En,
-    #[serde(rename = "zh-hans")]
     ZhHans,
-    #[serde(rename = "zh-hant")]
     ZhHant,
     Fr,
     De,
@@ -102,11 +79,9 @@ pub enum LanguageType {
     Ru,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq, Type, Copy)]
-#[serde(rename_all = "lowercase")]
-#[derive(Default)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub enum ThemeType {
-    #[default]
     System,
     Light,
     Dark,

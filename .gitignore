@@ -11,7 +11,10 @@
 !.vscode/launch.json
 !.vscode/tasks.json
 !.vscode/settings.json
+.windsurf
 .idea
+CLAUDE.md
+AGENTS.md
 
 **/target/
 **/src-tauri/gen

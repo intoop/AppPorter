@@ -1,4 +1,55 @@
 {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true,
+    "files.associations": {
+        "*.css": "tailwindcss"
+    },
+    "files.eol": "\n",
+    "files.exclude": {
+        "**/.svelte-kit": true,
+        "**/build": true,
+        "**/node_modules": true,
+        "**/src-tauri/gen": true,
+        "**/target": true
+    },
+    "js/ts.updateImportsOnFileMove.enabled": "always",
+    "npm.packageManager": "pnpm",
+    "svelte.enable-ts-plugin": true,
+    "[rust]": {
+        "editor.defaultFormatter": "rust-lang.rust-analyzer"
+    },
+    "[toml]": {
+        "editor.defaultFormatter": "tamasfe.even-better-toml"
+    },
+    "eslint.useFlatConfig": true,
     "eslint.validate": ["javascript", "typescript", "svelte"],
-    "rust-analyzer.cargo.target": "x86_64-pc-windows-msvc"
+    "evenBetterToml.formatter.alignComments": true,
+    "evenBetterToml.formatter.alignEntries": false,
+    "evenBetterToml.formatter.allowedBlankLines": 1,
+    "evenBetterToml.formatter.arrayAutoCollapse": true,
+    "evenBetterToml.formatter.arrayAutoExpand": true,
+    "evenBetterToml.formatter.arrayTrailingComma": true,
+    "evenBetterToml.formatter.columnWidth": 0,
+    "evenBetterToml.formatter.compactArrays": false,
+    "evenBetterToml.formatter.compactEntries": false,
+    "evenBetterToml.formatter.compactInlineTables": false,
+    "evenBetterToml.formatter.crlf": false,
+    "evenBetterToml.formatter.indentEntries": true,
+    "evenBetterToml.formatter.indentTables": true,
+    "evenBetterToml.formatter.inlineTableExpand": true,
+    "evenBetterToml.formatter.reorderArrays": true,
+    "evenBetterToml.formatter.reorderInlineTables": true,
+    "evenBetterToml.formatter.reorderKeys": true,
+    "evenBetterToml.formatter.trailingNewline": true,
+    "knip.configFilePath": "./tauri/knip.json",
+    "rust-analyzer.check.command": "clippy",
+    "rust-analyzer.rustfmt.extraArgs": ["+nightly"],
+    "emeraldwalk.runonsave": {
+        "commands": [
+            {
+                "match": "\\.rs$",
+                "cmd": "just fmt-rust-derives"
+            }
+        ]
+    }
 }

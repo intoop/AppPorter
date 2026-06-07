@@ -2,121 +2,214 @@ use futures_util::future::BoxFuture;
 
 use crate::prelude::*;
 
-#[derive(Debug, Error)]
-pub enum FolderError {
-    #[error("Failed to remove directory {path}")]
-    RemoveDir {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to create directory {path}")]
-    CreateDir {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to read directory {path}")]
-    ReadDir {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to read directory entry in {path}")]
-    ReadDirEntry {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to read metadata for {path}")]
-    Metadata {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("Failed to rename {from} to {to}")]
+#[derive(Debug)]
+pub enum MoveHandle {
     Rename {
-        from: PathBuf,
-        to: PathBuf,
-        #[source]
-        source: std::io::Error,
+        src: PathBuf,
+        dst: PathBuf,
     },
-    #[error("Failed to remove directory {path}")]
-    Remove {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
+    CopyRename {
+        temp_dir: tempfile::TempDir,
+        src: PathBuf,
+        dst: PathBuf,
     },
-    #[error("Failed to find executable file name")]
-    MissingExecutableName,
-    #[error("Executable {name} not found under {root}")]
-    ExecutableNotFound { name: String, root: PathBuf },
-    #[error("Failed to compute relative path for {path}")]
-    RelativePath { path: PathBuf },
-    #[error("Failed to join blocking task")]
-    Join(#[source] tokio::task::JoinError),
 }
 
-pub type FolderResult<T> = Result<T, FolderError>;
+#[tracing::instrument(skip(tx), err)]
+pub async fn r#move(src: &Path, dst: &Path, tx: &OptionalSender<f64>) -> Result<MoveHandle> {
+    let src_abs = std::fs::canonicalize(src).unwrap_or_else(|_| src.to_path_buf());
+    let dst_parent = dst
+        .parent()
+        .and_then(|p| std::fs::canonicalize(p).ok())
+        .unwrap_or_else(|| dst.to_path_buf());
 
-pub async fn clean(path: &Path) -> FolderResult<()> {
-    if path.exists() {
-        let path_clone = path.to_path_buf();
-
-        tokio::task::spawn_blocking(move || {
-            for attempt in 0..10 {
-                match std::fs::remove_dir_all(&path_clone) {
-                    Ok(()) => return Ok::<(), FolderError>(()),
-                    Err(_) if attempt < 9 => {
-                        std::thread::sleep(std::time::Duration::from_millis(100 * (attempt + 1)));
-                    }
-                    Err(e) => {
-                        return Err(FolderError::RemoveDir {
-                            path: path_clone.clone(),
-                            source: e,
-                        });
-                    }
-                }
-            }
-            Ok(())
+    if src_abs.ancestors().last() == dst_parent.ancestors().last() {
+        Ok(MoveHandle::Rename {
+            src: src.to_path_buf(),
+            dst: dst.to_path_buf(),
         })
-        .await
-        .map_err(FolderError::Join)??;
+    } else {
+        let dst_parent_path = dst
+            .parent()
+            .ok_code(UtilsError::ParentDirectoryUnavailable)?;
+        std::fs::create_dir_all(dst_parent_path)?;
+        let temp_dir = tempfile::TempDir::new_in(dst_parent_path)?;
+        let src_c = src.to_path_buf();
+        let temp_path = temp_dir.path().to_path_buf();
+        let tx_clone = tx.clone();
+        tokio::task::spawn_blocking(move || {
+            fs_extra::dir::copy_with_progress(
+                &src_c,
+                &temp_path,
+                &fs_extra::dir::CopyOptions::new().content_only(true),
+                |info| {
+                    let pct = if info.total_bytes > 0 {
+                        let ratio = u16::try_from(
+                            (u128::from(info.copied_bytes.min(info.total_bytes)) * 1000)
+                                / u128::from(info.total_bytes),
+                        )
+                        .unwrap_or(1000);
+                        f64::from(ratio) / 10.0
+                    } else {
+                        100.0_f64
+                    };
+
+                    tx_clone.send(pct);
+
+                    fs_extra::dir::TransitProcessResult::ContinueOrAbort
+                },
+            )
+        })
+        .await??;
+        Ok(MoveHandle::CopyRename {
+            temp_dir,
+            src: src.to_path_buf(),
+            dst: dst.to_path_buf(),
+        })
+    }
+}
+impl MoveHandle {
+    #[tracing::instrument(skip(self), err)]
+    pub fn commit(self) -> Result<()> {
+        match self {
+            MoveHandle::Rename { src, dst } => {
+                std::fs::rename(src, dst)?;
+            }
+            MoveHandle::CopyRename { temp_dir, src, dst } => {
+                std::fs::rename(temp_dir.path(), dst)?;
+                delete(&src)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug)]
+pub struct CopyHandle {
+    temp_dir: tempfile::TempDir,
+    dest: PathBuf,
+}
+
+#[tracing::instrument(skip(tx), err)]
+pub async fn copy(src: &Path, dst: &Path, tx: &OptionalSender<f64>) -> Result<CopyHandle> {
+    let parent_path = dst
+        .parent()
+        .ok_code(UtilsError::ParentDirectoryUnavailable)?;
+    tokio::fs::create_dir_all(parent_path).await?;
+    let temp_dir = tempfile::TempDir::new_in(parent_path)?;
+    let src_c = src.to_path_buf();
+    let temp_path = temp_dir.path().to_path_buf();
+    let tx_clone = tx.clone();
+    tokio::task::spawn_blocking(move || {
+        fs_extra::dir::copy_with_progress(
+            &src_c,
+            &temp_path,
+            &fs_extra::dir::CopyOptions::new().content_only(true),
+            |info| {
+                let pct = if info.total_bytes > 0 {
+                    let ratio = u16::try_from(
+                        (u128::from(info.copied_bytes.min(info.total_bytes)) * 1000)
+                            / u128::from(info.total_bytes),
+                    )
+                    .unwrap_or(1000);
+                    f64::from(ratio) / 10.0
+                } else {
+                    100.0_f64
+                };
+                tx_clone.send(pct);
+                fs_extra::dir::TransitProcessResult::ContinueOrAbort
+            },
+        )
+    })
+    .await??;
+
+    Ok(CopyHandle {
+        temp_dir,
+        dest: dst.to_path_buf(),
+    })
+}
+
+impl CopyHandle {
+    #[tracing::instrument(skip(self), err)]
+    pub fn commit(self) -> Result<()> {
+        if self.dest.exists() {
+            delete(&self.dest)?;
+        }
+        std::fs::rename(self.temp_dir.path(), &self.dest)?;
+        Ok(())
+    }
+}
+
+#[derive(Debug)]
+pub struct DeleteHandle {
+    pub temp_dir: tempfile::TempDir,
+    pub original_path: PathBuf,
+}
+
+#[tracing::instrument(err)]
+pub fn delete(path: &Path) -> Result<Option<DeleteHandle>> {
+    if !path.exists() {
+        return Ok(None);
     }
 
-    tokio::fs::create_dir_all(path)
-        .await
-        .map_err(|source| FolderError::CreateDir {
-            path: path.to_path_buf(),
-            source,
-        })?;
+    let parent_path = path
+        .parent()
+        .ok_code(UtilsError::ParentDirectoryUnavailable)?;
+    let file_name = path.file_name().ok_code(UtilsError::FileNameUnavailable)?;
+
+    let temp_dir = tempfile::Builder::new()
+        .prefix(".delete_")
+        .tempdir_in(parent_path)?;
+
+    let temp_path = temp_dir.path().join(file_name);
+    std::fs::rename(path, &temp_path)?;
+
+    Ok(Some(DeleteHandle {
+        temp_dir,
+        original_path: path.to_path_buf(),
+    }))
+}
+
+impl DeleteHandle {
+    #[tracing::instrument(skip(self), err)]
+    pub fn rollback(self) -> Result<()> {
+        let file_name = self
+            .original_path
+            .file_name()
+            .ok_code(UtilsError::FileNameUnavailable)?;
+        let temp_path = self.temp_dir.path().join(file_name);
+        std::fs::rename(temp_path, self.original_path)?;
+        Ok(())
+    }
+
+    #[tracing::instrument(skip(self), err)]
+    pub fn commit(self) -> Result<()> {
+        std::fs::remove_dir_all(self.temp_dir.path())?;
+        Ok(())
+    }
+}
+
+#[tracing::instrument(err)]
+pub fn clean(path: &Path) -> Result<()> {
+    if path.exists() {
+        delete(path)?;
+    }
+
+    std::fs::create_dir_all(path)?;
 
     Ok(())
 }
 
+#[tracing::instrument(skip(original_exe_path), err)]
 pub async fn flatten(
     contents_path: &Path,
     original_exe_path: Option<PathBuf>,
-) -> FolderResult<Option<PathBuf>> {
+) -> Result<Option<PathBuf>> {
     for iteration in 0..3 {
-        let mut entries =
-            tokio::fs::read_dir(contents_path)
-                .await
-                .map_err(|source| FolderError::ReadDir {
-                    path: contents_path.to_path_buf(),
-                    source,
-                })?;
+        let mut entries = tokio::fs::read_dir(contents_path).await?;
         let mut items = Vec::new();
 
-        while let Some(entry) =
-            entries
-                .next_entry()
-                .await
-                .map_err(|source| FolderError::ReadDirEntry {
-                    path: contents_path.to_path_buf(),
-                    source,
-                })?
-        {
+        while let Some(entry) = entries.next_entry().await? {
             items.push(entry.file_name().to_string_lossy().to_string());
         }
 
@@ -124,14 +217,7 @@ pub async fn flatten(
             let single_item = &items[0];
             let single_item_path = contents_path.join(single_item);
 
-            if tokio::fs::metadata(&single_item_path)
-                .await
-                .map_err(|source| FolderError::Metadata {
-                    path: single_item_path.clone(),
-                    source,
-                })?
-                .is_dir()
-            {
+            if tokio::fs::metadata(&single_item_path).await?.is_dir() {
                 let temp_dir = contents_path.join(format!("__temp_flatten_{iteration}__"));
 
                 for attempt in 0..5 {
@@ -141,30 +227,13 @@ pub async fn flatten(
                             tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
                         }
                         Err(e) => {
-                            return Err(FolderError::Rename {
-                                from: single_item_path.clone(),
-                                to: temp_dir.clone(),
-                                source: e,
-                            });
+                            return UtilsError::fail_with(UtilsError::RenameFailed, e);
                         }
                     }
                 }
 
-                let mut temp_entries = tokio::fs::read_dir(&temp_dir).await.map_err(|source| {
-                    FolderError::ReadDir {
-                        path: temp_dir.clone(),
-                        source,
-                    }
-                })?;
-                while let Some(entry) =
-                    temp_entries
-                        .next_entry()
-                        .await
-                        .map_err(|source| FolderError::ReadDirEntry {
-                            path: temp_dir.clone(),
-                            source,
-                        })?
-                {
+                let mut temp_entries = tokio::fs::read_dir(&temp_dir).await?;
+                while let Some(entry) = temp_entries.next_entry().await? {
                     let source = entry.path();
                     let target = contents_path.join(entry.file_name());
 
@@ -175,22 +244,13 @@ pub async fn flatten(
                                 tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
                             }
                             Err(e) => {
-                                return Err(FolderError::Rename {
-                                    from: source.clone(),
-                                    to: target.clone(),
-                                    source: e,
-                                });
+                                return UtilsError::fail_with(UtilsError::RenameFailed, e);
                             }
                         }
                     }
                 }
 
-                tokio::fs::remove_dir(&temp_dir)
-                    .await
-                    .map_err(|source| FolderError::Remove {
-                        path: temp_dir.clone(),
-                        source,
-                    })?;
+                tokio::fs::remove_dir(&temp_dir).await?;
             } else {
                 break;
             }
@@ -208,23 +268,17 @@ pub async fn flatten(
 
         let exe_name = exe_path
             .file_name()
-            .ok_or(FolderError::MissingExecutableName)?
+            .ok_code(UtilsError::FileNameUnavailable)?
             .to_string_lossy()
             .to_string();
 
         let actual_exe_path = find_executable(contents_path, &exe_name)
             .await?
-            .ok_or_else(|| FolderError::ExecutableNotFound {
-                name: exe_name.clone(),
-                root: contents_path.to_path_buf(),
-            })?;
+            .ok_code(UtilsError::ExecutableNotFound)?;
 
         let relative_path = actual_exe_path
             .strip_prefix(contents_path)
-            .map(Path::to_path_buf)
-            .map_err(|_| FolderError::RelativePath {
-                path: actual_exe_path.clone(),
-            })?;
+            .map(Path::to_path_buf)?;
 
         Ok(Some(relative_path))
     } else {
@@ -236,25 +290,11 @@ pub async fn flatten(
 pub fn find_executable<'a>(
     dir_path: &'a Path,
     exe_name: &'a str,
-) -> BoxFuture<'a, FolderResult<Option<PathBuf>>> {
+) -> BoxFuture<'a, Result<Option<PathBuf>>> {
     Box::pin(async move {
-        let mut entries =
-            tokio::fs::read_dir(dir_path)
-                .await
-                .map_err(|source| FolderError::ReadDir {
-                    path: dir_path.to_path_buf(),
-                    source,
-                })?;
+        let mut entries = tokio::fs::read_dir(dir_path).await?;
 
-        while let Some(entry) =
-            entries
-                .next_entry()
-                .await
-                .map_err(|source| FolderError::ReadDirEntry {
-                    path: dir_path.to_path_buf(),
-                    source,
-                })?
-        {
+        while let Some(entry) = entries.next_entry().await? {
             let path = entry.path();
             let file_name = entry.file_name().to_string_lossy().to_string();
 

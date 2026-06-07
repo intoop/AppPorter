@@ -6,41 +6,32 @@
 /** user-defined commands **/
 
 export const commands = {
-    async checkUpdates(): Promise<null> {
-        return await TAURI_INVOKE("check_updates");
+    async exportTypes(): Promise<void> {
+        await TAURI_INVOKE("export_types");
     },
-    async hasLink(url: string): Promise<boolean> {
-        return await TAURI_INVOKE("has_link", { url });
+    async initAppDatabase(): Promise<App[]> {
+        return await TAURI_INVOKE("init_app_database");
     },
-    async loadLibrary(): Promise<Library> {
-        return await TAURI_INVOKE("load_library");
+    async draftConfig(draft: Draft): Promise<ConfigState> {
+        return await TAURI_INVOKE("draft_config", { draft });
     },
-    async openAppRegistry(app: LibraryApp): Promise<null> {
-        return await TAURI_INVOKE("open_app_registry", { app });
+    async planOperation(draft: Draft): Promise<Operation> {
+        return await TAURI_INVOKE("plan_operation", { draft });
     },
-    async openApp(app: LibraryApp): Promise<null> {
-        return await TAURI_INVOKE("open_app", { app });
+    async getEntryInput(input: string): Promise<EntryInput | null> {
+        return await TAURI_INVOKE("get_entry_input", { input });
     },
-    async openContentsFolder(app: LibraryApp): Promise<null> {
-        return await TAURI_INVOKE("open_contents_folder", { app });
+    async getMatchingPorters(entryInput: EntryInput): Promise<Porter[] | null> {
+        return await TAURI_INVOKE("get_matching_porters", { entryInput });
     },
-    async install(config: InstallConfig): Promise<LibraryApp> {
-        return await TAURI_INVOKE("install", { config });
+    async indexPorters(): Promise<null> {
+        return await TAURI_INVOKE("index_porters");
     },
-    async modifyId(newLibApp: LibraryApp, id: string): Promise<null> {
-        return await TAURI_INVOKE("modify_id", { newLibApp, id });
+    async getAllPorterMetadata(): Promise<Metadata[]> {
+        return await TAURI_INVOKE("get_all_porter_metadata");
     },
-    async newInstallConfig(): Promise<InstallConfig> {
-        return await TAURI_INVOKE("new_install_config");
-    },
-    async reinstallId(id: string, source: InstallSource): Promise<null> {
-        return await TAURI_INVOKE("reinstall_id", { id, source });
-    },
-    async repairId(id: string): Promise<null> {
-        return await TAURI_INVOKE("repair_id", { id });
-    },
-    async uninstallId(id: string): Promise<null> {
-        return await TAURI_INVOKE("uninstall_id", { id });
+    async executeOperation(operation: Operation): Promise<null> {
+        return await TAURI_INVOKE("execute_operation", { operation });
     },
     async readPreferences(): Promise<Preferences> {
         return await TAURI_INVOKE("read_preferences");
@@ -51,11 +42,26 @@ export const commands = {
     async cli(): Promise<null> {
         return await TAURI_INVOKE("cli");
     },
-    async elevate(revert: boolean): Promise<null> {
-        return await TAURI_INVOKE("elevate", { revert });
-    },
     async exit(code: number): Promise<null> {
         return await TAURI_INVOKE("exit", { code });
+    },
+    async readSettings(): Promise<Settings> {
+        return await TAURI_INVOKE("read_settings");
+    },
+    async saveSettings(settings: Settings): Promise<null> {
+        return await TAURI_INVOKE("save_settings", { settings });
+    },
+    async checkUrl(urlStr: string): Promise<UrlStatus> {
+        return await TAURI_INVOKE("check_url", { urlStr });
+    },
+    async downloadFromUrl(url: string): Promise<string> {
+        return await TAURI_INVOKE("download_from_url", { url });
+    },
+    async isFile(input: string): Promise<string | null> {
+        return await TAURI_INVOKE("is_file", { input });
+    },
+    async elevate(revert: boolean): Promise<null> {
+        return await TAURI_INVOKE("elevate", { revert });
     },
     async getAccentColor(): Promise<string> {
         return await TAURI_INVOKE("get_accent_color");
@@ -66,23 +72,8 @@ export const commands = {
     async unregisterContextMenu(): Promise<null> {
         return await TAURI_INVOKE("unregister_context_menu");
     },
-    async readSettings(): Promise<Settings> {
-        return await TAURI_INVOKE("read_settings");
-    },
-    async saveSettings(settings: Settings): Promise<null> {
-        return await TAURI_INVOKE("save_settings", { settings });
-    },
-    async buildFileTree(
-        path: string,
-        password: string | null,
-    ): Promise<FileTreeNode[]> {
+    async buildFileTree(path: string, password: string | null): Promise<FileTreeNode[]> {
         return await TAURI_INVOKE("build_file_tree", { path, password });
-    },
-    async checkUrl(urlStr: string): Promise<UrlStatus> {
-        return await TAURI_INVOKE("check_url", { urlStr });
-    },
-    async downloadFromUrl(url: string): Promise<string> {
-        return await TAURI_INVOKE("download_from_url", { url });
     },
     async flattenTree(nodes: FileTreeNode[]): Promise<FileTreeNode[]> {
         return await TAURI_INVOKE("flatten_tree", { nodes });
@@ -90,19 +81,11 @@ export const commands = {
     async getDiskList(): Promise<Disk[]> {
         return await TAURI_INVOKE("get_disk_list");
     },
-    async getMetadata(input: ExePath): Promise<ExeDetails> {
+    async getMetadata(input: string): Promise<ExeDetails> {
         return await TAURI_INVOKE("get_metadata", { input });
     },
     async iconToBase64(path: string): Promise<string> {
         return await TAURI_INVOKE("icon_to_base64", { path });
-    },
-    async inferSource(
-        input: string,
-    ): Promise<[InstallSource, string | null] | null> {
-        return await TAURI_INVOKE("infer_source", { input });
-    },
-    async isFile(input: string): Promise<string | null> {
-        return await TAURI_INVOKE("is_file", { input });
     },
     async openProgramFromArchive(
         archivePath: string,
@@ -115,13 +98,7 @@ export const commands = {
             password,
         });
     },
-    async readEnv(): Promise<Env> {
-        return await TAURI_INVOKE("read_env");
-    },
-    async toggleNodeExpansion(
-        tree: FileTreeNode[],
-        targetKey: string,
-    ): Promise<FileTreeNode[]> {
+    async toggleNodeExpansion(tree: FileTreeNode[], targetKey: string): Promise<FileTreeNode[]> {
         return await TAURI_INVOKE("toggle_node_expansion", { tree, targetKey });
     },
 };
@@ -132,199 +109,250 @@ export const commands = {
 
 /** user-defined types **/
 
-export type AppConfig = {
-    custom_icon: boolean;
-    desktop_shortcut: boolean;
-    start_menu_shortcut: boolean;
-    registry_key: boolean;
-    path_entries: string[] | null;
-};
-export type AppInfo = {
+export type App = {
+    id: string;
+    createdAt: string;
+    updatedAt: string;
+    lastCheckedAt: string;
     name: string;
     icon: string | null;
     publisher: string | null;
     version: string | null;
+    porterIdentifier: string;
+    porterVersion: string;
+    entryPoints: EntryPoint[];
+    forwardTasks: Task[];
+    inverseTasks: Task[];
 };
-export type AppValidationStatus = {
-    files_exist: boolean;
-    registry_exist: boolean;
-    path_entries_exist: boolean;
-};
-export type DefaultInstallPreferences = {
-    library_path: string;
-    install_scope: InstallScope;
-    all_users: InstallOptions;
-    current_user: InstallOptions;
-};
-export type Disk = {
-    mount_point: string;
-    disk_type: string;
-    file_system: string;
-    removable: boolean;
-    available_space: bigint;
-    total_space: bigint;
-};
-export type Env = {
-    debug: boolean;
-    elevated: boolean;
-    system_drive_letter: string;
-    user_sid: string;
-    username: string;
-};
-export type ExeDetails = {
-    product_name: string;
-    version: string;
-    copyright: string;
-    icon_data_url: string;
-};
-export type ExePath = {
-    archive_path: string;
-    executable_path: string;
+export type ArchiveEntry = Record<string, never>;
+export type ArchiveEntryInput = {
+    path: string;
+    parentPath: string;
+    name: string;
     password: string | null;
 };
+export type ArchiveExtract = {
+    archivePath: string;
+    destinationPath: string;
+    password: string | null;
+};
+export type Config = Section[];
+export type ConfigResult = { state: JsonValue; config: JsonValue };
+export type ConfigState = { state: JsonValue; config: Config };
+export type DirCopy = { from: string; to: string };
+export type DirDelete = { path: string };
+export type DirEntry = Record<string, never>;
+export type DirEntryInput = { path: string; parentPath: string; name: string };
+export type DirMove = { from: string; to: string };
+export type Disk = {
+    mountPoint: string;
+    diskType: string;
+    fileSystem: string;
+    removable: boolean;
+    availableSpace: bigint;
+    totalSpace: bigint;
+};
+export type Draft =
+    | { install: InstallDraft }
+    | { uninstall: UninstallDraft }
+    | { repair: RepairDraft }
+    | { modify: ModifyDraft }
+    | { update: UpdateDraft };
+export type Entries = {
+    file: FileEntry | null;
+    dir: DirEntry | null;
+    archive: ArchiveEntry | null;
+    url: UrlEntry | null;
+    name: NameEntry | null;
+    other: OtherEntry | null;
+};
+export type EntryInput =
+    | ({ type: "file" } & FileEntryInput)
+    | ({ type: "dir" } & DirEntryInput)
+    | ({ type: "archive" } & ArchiveEntryInput)
+    | ({ type: "url" } & UrlEntryInput)
+    | ({ type: "name" } & NameEntryInput)
+    | ({ type: "other" } & OtherEntryInput);
+export type EntryPoint = { name: string; target: EntryPointTarget; isPrimary: boolean };
+export type EntryPointTarget =
+    | {
+          kind: "command";
+          command: string;
+          arguments: string[];
+          workingDirectory: string | null;
+          executableType: ExecutableType;
+      }
+    | { kind: "url"; url: string };
+export type ExeDetails = {
+    name: string;
+    version: string;
+    publisher: string;
+    icon: string;
+    executableType: ExecutableType;
+};
+export type ExecutableType = "gui" | "cli";
+export type FileCopy = { from: string; to: string };
+export type FileEntry = { supportedExtensions: string[] };
+export type FileEntryInput = { path: string; parentPath: string; name: string; extension: string };
 export type FileTreeNode = {
     key: string;
     name: string;
     path: string;
-    node_type: string;
+    nodeType: string;
     children: FileTreeNode[] | null;
     expanded: boolean;
     level: bigint;
-    has_children: boolean;
+    hasChildren: boolean;
 };
-export type InstallConfig = ({
-    id: string;
-    timestamp_add: string;
-    timestamp_update: string;
-    url: string;
-    archive_password: string | null;
-    install_scope: InstallScope;
-    exe_path: string | null;
-    info: AppInfo;
-    config: AppConfig;
-    validation_status: AppValidationStatus;
-    update_status: UpdateStatus;
-    operation_status: OperationStatus | null;
-} & {
-    library_path: string;
-    install_path: string;
-    temp_path: string;
-    backup_path: string;
-    contents_path: string;
-    full_exe_path: string | null;
-}) & { source: InstallSource };
+export type Input = { name: string; label: string; type: InputType; default: JsonValue | null };
+export type InputType =
+    | "string"
+    | "number"
+    | "bool"
+    | { select: [SelectType, string[]] }
+    | "executableType"
+    | "scope"
+    | "path";
+export type InstallDraft = {
+    porter: Porter;
+    entryInput: EntryInput | null;
+    configResult: ConfigResult | null;
+};
+export type InstallOperation = { newApp: NewApp; tasks: Task[] };
 export type InstallOptions = {
-    desktop_shortcut: boolean;
-    registry_key: boolean;
-    start_menu_shortcut: boolean;
-    path_entries: boolean;
+    installPath: string;
+    desktopShortcut: boolean;
+    registryKey: boolean;
+    startMenuShortcut: boolean;
+    pathEntries: boolean;
 };
-export type InstallScope = "current_user" | "all_users";
-export type InstallSource =
-    | { Executable: string }
-    | { Archive: SourceConfig }
-    | { Folder: SourceConfig };
-export type LanguageType =
-    | "en"
-    | "zh-hans"
-    | "zh-hant"
-    | "fr"
-    | "de"
-    | "es"
-    | "ja"
-    | "ko"
-    | "ru";
-export type Library = LibraryApp[];
-export type LibraryApp = {
-    id: string;
-    timestamp_add: string;
-    timestamp_update: string;
-    url: string;
-    archive_password: string | null;
-    install_scope: InstallScope;
-    exe_path: string | null;
-    info: AppInfo;
-    config: AppConfig;
-    validation_status: AppValidationStatus;
-    update_status: UpdateStatus;
-    operation_status: OperationStatus | null;
-} & {
-    library_path: string;
-    install_path: string;
-    temp_path: string;
-    backup_path: string;
-    contents_path: string;
-    full_exe_path: string | null;
+export type InstallPreferences = {
+    scope: Scope;
+    allUsers: InstallOptions;
+    currentUser: InstallOptions;
 };
-export type OperationStatus =
-    | "installing"
-    | "uninstalling"
-    | "updating"
-    | "repairing"
-    | "modifying"
-    | "reinstalling";
-export type Preferences = { install_preferences: DefaultInstallPreferences };
+export type JsonValue =
+    | null
+    | boolean
+    | number
+    | string
+    | JsonValue[]
+    | Partial<{ [key in string]: JsonValue }>;
+export type KeyPath =
+    | { uninstall: { scope: Scope; name: string } }
+    | { custom: { scope: Scope; path: string } };
+export type LanguageType = "en" | "zhHans" | "zhHant" | "fr" | "de" | "es" | "ja" | "ko" | "ru";
+export type Metadata = {
+    name: string;
+    icon: string | null;
+    version: string;
+    author: string;
+    description: string;
+};
+export type ModifyDraft = { porter: Porter; appId: string; configResult: ConfigResult | null };
+export type ModifyOperation = { appId: string; tasks: Task[] };
+export type NameEntry = { supportedNames: string[]; supportSearchFn: boolean };
+export type NameEntryInput = { name: string; version: string | null };
+export type NewApp = {
+    name: string;
+    icon: string | null;
+    publisher: string | null;
+    version: string | null;
+    entryPoints: EntryPoint[];
+};
+export type Operation =
+    | { install: InstallOperation }
+    | { uninstall: UninstallOperation }
+    | { repair: RepairOperation }
+    | { modify: ModifyOperation }
+    | { update: UpdateOperation };
+export type OtherEntry = Record<string, never>;
+export type OtherEntryInput = { value: string };
+export type PathShimAdd = {
+    scope: Scope;
+    mainLibraryPath: string;
+    name: string;
+    targetPath: string;
+    isGui: boolean;
+};
+export type PathShimDelete = { scope: Scope; mainLibraryPath: string; name: string };
+export type Porter = { identifier: string; metadata: Metadata; entries: Entries; script: string };
+export type Preferences = { installPreferences: InstallPreferences };
+export type RegistryCreate = { keyPath: KeyPath; value: [string, string][] };
+export type RegistryRemove = { keyPath: KeyPath };
+export type RepairDraft = { porter: Porter; appId: string; configResult: ConfigResult | null };
+export type RepairOperation = { appId: string; tasks: Task[] };
+export type Scope = "currentUser" | "allUsers";
+export type Section = { name: string | null; config: Input[] };
+export type SelectType = "single" | "multiple";
 export type Settings = {
-    first_run: boolean;
+    firstRun: boolean;
     language: LanguageType;
     theme: ThemeType;
-    minimize_to_tray_on_close: boolean;
-    context_menu: boolean;
-    auto_startup: boolean;
+    minimizeToTrayOnClose: boolean;
+    contextMenu: boolean;
+    autoStartup: boolean;
     color: string;
-    run_as_admin: boolean;
+    runAsAdmin: boolean;
 };
-export type SourceConfig = {
-    exe_path: string | null;
-    path_entries: string[];
-    path: string;
+export type ShortcutCreate = {
+    shortcutDirPath: ShortcutPath;
+    shortcutName: string;
+    shortcutIconPath: string | null;
+    targetPath: string;
 };
+export type ShortcutDelete = { shortcutPath: ShortcutPath; shortcutName: string };
+export type ShortcutPath =
+    | "desktop"
+    | { startMenu: { scope: Scope; id: string } }
+    | { startUp: { scope: Scope; id: string } }
+    | { custom: string };
+export type Task =
+    | { "archive.extract": ArchiveExtract }
+    | { "dir.copy": DirCopy }
+    | { "dir.move": DirMove }
+    | { "dir.delete": DirDelete }
+    | { "file.copy": FileCopy }
+    | { "pathShim.add": PathShimAdd }
+    | { "pathShim.delete": PathShimDelete }
+    | { "registry.create": RegistryCreate }
+    | { "registry.remove": RegistryRemove }
+    | { "shortcut.create": ShortcutCreate }
+    | { "shortcut.delete": ShortcutDelete };
 export type ThemeType = "system" | "light" | "dark";
-export type UpdateStatus = {
-    update_available: boolean;
-    last_final_url: string;
-    last_etag: string;
-    last_modify: string;
-    last_check: string;
-};
+export type UninstallDraft = { porter: Porter; appId: string; configResult: ConfigResult | null };
+export type UninstallOperation = { appId: string; tasks: Task[] };
+export type UpdateDraft = { porter: Porter; appId: string; configResult: ConfigResult | null };
+export type UpdateOperation = { appId: string; tasks: Task[] };
+export type UrlEntry = Record<string, never>;
+export type UrlEntryInput = { url: string };
 export type UrlStatus =
-    | { Valid: string }
-    | "NotDownloadable"
-    | "NotFound"
-    | "Forbidden"
-    | "Redirected"
-    | "ServerError"
-    | { RequestError: string }
-    | { InvalidUrl: string };
+    | { valid: string }
+    | "notDownloadable"
+    | "notFound"
+    | "forbidden"
+    | "redirected"
+    | "serverError"
+    | { requestError: string }
+    | { invalidUrl: string };
 
 /** tauri-specta globals **/
 
-import {
-    invoke as TAURI_INVOKE,
-    Channel as TAURI_CHANNEL,
-} from "@tauri-apps/api/core";
+import { invoke as TAURI_INVOKE, Channel as TAURI_CHANNEL } from "@tauri-apps/api/core";
 import * as TAURI_API_EVENT from "@tauri-apps/api/event";
 import { type WebviewWindow as __WebviewWindow__ } from "@tauri-apps/api/webviewWindow";
 
 type __EventObj__<T> = {
-    listen: (
-        cb: TAURI_API_EVENT.EventCallback<T>,
-    ) => ReturnType<typeof TAURI_API_EVENT.listen<T>>;
-    once: (
-        cb: TAURI_API_EVENT.EventCallback<T>,
-    ) => ReturnType<typeof TAURI_API_EVENT.once<T>>;
+    listen: (cb: TAURI_API_EVENT.EventCallback<T>) => ReturnType<typeof TAURI_API_EVENT.listen<T>>;
+    once: (cb: TAURI_API_EVENT.EventCallback<T>) => ReturnType<typeof TAURI_API_EVENT.once<T>>;
     emit: null extends T
         ? (payload?: T) => ReturnType<typeof TAURI_API_EVENT.emit>
         : (payload: T) => ReturnType<typeof TAURI_API_EVENT.emit>;
 };
 
-export type Result<T, E> =
-    | { status: "ok"; data: T }
-    | { status: "error"; error: E };
+export type Result<T, E> = { status: "ok"; data: T } | { status: "error"; error: E };
 
-function __makeEvents__<T extends Record<string, any>>(
-    mappings: Record<keyof T, string>,
-) {
+function __makeEvents__<T extends Record<string, any>>(mappings: Record<keyof T, string>) {
     return new Proxy(
         {} as unknown as {
             [K in keyof T]: __EventObj__<T[K]> & {
@@ -344,14 +372,11 @@ function __makeEvents__<T extends Record<string, any>>(
                     get: (_, command: keyof __EventObj__<any>) => {
                         switch (command) {
                             case "listen":
-                                return (arg: any) =>
-                                    TAURI_API_EVENT.listen(name, arg);
+                                return (arg: any) => TAURI_API_EVENT.listen(name, arg);
                             case "once":
-                                return (arg: any) =>
-                                    TAURI_API_EVENT.once(name, arg);
+                                return (arg: any) => TAURI_API_EVENT.once(name, arg);
                             case "emit":
-                                return (arg: any) =>
-                                    TAURI_API_EVENT.emit(name, arg);
+                                return (arg: any) => TAURI_API_EVENT.emit(name, arg);
                         }
                     },
                 });

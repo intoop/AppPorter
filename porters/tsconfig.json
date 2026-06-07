@@ -1,0 +1,19 @@
+{
+    "compilerOptions": {
+        "paths": {
+            "porter-types": ["./types/types.d.ts"],
+            "porter-helpers": ["./types/generated-helpers.d.ts"]
+        },
+        "allowJs": true,
+        "checkJs": true,
+        "esModuleInterop": true,
+        "forceConsistentCasingInFileNames": true,
+        "resolveJsonModule": true,
+        "skipLibCheck": true,
+        "sourceMap": true,
+        "strict": true,
+        "moduleResolution": "bundler",
+        "target": "esnext",
+        "module": "esnext"
+    }
+}

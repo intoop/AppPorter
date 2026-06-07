@@ -1,74 +1,143 @@
-#[derive(Debug, serde::Serialize, specta::Type)]
-pub struct Error {
-    pub message: String,
-}
+use std::{fmt, result::Result};
 
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.message)
+use serde::Serialize;
+
+pub trait ErrorCode: Copy + Serialize + fmt::Display {
+    const UNKNOWN: Self;
+
+    #[must_use]
+    fn code(self) -> String {
+        serde_json::to_value(self)
+            .ok()
+            .and_then(|value| value.as_str().map(str::to_owned))
+            .unwrap_or_else(|| "UNKNOWN".to_owned())
     }
-}
 
-impl<T> From<T> for Error
-where
-    T: std::error::Error + Send + Sync + 'static,
-{
-    fn from(err: T) -> Self {
-        Self {
-            message: err.to_string(),
-        }
-    }
-}
-
-impl From<Error> for anyhow::Error {
-    fn from(err: Error) -> Self {
-        Self::msg(err.message)
-    }
-}
-
-pub type Result<T, E = Error> = std::result::Result<T, E>;
-
-pub trait Context<T> {
-    fn context<C>(self, context: C) -> Result<T>
+    fn from_error<E>(code: Self, error: E) -> Self
     where
-        C: std::fmt::Display + Send + Sync + 'static;
-
-    fn with_context<C, F>(self, f: F) -> Result<T>
-    where
-        C: std::fmt::Display + Send + Sync + 'static,
-        F: FnOnce() -> C;
-}
-
-impl<T, E> Context<T> for std::result::Result<T, E>
-where
-    E: Into<anyhow::Error>,
-{
-    fn context<C>(self, context: C) -> Result<T>
-    where
-        C: std::fmt::Display + Send + Sync + 'static,
+        E: fmt::Debug,
     {
-        self.with_context(|| context)
+        tracing::error!(code = %code, error = ?error);
+        code
     }
 
-    fn with_context<C, F>(self, f: F) -> Result<T>
+    fn log<T>(self) -> Result<T, Self> {
+        tracing::error!(code = %self);
+        Err(self)
+    }
+
+    fn fail_with<T, E>(code: Self, error: E) -> Result<T, Self>
     where
-        C: std::fmt::Display + Send + Sync + 'static,
-        F: FnOnce() -> C,
+        E: fmt::Debug,
     {
-        self.map_err(|error| {
-            let context = f();
-            let source = error.into();
-            Error {
-                message: format!("{context}: {source}"),
-            }
-        })
+        Err(Self::from_error(code, error))
     }
 }
 
 #[macro_export]
-macro_rules! err {
-    ($($arg:tt)*) => {{
-        let msg = format!("{}", anyhow::anyhow!($($arg)*));
-        $crate::error::Error { message: msg }
-    }};
+macro_rules! impl_error_code {
+    ($error:ident) => {
+        impl $crate::error::ErrorCode for $error {
+            const UNKNOWN: Self = Self::Unknown;
+        }
+
+        impl std::fmt::Display for $error {
+            fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str(&<$error as $crate::error::ErrorCode>::code(*self))
+            }
+        }
+
+        impl std::error::Error for $error {}
+    };
+}
+
+#[macro_export]
+macro_rules! impl_error_code_helpers {
+    ($visibility:vis $error:ident, $map_trait:ident, $option_trait:ident) => {
+        $visibility trait $map_trait<T> {
+            fn code(self, code: $error) -> std::result::Result<T, $error>;
+
+            fn unknown(self) -> std::result::Result<T, $error>
+            where
+                Self: Sized,
+            {
+                self.code(<$error as $crate::error::ErrorCode>::UNKNOWN)
+            }
+        }
+
+        impl<T, E> $map_trait<T> for std::result::Result<T, E>
+        where
+            E: std::fmt::Debug,
+        {
+            fn code(self, code: $error) -> std::result::Result<T, $error> {
+                self.map_err(|error| <$error as $crate::error::ErrorCode>::from_error(code, error))
+            }
+        }
+
+        $visibility trait $option_trait<T> {
+            fn ok_code(self, code: $error) -> std::result::Result<T, $error>;
+        }
+
+        impl<T> $option_trait<T> for Option<T> {
+            fn ok_code(self, code: $error) -> std::result::Result<T, $error> {
+                self.ok_or(code)
+            }
+        }
+    };
+}
+
+#[macro_export]
+macro_rules! impl_from_unknown {
+    ($error:ty; $($source:ty),* $(,)?) => {
+        $(
+            impl From<$source> for $error {
+                fn from(error: $source) -> Self {
+                    <$error as $crate::error::ErrorCode>::from_error(
+                        <$error as $crate::error::ErrorCode>::UNKNOWN,
+                        error,
+                    )
+                }
+            }
+        )*
+    };
+}
+
+pub trait MapErrorCode<T, C>
+where
+    C: ErrorCode,
+{
+    fn code(self, code: C) -> Result<T, C>;
+
+    fn unknown(self) -> Result<T, C>
+    where
+        Self: Sized,
+    {
+        self.code(C::UNKNOWN)
+    }
+}
+
+impl<T, E, C> MapErrorCode<T, C> for Result<T, E>
+where
+    E: fmt::Debug,
+    C: ErrorCode,
+{
+    fn code(self, code: C) -> Result<T, C> {
+        self.map_err(|error| C::from_error(code, error))
+    }
+}
+
+pub trait OptionErrorCode<T, C>
+where
+    C: ErrorCode,
+{
+    fn ok_code(self, code: C) -> Result<T, C>;
+}
+
+impl<T, C> OptionErrorCode<T, C> for Option<T>
+where
+    C: ErrorCode,
+{
+    fn ok_code(self, code: C) -> Result<T, C> {
+        self.ok_or(code)
+    }
 }
