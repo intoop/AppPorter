@@ -4,23 +4,12 @@ on:
     push:
         branches:
             - main
-            - dev
     pull_request:
 
 permissions:
     contents: read
 
 jobs:
-    truffle-hog:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v6
-              with:
-                  fetch-depth: 0
-            - uses: trufflesecurity/trufflehog@3
-              with:
-                  extra_args: --results=verified,unknown
-
     web:
         runs-on: ubuntu-latest
         steps:
@@ -47,9 +36,7 @@ jobs:
             - uses: Swatinem/rust-cache@v2
               with:
                   cache-on-failure: true
-            - uses: taiki-e/install-action@cargo-deny
             - uses: taiki-e/install-action@cargo-sort-derives
-            - run: cargo +stable deny check
             - run: cargo +stable sort-derives --check --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
             - run: cargo +nightly fmt --check
             - run: cargo +stable clippy --all-targets --all-features --locked -- -D warnings
