@@ -37,7 +37,7 @@
     "evenBetterToml.formatter.indentEntries": true,
     "evenBetterToml.formatter.indentTables": true,
     "evenBetterToml.formatter.inlineTableExpand": true,
-    "evenBetterToml.formatter.reorderArrays": false,
+    "evenBetterToml.formatter.reorderArrays": true,
     "evenBetterToml.formatter.reorderInlineTables": true,
     "evenBetterToml.formatter.reorderKeys": true,
     "evenBetterToml.formatter.trailingNewline": true,
@@ -48,7 +48,7 @@
         "commands": [
             {
                 "match": "\\.rs$",
-                "cmd": "cargo sort-derives --order \"Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type\""
+                "cmd": "just fmt-rust-derives"
             }
         ]
     }
