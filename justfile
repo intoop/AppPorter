@@ -2,37 +2,58 @@ default:
     just --list
 
 setup:
+    cargo install cargo-deny
     cargo install cargo-sort-derives
     cargo install just
+    cargo install just-lsp
     cargo install tauri-cli
-    pnpm install
+    pnpm install --frozen-lockfile --ignore-scripts
 
-dev:
+dev-tauri:
     cargo tauri dev
 
-build:
+build-tauri:
     cargo tauri build
 
 check:
-    just cargo-check
-    just pnpm-check
+    just check-rust
+    just check-web
 
-cargo-check:
-    cargo clippy
+check-rust:
+    cargo deny check
+    cargo clippy --all-targets --all-features --locked
 
-pnpm-check:
+check-web:
+    pnpm install --frozen-lockfile --ignore-scripts
+    pnpm --filter appporter build
     pnpm --filter appporter check
     pnpm --filter appporter knip
     pnpm lint
 
 fmt:
+    just fmt-rust
+    just fmt-web
+
+fmt-rust:
+    just fmt-rust-derives
     cargo +nightly fmt
+
+fmt-rust-derives:
+    cargo sort-derives --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
+
+fmt-web:
     pnpm fmt
 
 update:
     rustup toolchain update
-    cargo update
+    just update-rust
     pnpm self-update
+    just update-web
+
+update-rust:
+    cargo update
+
+update-web:
     pnpm update
 
 gen-porter-sdk:
