@@ -41,5 +41,7 @@ jobs:
             - uses: Swatinem/rust-cache@v2
               with:
                   cache-on-failure: true
-            - uses: taiki-e/install-action@cargo-deny
+            - uses: taiki-e/install-action@v2
+              with:
+                  tool: cargo-deny
             - run: cargo deny check

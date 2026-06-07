@@ -67,11 +67,9 @@
         }, 2000);
     }
 
-    function handleOpenInstallFolder() {
-    }
+    function handleOpenInstallFolder() {}
 
-    function handleOpenExecutable() {
-    }
+    function handleOpenExecutable() {}
 
     function handleClose() {
         open = false;
