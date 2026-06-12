@@ -3,13 +3,13 @@
 <h1>AppPorter</h1>
 <p>Simplify the installation and management of portable software</p>
 
-[![License](https://img.shields.io/github/license/AppPorter/AppPorter)](/LICENSE)
+[![License](https://img.shields.io/github/license/intoop/AppPorter)](/LICENSE)
 ![Rust](https://img.shields.io/badge/Rust-D5A789)
 ![Svelte](https://img.shields.io/badge/Svelte-EB5027)
 
-![Repo Size](https://img.shields.io/github/repo-size/AppPorter/AppPorter)
-[![Github Release](https://img.shields.io/github/v/release/AppPorter/AppPorter?filter=*)](https://github.com/AppPorter/AppPorter/releases)
-![GitHub Downloads](https://img.shields.io/github/downloads/AppPorter/AppPorter/total)
+![Repo Size](https://img.shields.io/github/repo-size/intoop/AppPorter)
+[![Github Release](https://img.shields.io/github/v/release/intoop/AppPorter?filter=*)](https://github.com/intoop/AppPorter/releases)
+![GitHub Downloads](https://img.shields.io/github/downloads/intoop/AppPorter/total)
 
 </div>
 
@@ -20,7 +20,7 @@
 
 AppPorter is a desktop application designed to simplify the installation and management of portable software (ZIP-packaged applications).
 
-With its browser extension ([AppPorter Ext](https://github.com/AppPorter/AppPorter-Ext)) integration, users can install apps directly from their web browser and subscribe to the links of them for later use.
+With its browser extension ([AppPorter Ext](https://github.com/intoop/AppPorter-Ext)) integration, users can install apps directly from their web browser and subscribe to the links of them for later use.
 
 The app is built with Tauri, Rust, Svelte, and shadcn-svelte.
 
@@ -50,7 +50,7 @@ The app is built with Tauri, Rust, Svelte, and shadcn-svelte.
 
 ## Download
 
-[GitHub Releases](https://github.com/AppPorter/AppPorter/releases)
+[GitHub Releases](https://github.com/intoop/AppPorter/releases)
 
 ## License
 
