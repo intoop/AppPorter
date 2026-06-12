@@ -2,11 +2,13 @@ default:
     just --list
 
 setup:
-    cargo install cargo-deny
-    cargo install cargo-sort-derives
-    cargo install just
-    cargo install just-lsp
-    cargo install tauri-cli
+    cargo install cargo-binstall
+    cargo binstall cargo-edit
+    cargo binstall cargo-deny
+    cargo binstall cargo-sort-derives
+    cargo binstall just
+    cargo binstall just-lsp
+    cargo binstall tauri-cli
     pnpm install --frozen-lockfile --ignore-scripts
 
 dev-tauri:
@@ -45,16 +47,18 @@ fmt-web:
     pnpm fmt
 
 update:
-    rustup toolchain update
     just update-rust
-    pnpm self-update
     just update-web
 
 update-rust:
-    cargo update
+    rustup toolchain update
+    cargo upgrade --incompatible
+    cargo deny check
 
 update-web:
-    pnpm update
+    pnpm self-update
+    pnpm update --recursive --latest
+    pnpm audit --audit-level high
 
 gen-porter-sdk:
     cargo run -p appporter-porter-sdk
