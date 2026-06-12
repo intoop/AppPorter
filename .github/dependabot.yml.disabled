@@ -4,6 +4,18 @@ updates:
       directory: "/"
       schedule:
           interval: "weekly"
+      groups:
+          pnpm-minor-and-patch:
+              applies-to: "version-updates"
+              patterns:
+                  - "*"
+              update-types:
+                  - "minor"
+                  - "patch"
+          pnpm-security:
+              applies-to: "security-updates"
+              patterns:
+                  - "*"
       commit-message:
           prefix: "deps(pnpm)"
           include: "scope"
@@ -15,6 +27,18 @@ updates:
       directory: "/"
       schedule:
           interval: "weekly"
+      groups:
+          cargo-minor-and-patch:
+              applies-to: "version-updates"
+              patterns:
+                  - "*"
+              update-types:
+                  - "minor"
+                  - "patch"
+          cargo-security:
+              applies-to: "security-updates"
+              patterns:
+                  - "*"
       commit-message:
           prefix: "deps(cargo)"
           include: "scope"
