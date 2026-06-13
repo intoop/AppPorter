@@ -13,7 +13,7 @@ where
     let rt = AsyncRuntime::new()?;
     let ctx = AsyncContext::full(&rt).await?;
 
-    let value = rquickjs::async_with!(ctx => |ctx| { f(ctx).await }).await?;
+    let value = ctx.async_with(async move |ctx| f(ctx).await).await?;
 
     rt.idle().await;
 
