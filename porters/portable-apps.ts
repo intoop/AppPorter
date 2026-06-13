@@ -11,7 +11,6 @@ import type {
 export const identifier = "portable-apps";
 export const metadata: Metadata = {
     name: "Portable Apps",
-    icon: null,
     version: "1.0.0",
     author: "intoop",
     description: "Managing portable apps",
@@ -28,7 +27,7 @@ export const entries = {
 export class Install {
     async config(entryInput: EntryInput<typeof entries>) {
         const { archiveSelectPath, getFileMetadata, extractFile, selectPath, getPreferences } =
-            await import("porter-helpers");
+            await import("./types/generated-helpers");
 
         const preferences = await getPreferences();
         const scope = preferences.installPreferences.scope;
@@ -135,7 +134,7 @@ export class Install {
         configResult: ConfigResult<typeof this.config>,
         configState: ConfigState<typeof this.config>,
     ): Promise<InstallOperation> {
-        const { joinPaths, generateAppId } = await import("porter-helpers");
+        const { joinPaths, generateAppId } = await import("./types/generated-helpers");
 
         const tasks: Task[] = [];
         const appId = generateAppId();
@@ -180,7 +179,6 @@ export class Install {
                 "shortcut.create": {
                     shortcutDirPath: "desktop",
                     shortcutName: configResult.name,
-                    shortcutIconPath: null,
                     targetPath: targetPath,
                 },
             });
@@ -196,7 +194,6 @@ export class Install {
                         },
                     },
                     shortcutName: configResult.name,
-                    shortcutIconPath: null,
                     targetPath: targetPath,
                 },
             });
@@ -239,7 +236,6 @@ export class Install {
         return {
             newApp: {
                 name: configResult.name,
-                icon: null,
                 publisher: configResult.publisher,
                 version: configResult.version,
                 entryPoints: [
@@ -249,7 +245,6 @@ export class Install {
                             kind: "command",
                             command: targetPath,
                             arguments: [],
-                            workingDirectory: null,
                             executableType: configResult.executableType,
                         },
                         isPrimary: true,

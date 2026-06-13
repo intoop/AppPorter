@@ -1,3 +1,5 @@
+import type { Preferences, ExeDetails } from "./generated-types";
+
 export function getPreferences(): Promise<Preferences>;
 
 export function getFileMetadata(path: string): Promise<ExeDetails>;
@@ -5,7 +7,7 @@ export function getFileMetadata(path: string): Promise<ExeDetails>;
 export function extractFile(
     archive_path: string,
     selected_path: string,
-    password: string | null,
+    password?: string,
 ): Promise<string>;
 
 export function joinPaths(path1: string, path2: string): string;

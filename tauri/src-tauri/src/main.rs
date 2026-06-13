@@ -38,25 +38,21 @@ async fn run() -> TauriAppResult<()> {
     let builder = commands::build();
 
     #[cfg(debug_assertions)]
-    if let Err(e) = builder.export(
-        specta_typescript::Typescript::default()
-            .header("/* eslint-disable */\n// @ts-nocheck\n")
-            .formatter(|file| match std::fs::canonicalize(file) {
-                Ok(path) => std::process::Command::new("cmd")
-                    .arg("/C")
-                    .arg("pnpm")
-                    .arg("prettier")
-                    .arg("--write")
-                    .arg(path)
-                    .output()
-                    .map(|_| ())
-                    .map_err(std::io::Error::other),
-                Err(e) => Err(e),
-            })
-            .bigint(specta_typescript::BigIntExportBehavior::BigInt),
-        "../src/lib/bindings.ts",
-    ) {
-        tracing::error!(error = %e, "failed to export typescript bindings");
+    {
+        let bindings_path = "../src/lib/bindings.ts";
+
+        if let Err(e) = {
+            builder.export(
+                specta_typescript::Typescript::default()
+                    .header("/* eslint-disable */\n// @ts-nocheck\n")
+                    .bigint(specta_typescript::BigIntExportBehavior::BigInt),
+                bindings_path,
+            )
+        } {
+            tracing::error!(error = %e, "failed to export typescript bindings");
+        }
+
+        appporter_core::porter::sdk::format(bindings_path);
     }
 
     tauri::Builder::default()

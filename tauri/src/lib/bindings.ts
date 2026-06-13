@@ -18,10 +18,10 @@ export const commands = {
     async planOperation(draft: Draft): Promise<Operation> {
         return await TAURI_INVOKE("plan_operation", { draft });
     },
-    async getEntryInput(input: string): Promise<EntryInput | null> {
+    async getEntryInput(input: string): ?Promise<EntryInput> {
         return await TAURI_INVOKE("get_entry_input", { input });
     },
-    async getMatchingPorters(entryInput: EntryInput): Promise<Porter[] | null> {
+    async getMatchingPorters(entryInput: EntryInput): ?Promise<Porter[]> {
         return await TAURI_INVOKE("get_matching_porters", { entryInput });
     },
     async indexPorters(): Promise<null> {
@@ -57,7 +57,7 @@ export const commands = {
     async downloadFromUrl(url: string): Promise<string> {
         return await TAURI_INVOKE("download_from_url", { url });
     },
-    async isFile(input: string): Promise<string | null> {
+    async isFile(input: string): ?Promise<string> {
         return await TAURI_INVOKE("is_file", { input });
     },
     async elevate(revert: boolean): Promise<null> {
@@ -72,7 +72,7 @@ export const commands = {
     async unregisterContextMenu(): Promise<null> {
         return await TAURI_INVOKE("unregister_context_menu");
     },
-    async buildFileTree(path: string, password: string | null): Promise<FileTreeNode[]> {
+    async buildFileTree(path: string, password?: string): Promise<FileTreeNode[]> {
         return await TAURI_INVOKE("build_file_tree", { path, password });
     },
     async flattenTree(nodes: FileTreeNode[]): Promise<FileTreeNode[]> {
@@ -90,7 +90,7 @@ export const commands = {
     async openProgramFromArchive(
         archivePath: string,
         executablePath: string,
-        password: string | null,
+        password?: string,
     ): Promise<null> {
         return await TAURI_INVOKE("open_program_from_archive", {
             archivePath,
@@ -115,9 +115,9 @@ export type App = {
     updatedAt: string;
     lastCheckedAt: string;
     name: string;
-    icon: string | null;
-    publisher: string | null;
-    version: string | null;
+    icon?: string;
+    publisher?: string;
+    version?: string;
     porterIdentifier: string;
     porterVersion: string;
     entryPoints: EntryPoint[];
@@ -129,13 +129,9 @@ export type ArchiveEntryInput = {
     path: string;
     parentPath: string;
     name: string;
-    password: string | null;
+    password?: string;
 };
-export type ArchiveExtract = {
-    archivePath: string;
-    destinationPath: string;
-    password: string | null;
-};
+export type ArchiveExtract = { archivePath: string; destinationPath: string; password?: string };
 export type Config = Section[];
 export type ConfigResult = { state: JsonValue; config: JsonValue };
 export type ConfigState = { state: JsonValue; config: Config };
@@ -159,12 +155,12 @@ export type Draft =
     | { modify: ModifyDraft }
     | { update: UpdateDraft };
 export type Entries = {
-    file: FileEntry | null;
-    dir: DirEntry | null;
-    archive: ArchiveEntry | null;
-    url: UrlEntry | null;
-    name: NameEntry | null;
-    other: OtherEntry | null;
+    file?: FileEntry;
+    dir?: DirEntry;
+    archive?: ArchiveEntry;
+    url?: UrlEntry;
+    name?: NameEntry;
+    other?: OtherEntry;
 };
 export type EntryInput =
     | ({ type: "file" } & FileEntryInput)
@@ -179,7 +175,7 @@ export type EntryPointTarget =
           kind: "command";
           command: string;
           arguments: string[];
-          workingDirectory: string | null;
+          workingDirectory?: string;
           executableType: ExecutableType;
       }
     | { kind: "url"; url: string };
@@ -199,12 +195,12 @@ export type FileTreeNode = {
     name: string;
     path: string;
     nodeType: string;
-    children: FileTreeNode[] | null;
+    children?: FileTreeNode[];
     expanded: boolean;
     level: bigint;
     hasChildren: boolean;
 };
-export type Input = { name: string; label: string; type: InputType; default: JsonValue | null };
+export type Input = { name: string; label: string; type: InputType; default?: JsonValue };
 export type InputType =
     | "string"
     | "number"
@@ -213,11 +209,7 @@ export type InputType =
     | "executableType"
     | "scope"
     | "path";
-export type InstallDraft = {
-    porter: Porter;
-    entryInput: EntryInput | null;
-    configResult: ConfigResult | null;
-};
+export type InstallDraft = { porter: Porter; entryInput?: EntryInput; configResult?: ConfigResult };
 export type InstallOperation = { newApp: NewApp; tasks: Task[] };
 export type InstallOptions = {
     installPath: string;
@@ -244,20 +236,20 @@ export type KeyPath =
 export type LanguageType = "en" | "zhHans" | "zhHant" | "fr" | "de" | "es" | "ja" | "ko" | "ru";
 export type Metadata = {
     name: string;
-    icon: string | null;
+    icon?: string;
     version: string;
     author: string;
     description: string;
 };
-export type ModifyDraft = { porter: Porter; appId: string; configResult: ConfigResult | null };
+export type ModifyDraft = { porter: Porter; appId: string; configResult?: ConfigResult };
 export type ModifyOperation = { appId: string; tasks: Task[] };
 export type NameEntry = { supportedNames: string[]; supportSearchFn: boolean };
-export type NameEntryInput = { name: string; version: string | null };
+export type NameEntryInput = { name: string; version?: string };
 export type NewApp = {
     name: string;
-    icon: string | null;
-    publisher: string | null;
-    version: string | null;
+    icon?: string;
+    publisher?: string;
+    version?: string;
     entryPoints: EntryPoint[];
 };
 export type Operation =
@@ -280,10 +272,10 @@ export type Porter = { identifier: string; metadata: Metadata; entries: Entries;
 export type Preferences = { installPreferences: InstallPreferences };
 export type RegistryCreate = { keyPath: KeyPath; value: [string, string][] };
 export type RegistryRemove = { keyPath: KeyPath };
-export type RepairDraft = { porter: Porter; appId: string; configResult: ConfigResult | null };
+export type RepairDraft = { porter: Porter; appId: string; configResult?: ConfigResult };
 export type RepairOperation = { appId: string; tasks: Task[] };
 export type Scope = "currentUser" | "allUsers";
-export type Section = { name: string | null; config: Input[] };
+export type Section = { name?: string; config: Input[] };
 export type SelectType = "single" | "multiple";
 export type Settings = {
     firstRun: boolean;
@@ -298,7 +290,7 @@ export type Settings = {
 export type ShortcutCreate = {
     shortcutDirPath: ShortcutPath;
     shortcutName: string;
-    shortcutIconPath: string | null;
+    shortcutIconPath?: string;
     targetPath: string;
 };
 export type ShortcutDelete = { shortcutPath: ShortcutPath; shortcutName: string };
@@ -320,9 +312,9 @@ export type Task =
     | { "shortcut.create": ShortcutCreate }
     | { "shortcut.delete": ShortcutDelete };
 export type ThemeType = "system" | "light" | "dark";
-export type UninstallDraft = { porter: Porter; appId: string; configResult: ConfigResult | null };
+export type UninstallDraft = { porter: Porter; appId: string; configResult?: ConfigResult };
 export type UninstallOperation = { appId: string; tasks: Task[] };
-export type UpdateDraft = { porter: Porter; appId: string; configResult: ConfigResult | null };
+export type UpdateDraft = { porter: Porter; appId: string; configResult?: ConfigResult };
 export type UpdateOperation = { appId: string; tasks: Task[] };
 export type UrlEntry = Record<string, never>;
 export type UrlEntryInput = { url: string };

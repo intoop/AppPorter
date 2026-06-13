@@ -6,14 +6,10 @@ export type ArchiveEntryInput = {
     path: string;
     parentPath: string;
     name: string;
-    password: string | null;
+    password?: string;
 };
 
-export type ArchiveExtract = {
-    archivePath: string;
-    destinationPath: string;
-    password: string | null;
-};
+export type ArchiveExtract = { archivePath: string; destinationPath: string; password?: string };
 
 export type DirCopy = { from: string; to: string };
 
@@ -26,12 +22,12 @@ export type DirEntryInput = { path: string; parentPath: string; name: string };
 export type DirMove = { from: string; to: string };
 
 export type Entries = {
-    file: FileEntry | null;
-    dir: DirEntry | null;
-    archive: ArchiveEntry | null;
-    url: UrlEntry | null;
-    name: NameEntry | null;
-    other: OtherEntry | null;
+    file?: FileEntry;
+    dir?: DirEntry;
+    archive?: ArchiveEntry;
+    url?: UrlEntry;
+    name?: NameEntry;
+    other?: OtherEntry;
 };
 
 export type EntryInput =
@@ -49,10 +45,18 @@ export type EntryPointTarget =
           kind: "command";
           command: string;
           arguments: string[];
-          workingDirectory: string | null;
+          workingDirectory?: string;
           executableType: ExecutableType;
       }
     | { kind: "url"; url: string };
+
+export type ExeDetails = {
+    name: string;
+    version: string;
+    publisher: string;
+    icon: string;
+    executableType: ExecutableType;
+};
 
 export type ExecutableType = "gui" | "cli";
 
@@ -64,13 +68,35 @@ export type FileEntryInput = { path: string; parentPath: string; name: string; e
 
 export type InstallOperation = { newApp: NewApp; tasks: Task[] };
 
+export type InstallOptions = {
+    installPath: string;
+    desktopShortcut: boolean;
+    registryKey: boolean;
+    startMenuShortcut: boolean;
+    pathEntries: boolean;
+};
+
+export type InstallPreferences = {
+    scope: Scope;
+    allUsers: InstallOptions;
+    currentUser: InstallOptions;
+};
+
+export type JsonValue =
+    | null
+    | boolean
+    | number
+    | string
+    | JsonValue[]
+    | Partial<{ [key in string]: JsonValue }>;
+
 export type KeyPath =
     | { uninstall: { scope: Scope; name: string } }
     | { custom: { scope: Scope; path: string } };
 
 export type Metadata = {
     name: string;
-    icon: string | null;
+    icon?: string;
     version: string;
     author: string;
     description: string;
@@ -80,13 +106,13 @@ export type ModifyOperation = { appId: string; tasks: Task[] };
 
 export type NameEntry = { supportedNames: string[]; supportSearchFn: boolean };
 
-export type NameEntryInput = { name: string; version: string | null };
+export type NameEntryInput = { name: string; version?: string };
 
 export type NewApp = {
     name: string;
-    icon: string | null;
-    publisher: string | null;
-    version: string | null;
+    icon?: string;
+    publisher?: string;
+    version?: string;
     entryPoints: EntryPoint[];
 };
 
@@ -111,6 +137,8 @@ export type PathShimAdd = {
 
 export type PathShimDelete = { scope: Scope; mainLibraryPath: string; name: string };
 
+export type Preferences = { installPreferences: InstallPreferences };
+
 export type RegistryCreate = { keyPath: KeyPath; value: [string, string][] };
 
 export type RegistryRemove = { keyPath: KeyPath };
@@ -122,7 +150,7 @@ export type Scope = "currentUser" | "allUsers";
 export type ShortcutCreate = {
     shortcutDirPath: ShortcutPath;
     shortcutName: string;
-    shortcutIconPath: string | null;
+    shortcutIconPath?: string;
     targetPath: string;
 };
 

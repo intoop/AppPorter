@@ -5,6 +5,9 @@ use std::io::Write as _;
 use specta::datatype::Function;
 
 pub fn export() {
+    let types_path = "./porters/types/generated-types.d.ts";
+    let helpers_path = "./porters/types/generated-helpers.d.ts";
+
     let mut types = specta::TypeCollection::default();
 
     types
@@ -13,22 +16,26 @@ pub fn export() {
         .register::<crate::entry::Entries>()
         .register::<crate::entry::EntryInput>()
         .register::<crate::app::NewApp>()
-        .register::<crate::operation::Operation>();
+        .register::<crate::operation::Operation>()
+        .register::<crate::preferences::Preferences>()
+        .register::<appporter_utils::windows::metadata::ExeDetails>()
+        .register::<serde_json::Value>();
 
     specta_typescript::Typescript::default()
         .bigint(specta_typescript::BigIntExportBehavior::BigInt)
-        .export_to("./porters/types/generated-types.d.ts", &types)
+        .export_to(types_path, &types)
         .unwrap();
 
     let functions = crate::porter::helpers::porter_helpers_specta(&mut types);
+    export_functions_to_dts(&functions, helpers_path);
 
-    export_functions_to_dts(&functions, "./porters/types/generated-helpers.d.ts");
-
-    format("./porters/types/generated-types.d.ts");
-    format("./porters/types/generated-helpers.d.ts");
+    format(types_path);
+    format(helpers_path);
 }
 
-fn format(path: &str) {
+pub fn format(path: &str) {
+    nullable_to_optional(path).unwrap();
+
     std::process::Command::new("cmd")
         .arg("/C")
         .arg("pnpm")
@@ -41,13 +48,55 @@ fn format(path: &str) {
         .unwrap();
 }
 
-fn export_functions_to_dts<P: AsRef<std::path::Path>>(functions: &[Function], output_path: P) {
+fn nullable_to_optional(path: &str) -> std::io::Result<()> {
+    let mut content = std::fs::read_to_string(path)?;
+    let mut search_start = 0;
+
+    while let Some(relative_null_start) = content[search_start..].find("| null") {
+        let null_start = search_start + relative_null_start;
+        let line_start = content[..null_start]
+            .rfind('\n')
+            .map_or(0, |index| index + 1);
+
+        if let Some(relative_colon_index) = content[line_start..null_start].rfind(':') {
+            let colon_index = line_start + relative_colon_index;
+            let before_colon = &content[line_start..colon_index];
+            let replacement =
+                if before_colon.ends_with(')') || before_colon.chars().rev().nth(1) == Some(')') {
+                    ":?"
+                } else {
+                    "?:"
+                };
+            content.replace_range(colon_index..=colon_index, replacement);
+            let shifted_null_start = null_start + 1;
+            content.replace_range(shifted_null_start..shifted_null_start + "| null".len(), "");
+            search_start = shifted_null_start;
+        } else {
+            search_start = null_start + "| null".len();
+        }
+    }
+
+    std::fs::write(path, content)
+}
+
+fn export_functions_to_dts(functions: &[Function], output_path: &str) {
     let mut content = String::new();
+    let mut imports = Vec::new();
 
     for function in functions {
         content.push('\n');
-        content.push_str(&function_to_ts(function));
+        content.push_str(&function_to_ts(function, &mut imports));
         content.push('\n');
+    }
+
+    if !imports.is_empty() {
+        content.insert_str(
+            0,
+            &format!(
+                "import type {{ {} }} from \"./generated-types\";\n",
+                imports.join(", ")
+            ),
+        );
     }
 
     let mut file = std::fs::OpenOptions::new()
@@ -60,13 +109,13 @@ fn export_functions_to_dts<P: AsRef<std::path::Path>>(functions: &[Function], ou
     file.write_all(content.as_bytes()).unwrap();
 }
 
-fn function_to_ts(func: &Function) -> String {
+fn function_to_ts(func: &Function, imports: &mut Vec<String>) -> String {
     let name = to_camel_case(func.name());
 
     let args: Vec<String> = func
         .args()
         .map(|(arg_name, arg_type)| {
-            let ts_type = datatype_to_ts(arg_type);
+            let ts_type = datatype_to_ts(arg_type, imports);
             format!("{arg_name}: {ts_type}")
         })
         .collect();
@@ -75,7 +124,7 @@ fn function_to_ts(func: &Function) -> String {
     let return_type = match func.result() {
         Some(result) => match result {
             specta::datatype::FunctionResultVariant::Value(dt) => {
-                let inner_type = datatype_to_ts(dt);
+                let inner_type = datatype_to_ts(dt, imports);
                 if func.asyncness() {
                     format!("Promise<{inner_type}>")
                 } else {
@@ -83,7 +132,7 @@ fn function_to_ts(func: &Function) -> String {
                 }
             }
             specta::datatype::FunctionResultVariant::Result(ok, _) => {
-                let inner_type = datatype_to_ts(ok);
+                let inner_type = datatype_to_ts(ok, imports);
                 if func.asyncness() {
                     format!("Promise<{inner_type}>")
                 } else {
@@ -140,7 +189,7 @@ fn to_camel_case(s: &str) -> String {
     result
 }
 
-fn datatype_to_ts(dt: &specta::datatype::DataType) -> String {
+fn datatype_to_ts(dt: &specta::datatype::DataType, imports: &mut Vec<String>) -> String {
     use specta::datatype::{DataType, PrimitiveType};
 
     match dt {
@@ -149,12 +198,18 @@ fn datatype_to_ts(dt: &specta::datatype::DataType) -> String {
             PrimitiveType::bool => "boolean".to_string(),
             _ => "number".to_string(),
         },
-        DataType::Reference(ref_dt) => ref_dt.name().to_string(),
+        DataType::Reference(ref_dt) => {
+            let name = ref_dt.name().as_ref().to_owned();
+            if !imports.contains(&name) {
+                imports.push(name.clone());
+            }
+            name
+        }
         DataType::List(list) => {
-            format!("{}[]", datatype_to_ts(list.ty()))
+            format!("{}[]", datatype_to_ts(list.ty(), imports))
         }
         DataType::Nullable(inner) => {
-            format!("{} | null", datatype_to_ts(inner))
+            format!("{} | null", datatype_to_ts(inner, imports))
         }
         _ => "unknown".to_string(),
     }
