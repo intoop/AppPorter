@@ -3,13 +3,10 @@ import type { Task } from "porter-types";
 
 export default definePorter({
     identifier: "portable-apps",
-
-    metadata: {
-        name: "Portable Apps",
-        version: "0.1.0",
-        author: "intoop",
-        description: "Managing portable apps",
-    },
+    name: "Portable Apps",
+    version: "0.1.0",
+    author: "intoop",
+    description: "Managing portable apps",
 
     install: defineInstall()({
         entries: {

@@ -62,9 +62,8 @@ type CustomOperation<TOperation> = {
     readonly plan: (context: { appId: string }) => Promise<TOperation>;
 };
 
-type PorterDefinition = {
+type PorterDefinition = Readonly<Metadata> & {
     readonly identifier: string;
-    readonly metadata: Metadata;
     readonly install?: DefinedInstall;
     readonly uninstall?: DerivedOperation | CustomOperation<UninstallOperation>;
     readonly repair?: DerivedOperation | CustomOperation<RepairOperation>;
