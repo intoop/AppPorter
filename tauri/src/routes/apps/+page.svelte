@@ -5,33 +5,17 @@
     import * as Select from "$lib/components/ui/select";
     import * as Card from "$lib/components/ui/card";
     import { AppWindow, ArrowDown, ArrowUp, RefreshCw, Search } from "@lucide/svelte";
-    import { commands } from "$lib/bindings";
-
-    type AppEntry = {
-        id: string;
-        name: string;
-        icon: string | null;
-        publisher: string | null;
-        version: string | null;
-        created_at: string;
-        updated_at: string;
-    };
-
-    type AppCommands = {
-        getAllApps(): Promise<AppEntry[]>;
-    };
-
-    const appCommands = commands as unknown as AppCommands;
+    import { commands, type App } from "$lib/bindings";
 
     let loading = $state(false);
-    let items = $state<AppEntry[]>([]);
+    let items = $state<App[]>([]);
     let loadError = $state<string | null>(null);
 
     async function loadApps() {
         loading = true;
         loadError = null;
         try {
-            items = await appCommands.getAllApps();
+            items = await commands.initAppDatabase();
         } catch (error) {
             console.error(error);
             loadError = "Failed to load apps";
@@ -55,12 +39,12 @@
     ];
     const sortTriggerContent = $derived(sortOptions.find((o) => o.value === sortKey)?.label);
 
-    function getSortValue(item: AppEntry, key: SortOption): string {
+    function getSortValue(item: App, key: SortOption): string {
         switch (key) {
             case "name":
                 return item.name.toLowerCase();
             case "date":
-                return item.created_at;
+                return item.createdAt;
             case "publisher":
                 return (item.publisher ?? "").toLowerCase();
         }

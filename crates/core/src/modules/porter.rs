@@ -13,7 +13,7 @@ use std::{
 use serde_json::Value as JsonValue;
 
 use crate::{
-    entry::Entries,
+    inputs::Inputs,
     porter::runtime::{JsCtxExt as _, load_porter_module, with_runtime},
     prelude::*,
 };
@@ -40,7 +40,7 @@ pub struct Manifest {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct InstallManifest {
-    pub(crate) entries: Entries,
+    pub(crate) inputs: Inputs,
 }
 
 #[derive(Debug, Serialize, Deserialize, Type)]

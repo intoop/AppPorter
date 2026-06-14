@@ -43,7 +43,7 @@
         loading = true;
         loadError = null;
         try {
-            if (!draft.entryInput) {
+            if (!draft.inputValue) {
                 loadError = "Missing installation source";
                 return;
             }

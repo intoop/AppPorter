@@ -5,7 +5,7 @@ use sqlx::{
 use tokio::sync::OnceCell;
 
 use crate::{
-    entry::{Entries, EntryInput, is_entry_supported},
+    inputs::{InputValue, Inputs, is_input_supported},
     porter::{InstallManifest, Manifest, Porter},
     prelude::*,
 };
@@ -17,8 +17,8 @@ pub struct PorterDatabase {
 
 impl<'r> FromRow<'r, SqliteRow> for Manifest {
     fn from_row(row: &'r SqliteRow) -> sqlx::Result<Self> {
-        let install_entries: String = row.try_get("install_entries")?;
-        let entries = serde_json::from_str(&install_entries)
+        let install_inputs: String = row.try_get("install_inputs")?;
+        let inputs = serde_json::from_str(&install_inputs)
             .map_err(|error| sqlx::Error::Decode(Box::new(error)))?;
 
         Ok(Self {
@@ -28,7 +28,7 @@ impl<'r> FromRow<'r, SqliteRow> for Manifest {
             version: row.try_get("version")?,
             author: row.try_get("author")?,
             description: row.try_get("description")?,
-            install: InstallManifest { entries },
+            install: InstallManifest { inputs },
         })
     }
 }
@@ -63,15 +63,15 @@ impl PorterDatabase {
     async fn create_tables(&self) -> Result<()> {
         query(
             "
-            CREATE TABLE IF NOT EXISTS porter_metadata (
+            CREATE TABLE IF NOT EXISTS porter_manifest (
                 identifier TEXT PRIMARY KEY NOT NULL,
                 name TEXT NOT NULL,
                 icon TEXT,
                 version TEXT NOT NULL,
                 author TEXT NOT NULL,
                 description TEXT NOT NULL,
-                install_entries TEXT NOT NULL DEFAULT '{}',
-                source_file_path TEXT NOT NULL,
+                install_inputs TEXT NOT NULL DEFAULT '{}',
+                source_file_path TEXT NOT NULL
             )
             ",
         )
@@ -84,17 +84,17 @@ impl PorterDatabase {
     }
 
     async fn add_column_if_missing(&self) -> Result<()> {
-        let rows = query("PRAGMA table_info(porter_metadata)")
+        let rows = query("PRAGMA table_info(porter_manifest)")
             .fetch_all(&self.pool)
             .await?;
         let has_column = rows.iter().any(|row| {
             row.get::<String, _>("name")
-                .eq_ignore_ascii_case("install_entries")
+                .eq_ignore_ascii_case("install_inputs")
         });
 
         if !has_column {
             query(
-                "ALTER TABLE porter_metadata ADD COLUMN install_entries TEXT NOT NULL DEFAULT '{}'",
+                "ALTER TABLE porter_manifest ADD COLUMN install_inputs TEXT NOT NULL DEFAULT '{}'",
             )
             .execute(&self.pool)
             .await?;
@@ -110,11 +110,11 @@ impl PorterDatabase {
             return Ok(());
         }
 
-        let entries = std::fs::read_dir(&porters_path)?;
+        let inputs = std::fs::read_dir(&porters_path)?;
 
-        for entry in entries {
-            let entry = entry?;
-            let path = entry.path();
+        for input in inputs {
+            let input = input?;
+            let path = input.path();
 
             if path.extension().and_then(|s| s.to_str()) == Some("ts") {
                 self.index_porter(&path).await?;
@@ -132,18 +132,18 @@ impl PorterDatabase {
         let porter = Porter::from_path(source_file_path).await?;
         let manifest = porter.manifest;
         let identifier = &manifest.identifier;
-        let install_entries = serde_json::to_string(&manifest.install.entries)?;
+        let install_inputs = serde_json::to_string(&manifest.install.inputs)?;
 
         query(
             "
-            INSERT INTO porter_metadata (
+            INSERT INTO porter_manifest (
                 identifier,
                 name,
                 icon,
                 version,
                 author,
                 description,
-                install_entries,
+                install_inputs,
                 source_file_path
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -153,7 +153,7 @@ impl PorterDatabase {
                 version = excluded.version,
                 author = excluded.author,
                 description = excluded.description,
-                install_entries = excluded.install_entries,
+                install_inputs = excluded.install_inputs,
                 source_file_path = excluded.source_file_path
             ",
         )
@@ -163,7 +163,7 @@ impl PorterDatabase {
         .bind(&manifest.version)
         .bind(&manifest.author)
         .bind(&manifest.description)
-        .bind(install_entries)
+        .bind(install_inputs)
         .bind(file_path_str)
         .execute(&self.pool)
         .await?;
@@ -174,7 +174,7 @@ impl PorterDatabase {
     #[tracing::instrument(skip(self), err)]
     pub async fn get_manifest(&self, identifier: &str) -> Result<Option<Manifest>> {
         query_as::<_, Manifest>(
-            "SELECT identifier, name, icon, version, author, description, install_entries FROM porter_metadata WHERE identifier = ?",
+            "SELECT identifier, name, icon, version, author, description, install_inputs FROM porter_manifest WHERE identifier = ?",
         )
         .bind(identifier)
         .fetch_optional(&self.pool)
@@ -185,7 +185,7 @@ impl PorterDatabase {
     #[tracing::instrument(skip(self), err)]
     pub async fn get_all_manifests(&self) -> Result<Vec<Manifest>> {
         query_as::<_, Manifest>(
-            "SELECT identifier, name, icon, version, author, description, install_entries FROM porter_metadata",
+            "SELECT identifier, name, icon, version, author, description, install_inputs FROM porter_manifest",
         )
         .fetch_all(&self.pool)
         .await
@@ -193,33 +193,33 @@ impl PorterDatabase {
     }
 
     #[tracing::instrument(skip(self), err)]
-    pub async fn get_install_entries(&self, identifier: &str) -> Result<Option<Entries>> {
-        query_as::<_, (String,)>("SELECT install_entries FROM porter_metadata WHERE identifier = ?")
+    pub async fn get_install_inputs(&self, identifier: &str) -> Result<Option<Inputs>> {
+        query_as::<_, (String,)>("SELECT install_inputs FROM porter_manifest WHERE identifier = ?")
             .bind(identifier)
             .fetch_optional(&self.pool)
             .await?
-            .map(|(install_entries,)| serde_json::from_str::<Entries>(&install_entries).unknown())
+            .map(|(install_inputs,)| serde_json::from_str::<Inputs>(&install_inputs).unknown())
             .transpose()
     }
 
-    #[tracing::instrument(skip(self, entry_input), err)]
+    #[tracing::instrument(skip(self, input_value), err)]
     pub async fn get_matching_porters(
         &self,
-        entry_input: &EntryInput,
+        input_value: &InputValue,
     ) -> Result<Option<Vec<Porter>>> {
         let rows = query_as::<_, (String, String)>(
-            "SELECT install_entries, source_file_path FROM porter_metadata",
+            "SELECT install_inputs, source_file_path FROM porter_manifest",
         )
         .fetch_all(&self.pool)
         .await?;
         let mut matched = Vec::new();
 
-        for (install_entries, source_file_path) in rows {
-            let Ok(entries) = serde_json::from_str::<Entries>(&install_entries) else {
+        for (install_inputs, source_file_path) in rows {
+            let Ok(inputs) = serde_json::from_str::<Inputs>(&install_inputs) else {
                 continue;
             };
 
-            if is_entry_supported(&entries, entry_input) {
+            if is_input_supported(&inputs, input_value) {
                 matched.push(Porter::from_path(Path::new(&source_file_path)).await?);
             }
         }

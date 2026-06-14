@@ -3,13 +3,13 @@
     import PorterSelect from "$lib/components/input/PorterSelect.svelte";
     import PathInput from "$lib/components/base/PathInput.svelte";
     import { ChevronRight } from "@lucide/svelte";
-    import { commands, type EntryInput, type Porter, type InstallDraft } from "$lib/bindings";
+    import { commands, type InputValue, type Porter, type InstallDraft } from "$lib/bindings";
     import { openInstallConfig } from "$lib/stores/operation";
 
     let input = $state("");
     let inputError = $state("");
     let porterSelectOpen = $state(false);
-    let pendingEntryInput = $state<EntryInput | null>(null);
+    let pendingInputValue = $state<InputValue | null>(null);
     let matchedPorters = $state<Porter[]>([]);
     let selectedPorterIdentifier = $state("");
 
@@ -26,13 +26,13 @@
         }
 
         try {
-            const entryInput = await commands.getEntryInput(trimmedInput);
-            if (!entryInput) {
+            const inputValue = await commands.getInputValue(trimmedInput);
+            if (!inputValue) {
                 inputError = "Unable to parse the input source.";
                 return;
             }
 
-            const porters = await commands.getMatchingPorters(entryInput);
+            const porters = await commands.getMatchingPorters(inputValue);
             if (!porters || porters.length === 0) {
                 inputError = "No compatible porter found for this input.";
                 return;
@@ -42,12 +42,11 @@
                 const porter = porters[0];
                 const draft: InstallDraft = {
                     porter,
-                    entryInput,
-                    configResult: null,
+                    inputValue: inputValue,
                 };
                 openInstallConfig(draft);
             } else {
-                pendingEntryInput = entryInput;
+                pendingInputValue = inputValue;
                 matchedPorters = porters;
                 selectedPorterIdentifier = "";
                 porterSelectOpen = true;
@@ -59,25 +58,26 @@
     }
 
     $effect(() => {
-        if (porterSelectOpen || !pendingEntryInput) return;
+        if (porterSelectOpen || !pendingInputValue) return;
 
         if (selectedPorterIdentifier) {
-            const porter = matchedPorters.find((p) => p.identifier === selectedPorterIdentifier);
+            const porter = matchedPorters.find(
+                (p) => p.manifest.identifier === selectedPorterIdentifier,
+            );
             if (!porter) return;
 
-            const entryInput = pendingEntryInput;
-            pendingEntryInput = null;
+            const inputValue = pendingInputValue;
+            pendingInputValue = null;
             matchedPorters = [];
             selectedPorterIdentifier = "";
 
             const draft = {
                 porter,
-                entryInput,
-                configResult: null,
+                inputValue,
             } satisfies InstallDraft;
             openInstallConfig(draft);
         } else {
-            pendingEntryInput = null;
+            pendingInputValue = null;
             matchedPorters = [];
         }
     });

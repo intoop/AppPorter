@@ -6,32 +6,17 @@
     import * as Select from "$lib/components/ui/select";
     import * as Card from "$lib/components/ui/card";
     import { ArrowDown, ArrowUp, Package, RefreshCw, Search } from "@lucide/svelte";
-    import { commands } from "$lib/bindings";
-
-    type PorterMetadata = {
-        identifier: string;
-        name: string;
-        icon: string | null;
-        version: string;
-        author: string;
-        description: string;
-    };
+    import { commands, type Manifest } from "$lib/bindings";
 
     let loading = $state(false);
-    let items = $state<PorterMetadata[]>([]);
+    let items = $state<Manifest[]>([]);
     let loadError = $state<string | null>(null);
-
-    type PorterCommands = {
-        getAllPorterMetadata(): Promise<PorterMetadata[]>;
-    };
-
-    const porterCommands = commands as unknown as PorterCommands;
 
     async function loadPorters() {
         loading = true;
         loadError = null;
         try {
-            items = await porterCommands.getAllPorterMetadata();
+            items = await commands.getAllPorterManifests();
         } catch (error) {
             console.error(error);
             loadError = "Failed to load porters";
@@ -55,7 +40,7 @@
     ];
     const sortTriggerContent = $derived(sortOptions.find((o) => o.value === sortKey)?.label);
 
-    function getSortValue(item: PorterMetadata, key: SortOption): string {
+    function getSortValue(item: Manifest, key: SortOption): string {
         switch (key) {
             case "name":
                 return item.name.toLowerCase();

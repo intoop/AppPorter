@@ -27,7 +27,6 @@ check-rust:
 
 check-web:
     pnpm install --frozen-lockfile --ignore-scripts
-    pnpm --filter appporter build
     pnpm --filter appporter check
     pnpm --filter appporter knip
     pnpm lint

@@ -59,7 +59,7 @@ impl AppDatabase {
             .parent()
             .map(Path::to_path_buf)
             .ok_code(CoreError::ExecutableDirectoryUnavailable)?;
-        let db_path = exe_dir.join("app_data.db");
+        let db_path = exe_dir.join("app_index.db");
 
         let options = sqlx::sqlite::SqliteConnectOptions::new()
             .filename(db_path)

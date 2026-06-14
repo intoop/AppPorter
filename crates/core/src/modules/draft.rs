@@ -3,7 +3,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value as JsonValue;
 
 use crate::{
-    entry::EntryInput,
+    inputs::InputValue,
     operation::{
         InstallOperation, ModifyOperation, Operation, RepairOperation, UninstallOperation,
         UpdateOperation,
@@ -32,7 +32,7 @@ impl Draft {
             Draft::Install(install) => (
                 &install.porter,
                 "Install",
-                serde_json::to_value(&install.entry_input)?,
+                serde_json::to_value(&install.input_value)?,
             ),
             Draft::Uninstall(uninstall) => (
                 &uninstall.porter,
@@ -86,7 +86,7 @@ impl Draft {
             Draft::Install(install) => (
                 install.porter,
                 "Install",
-                serde_json::to_value(&install.entry_input)?,
+                serde_json::to_value(&install.input_value)?,
                 install.config_result,
             ),
             Draft::Uninstall(uninstall) => (
@@ -186,7 +186,7 @@ fn from_js_json_value<T: DeserializeOwned>(value: rquickjs::Value<'_>) -> Result
 #[serde(rename_all = "camelCase")]
 pub struct InstallDraft {
     pub(crate) porter: Porter,
-    pub(crate) entry_input: Option<EntryInput>,
+    pub(crate) input_value: Option<InputValue>,
     pub(crate) config_result: Option<ConfigResult>,
 }
 

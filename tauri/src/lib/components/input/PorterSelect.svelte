@@ -16,7 +16,7 @@
     }: Props = $props();
 
     const selectedPorter = $derived(
-        porters.find((porter) => porter.identifier === selectedPorterIdentifier) ?? null,
+        porters.find((porter) => porter.manifest.identifier === selectedPorterIdentifier) ?? null,
     );
 
     function handleCancel() {
@@ -40,25 +40,25 @@
         </Dialog.Header>
 
         <div class="max-h-80 space-y-2 overflow-y-auto pr-1">
-            {#each porters as porter (porter.identifier)}
+            {#each porters as porter (porter.manifest.identifier)}
                 <button
                     type="button"
                     class="hover:bg-muted w-full rounded-md border p-3 text-left transition-colors {selectedPorterIdentifier ===
-                    porter.identifier
+                    porter.manifest.identifier
                         ? 'border-primary bg-muted'
                         : 'border-border'}"
-                    onclick={() => (selectedPorterIdentifier = porter.identifier)}
+                    onclick={() => (selectedPorterIdentifier = porter.manifest.identifier)}
                 >
-                    <div class="font-medium">{porter.metadata.name}</div>
+                    <div class="font-medium">{porter.manifest.name}</div>
                     <div class="text-muted-foreground text-xs">
-                        {porter.metadata.author} • {porter.metadata.version}
+                        {porter.manifest.author} • {porter.manifest.version}
                     </div>
                     <div class="text-muted-foreground mt-1 text-xs">
-                        {porter.identifier}
+                        {porter.manifest.identifier}
                     </div>
-                    {#if porter.metadata.description}
+                    {#if porter.manifest.description}
                         <div class="text-muted-foreground mt-1 text-sm">
-                            {porter.metadata.description}
+                            {porter.manifest.description}
                         </div>
                     {/if}
                 </button>

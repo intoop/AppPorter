@@ -21,8 +21,8 @@ define_porter_helpers!(
         #[specta::specta]
         pub(crate) async fn get_file_metadata(
             path: String,
-        ) -> std::result::Result<utils::windows::metadata::ExeDetails, String> {
-            utils::windows::metadata::get(&path)
+        ) -> std::result::Result<utils::windows::file_metadata::ExeDetails, String> {
+            utils::windows::file_metadata::get(&path)
                 .await
                 .map_err(|e| e.to_string())
         }

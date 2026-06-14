@@ -4,8 +4,8 @@
     import { Archive, CheckCircle, Copy, Folder, Play } from "@lucide/svelte";
     import {
         commands,
-        type EntryInput,
-        type Metadata,
+        type InputValue,
+        type Manifest,
         type InstallOperation,
         type Operation,
         type Porter,
@@ -17,20 +17,20 @@
 
     interface Props {
         porter: Porter;
-        entryInput: EntryInput;
+        inputValue: InputValue;
         configResult: ConfigResult;
-        metadata?: Metadata;
+        manifest?: Manifest;
         open: boolean;
     }
 
-    let { porter, entryInput, configResult, metadata, open = $bindable(false) }: Props = $props();
+    let { porter, inputValue, configResult, manifest, open = $bindable(false) }: Props = $props();
 
     let operationTasks = $state<Task[]>([]);
     let plannedOperation = $state<InstallOperation | null>(null);
     let operation = $state<Operation | null>(null);
     let copiedIds = $state<Record<string, boolean>>({});
 
-    const hasExe = $derived(entryInput.type === "archive" || entryInput.type === "dir");
+    const hasExe = $derived(inputValue.type === "archive" || inputValue.type === "dir");
     const installPath = $derived(getConfigString("installPath"));
 
     $effect(() => {
@@ -44,7 +44,7 @@
             const result = await commands.planOperation({
                 install: {
                     porter,
-                    entryInput,
+                    inputValue,
                     configResult,
                 },
             });
@@ -113,7 +113,7 @@
 
 <OperationProgress
     bind:open
-    {metadata}
+    {manifest}
     {operation}
     tasks={operationTasks}
     title={hasExe ? "Installing App" : "Extracting Tool"}

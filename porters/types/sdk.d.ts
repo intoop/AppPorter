@@ -1,5 +1,5 @@
 import type {
-    Entries,
+    Inputs,
     ExecutableType,
     InstallOperation,
     ModifyOperation,
@@ -7,15 +7,15 @@ import type {
     Scope,
     UninstallOperation,
     ConfigState as BaseConfigState,
-    EntryInput as BaseEntryInput,
+    InputValue as BaseInputValue,
     Input,
     Section,
     UpdateOperation,
 } from "porter-types";
 
-type EntryInput<TEntries extends Partial<Entries>> = Extract<
-    BaseEntryInput,
-    { type: keyof TEntries & BaseEntryInput["type"] }
+type InputValue<TInputs extends Partial<Inputs>> = Extract<
+    BaseInputValue,
+    { type: keyof TInputs & BaseInputValue["type"] }
 >;
 
 type ConfigInput = Readonly<Input>;
@@ -77,13 +77,13 @@ type PorterDefinition = {
 };
 
 export declare function defineInstall(): <
-    const TEntries extends Partial<Entries>,
+    const TInputs extends Partial<Inputs>,
     const TConfigOutput extends ConfigOutput,
 >(definition: {
-    readonly entries: TEntries;
-    config(context: { entryInput: EntryInput<NoInfer<TEntries>> }): Promise<TConfigOutput>;
+    readonly inputs: TInputs;
+    config(context: { inputValue: InputValue<NoInfer<TInputs>> }): Promise<TConfigOutput>;
     plan(context: {
-        entryInput: EntryInput<NoInfer<TEntries>>;
+        inputValue: InputValue<NoInfer<TInputs>>;
         configResult: ConfigResult<TConfigOutput>;
         configState: ConfigStateValue<TConfigOutput>;
     }): Promise<InstallOperation>;

@@ -9,15 +9,15 @@ export default definePorter({
     description: "Managing portable apps",
 
     install: defineInstall()({
-        entries: {
+        inputs: {
             file: {
-                supportedExtensions: ["exe", "ps1", "bat", "cmd"],
+                extensions: ["exe", "ps1", "bat", "cmd"],
             },
             dir: {},
             archive: {},
         },
 
-        async config({ entryInput }) {
+        async config({ inputValue }) {
             const { archiveSelectPath, getFileMetadata, extractFile, selectPath, getPreferences } =
                 await import("porter-helpers");
 
@@ -30,25 +30,25 @@ export default definePorter({
                 "";
 
             let childPath: string;
-            switch (entryInput.type) {
+            switch (inputValue.type) {
                 case "file":
-                    childPath = entryInput.path;
+                    childPath = inputValue.path;
                     break;
                 case "dir":
-                    childPath = await selectPath(entryInput.path);
+                    childPath = await selectPath(inputValue.path);
                     break;
                 case "archive":
-                    childPath = await archiveSelectPath(entryInput.path);
+                    childPath = await archiveSelectPath(inputValue.path);
                     break;
             }
 
             let filePath: string;
-            if (entryInput.type === "archive") {
-                filePath = await extractFile(entryInput.path, childPath, entryInput.password);
+            if (inputValue.type === "archive") {
+                filePath = await extractFile(inputValue.path, childPath, inputValue.password);
             } else {
-                filePath = entryInput.path;
+                filePath = inputValue.path;
             }
-            const metadata = await getFileMetadata(filePath);
+            const file_metadata = await getFileMetadata(filePath);
 
             return {
                 state: { childPath },
@@ -60,25 +60,25 @@ export default definePorter({
                                 name: "name",
                                 label: "Name",
                                 type: "string",
-                                default: metadata.name,
+                                default: file_metadata.name,
                             },
                             {
                                 name: "version",
                                 label: "Version",
                                 type: "string",
-                                default: metadata.version,
+                                default: file_metadata.version,
                             },
                             {
                                 name: "publisher",
                                 label: "Publisher",
                                 type: "string",
-                                default: metadata.publisher,
+                                default: file_metadata.publisher,
                             },
                             {
                                 name: "executableType",
                                 label: "Executable Type",
                                 type: "executableType",
-                                default: metadata.executableType,
+                                default: file_metadata.executableType,
                             },
                         ],
                     },
@@ -121,7 +121,7 @@ export default definePorter({
             } as const;
         },
 
-        async plan({ entryInput, configResult, configState }) {
+        async plan({ inputValue, configResult, configState }) {
             const { joinPaths, generateAppId } = await import("porter-helpers");
 
             const tasks: Task[] = [];
@@ -131,12 +131,12 @@ export default definePorter({
             const contentsPath = joinPaths(appLibraryPath, "contents");
 
             let targetPath: string;
-            switch (entryInput.type) {
+            switch (inputValue.type) {
                 case "file":
-                    targetPath = joinPaths(contentsPath, entryInput.name);
+                    targetPath = joinPaths(contentsPath, inputValue.name);
                     tasks.push({
                         "file.copy": {
-                            from: entryInput.path,
+                            from: inputValue.path,
                             to: contentsPath,
                         },
                     });
@@ -145,7 +145,7 @@ export default definePorter({
                     targetPath = joinPaths(contentsPath, configState.childPath);
                     tasks.push({
                         "dir.copy": {
-                            from: entryInput.path,
+                            from: inputValue.path,
                             to: contentsPath,
                         },
                     });
@@ -154,9 +154,9 @@ export default definePorter({
                     targetPath = joinPaths(contentsPath, configState.childPath);
                     tasks.push({
                         "archive.extract": {
-                            archivePath: entryInput.path,
+                            archivePath: inputValue.path,
                             destinationPath: contentsPath,
-                            password: entryInput.password,
+                            password: inputValue.password,
                         },
                     });
                     break;

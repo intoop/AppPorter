@@ -4,11 +4,11 @@
     import * as Sheet from "$lib/components/ui/sheet/index.js";
     import { CheckCircle, Home, Image, X, Loader2 } from "@lucide/svelte";
     import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-    import { commands, type Metadata, type Task, type Operation } from "$lib/bindings";
+    import { commands, type Manifest, type Task, type Operation } from "$lib/bindings";
     import type { Snippet } from "svelte";
 
     interface Props {
-        metadata?: Metadata;
+        manifest?: Manifest;
         open: boolean;
         operation: Operation | null;
         tasks: Task[];
@@ -21,7 +21,7 @@
     }
 
     let {
-        metadata,
+        manifest,
         open = $bindable(false),
         operation,
         tasks,
@@ -179,9 +179,9 @@
                             <div
                                 class="bg-muted flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
                             >
-                                {#if metadata?.icon}
+                                {#if manifest?.icon}
                                     <img
-                                        src={metadata.icon}
+                                        src={manifest.icon}
                                         class="size-10 object-contain"
                                         alt="App Icon"
                                     />
@@ -191,14 +191,14 @@
                             </div>
                             <div class="min-w-0 flex-1">
                                 <h3 class="text-lg font-semibold">
-                                    {metadata?.name || "Application"}
+                                    {manifest?.name || "Application"}
                                 </h3>
                                 <p class="text-muted-foreground mt-1 text-sm">
-                                    {metadata?.version || ""}
+                                    {manifest?.version || ""}
                                 </p>
-                                {#if metadata?.author}
+                                {#if manifest?.author}
                                     <p class="text-muted-foreground mt-0.5 text-sm">
-                                        {metadata.author}
+                                        {manifest.author}
                                     </p>
                                 {/if}
                             </div>

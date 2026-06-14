@@ -3,61 +3,61 @@ use crate::prelude::*;
 #[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(default)]
-pub struct Entries {
-    pub(crate) file: Option<FileEntry>,
-    pub(crate) dir: Option<DirEntry>,
-    pub(crate) archive: Option<ArchiveEntry>,
-    pub(crate) url: Option<UrlEntry>,
-    pub(crate) name: Option<NameEntry>,
+pub struct Inputs {
+    pub(crate) file: Option<FileInput>,
+    pub(crate) dir: Option<DirInput>,
+    pub(crate) archive: Option<ArchiveInput>,
+    pub(crate) url: Option<UrlInput>,
+    pub(crate) name: Option<NameInput>,
 
-    pub(crate) other: Option<OtherEntry>,
+    pub(crate) other: Option<OtherInput>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct FileEntry {
-    pub(crate) supported_extensions: Vec<String>,
+pub(crate) struct FileInput {
+    pub(crate) extensions: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct DirEntry {}
+pub(crate) struct DirInput {}
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ArchiveEntry {}
+pub(crate) struct ArchiveInput {}
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct UrlEntry {}
+pub(crate) struct UrlInput {}
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct NameEntry {
+pub(crate) struct NameInput {
     pub(crate) supported_names: Vec<String>,
     pub(crate) support_search_fn: bool,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct OtherEntry {}
+pub(crate) struct OtherInput {}
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(tag = "type")]
-pub enum EntryInput {
-    File(FileEntryInput),
-    Dir(DirEntryInput),
-    Archive(ArchiveEntryInput),
-    Url(UrlEntryInput),
-    Name(NameEntryInput),
+pub enum InputValue {
+    File(FileInputValue),
+    Dir(DirInputValue),
+    Archive(ArchiveInputValue),
+    Url(UrlInputValue),
+    Name(NameInputValue),
 
-    Other(OtherEntryInput),
+    Other(OtherInputValue),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct FileEntryInput {
+pub struct FileInputValue {
     pub(crate) path: String,
     pub(crate) parent_path: String,
     pub(crate) name: String,
@@ -66,7 +66,7 @@ pub struct FileEntryInput {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct ArchiveEntryInput {
+pub struct ArchiveInputValue {
     pub(crate) path: String,
     pub(crate) parent_path: String,
     pub(crate) name: String,
@@ -75,7 +75,7 @@ pub struct ArchiveEntryInput {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct DirEntryInput {
+pub struct DirInputValue {
     pub(crate) path: String,
     pub(crate) parent_path: String,
     pub(crate) name: String,
@@ -83,58 +83,58 @@ pub struct DirEntryInput {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct UrlEntryInput {
+pub struct UrlInputValue {
     pub(crate) url: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct NameEntryInput {
+pub struct NameInputValue {
     pub(crate) name: String,
     pub(crate) version: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct OtherEntryInput {
+pub struct OtherInputValue {
     pub(crate) value: String,
 }
 
-pub(crate) fn is_entry_supported(entries: &Entries, input: &EntryInput) -> bool {
+pub(crate) fn is_input_supported(entries: &Inputs, input: &InputValue) -> bool {
     fn normalize_token(value: &str) -> String {
         value.trim().trim_start_matches('.').to_ascii_lowercase()
     }
 
     match input {
-        EntryInput::File(file_input) => entries.file.as_ref().is_some_and(|file| {
-            if file.supported_extensions.is_empty() {
+        InputValue::File(file_input) => entries.file.as_ref().is_some_and(|file| {
+            if file.extensions.is_empty() {
                 return true;
             }
 
             let extension = normalize_token(&file_input.extension);
-            file.supported_extensions
+            file.extensions
                 .iter()
                 .any(|supported| normalize_token(supported) == extension)
         }),
-        EntryInput::Dir(_) => entries.dir.is_some(),
-        EntryInput::Archive(_) => entries.archive.is_some(),
-        EntryInput::Url(_) => entries.url.is_some(),
-        EntryInput::Name(name_input) => entries.name.as_ref().is_some_and(|entry| {
-            if entry.supported_names.is_empty() {
+        InputValue::Dir(_) => entries.dir.is_some(),
+        InputValue::Archive(_) => entries.archive.is_some(),
+        InputValue::Url(_) => entries.url.is_some(),
+        InputValue::Name(name_input) => entries.name.as_ref().is_some_and(|input| {
+            if input.supported_names.is_empty() {
                 return true;
             }
 
             let target = name_input.name.trim().to_ascii_lowercase();
-            entry
+            input
                 .supported_names
                 .iter()
                 .any(|name| name.trim().to_ascii_lowercase() == target)
         }),
-        EntryInput::Other(_) => entries.other.is_some(),
+        InputValue::Other(_) => entries.other.is_some(),
     }
 }
 
-pub async fn get_entry_input(input: &str) -> Option<EntryInput> {
+pub async fn get_input_value(input: &str) -> Option<InputValue> {
     fn is_archive_extension(extension: &str) -> bool {
         matches!(
             extension.to_ascii_lowercase().as_str(),
@@ -154,7 +154,7 @@ pub async fn get_entry_input(input: &str) -> Option<EntryInput> {
         let extension = utils::validation::path_extension(&path)?;
 
         if is_archive_extension(&extension) {
-            return Some(EntryInput::Archive(ArchiveEntryInput {
+            return Some(InputValue::Archive(ArchiveInputValue {
                 path: path_text,
                 parent_path,
                 name,
@@ -162,7 +162,7 @@ pub async fn get_entry_input(input: &str) -> Option<EntryInput> {
             }));
         }
 
-        return Some(EntryInput::File(FileEntryInput {
+        return Some(InputValue::File(FileInputValue {
             path: path_text,
             parent_path,
             name,
@@ -175,7 +175,7 @@ pub async fn get_entry_input(input: &str) -> Option<EntryInput> {
         let parent_path = utils::validation::path_parent(&path)?;
         let name = utils::validation::path_dir_name(&path)?;
 
-        return Some(EntryInput::Dir(DirEntryInput {
+        return Some(InputValue::Dir(DirInputValue {
             path: path_text,
             parent_path,
             name,
@@ -189,11 +189,11 @@ pub async fn get_entry_input(input: &str) -> Option<EntryInput> {
         } else {
             normalized.clone()
         };
-        return Some(EntryInput::Url(UrlEntryInput { url }));
+        return Some(InputValue::Url(UrlInputValue { url }));
     }
 
     if let Some((name, version)) = utils::validation::parse_name(&normalized) {
-        return Some(EntryInput::Name(NameEntryInput { name, version }));
+        return Some(InputValue::Name(NameInputValue { name, version }));
     }
 
     None

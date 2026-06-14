@@ -1,4 +1,4 @@
-use appporter_utils::windows::{file_viewer, icon, metadata, open, system_info};
+use appporter_utils::windows::{file_metadata, file_viewer, icon, open, system_info};
 
 use crate::prelude::*;
 
@@ -48,8 +48,8 @@ pub(crate) async fn icon_to_base64(path: &str) -> CommandResult<String> {
 #[command(async)]
 #[specta]
 #[tracing::instrument(err, fields(trace_id = next_trace_id()))]
-pub(crate) async fn get_metadata(input: &str) -> CommandResult<metadata::ExeDetails> {
-    Ok(metadata::get(input).await?)
+pub(crate) async fn get_file_metadata(input: &str) -> CommandResult<file_metadata::ExeDetails> {
+    Ok(file_metadata::get(input).await?)
 }
 
 #[command(async)]

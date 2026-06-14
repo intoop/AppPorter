@@ -1,6 +1,6 @@
 {
     "$schema": "https://unpkg.com/knip@6/schema.json",
-    "ignore": ["src/lib/components/ui/**/*", "src/lib/utils.ts", "src/lib/bindings.ts"],
+    "ignore": ["src/lib/components/ui/**/*", "src/lib/bindings.ts"],
     "rules": {
         "files": "warn",
         "dependencies": "warn",
