@@ -1,4 +1,4 @@
-import type { Preferences, ExeDetails } from "./generated-types";
+import type { Preferences, ExeDetails } from "porter-types";
 
 export function getPreferences(): Promise<Preferences>;
 

@@ -246,6 +246,7 @@ export type ModifyOperation = { appId: string; tasks: Task[] };
 export type NameEntry = { supportedNames: string[]; supportSearchFn: boolean };
 export type NameEntryInput = { name: string; version?: string };
 export type NewApp = {
+    id: string;
     name: string;
     icon?: string;
     publisher?: string;

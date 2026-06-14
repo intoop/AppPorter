@@ -1,8 +1,9 @@
 {
     "compilerOptions": {
         "paths": {
+            "porter-sdk": ["./types/sdk.d.ts"],
             "porter-types": ["./types/types.d.ts"],
-            "porter-helpers": ["./types/generated-helpers.d.ts"]
+            "porter-helpers": ["./types/helpers.d.ts"]
         },
         "allowJs": true,
         "checkJs": true,
@@ -14,6 +15,7 @@
         "strict": true,
         "moduleResolution": "bundler",
         "target": "esnext",
-        "module": "esnext"
+        "module": "esnext",
+        "noImplicitAny": true
     }
 }

@@ -71,6 +71,7 @@ impl App {
 #[derive(Debug, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct NewApp {
+    pub(crate) id: String,
     pub(crate) name: String,
     pub(crate) icon: Option<String>,
     pub(crate) publisher: Option<String>,

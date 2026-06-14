@@ -5,14 +5,15 @@ use std::io::Write as _;
 use specta::datatype::Function;
 
 pub fn export() {
-    let types_path = "./porters/types/generated-types.d.ts";
-    let helpers_path = "./porters/types/generated-helpers.d.ts";
+    let types_path = "./porters/types/types.d.ts";
+    let helpers_path = "./porters/types/helpers.d.ts";
 
     let mut types = specta::TypeCollection::default();
 
     types
         .register::<crate::transaction::tasks::TaskList>()
         .register::<crate::porter::Metadata>()
+        .register::<crate::porter::ConfigState>()
         .register::<crate::entry::Entries>()
         .register::<crate::entry::EntryInput>()
         .register::<crate::app::NewApp>()
@@ -95,7 +96,7 @@ fn export_functions_to_dts(functions: &[Function], output_path: &str) {
         content.insert_str(
             0,
             &format!(
-                "import type {{ {} }} from \"./generated-types\";\n",
+                "import type {{ {} }} from \"porter-types\";\n",
                 imports.join(", ")
             ),
         );
