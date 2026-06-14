@@ -19,21 +19,26 @@ build-tauri:
 
 check:
     just check-rust
-    just check-web
+    just check-tauri
+    just check-porters
 
 check-rust:
     cargo deny check
     cargo clippy --all-targets --all-features --locked
 
-check-web:
+check-tauri:
     pnpm install --frozen-lockfile --ignore-scripts
+    pnpm audit --audit-level high
     pnpm --filter appporter check
     pnpm --filter appporter knip
     pnpm lint
 
+check-porters:
+    pnpm tsc --noEmit -p porters/tsconfig.json
+
 fmt:
     just fmt-rust
-    just fmt-web
+    just fmt-prettier
 
 fmt-rust:
     just fmt-rust-derives
@@ -42,22 +47,22 @@ fmt-rust:
 fmt-rust-derives:
     cargo sort-derives --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
 
-fmt-web:
+fmt-prettier:
     pnpm fmt
 
 update:
-    just update-rust
-    just update-web
+    just update-cargo
+    just update-pnpm
 
-update-rust:
+update-cargo:
     rustup toolchain update
     cargo upgrade --incompatible
-    cargo deny check
+    just check-rust
 
-update-web:
+update-pnpm:
     pnpm self-update
     pnpm update --recursive --latest
-    pnpm audit --audit-level high
+    just check-tauri
 
 gen-porter-sdk:
     cargo run -p appporter-porter-sdk
