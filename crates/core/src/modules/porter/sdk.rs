@@ -18,8 +18,10 @@ pub fn export() {
         .register::<crate::app::NewApp>()
         .register::<crate::operation::Operation>()
         .register::<crate::preferences::Preferences>()
-        .register::<appporter_utils::windows::metadata::ExeDetails>()
         .register::<serde_json::Value>();
+
+    #[cfg(windows)]
+    types.register::<appporter_utils::windows::metadata::ExeDetails>();
 
     specta_typescript::Typescript::default()
         .bigint(specta_typescript::BigIntExportBehavior::BigInt)
