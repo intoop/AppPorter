@@ -109,14 +109,6 @@ export type KeyPath =
     | { uninstall: { scope: Scope; name: string } }
     | { custom: { scope: Scope; path: string } };
 
-export type Metadata = {
-    name: string;
-    icon?: string;
-    version: string;
-    author: string;
-    description: string;
-};
-
 export type ModifyOperation = { appId: string; tasks: Task[] };
 
 export type NameEntry = { supportedNames: string[]; supportSearchFn: boolean };

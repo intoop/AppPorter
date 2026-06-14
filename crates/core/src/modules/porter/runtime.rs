@@ -4,6 +4,20 @@ use rquickjs::{AsyncContext, AsyncRuntime, Ctx, Module, Object};
 
 use crate::prelude::*;
 
+const PORTER_SDK: &str = r"
+export function definePorter(porter) {
+    return porter;
+}
+
+export function defineInstall() {
+    return (definition) => definition;
+}
+
+export function derived() {
+    return { derived: true };
+}
+";
+
 #[tracing::instrument(skip(f), err)]
 pub(crate) async fn with_runtime<F, T>(f: F) -> Result<T>
 where
@@ -37,6 +51,14 @@ pub(crate) async fn load_porter_module(
     ctx: Ctx<'_>,
     script: impl Into<Vec<u8>>,
 ) -> Result<Object<'_>> {
+    let sdk_module = ctx.e(Module::declare(
+        ctx.clone(),
+        "porter-sdk",
+        PORTER_SDK.as_bytes(),
+    ))?;
+    let (_, sdk_promise) = ctx.e(sdk_module.eval())?;
+    ctx.e(sdk_promise.into_future::<()>().await)?;
+
     let module = ctx.e(Module::declare(ctx.clone(), "porter.js", script))?;
     let (module, promise) = ctx.e(module.eval())?;
     ctx.e(promise.into_future::<()>().await)?;

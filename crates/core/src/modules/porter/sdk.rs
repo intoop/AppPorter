@@ -12,7 +12,6 @@ pub fn export() {
 
     types
         .register::<crate::transaction::tasks::TaskList>()
-        .register::<crate::porter::Metadata>()
         .register::<crate::porter::ConfigState>()
         .register::<crate::entry::Entries>()
         .register::<crate::entry::EntryInput>()

@@ -1,4 +1,4 @@
-use appporter_core::porter::{Metadata, PorterDatabase};
+use appporter_core::porter::{Manifest, PorterDatabase};
 
 use crate::prelude::*;
 
@@ -13,7 +13,7 @@ pub(crate) async fn index_porters() -> CommandResult<()> {
 #[command(async)]
 #[specta]
 #[tracing::instrument(err, fields(trace_id = next_trace_id()))]
-pub(crate) async fn get_all_porter_metadata() -> CommandResult<Vec<Metadata>> {
+pub(crate) async fn get_all_porter_manifests() -> CommandResult<Vec<Manifest>> {
     let porter_database = PorterDatabase::global().await?;
-    Ok(porter_database.get_all_metadata().await?)
+    Ok(porter_database.get_all_manifests().await?)
 }

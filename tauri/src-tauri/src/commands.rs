@@ -20,7 +20,7 @@ macro_rules! universal_commands {
                 core::entry::get_entry_input,
                 core::entry::get_matching_porters,
                 core::porter::index_porters,
-                core::porter::get_all_porter_metadata,
+                core::porter::get_all_porter_manifests,
                 core::operation::execute_operation,
                 core::preferences::read_preferences,
                 core::preferences::save_preferences,

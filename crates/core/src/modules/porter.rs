@@ -11,7 +11,6 @@ use std::{
 };
 
 use serde_json::Value as JsonValue;
-use utils::compile::to_js;
 
 use crate::{
     entry::Entries,
@@ -22,21 +21,26 @@ use crate::{
 #[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Porter {
-    pub(crate) identifier: String,
-    pub(crate) metadata: Metadata,
-    pub(crate) entries: Entries,
-
+    pub(crate) manifest: Manifest,
     pub(crate) script: String,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct Metadata {
+pub struct Manifest {
+    pub(crate) identifier: String,
     pub(crate) name: String,
     pub(crate) icon: Option<String>,
     pub(crate) version: String,
     pub(crate) author: String,
     pub(crate) description: String,
+    pub(crate) install: InstallManifest,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct InstallManifest {
+    pub(crate) entries: Entries,
 }
 
 #[derive(Debug, Serialize, Deserialize, Type)]
@@ -103,13 +107,11 @@ impl Porter {
     #[tracing::instrument(err)]
     pub async fn from_path(path: &Path) -> Result<Self> {
         let source = tokio::fs::read_to_string(path).await?;
-        let script = to_js(&source)?;
-        let (identifier, metadata, entries) = Self::get_manifest(&script).await?;
+        let script = utils::compile::to_js(&source)?;
+        let manifest = Self::get_manifest(&script).await?;
 
         Ok(Self {
-            identifier,
-            metadata,
-            entries,
+            manifest,
             script: script.clone(),
         })
     }
@@ -144,19 +146,15 @@ impl Porter {
     }
 
     #[tracing::instrument(skip(script), err)]
-    pub async fn get_manifest(script: &str) -> Result<(String, Metadata, Entries)> {
+    pub async fn get_manifest(script: &str) -> Result<Manifest> {
         let script = script.to_owned();
 
         let manifest = with_runtime(|ctx| {
             Box::pin(async move {
                 let ns = load_porter_module(ctx.clone(), script).await?;
-                let identifier: String = ctx.e(ns.get("identifier"))?;
-                let metadata_value = ctx.e(ns.get("metadata"))?;
-                let metadata: Metadata = rquickjs_serde::from_value(metadata_value)?;
-                let entries_value = ctx.e(ns.get("entries"))?;
-                let entries: Entries = rquickjs_serde::from_value(entries_value)?;
-
-                Ok::<(String, Metadata, Entries), CoreError>((identifier, metadata, entries))
+                let manifest_value = ctx.e(ns.get("default"))?;
+                let manifest: Manifest = rquickjs_serde::from_value(manifest_value)?;
+                Ok::<Manifest, CoreError>(manifest)
             })
         })
         .await?;

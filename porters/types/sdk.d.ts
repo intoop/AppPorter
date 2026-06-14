@@ -2,7 +2,6 @@ import type {
     Entries,
     ExecutableType,
     InstallOperation,
-    Metadata,
     ModifyOperation,
     RepairOperation,
     Scope,
@@ -62,8 +61,14 @@ type CustomOperation<TOperation> = {
     readonly plan: (context: { appId: string }) => Promise<TOperation>;
 };
 
-type PorterDefinition = Readonly<Metadata> & {
+type PorterDefinition = {
     readonly identifier: string;
+    readonly name: string;
+    readonly icon?: string;
+    readonly version: string;
+    readonly author: string;
+    readonly description: string;
+
     readonly install?: DefinedInstall;
     readonly uninstall?: DerivedOperation | CustomOperation<UninstallOperation>;
     readonly repair?: DerivedOperation | CustomOperation<RepairOperation>;

@@ -40,8 +40,8 @@ impl Operation {
 
                 let app = App::from(
                     new_app,
-                    porter.identifier,
-                    porter.metadata.version,
+                    porter.manifest.identifier,
+                    porter.manifest.version,
                     tasks.clone(),
                     Vec::new(), // todo
                 );
