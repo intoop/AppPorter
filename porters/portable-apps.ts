@@ -6,7 +6,7 @@ export default definePorter({
 
     metadata: {
         name: "Portable Apps",
-        version: "1.0.0",
+        version: "0.1.0",
         author: "intoop",
         description: "Managing portable apps",
     },
@@ -22,7 +22,7 @@ export default definePorter({
 
         async config({ entryInput }) {
             const { archiveSelectPath, getFileMetadata, extractFile, selectPath, getPreferences } =
-                await import("./types/helpers");
+                await import("porter-helpers");
 
             const preferences = await getPreferences();
             const scope = preferences.installPreferences.scope;
@@ -125,7 +125,7 @@ export default definePorter({
         },
 
         async plan({ entryInput, configResult, configState }) {
-            const { joinPaths, generateAppId } = await import("./types/helpers");
+            const { joinPaths, generateAppId } = await import("porter-helpers");
 
             const tasks: Task[] = [];
             const appId = generateAppId();
