@@ -88,7 +88,7 @@ async fn run() -> TauriAppResult<()> {
             #[cfg(windows)]
             {
                 if let Ok(native) = window.hwnd() {
-                    let (tx, mut rx) = tokio::sync::watch::channel(Some(String::new()));
+                    let (tx, mut rx) = tokio::sync::watch::channel("#0078D7".to_owned());
 
                     let app_handle = app_handle.clone();
 
@@ -101,7 +101,7 @@ async fn run() -> TauriAppResult<()> {
                         }
                     });
 
-                    appporter_app::windows::theme::init_theme(native.0, OptionalSender(Some(tx)));
+                    appporter_app::windows::theme::init_theme(native.0, tx);
                 }
             }
 

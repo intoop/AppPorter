@@ -4,6 +4,7 @@ use std::{
 };
 
 use once_cell::sync::OnceCell;
+use tokio::sync::watch;
 use windows::{
     Win32::{
         Foundation::{HWND, LPARAM, LRESULT, WPARAM},
@@ -19,9 +20,9 @@ use crate::prelude::*;
 
 static OLD_WNDPROC: OnceCell<WNDPROC> = OnceCell::new();
 static LAST_THEME_CHANGE: Mutex<Option<Instant>> = Mutex::new(None);
-static TX_THEME: OnceCell<OptionalSender<String>> = OnceCell::new();
+static TX_THEME: OnceCell<watch::Sender<String>> = OnceCell::new();
 
-pub fn init_theme(hwnd: *mut std::ffi::c_void, tx: OptionalSender<String>) {
+pub fn init_theme(hwnd: *mut std::ffi::c_void, tx: watch::Sender<String>) {
     TX_THEME.set(tx).ok();
     let hwnd = HWND(hwnd);
     unsafe {
