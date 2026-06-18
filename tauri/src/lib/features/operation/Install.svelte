@@ -9,7 +9,7 @@
         type InstallOperation,
         type Operation,
         type Porter,
-        type ConfigResult,
+        type ConfigValue,
         type JsonValue,
         type Task,
         type EntryPoint,
@@ -18,12 +18,12 @@
     interface Props {
         porter: Porter;
         inputValue: InputValue;
-        configResult: ConfigResult;
+        configValue: ConfigValue;
         manifest?: Manifest;
         open: boolean;
     }
 
-    let { porter, inputValue, configResult, manifest, open = $bindable(false) }: Props = $props();
+    let { porter, inputValue, configValue, manifest, open = $bindable(false) }: Props = $props();
 
     let operationTasks = $state<Task[]>([]);
     let plannedOperation = $state<InstallOperation | null>(null);
@@ -45,7 +45,7 @@
                 install: {
                     porter,
                     inputValue,
-                    configResult,
+                    configValue,
                 },
             });
 
@@ -76,7 +76,7 @@
     }
 
     function getConfigValue(name: string): JsonValue | null {
-        const config = configResult.config;
+        const config = configValue.config;
         if (config === null || typeof config !== "object" || Array.isArray(config)) {
             return null;
         }

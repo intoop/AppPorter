@@ -1,6 +1,5 @@
 use std::sync::LazyLock;
 
-use appporter_utils::id;
 use tokio::sync::broadcast;
 
 use crate::prelude::*;
@@ -20,7 +19,7 @@ pub async fn cli(tx: &OptionalSender<(String, Vec<String>)>) -> Result<()> {
         .filter(|arg| arg != "--silent")
         .collect();
     if args.len() == 3 || args.len() == 4 {
-        match_cases(tx, &args)?;
+        match_cases(tx, &args);
     }
 
     let mut receiver = CHANNEL.1.resubscribe();
@@ -28,17 +27,17 @@ pub async fn cli(tx: &OptionalSender<(String, Vec<String>)>) -> Result<()> {
         if let Ok(new_args) = receiver.recv().await
             && (new_args.len() == 3 || new_args.len() == 4)
         {
-            match_cases(tx, &new_args)?;
+            match_cases(tx, &new_args);
         }
     }
 }
 
-fn match_cases(tx: &OptionalSender<(String, Vec<String>)>, args: &[String]) -> Result<()> {
+fn match_cases(tx: &OptionalSender<(String, Vec<String>)>, args: &[String]) {
     match args[1].as_str() {
         "preview" => {
             let value = args[2].clone();
-            let uuid = id::generate()?;
-            tx.send(("preview".to_owned(), vec![value, uuid]));
+            let uuid = uuid::Uuid::new_v4();
+            tx.send(("preview".to_owned(), vec![value, uuid.to_string()]));
         }
         "uninstall_app" => {
             let id = args[2].clone();
@@ -46,5 +45,4 @@ fn match_cases(tx: &OptionalSender<(String, Vec<String>)>, args: &[String]) -> R
         }
         _ => {}
     }
-    Ok(())
 }

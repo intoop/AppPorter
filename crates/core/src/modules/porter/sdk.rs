@@ -12,7 +12,7 @@ pub fn export() {
 
     types
         .register::<crate::transaction::tasks::TaskList>()
-        .register::<crate::porter::ConfigState>()
+        .register::<crate::porter::Config>()
         .register::<crate::inputs::Inputs>()
         .register::<crate::inputs::InputValue>()
         .register::<crate::app::NewApp>()
@@ -63,13 +63,13 @@ fn nullable_to_optional(path: &str) -> std::io::Result<()> {
         if let Some(relative_colon_index) = content[line_start..null_start].rfind(':') {
             let colon_index = line_start + relative_colon_index;
             let before_colon = &content[line_start..colon_index];
-            let replacement =
-                if before_colon.ends_with(')') || before_colon.chars().rev().nth(1) == Some(')') {
-                    ":?"
-                } else {
-                    "?:"
-                };
-            content.replace_range(colon_index..=colon_index, replacement);
+
+            if before_colon.ends_with(')') || before_colon.chars().rev().nth(1) == Some(')') {
+                search_start = null_start + "| null".len();
+                continue;
+            }
+
+            content.replace_range(colon_index..=colon_index, "?:");
             let shifted_null_start = null_start + 1;
             content.replace_range(shifted_null_start..shifted_null_start + "| null".len(), "");
             search_start = shifted_null_start;

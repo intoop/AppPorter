@@ -13,8 +13,6 @@ export type ArchiveInputValue = {
 
 export type Config = Section[];
 
-export type ConfigState = { state: JsonValue; config: Config };
-
 export type DirCopy = { from: string; to: string };
 
 export type DirDelete = { path: string };
@@ -60,6 +58,7 @@ export type InputType =
     | "number"
     | "bool"
     | { select: [SelectType, string[]] }
+    | "subdirectory"
     | "executableType"
     | "scope"
     | "path";

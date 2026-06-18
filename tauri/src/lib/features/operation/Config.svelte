@@ -21,7 +21,7 @@
     let installing = $state(false);
     let loadedDraftToken = $state<number | null>(null);
 
-    let configResult = $state<Record<string, JsonValue>>({});
+    let configValue = $state<Record<string, JsonValue>>({});
     let configState = $state<JsonValue>(null);
 
     let config: Config | null = $state(null);
@@ -48,18 +48,13 @@
                 return;
             }
 
-            const result = await commands.draftConfig({ install: draft });
-            config = result.config;
-            configState = result.state;
-            configResult = draft.configResult
-                ? normalizeValues(draft.configResult.config, result.config)
-                : normalizeValues(null, result.config);
+            config = await commands.draftConfig({ install: draft });
             ready = true;
         } catch (error) {
             console.error(error);
             loadError = "Failed to load configuration";
             config = null;
-            configResult = {};
+            configValue = {};
             configState = null;
             ready = false;
         } finally {
@@ -74,8 +69,8 @@
         installing = true;
         loadError = null;
         try {
-            configResult = normalizeValues(configResult, config ?? []);
-            draft.configResult = { state: configState, config: configResult };
+            configValue = normalizeValues(configValue, config ?? []);
+            draft.configValue = { state: configState, config: configValue };
             const operation = await commands.planOperation({ install: draft });
             if (!("install" in operation)) {
                 return;
@@ -105,7 +100,7 @@
         if (!ready) {
             return;
         }
-        draft.configResult = { state: configState, config: configResult };
+        draft.configValue = { state: configState, config: configValue };
     });
 </script>
 
@@ -139,7 +134,7 @@
                         <p class="text-destructive text-sm">{loadError}</p>
                     </div>
                 {:else if config}
-                    <ConfigForm {config} bind:values={configResult} />
+                    <ConfigForm {config} bind:values={configValue} />
                 {/if}
             </div>
 

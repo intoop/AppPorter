@@ -3,14 +3,13 @@ pub use database::AppDatabase;
 mod database;
 
 use appporter_shared::types::ExecutableType;
-use appporter_utils::id;
 
 use crate::{prelude::*, transaction::tasks::TaskList};
 
 #[derive(Debug, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct App {
-    pub(crate) id: String,
+    pub(crate) id: Uuid,
 
     pub(crate) created_at: String,
     pub(crate) updated_at: String,
@@ -39,9 +38,9 @@ impl App {
         inverse_tasks: Vec<TaskList>,
     ) -> Self {
         let mut app = Self {
-            id: String::new(),
-            created_at: String::new(),
-            updated_at: String::new(),
+            id: Uuid::new_v4(),
+            created_at: chrono::Utc::now().to_rfc3339(),
+            updated_at: chrono::Utc::now().to_rfc3339(),
             last_checked_at: String::new(),
             name: new_app.name,
             icon: new_app.icon,
@@ -58,12 +57,6 @@ impl App {
     }
 
     pub fn refresh(&mut self) {
-        if self.id.is_empty() {
-            self.id = id::generate().unwrap_or_default();
-        }
-        if self.created_at.is_empty() {
-            self.created_at = chrono::Utc::now().to_rfc3339();
-        }
         self.updated_at = chrono::Utc::now().to_rfc3339();
     }
 }
@@ -71,7 +64,7 @@ impl App {
 #[derive(Debug, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct NewApp {
-    pub(crate) id: String,
+    pub(crate) id: Uuid,
     pub(crate) name: String,
     pub(crate) icon: Option<String>,
     pub(crate) publisher: Option<String>,

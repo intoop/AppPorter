@@ -54,7 +54,7 @@ impl Operation {
                     app_id,
                     tasks,
                 } = *operation;
-                AppDatabase::global().await?.delete_app(&app_id).await?;
+                AppDatabase::global().await?.delete_app(app_id).await?;
                 tasks
             }
             Operation::Repair(operation) => operation.tasks,
@@ -88,7 +88,7 @@ pub struct InstallOperation {
 pub struct UninstallOperation {
     #[serde(skip)]
     pub(crate) porter: Porter,
-    pub(crate) app_id: String,
+    pub(crate) app_id: Uuid,
     pub(crate) tasks: Vec<TaskList>,
 }
 
@@ -97,7 +97,7 @@ pub struct UninstallOperation {
 pub struct RepairOperation {
     #[serde(skip)]
     pub(crate) porter: Porter,
-    pub(crate) app_id: String,
+    pub(crate) app_id: Uuid,
     pub(crate) tasks: Vec<TaskList>,
 }
 
@@ -106,7 +106,7 @@ pub struct RepairOperation {
 pub struct ModifyOperation {
     #[serde(skip)]
     pub(crate) porter: Porter,
-    pub(crate) app_id: String,
+    pub(crate) app_id: Uuid,
     pub(crate) tasks: Vec<TaskList>,
 }
 
@@ -115,6 +115,6 @@ pub struct ModifyOperation {
 pub struct UpdateOperation {
     #[serde(skip)]
     pub(crate) porter: Porter,
-    pub(crate) app_id: String,
+    pub(crate) app_id: Uuid,
     pub(crate) tasks: Vec<TaskList>,
 }

@@ -12,8 +12,8 @@ use crate::{
 #[serde(rename_all = "camelCase")]
 pub(crate) enum ShortcutPath {
     Desktop,
-    StartMenu { scope: Scope, id: String },
-    StartUp { scope: Scope, id: String },
+    StartMenu { scope: Scope, id: Uuid },
+    StartUp { scope: Scope, id: Uuid },
     Custom(PathBuf),
 }
 
@@ -21,11 +21,13 @@ impl ShortcutPath {
     fn resolve(&self) -> Option<PathBuf> {
         match self {
             ShortcutPath::Desktop => dirs::desktop_dir(),
-            ShortcutPath::StartMenu { scope, id } => {
-                start_menu_base_path(*scope).map(|path| path.join("AppPorter-Library").join(id))
-            }
-            ShortcutPath::StartUp { scope, id } => start_menu_base_path(*scope)
-                .map(|path| path.join("Startup").join("AppPorter-Library").join(id)),
+            ShortcutPath::StartMenu { scope, id } => start_menu_base_path(*scope)
+                .map(|path| path.join("AppPorter-Library").join(id.to_string())),
+            ShortcutPath::StartUp { scope, id } => start_menu_base_path(*scope).map(|path| {
+                path.join("Startup")
+                    .join("AppPorter-Library")
+                    .join(id.to_string())
+            }),
             ShortcutPath::Custom(path) => Some(path.clone()),
         }
     }

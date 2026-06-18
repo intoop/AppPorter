@@ -9,7 +9,7 @@ use crate::{
         UpdateOperation,
     },
     porter::{
-        ConfigResult, ConfigState, Porter,
+        ConfigValue, Porter,
         runtime::{JsCtxExt as _, load_porter_helpers, load_porter_module, with_runtime},
     },
     prelude::*,
@@ -27,7 +27,7 @@ pub enum Draft {
 
 impl Draft {
     #[tracing::instrument(skip(self), err)]
-    pub async fn config(&self) -> Result<ConfigState> {
+    pub async fn config(&self) -> Result<ConfigValue> {
         let (porter, class_name, input) = match self {
             Draft::Install(install) => (
                 &install.porter,
@@ -37,22 +37,22 @@ impl Draft {
             Draft::Uninstall(uninstall) => (
                 &uninstall.porter,
                 "Uninstall",
-                serde_json::to_value(&uninstall.app_id)?,
+                serde_json::to_value(uninstall.app_id)?,
             ),
             Draft::Repair(repair) => (
                 &repair.porter,
                 "Repair",
-                serde_json::to_value(&repair.app_id)?,
+                serde_json::to_value(repair.app_id)?,
             ),
             Draft::Modify(modify) => (
                 &modify.porter,
                 "Modify",
-                serde_json::to_value(&modify.app_id)?,
+                serde_json::to_value(modify.app_id)?,
             ),
             Draft::Update(update) => (
                 &update.porter,
                 "Update",
-                serde_json::to_value(&update.app_id)?,
+                serde_json::to_value(update.app_id)?,
             ),
         };
 
@@ -70,9 +70,9 @@ impl Draft {
                     ctx.e(config_fn.call((This(instance), input)))?;
                 let value = ctx.e(fn_promise.into_future().await)?;
 
-                let config_state: ConfigState = rquickjs_serde::from_value(value)?;
+                let config_state: ConfigValue = rquickjs_serde::from_value(value)?;
 
-                Ok::<ConfigState, CoreError>(config_state)
+                Ok::<ConfigValue, CoreError>(config_state)
             })
         })
         .await?;
@@ -82,47 +82,38 @@ impl Draft {
 
     #[tracing::instrument(skip(self), err)]
     pub async fn plan_operation(self) -> Result<Operation> {
-        let (porter, class_name, input, config_result) = match self.clone() {
+        let (porter, class_name, input, config_value) = match self.clone() {
             Draft::Install(install) => (
                 install.porter,
                 "Install",
                 serde_json::to_value(&install.input_value)?,
-                install.config_result,
+                install.config_value,
             ),
             Draft::Uninstall(uninstall) => (
                 uninstall.porter,
                 "Uninstall",
                 serde_json::to_value(&uninstall.app_id)?,
-                uninstall.config_result,
+                uninstall.config_value,
             ),
             Draft::Repair(repair) => (
                 repair.porter,
                 "Repair",
                 serde_json::to_value(&repair.app_id)?,
-                repair.config_result,
+                repair.config_value,
             ),
             Draft::Modify(modify) => (
                 modify.porter,
                 "Modify",
                 serde_json::to_value(&modify.app_id)?,
-                modify.config_result,
+                modify.config_value,
             ),
             Draft::Update(update) => (
                 update.porter,
                 "Update",
                 serde_json::to_value(&update.app_id)?,
-                update.config_result,
+                update.config_value,
             ),
         };
-        let (config, state) = config_result.map_or_else(
-            || {
-                (
-                    JsonValue::Object(serde_json::Map::default()),
-                    JsonValue::Null,
-                )
-            },
-            |config_result| (config_result.config, config_result.state),
-        );
 
         let script = porter.script.clone();
 
@@ -134,10 +125,9 @@ impl Draft {
                 let instance: rquickjs::Object = ctx.e(class_ctor.construct(()))?;
                 let plan_fn: rquickjs::Function = ctx.e(instance.get("plan"))?;
                 let input = rquickjs_serde::to_value(ctx.clone(), input)?;
-                let config = rquickjs_serde::to_value(ctx.clone(), config)?;
-                let state = rquickjs_serde::to_value(ctx.clone(), state)?;
+                let config_value = rquickjs_serde::to_value(ctx.clone(), config_value)?;
                 let fn_promise: rquickjs::Promise =
-                    ctx.e(plan_fn.call((This(instance), input, config, state)))?;
+                    ctx.e(plan_fn.call((This(instance), input, config_value)))?;
                 let value = ctx.e(fn_promise.into_future().await)?;
 
                 let operation: Operation = match self {
@@ -187,37 +177,37 @@ fn from_js_json_value<T: DeserializeOwned>(value: rquickjs::Value<'_>) -> Result
 pub struct InstallDraft {
     pub(crate) porter: Porter,
     pub(crate) input_value: Option<InputValue>,
-    pub(crate) config_result: Option<ConfigResult>,
+    pub(crate) config_value: Option<ConfigValue>,
 }
 
 #[derive(Debug, Clone, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct UninstallDraft {
     pub(crate) porter: Porter,
-    pub(crate) app_id: String,
-    pub(crate) config_result: Option<ConfigResult>,
+    pub(crate) app_id: Uuid,
+    pub(crate) config_value: Option<ConfigValue>,
 }
 
 #[derive(Debug, Clone, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RepairDraft {
     pub(crate) porter: Porter,
-    pub(crate) app_id: String,
-    pub(crate) config_result: Option<ConfigResult>,
+    pub(crate) app_id: Uuid,
+    pub(crate) config_value: Option<ConfigValue>,
 }
 
 #[derive(Debug, Clone, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ModifyDraft {
     pub(crate) porter: Porter,
-    pub(crate) app_id: String,
-    pub(crate) config_result: Option<ConfigResult>,
+    pub(crate) app_id: Uuid,
+    pub(crate) config_value: Option<ConfigValue>,
 }
 
 #[derive(Debug, Clone, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateDraft {
     pub(crate) porter: Porter,
-    pub(crate) app_id: String,
-    pub(crate) config_result: Option<ConfigResult>,
+    pub(crate) app_id: Uuid,
+    pub(crate) config_value: Option<ConfigValue>,
 }

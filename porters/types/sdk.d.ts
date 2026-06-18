@@ -1,4 +1,5 @@
 import type {
+    Config,
     Inputs,
     ExecutableType,
     InstallOperation,
@@ -6,9 +7,7 @@ import type {
     RepairOperation,
     Scope,
     UninstallOperation,
-    ConfigState as BaseConfigState,
     InputValue as BaseInputValue,
-    Input,
     Section,
     UpdateOperation,
 } from "porter-types";
@@ -18,34 +17,27 @@ type InputValue<TInputs extends Partial<Inputs>> = Extract<
     { type: keyof TInputs & BaseInputValue["type"] }
 >;
 
-type ConfigInput = Readonly<Input>;
+type ConfigItems<TConfig extends Config> = TConfig[number]["config"][number];
 
-type ConfigSection = Readonly<Omit<Section, "config">> & {
-    readonly config: readonly ConfigInput[];
-};
-
-type ConfigOutput = Readonly<Omit<BaseConfigState, "config">> & {
-    readonly config: readonly ConfigSection[];
-};
-
-type ConfigItems<TConfigOutput extends ConfigOutput> =
-    TConfigOutput["config"][number]["config"][number];
-
-type ConfigValue<TItem extends ConfigItems<ConfigOutput>> = TItem["type"] extends "bool"
+type ConfigValue<TItem extends Section["config"][number]> = TItem["type"] extends "bool"
     ? boolean
-    : TItem["type"] extends "string" | "path"
-      ? string
-      : TItem["type"] extends "scope"
-        ? Scope
-        : TItem["type"] extends "executableType"
-          ? ExecutableType
-          : TItem["default"];
+    : TItem["type"] extends "number"
+      ? number
+      : TItem["type"] extends "string" | "path"
+        ? string
+        : TItem["type"] extends "scope"
+          ? Scope
+          : TItem["type"] extends "executableType"
+            ? ExecutableType
+            : TItem["type"] extends { select: readonly [infer TSelectType, readonly string[]] }
+              ? TSelectType extends "multiple"
+                  ? string[]
+                  : string
+              : TItem["default"];
 
-type ConfigResult<TConfigOutput extends ConfigOutput> = {
-    [TItem in ConfigItems<TConfigOutput> as TItem["name"]]: ConfigValue<TItem>;
+type ConfigValueObject<TConfig extends Config> = {
+    [TItem in ConfigItems<TConfig> as TItem["name"]]: ConfigValue<TItem>;
 };
-
-type ConfigStateValue<TConfigOutput extends ConfigOutput> = TConfigOutput["state"];
 
 declare const installDefinition: unique symbol;
 
@@ -78,16 +70,19 @@ type PorterDefinition = {
 
 export declare function defineInstall(): <
     const TInputs extends Partial<Inputs>,
-    const TConfigOutput extends ConfigOutput,
+    const TConfigValue extends object,
 >(definition: {
     readonly inputs: TInputs;
-    config(context: { inputValue: InputValue<NoInfer<TInputs>> }): Promise<TConfigOutput>;
+    config(context: { inputValue: InputValue<NoInfer<TInputs>> }): Promise<TConfigValue>;
     plan(context: {
         inputValue: InputValue<NoInfer<TInputs>>;
-        configResult: ConfigResult<TConfigOutput>;
-        configState: ConfigStateValue<TConfigOutput>;
+        configValue: TConfigValue;
     }): Promise<InstallOperation>;
 }) => DefinedInstall;
+
+export declare function defineConfigPage<const TConfig extends Config>(
+    config: TConfig,
+): Promise<ConfigValueObject<TConfig>>;
 
 export declare function derived(): DerivedOperation;
 

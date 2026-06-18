@@ -6,22 +6,22 @@
 /** user-defined commands **/
 
 export const commands = {
-    async exportTypes(): Promise<void> {
-        await TAURI_INVOKE("export_types");
+    async exportTypes(types: Config): Promise<void> {
+        await TAURI_INVOKE("export_types", { types });
     },
     async initAppDatabase(): Promise<App[]> {
         return await TAURI_INVOKE("init_app_database");
     },
-    async draftConfig(draft: Draft): Promise<ConfigState> {
+    async draftConfig(draft: Draft): Promise<ConfigValue> {
         return await TAURI_INVOKE("draft_config", { draft });
     },
     async planOperation(draft: Draft): Promise<Operation> {
         return await TAURI_INVOKE("plan_operation", { draft });
     },
-    async getInputValue(input: string): ?Promise<InputValue> {
+    async getInputValue(input: string): Promise<InputValue | null> {
         return await TAURI_INVOKE("get_input_value", { input });
     },
-    async getMatchingPorters(inputValue: InputValue): ?Promise<Porter[]> {
+    async getMatchingPorters(inputValue: InputValue): Promise<Porter[] | null> {
         return await TAURI_INVOKE("get_matching_porters", { inputValue });
     },
     async indexPorters(): Promise<null> {
@@ -57,7 +57,7 @@ export const commands = {
     async downloadFromUrl(url: string): Promise<string> {
         return await TAURI_INVOKE("download_from_url", { url });
     },
-    async isFile(input: string): ?Promise<string> {
+    async isFile(input: string): Promise<string | null> {
         return await TAURI_INVOKE("is_file", { input });
     },
     async elevate(revert: boolean): Promise<null> {
@@ -133,8 +133,7 @@ export type ArchiveInputValue = {
     password?: string;
 };
 export type Config = Section[];
-export type ConfigResult = { state: JsonValue; config: JsonValue };
-export type ConfigState = { state: JsonValue; config: Config };
+export type ConfigValue = JsonValue;
 export type DirCopy = { from: string; to: string };
 export type DirDelete = { path: string };
 export type DirInput = Record<string, never>;
@@ -191,6 +190,7 @@ export type InputType =
     | "number"
     | "bool"
     | { select: [SelectType, string[]] }
+    | "subdirectory"
     | "executableType"
     | "scope"
     | "path";
@@ -209,7 +209,7 @@ export type Inputs = {
     name?: NameInput;
     other?: OtherInput;
 };
-export type InstallDraft = { porter: Porter; inputValue?: InputValue; configResult?: ConfigResult };
+export type InstallDraft = { porter: Porter; inputValue?: InputValue; configValue?: ConfigValue };
 export type InstallManifest = { inputs: Inputs };
 export type InstallOperation = { newApp: NewApp; tasks: Task[] };
 export type InstallOptions = {
@@ -244,7 +244,7 @@ export type Manifest = {
     description: string;
     install: InstallManifest;
 };
-export type ModifyDraft = { porter: Porter; appId: string; configResult?: ConfigResult };
+export type ModifyDraft = { porter: Porter; appId: string; configValue?: ConfigValue };
 export type ModifyOperation = { appId: string; tasks: Task[] };
 export type NameInput = { supportedNames: string[]; supportSearchFn: boolean };
 export type NameInputValue = { name: string; version?: string };
@@ -276,7 +276,7 @@ export type Porter = { manifest: Manifest; script: string };
 export type Preferences = { installPreferences: InstallPreferences };
 export type RegistryCreate = { keyPath: KeyPath; value: [string, string][] };
 export type RegistryRemove = { keyPath: KeyPath };
-export type RepairDraft = { porter: Porter; appId: string; configResult?: ConfigResult };
+export type RepairDraft = { porter: Porter; appId: string; configValue?: ConfigValue };
 export type RepairOperation = { appId: string; tasks: Task[] };
 export type Scope = "currentUser" | "allUsers";
 export type Section = { name?: string; config: Input[] };
@@ -316,9 +316,9 @@ export type Task =
     | { "shortcut.create": ShortcutCreate }
     | { "shortcut.delete": ShortcutDelete };
 export type ThemeType = "system" | "light" | "dark";
-export type UninstallDraft = { porter: Porter; appId: string; configResult?: ConfigResult };
+export type UninstallDraft = { porter: Porter; appId: string; configValue?: ConfigValue };
 export type UninstallOperation = { appId: string; tasks: Task[] };
-export type UpdateDraft = { porter: Porter; appId: string; configResult?: ConfigResult };
+export type UpdateDraft = { porter: Porter; appId: string; configValue?: ConfigValue };
 export type UpdateOperation = { appId: string; tasks: Task[] };
 export type UrlInput = Record<string, never>;
 export type UrlInputValue = { url: string };

@@ -43,13 +43,6 @@ pub(crate) struct InstallManifest {
     pub(crate) inputs: Inputs,
 }
 
-#[derive(Debug, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct ConfigState {
-    pub(crate) state: JsonValue,
-    pub(crate) config: Config,
-}
-
 #[derive(Debug, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Config(Vec<Section>);
@@ -78,6 +71,7 @@ pub(crate) enum InputType {
     Bool,
     Select(SelectType, Vec<String>),
 
+    Subdirectory,
     ExecutableType,
     Scope,
     Path,
@@ -92,10 +86,7 @@ pub(crate) enum SelectType {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct ConfigResult {
-    pub(crate) state: JsonValue,
-    pub(crate) config: JsonValue,
-}
+pub struct ConfigValue(pub(crate) JsonValue);
 
 impl Porter {
     #[tracing::instrument(err)]

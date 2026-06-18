@@ -136,7 +136,7 @@ impl AppDatabase {
                 inverse_tasks_json = excluded.inverse_tasks_json
             ",
         )
-        .bind(&app.id)
+        .bind(app.id)
         .bind(&app.created_at)
         .bind(&app.updated_at)
         .bind(&app.last_checked_at)
@@ -184,7 +184,7 @@ impl AppDatabase {
     }
 
     #[tracing::instrument(skip(self), err)]
-    pub(crate) async fn delete_app(&self, app_id: &str) -> Result<bool> {
+    pub(crate) async fn delete_app(&self, app_id: Uuid) -> Result<bool> {
         let result = query("DELETE FROM apps WHERE id = ?")
             .bind(app_id)
             .execute(&self.pool)

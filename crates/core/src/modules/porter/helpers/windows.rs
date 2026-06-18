@@ -1,6 +1,5 @@
 #![allow(clippy::needless_pass_by_value)]
 
-use appporter_utils::id;
 use utils::config_file::ConfigFile as _;
 
 use super::define_porter_helpers;
@@ -67,59 +66,8 @@ define_porter_helpers!(
         }
 
         #[specta::specta]
-        pub(crate) fn generate_app_id() -> std::result::Result<String, String> {
-            id::generate().map_err(|e| e.to_string())
-        }
-
-        fn is_preferred_executable(path: &str) -> bool {
-            let lower = path.to_ascii_lowercase();
-            [
-                ".exe", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".wsf", ".com", ".scr",
-            ]
-            .iter()
-            .any(|ext| lower.ends_with(ext))
-        }
-
-        #[specta::specta]
-        pub(crate) async fn select_path(path: String) -> std::result::Result<String, String> {
-            let nodes = utils::windows::file_viewer::build_file_tree(&path, None)
-                .await
-                .map_err(|e| e.to_string())?;
-
-            choose_default_child_path(&nodes)
-                .ok_or_else(|| format!("No selectable child path found in '{path}'"))
-        }
-
-        #[specta::specta]
-        pub(crate) async fn archive_select_path(
-            path: String,
-        ) -> std::result::Result<String, String> {
-            let nodes = utils::windows::file_viewer::build_file_tree(&path, None)
-                .await
-                .map_err(|e| e.to_string())?;
-
-            choose_default_child_path(&nodes)
-                .ok_or_else(|| format!("No selectable child path found in archive '{path}'"))
-        }
-
-        fn choose_default_child_path(
-            nodes: &[utils::windows::file_viewer::FileTreeNode],
-        ) -> Option<String> {
-            let flat = utils::windows::file_viewer::flatten_tree(nodes).ok()?;
-
-            flat.iter()
-                .find(|node| node.node_type == "file" && is_preferred_executable(&node.path))
-                .map(|node| node.path.clone())
-                .or_else(|| {
-                    flat.iter()
-                        .find(|node| node.node_type == "file")
-                        .map(|node| node.path.clone())
-                })
-                .or_else(|| {
-                    flat.iter()
-                        .find(|node| node.node_type == "directory")
-                        .map(|node| node.path.clone())
-                })
+        pub(crate) fn generate_app_id() -> String {
+            Uuid::new_v4().to_string()
         }
     }
 );

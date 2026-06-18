@@ -60,11 +60,13 @@
             "function",
             "serde",
             "serde_json",
+            "uuid",
         ] }
         specta-typescript = "=0.0.9"
         sqlx = { version = "0.9.0", features = [
             "runtime-tokio",
             "sqlite",
+            "uuid",
         ] }
         sysinfo = "0.39.3"
         systemicons = "0.9.13"
@@ -87,6 +89,9 @@
             "registry",
         ] }
         url = "2.5.8"
+        uuid = { version = "1.23.3", features = [
+            "v4",
+        ] }
         windows = { version = "0.62.2", features = [
             "Win32_Foundation",
             "Win32_UI_WindowsAndMessaging",

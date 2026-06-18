@@ -4,9 +4,10 @@ pub(crate) mod core;
 pub(crate) mod utils;
 use crate::prelude::*;
 
+#[allow(unused_parens)]
 #[command(async)]
 #[specta]
-fn export_types() {}
+fn export_types(_types: (appporter_core::porter::Config)) {}
 
 macro_rules! universal_commands {
     ($($platform_command:ident $(:: $platform_command_segment:ident)*),* $(,)?) => {

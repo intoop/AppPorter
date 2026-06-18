@@ -4,7 +4,6 @@ mod modules {
     pub mod download;
     pub mod file;
     pub mod folder;
-    pub mod id;
     pub mod size;
     pub mod validation;
 

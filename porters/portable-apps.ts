@@ -1,4 +1,4 @@
-import { definePorter, defineInstall, derived } from "porter-sdk";
+import { definePorter, defineInstall, defineConfigPage, derived } from "porter-sdk";
 import type { Task } from "porter-types";
 
 export default definePorter({
@@ -18,8 +18,7 @@ export default definePorter({
         },
 
         async config({ inputValue }) {
-            const { archiveSelectPath, getFileMetadata, extractFile, selectPath, getPreferences } =
-                await import("porter-helpers");
+            const { getFileMetadata, extractFile, getPreferences } = await import("porter-helpers");
 
             const preferences = await getPreferences();
             const scope = preferences.installPreferences.scope;
@@ -29,105 +28,113 @@ export default definePorter({
                 preferences.installPreferences.allUsers.installPath ??
                 "";
 
-            let childPath: string;
+            let subdirectory: string;
             switch (inputValue.type) {
                 case "file":
-                    childPath = inputValue.path;
+                    subdirectory = inputValue.path;
                     break;
                 case "dir":
-                    childPath = await selectPath(inputValue.path);
-                    break;
                 case "archive":
-                    childPath = await archiveSelectPath(inputValue.path);
+                    ({ subdirectory } = (await defineConfigPage([
+                        {
+                            config: [
+                                {
+                                    name: "subdirectory",
+                                    label: "Executable Path",
+                                    type: "subdirectory",
+                                    config: { extensions: ["exe", "ps1", "bat", "cmd"] },
+                                },
+                            ],
+                        },
+                    ])) as { subdirectory: string });
                     break;
             }
 
             let filePath: string;
             if (inputValue.type === "archive") {
-                filePath = await extractFile(inputValue.path, childPath, inputValue.password);
+                filePath = await extractFile(inputValue.path, subdirectory, inputValue.password);
             } else {
                 filePath = inputValue.path;
             }
             const file_metadata = await getFileMetadata(filePath);
 
-            return {
-                state: { childPath },
-                config: [
-                    {
-                        name: "Details",
-                        config: [
-                            {
-                                name: "name",
-                                label: "Name",
-                                type: "string",
-                                default: file_metadata.name,
-                            },
-                            {
-                                name: "version",
-                                label: "Version",
-                                type: "string",
-                                default: file_metadata.version,
-                            },
-                            {
-                                name: "publisher",
-                                label: "Publisher",
-                                type: "string",
-                                default: file_metadata.publisher,
-                            },
-                            {
-                                name: "executableType",
-                                label: "Executable Type",
-                                type: "executableType",
-                                default: file_metadata.executableType,
-                            },
-                        ],
-                    },
-                    {
-                        name: "Config",
-                        config: [
-                            {
-                                name: "scope",
-                                label: "Install Scope",
-                                type: "scope",
-                                default: scope,
-                            },
-                            {
-                                name: "installPath",
-                                label: "Install Path",
-                                type: "path",
-                                default: installPath,
-                            },
-                            {
-                                name: "desktopShortcut",
-                                label: "Create Desktop Shortcut",
-                                type: "bool",
-                                default: false,
-                            },
-                            {
-                                name: "startMenuShortcut",
-                                label: "Create Start Menu Shortcut",
-                                type: "bool",
-                                default: true,
-                            },
-                            {
-                                name: "registerUninstall",
-                                label: "Create Register Entry",
-                                type: "bool",
-                                default: true,
-                            },
-                        ],
-                    },
-                ],
-            } as const;
+            const config_value = await defineConfigPage([
+                {
+                    name: "Details",
+                    config: [
+                        {
+                            name: "name",
+                            label: "Name",
+                            type: "string",
+                            default: file_metadata.name,
+                        },
+                        {
+                            name: "version",
+                            label: "Version",
+                            type: "string",
+                            default: file_metadata.version,
+                        },
+                        {
+                            name: "publisher",
+                            label: "Publisher",
+                            type: "string",
+                            default: file_metadata.publisher,
+                        },
+                        {
+                            name: "executableType",
+                            label: "Executable Type",
+                            type: "executableType",
+                            default: file_metadata.executableType,
+                        },
+                    ],
+                },
+                {
+                    name: "Config",
+                    config: [
+                        {
+                            name: "scope",
+                            label: "Install Scope",
+                            type: "scope",
+                            default: scope,
+                        },
+                        {
+                            name: "installPath",
+                            label: "Install Path",
+                            type: "path",
+                            default: installPath,
+                        },
+                        {
+                            name: "desktopShortcut",
+                            label: "Create Desktop Shortcut",
+                            type: "bool",
+                            default: false,
+                        },
+                        {
+                            name: "startMenuShortcut",
+                            label: "Create Start Menu Shortcut",
+                            type: "bool",
+                            default: true,
+                        },
+                        {
+                            name: "registerUninstall",
+                            label: "Create Register Entry",
+                            type: "bool",
+                            default: true,
+                        },
+                    ],
+                },
+            ]);
+
+            return { ...{ subdirectory }, ...config_value };
         },
 
-        async plan({ inputValue, configResult, configState }) {
+        async plan({ inputValue, configValue }) {
             const { joinPaths, generateAppId } = await import("porter-helpers");
 
             const tasks: Task[] = [];
             const appId = generateAppId();
 
-            const appLibraryPath = joinPaths(configResult.installPath, appId);
+            const appLibraryPath = joinPaths(configValue.installPath, appId);
             const contentsPath = joinPaths(appLibraryPath, "contents");
 
             let targetPath: string;
@@ -142,7 +149,7 @@ export default definePorter({
                     });
                     break;
                 case "dir":
-                    targetPath = joinPaths(contentsPath, configState.childPath);
+                    targetPath = joinPaths(contentsPath, configValue.subdirectory);
                     tasks.push({
                         "dir.copy": {
                             from: inputValue.path,
@@ -151,7 +158,7 @@ export default definePorter({
                     });
                     break;
                 case "archive":
-                    targetPath = joinPaths(contentsPath, configState.childPath);
+                    targetPath = joinPaths(contentsPath, configValue.subdirectory);
                     tasks.push({
                         "archive.extract": {
                             archivePath: inputValue.path,
@@ -162,55 +169,55 @@ export default definePorter({
                     break;
             }
 
-            if (configResult.desktopShortcut) {
+            if (configValue.desktopShortcut) {
                 tasks.push({
                     "shortcut.create": {
                         shortcutDirPath: "desktop",
-                        shortcutName: configResult.name,
+                        shortcutName: configValue.name,
                         targetPath,
                     },
                 });
             }
 
-            if (configResult.startMenuShortcut) {
+            if (configValue.startMenuShortcut) {
                 tasks.push({
                     "shortcut.create": {
                         shortcutDirPath: {
                             startMenu: {
-                                scope: configResult.scope,
+                                scope: configValue.scope,
                                 id: appId,
                             },
                         },
-                        shortcutName: configResult.name,
+                        shortcutName: configValue.name,
                         targetPath,
                     },
                 });
             }
 
-            if (configResult.registerUninstall) {
+            if (configValue.registerUninstall) {
                 const values: [string, string][] = [
                     ["Comments", "Installed with AppPorter"],
                     ["DisplayIcon", targetPath],
-                    ["DisplayName", configResult.name],
+                    ["DisplayName", configValue.name],
                     ["InstallLocation", contentsPath],
                     ["NoModify", "0"],
                     ["NoRemove", "0"],
                     ["NoRepair", "0"],
                 ];
 
-                if (configResult.version) {
-                    values.push(["DisplayVersion", configResult.version]);
+                if (configValue.version) {
+                    values.push(["DisplayVersion", configValue.version]);
                 }
 
-                if (configResult.publisher) {
-                    values.push(["Publisher", configResult.publisher]);
+                if (configValue.publisher) {
+                    values.push(["Publisher", configValue.publisher]);
                 }
 
                 tasks.push({
                     "registry.create": {
                         keyPath: {
                             uninstall: {
-                                scope: configResult.scope,
+                                scope: configValue.scope,
                                 name: `AppPorter ${appId}`,
                             },
                         },
@@ -222,17 +229,17 @@ export default definePorter({
             return {
                 newApp: {
                     id: appId,
-                    name: configResult.name,
-                    publisher: configResult.publisher,
-                    version: configResult.version,
+                    name: configValue.name,
+                    publisher: configValue.publisher,
+                    version: configValue.version,
                     entryPoints: [
                         {
-                            name: configResult.name,
+                            name: configValue.name,
                             target: {
                                 kind: "command",
                                 command: targetPath,
                                 arguments: [],
-                                executableType: configResult.executableType,
+                                executableType: configValue.executableType,
                             },
                             isPrimary: true,
                         },
