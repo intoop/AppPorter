@@ -22,7 +22,7 @@ use crate::{
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfigPagePayload {
-    pub id: String,
+    pub id: Uuid,
     pub config: Config,
 }
 
@@ -30,6 +30,13 @@ pub struct ConfigPagePayload {
 pub struct ConfigPageRequest {
     pub payload: ConfigPagePayload,
     pub response: oneshot::Sender<ConfigValue>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ConfigValuePayload {
+    pub id: Uuid,
+    pub config_value: ConfigValue,
 }
 
 #[derive(Debug, Clone, Deserialize, Type)]
@@ -209,7 +216,7 @@ fn config_page_bridge(
         });
         async move {
             let config: Config = config?;
-            let id = Uuid::new_v4().to_string();
+            let id = Uuid::new_v4();
             let (tx_config_value, rx_config_value) = oneshot::channel();
             let request = ConfigPageRequest {
                 payload: ConfigPagePayload { id, config },

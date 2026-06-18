@@ -1,5 +1,3 @@
-use std::sync::Mutex;
-
 use appporter_core::{draft::Draft, operation::Operation, porter::ConfigValue};
 use tauri::Listener as _;
 
@@ -16,36 +14,30 @@ pub(crate) async fn draft_config(
 
     tokio::spawn(async move {
         while let Some(msg) = rx.recv().await {
+            app_handle.once("porter-config-value", move |event| {
+                let payload: appporter_core::draft::ConfigValuePayload =
+                    match serde_json::from_str(event.payload()) {
+                        Ok(value) => value,
+                        Err(err) => {
+                            tracing::error!(error = %err, "failed to parse porter config value");
+                            return;
+                        }
+                    };
+
+                if payload.id != msg.payload.id {
+                    tracing::error!("failed to match config id");
+                    return;
+                }
+
+                if msg.response.send(payload.config_value).is_err() {
+                    tracing::error!("failed to send porter config value");
+                }
+            });
+
             let event_name = "porter-config-page";
             if let Err(err) = app_handle.emit(event_name, msg.payload) {
                 tracing::error!(error = %err, event_name = %event_name, "failed to emit event");
             }
-
-            let response = Mutex::new(Some(msg.response));
-
-            app_handle.listen("porter-config-value", move |event| {
-                let value = match serde_json::from_str(event.payload()) {
-                    Ok(value) => value,
-                    Err(err) => {
-                        tracing::error!(error = %err, "failed to parse porter config value");
-                        return;
-                    }
-                };
-
-                let response = match response.lock() {
-                    Ok(mut response) => response.take(),
-                    Err(err) => {
-                        tracing::error!(error = %err, "failed to lock porter config response");
-                        return;
-                    }
-                };
-
-                if let Some(response) = response
-                    && response.send(ConfigValue(value)).is_err()
-                {
-                    tracing::error!("failed to send porter config value");
-                }
-            });
         }
     });
 
