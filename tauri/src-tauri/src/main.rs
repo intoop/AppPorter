@@ -81,8 +81,6 @@ async fn run() -> TauriAppResult<()> {
                 }
             });
 
-            tokio::spawn(app::cli(app_handle.clone()));
-
             let window = app
                 .get_webview_window("main")
                 .ok_code(TauriAppError::MainWindowNotFound)?;
@@ -116,13 +114,7 @@ async fn run() -> TauriAppResult<()> {
 
             Ok(())
         })
-        .plugin(tauri_plugin_single_instance::init(move |app, args, _| {
-            tokio::spawn(async move {
-                if let Err(err) = appporter_app::cli::CHANNEL.0.send(args) {
-                    tracing::error!(error = %err, "failed to send args");
-                }
-            });
-
+        .plugin(tauri_plugin_single_instance::init(move |app, _args, _| {
             if let Some(window) = app.get_webview_window("main") {
                 if let Err(err) = window.show() {
                     tracing::error!(error = %err, "window failed to show");

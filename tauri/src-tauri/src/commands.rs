@@ -31,7 +31,6 @@ macro_rules! universal_commands {
                 core::operation::execute_operation,
                 core::preferences::read_preferences,
                 core::preferences::save_preferences,
-                app::cli,
                 app::exit,
                 app::read_settings,
                 app::save_settings,

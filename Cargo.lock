@@ -117,7 +117,6 @@ dependencies = [
  "tracing-appender",
  "tracing-error",
  "tracing-subscriber",
- "uuid",
  "windows 0.62.2",
  "windows-registry",
 ]
