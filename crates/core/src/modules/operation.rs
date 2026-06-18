@@ -1,3 +1,5 @@
+use tokio::sync::watch;
+
 use crate::{
     app::{App, AppDatabase, NewApp},
     porter::Porter,
@@ -26,9 +28,9 @@ impl Operation {
     )]
     pub async fn execute(
         self,
-        tx_total_progress: OptionalSender<TotalProgress>,
-        tx_stage_progress: OptionalSender<StageProgress>,
-        tx_task_progress: OptionalSender<TaskProgress>,
+        tx_total_progress: watch::Sender<TotalProgress>,
+        tx_stage_progress: watch::Sender<StageProgress>,
+        tx_task_progress: watch::Sender<TaskProgress>,
     ) -> Result<()> {
         let tasks: Vec<TaskList> = match self {
             Operation::Install(operation) => {

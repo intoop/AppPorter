@@ -1,6 +1,8 @@
 pub(crate) mod progress;
 pub(crate) mod tasks;
 
+use tokio::sync::watch;
+
 use crate::{
     prelude::*,
     transaction::{
@@ -30,9 +32,9 @@ pub(crate) struct PreparedHandle {
 impl PlannedTransaction {
     pub(crate) fn new(
         tasks: Vec<TaskList>,
-        tx_total_progress: OptionalSender<TotalProgress>,
-        tx_stage_progress: OptionalSender<StageProgress>,
-        tx_task_progress: OptionalSender<TaskProgress>,
+        tx_total_progress: watch::Sender<TotalProgress>,
+        tx_stage_progress: watch::Sender<StageProgress>,
+        tx_task_progress: watch::Sender<TaskProgress>,
     ) -> Self {
         PROGRESS.set_sender(tx_total_progress, tx_stage_progress, tx_task_progress);
         Self { tasks }

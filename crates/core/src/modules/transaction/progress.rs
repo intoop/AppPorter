@@ -1,18 +1,16 @@
 use std::sync::RwLock;
 
+use tokio::sync::watch;
+
 use crate::prelude::*;
 
 pub(crate) struct TransactionProgress {
-    pub(crate) sender_total_progress: RwLock<OptionalSender<TotalProgress>>,
-    pub(crate) sender_stage_progress: RwLock<OptionalSender<StageProgress>>,
-    pub(crate) sender_task_progress: RwLock<OptionalSender<TaskProgress>>,
-    pub(crate) state: RwLock<ProgressState>,
+    reporter: RwLock<ProgressReporter>,
+    state: RwLock<ProgressState>,
 }
 
 pub(super) static PROGRESS: TransactionProgress = TransactionProgress {
-    sender_total_progress: RwLock::new(OptionalSender(None)),
-    sender_stage_progress: RwLock::new(OptionalSender(None)),
-    sender_task_progress: RwLock::new(OptionalSender(None)),
+    reporter: RwLock::new(ProgressReporter::Uninitialized),
     state: RwLock::new(ProgressState(Status::Running(StageUnitProgress {
         stage: Stage::GettingRollbackTask(UnitProgress {
             current: 0.0,
@@ -27,20 +25,16 @@ pub(super) static PROGRESS: TransactionProgress = TransactionProgress {
 impl TransactionProgress {
     pub(super) fn set_sender(
         &self,
-        tx_total_progress: OptionalSender<TotalProgress>,
-        tx_stage_progress: OptionalSender<StageProgress>,
-        tx_task_progress: OptionalSender<TaskProgress>,
+        tx_total_progress: watch::Sender<TotalProgress>,
+        tx_stage_progress: watch::Sender<StageProgress>,
+        tx_task_progress: watch::Sender<TaskProgress>,
     ) {
-        if let Ok(mut sender_total_progress_guard) = self.sender_total_progress.write() {
-            *sender_total_progress_guard = tx_total_progress;
-        }
-
-        if let Ok(mut sender_stage_progress_guard) = self.sender_stage_progress.write() {
-            *sender_stage_progress_guard = tx_stage_progress;
-        }
-
-        if let Ok(mut sender_task_progress_guard) = self.sender_task_progress.write() {
-            *sender_task_progress_guard = tx_task_progress;
+        if let Ok(mut reporter) = self.reporter.write() {
+            *reporter = ProgressReporter::Ready(ProgressSenders {
+                total: tx_total_progress,
+                stage: tx_stage_progress,
+                task: tx_task_progress,
+            });
         }
     }
 
@@ -119,19 +113,22 @@ impl TransactionProgress {
             }
         };
 
-        self.sender_task_progress
-            .read()
-            .map_or_else(|_| OptionalSender(None), |guard| guard.clone())
-            .send(task_progress);
+        if let Ok(reporter) = self.reporter.read() {
+            reporter.send_task(task_progress);
+        }
 
         self.send_progress();
     }
 
-    pub(super) fn get_sender(&'static self) -> Result<OptionalSender<f64>> {
-        let sender_task_progress = self
-            .sender_task_progress
-            .read()
-            .map_or_else(|_| OptionalSender(None), |guard| guard.clone());
+    pub(super) fn get_sender(&'static self) -> Result<watch::Sender<f64>> {
+        let sender_task_progress =
+            self.reporter
+                .read()
+                .ok()
+                .and_then(|reporter| match &*reporter {
+                    ProgressReporter::Uninitialized => None,
+                    ProgressReporter::Ready(senders) => Some(senders.task.clone()),
+                });
 
         let status = self
             .state
@@ -139,10 +136,11 @@ impl TransactionProgress {
             .code(CoreError::ProgressStateUnavailable)?
             .0;
 
-        let (tx, mut rx) = OptionalSender::new(100.0);
+        let (tx, mut rx) = watch::channel(100.0);
 
         tokio::spawn(async move {
-            while let Some(progress) = rx.recv().await {
+            while rx.changed().await.is_ok() {
+                let progress = *rx.borrow();
                 let task_progress = match status {
                     Status::Running(progress_state) => {
                         Status::Running(match progress_state.stage {
@@ -172,7 +170,9 @@ impl TransactionProgress {
                     }
                 };
 
-                sender_task_progress.send(task_progress);
+                if let Some(sender_task_progress) = &sender_task_progress {
+                    let _ = sender_task_progress.send(task_progress);
+                }
                 self.send_progress();
             }
         });
@@ -221,19 +221,55 @@ impl TransactionProgress {
             }
         };
 
-        let sender_total_progress = self
-            .sender_total_progress
-            .read()
-            .map_or_else(|_| OptionalSender(None), |guard| guard.clone());
-
-        let sender_stage_progress = self
-            .sender_stage_progress
-            .read()
-            .map_or_else(|_| OptionalSender(None), |guard| guard.clone());
-
-        sender_total_progress.send(total_progress);
-        sender_stage_progress.send(stage_progress);
+        if let Ok(reporter) = self.reporter.read() {
+            reporter.send_total(total_progress);
+            reporter.send_stage(stage_progress);
+        }
     }
+}
+
+#[derive(Debug, Clone)]
+enum ProgressReporter {
+    Uninitialized,
+    Ready(ProgressSenders),
+}
+
+impl ProgressReporter {
+    fn send_total(&self, value: TotalProgress) {
+        if let Self::Ready(senders) = self {
+            let _ = senders.total.send(value);
+        }
+    }
+
+    fn send_stage(&self, value: StageProgress) {
+        if let Self::Ready(senders) = self {
+            let _ = senders.stage.send(value);
+        }
+    }
+
+    fn send_task(&self, value: TaskProgress) {
+        if let Self::Ready(senders) = self {
+            let _ = senders.task.send(value);
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+struct ProgressSenders {
+    total: watch::Sender<TotalProgress>,
+    stage: watch::Sender<StageProgress>,
+    task: watch::Sender<TaskProgress>,
+}
+
+pub(crate) type TotalProgress = Status<f64>;
+pub(crate) type StageProgress = Status<Stage<f64>>;
+pub(crate) type TaskProgress = Status<Stage<IndexProgress>>;
+
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IndexProgress {
+    pub(crate) index: usize,
+    pub(crate) progress: f64,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -255,19 +291,6 @@ pub(crate) struct StageUnitProgress {
 pub(crate) struct UnitProgress {
     pub(crate) current: f64,
     pub(crate) index: usize,
-}
-
-pub(crate) type TotalProgress = Status<f64>;
-
-pub(crate) type StageProgress = Status<Stage<f64>>;
-
-pub(crate) type TaskProgress = Status<Stage<IndexProgress>>;
-
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct IndexProgress {
-    pub(crate) index: usize,
-    pub(crate) progress: f64,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
