@@ -1,6 +1,10 @@
-use rquickjs::function::This;
+use rquickjs::{
+    Ctx,
+    function::{Async, Func, This},
+};
 use serde::de::DeserializeOwned;
 use serde_json::Value as JsonValue;
+use tokio::sync::{mpsc, oneshot};
 
 use crate::{
     inputs::InputValue,
@@ -9,11 +13,24 @@ use crate::{
         UpdateOperation,
     },
     porter::{
-        ConfigValue, Porter,
+        Config, ConfigValue, Porter,
         runtime::{JsCtxExt as _, load_porter_helpers, load_porter_module, with_runtime},
     },
     prelude::*,
 };
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ConfigPagePayload {
+    pub id: String,
+    pub config: Config,
+}
+
+#[derive(Debug)]
+pub struct ConfigPageRequest {
+    pub payload: ConfigPagePayload,
+    pub response: oneshot::Sender<ConfigValue>,
+}
 
 #[derive(Debug, Clone, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -27,31 +44,34 @@ pub enum Draft {
 
 impl Draft {
     #[tracing::instrument(skip(self), err)]
-    pub async fn config(&self) -> Result<ConfigValue> {
-        let (porter, class_name, input) = match self {
+    pub async fn config(
+        &self,
+        tx_config_page: mpsc::Sender<ConfigPageRequest>,
+    ) -> Result<ConfigValue> {
+        let (porter, operation_name, input) = match self {
             Draft::Install(install) => (
                 &install.porter,
-                "Install",
+                "install",
                 serde_json::to_value(&install.input_value)?,
             ),
             Draft::Uninstall(uninstall) => (
                 &uninstall.porter,
-                "Uninstall",
+                "uninstall",
                 serde_json::to_value(uninstall.app_id)?,
             ),
             Draft::Repair(repair) => (
                 &repair.porter,
-                "Repair",
+                "repair",
                 serde_json::to_value(repair.app_id)?,
             ),
             Draft::Modify(modify) => (
                 &modify.porter,
-                "Modify",
+                "modify",
                 serde_json::to_value(modify.app_id)?,
             ),
             Draft::Update(update) => (
                 &update.porter,
-                "Update",
+                "update",
                 serde_json::to_value(update.app_id)?,
             ),
         };
@@ -60,14 +80,16 @@ impl Draft {
 
         let config_state = with_runtime(|ctx| {
             Box::pin(async move {
+                config_page_bridge(&ctx, tx_config_page)?;
                 load_porter_helpers(ctx.clone()).await?;
                 let ns = load_porter_module(ctx.clone(), script).await?;
-                let class_ctor: rquickjs::function::Constructor = ctx.e(ns.get(class_name))?;
-                let instance: rquickjs::Object = ctx.e(class_ctor.construct(()))?;
-                let config_fn: rquickjs::Function = ctx.e(instance.get("config"))?;
-                let input = rquickjs_serde::to_value(ctx.clone(), input)?;
+                let porter: rquickjs::Object = ctx.e(ns.get("default"))?;
+                let operation: rquickjs::Object = ctx.e(porter.get(operation_name))?;
+                let config_fn: rquickjs::Function = ctx.e(operation.get("config"))?;
+                let args = serde_json::json!({ "inputValue": input });
+                let args = rquickjs_serde::to_value(ctx.clone(), args)?;
                 let fn_promise: rquickjs::Promise =
-                    ctx.e(config_fn.call((This(instance), input)))?;
+                    ctx.e(config_fn.call((This(operation), args)))?;
                 let value = ctx.e(fn_promise.into_future().await)?;
 
                 let config_state: ConfigValue = rquickjs_serde::from_value(value)?;
@@ -82,34 +104,34 @@ impl Draft {
 
     #[tracing::instrument(skip(self), err)]
     pub async fn plan_operation(self) -> Result<Operation> {
-        let (porter, class_name, input, config_value) = match self.clone() {
+        let (porter, operation_name, input, config_value) = match self.clone() {
             Draft::Install(install) => (
                 install.porter,
-                "Install",
+                "install",
                 serde_json::to_value(&install.input_value)?,
                 install.config_value,
             ),
             Draft::Uninstall(uninstall) => (
                 uninstall.porter,
-                "Uninstall",
+                "uninstall",
                 serde_json::to_value(&uninstall.app_id)?,
                 uninstall.config_value,
             ),
             Draft::Repair(repair) => (
                 repair.porter,
-                "Repair",
+                "repair",
                 serde_json::to_value(&repair.app_id)?,
                 repair.config_value,
             ),
             Draft::Modify(modify) => (
                 modify.porter,
-                "Modify",
+                "modify",
                 serde_json::to_value(&modify.app_id)?,
                 modify.config_value,
             ),
             Draft::Update(update) => (
                 update.porter,
-                "Update",
+                "update",
                 serde_json::to_value(&update.app_id)?,
                 update.config_value,
             ),
@@ -121,13 +143,17 @@ impl Draft {
             Box::pin(async move {
                 load_porter_helpers(ctx.clone()).await?;
                 let ns = load_porter_module(ctx.clone(), script).await?;
-                let class_ctor: rquickjs::function::Constructor = ctx.e(ns.get(class_name))?;
-                let instance: rquickjs::Object = ctx.e(class_ctor.construct(()))?;
-                let plan_fn: rquickjs::Function = ctx.e(instance.get("plan"))?;
-                let input = rquickjs_serde::to_value(ctx.clone(), input)?;
-                let config_value = rquickjs_serde::to_value(ctx.clone(), config_value)?;
+                let porter_definition: rquickjs::Object = ctx.e(ns.get("default"))?;
+                let operation_definition: rquickjs::Object =
+                    ctx.e(porter_definition.get(operation_name))?;
+                let plan_fn: rquickjs::Function = ctx.e(operation_definition.get("plan"))?;
+                let args = serde_json::json!({
+                    "inputValue": input,
+                    "configValue": config_value,
+                });
+                let args = rquickjs_serde::to_value(ctx.clone(), args)?;
                 let fn_promise: rquickjs::Promise =
-                    ctx.e(plan_fn.call((This(instance), input, config_value)))?;
+                    ctx.e(plan_fn.call((This(operation_definition), args)))?;
                 let value = ctx.e(fn_promise.into_future().await)?;
 
                 let operation: Operation = match self {
@@ -165,6 +191,60 @@ impl Draft {
 
         Ok(operation)
     }
+}
+
+#[tracing::instrument(skip(ctx, tx_config_page), err)]
+fn config_page_bridge(
+    ctx: &Ctx<'_>,
+    tx_config_page: mpsc::Sender<ConfigPageRequest>,
+) -> Result<()> {
+    let define_config_page = Func::from(Async(move |config: rquickjs::Value<'_>| {
+        let tx_config_page = tx_config_page.clone();
+        let config = rquickjs_serde::from_value(config).map_err(|err| {
+            rquickjs::Error::new_from_js_message(
+                "config page value",
+                "config page value",
+                err.to_string(),
+            )
+        });
+        async move {
+            let config: Config = config?;
+            let id = Uuid::new_v4().to_string();
+            let (tx_config_value, rx_config_value) = oneshot::channel();
+            let request = ConfigPageRequest {
+                payload: ConfigPagePayload { id, config },
+                response: tx_config_value,
+            };
+
+            tx_config_page.send(request).await.map_err(|_| {
+                rquickjs::Error::new_from_js_message(
+                    "config page request",
+                    "config page response",
+                    "config page receiver was dropped",
+                )
+            })?;
+
+            let config_value = rx_config_value.await.map_err(|_| {
+                rquickjs::Error::new_from_js_message(
+                    "config page response",
+                    "config value",
+                    "config page response sender was dropped",
+                )
+            })?;
+
+            let value = serde_json::to_string(&config_value).map_err(|err| {
+                rquickjs::Error::new_from_js_message("config page value", "json", err.to_string())
+            })?;
+
+            Ok::<String, rquickjs::Error>(value)
+        }
+    }));
+
+    ctx.e(ctx
+        .globals()
+        .set("__appporterDefineConfigPage", define_config_page))?;
+
+    Ok(())
 }
 
 fn from_js_json_value<T: DeserializeOwned>(value: rquickjs::Value<'_>) -> Result<T> {

@@ -4,7 +4,7 @@ use rquickjs::{AsyncContext, AsyncRuntime, Ctx, Module, Object};
 
 use crate::prelude::*;
 
-const PORTER_SDK: &str = r"
+const PORTER_SDK: &str = r#"
 export function definePorter(porter) {
     return porter;
 }
@@ -13,10 +13,17 @@ export function defineInstall() {
     return (definition) => definition;
 }
 
+export function defineConfigPage(config) {
+    if (typeof globalThis.__appporterDefineConfigPage !== "function") {
+        throw new Error("defineConfigPage is unavailable");
+    }
+    return globalThis.__appporterDefineConfigPage(config).then((value) => JSON.parse(value));
+}
+
 export function derived() {
     return { derived: true };
 }
-";
+"#;
 
 #[tracing::instrument(skip(f), err)]
 pub(crate) async fn with_runtime<F, T>(f: F) -> Result<T>

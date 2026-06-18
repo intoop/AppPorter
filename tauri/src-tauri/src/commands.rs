@@ -7,7 +7,13 @@ use crate::prelude::*;
 #[allow(unused_parens)]
 #[command(async)]
 #[specta]
-fn export_types(_types: (appporter_core::porter::Config)) {}
+fn export_types(
+    _types: (
+        appporter_core::porter::Config,
+        appporter_core::draft::ConfigPagePayload,
+    ),
+) {
+}
 
 macro_rules! universal_commands {
     ($($platform_command:ident $(:: $platform_command_segment:ident)*),* $(,)?) => {

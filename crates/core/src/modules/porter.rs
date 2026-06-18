@@ -43,18 +43,18 @@ pub(crate) struct InstallManifest {
     pub(crate) inputs: Inputs,
 }
 
-#[derive(Debug, Default, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Config(Vec<Section>);
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Section {
     name: Option<String>,
     config: Vec<Input>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Input {
     name: String,
@@ -63,7 +63,7 @@ pub(crate) struct Input {
     default: Option<JsonValue>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum InputType {
     String,
@@ -86,7 +86,7 @@ pub(crate) enum SelectType {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct ConfigValue(pub(crate) JsonValue);
+pub struct ConfigValue(pub JsonValue);
 
 impl Porter {
     #[tracing::instrument(err)]

@@ -86,6 +86,7 @@ dependencies = [
  "appporter-shared",
  "appporter-utils",
  "serde",
+ "serde_json",
  "specta",
  "specta-typescript",
  "tauri",
