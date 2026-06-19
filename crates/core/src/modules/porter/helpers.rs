@@ -52,8 +52,8 @@ macro_rules! define_porter_helpers_specta {
         [$($functions:ident,)* ;]
         #[specta::specta]
         $vis:vis async fn $name:ident(
-            $($arg:ident: $arg_ty:ty),* $(,)?
-        ) -> std::result::Result<$ret:ty, String> $body:block
+            $($args:tt)*
+        ) -> $ret:ty $body:block
         $($rest:tt)*
     ) => {
         crate::porter::helpers::define_porter_helpers_specta! {
@@ -70,8 +70,8 @@ macro_rules! define_porter_helpers_specta {
         [$($functions:ident,)* ;]
         #[specta::specta]
         $vis:vis fn $name:ident(
-            $($arg:ident: $arg_ty:ty),* $(,)?
-        ) -> std::result::Result<$ret:ty, String> $body:block
+            $($args:tt)*
+        ) -> $ret:ty $body:block
         $($rest:tt)*
     ) => {
         crate::porter::helpers::define_porter_helpers_specta! {
@@ -170,6 +170,66 @@ macro_rules! define_porter_helpers_rqjs {
                     )*
                 ) -> JsResult<Value<'_>> {
                     let value = super::$source_mod::$name($($arg),*).map_err(js_error)?;
+
+                    to_js_value(ctx, value)
+                }
+            ]
+            $($rest)*
+        }
+    };
+
+    (
+        @collect
+        $source_mod:ident
+        [$($generated:tt)*]
+        #[specta::specta]
+        $vis:vis async fn $name:ident(
+            $($arg:ident: $arg_ty:ty),* $(,)?
+        ) -> $ret:ty $body:block
+        $($rest:tt)*
+    ) => {
+        crate::porter::helpers::define_porter_helpers_rqjs! {
+            @collect
+            $source_mod
+            [
+                $($generated)*
+                #[rquickjs::function]
+                pub async fn $name(
+                    ctx: Ctx<'_>
+                    $(, $arg: $arg_ty)*
+                ) -> JsResult<Value<'_>> {
+                    let value = super::$source_mod::$name($($arg),*).await;
+
+                    to_js_value(ctx, value)
+                }
+            ]
+            $($rest)*
+        }
+    };
+
+    (
+        @collect
+        $source_mod:ident
+        [$($generated:tt)*]
+        #[specta::specta]
+        $vis:vis fn $name:ident(
+            $($arg:ident: $arg_ty:ty),* $(,)?
+        ) -> $ret:ty $body:block
+        $($rest:tt)*
+    ) => {
+        crate::porter::helpers::define_porter_helpers_rqjs! {
+            @collect
+            $source_mod
+            [
+                $($generated)*
+                #[rquickjs::function]
+                pub fn $name(
+                    ctx: Ctx<'_>
+                    $(
+                        , $arg: $arg_ty
+                    )*
+                ) -> JsResult<Value<'_>> {
+                    let value = super::$source_mod::$name($($arg),*);
 
                     to_js_value(ctx, value)
                 }
