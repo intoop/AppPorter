@@ -34,6 +34,7 @@ check-tauri:
 
 check-porters:
     pnpm tsc --noEmit -p porters/tsconfig.json
+    pnpm eslint porters
 
 fmt:
     just fmt-rust

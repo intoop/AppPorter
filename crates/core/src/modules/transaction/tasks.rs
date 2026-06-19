@@ -63,7 +63,7 @@ macro_rules! impl_task_list {
 }
 use impl_task_list;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub(crate) struct NoopTask;
 
 #[async_trait]

@@ -7,9 +7,15 @@ use specta::datatype::Function;
 pub fn fmt(path: &str) {
     nullable_to_optional(path).unwrap();
 
-    std::process::Command::new("cmd")
-        .arg("/C")
-        .arg("pnpm")
+    let mut command = if cfg!(windows) {
+        let mut command = std::process::Command::new("cmd");
+        command.arg("/C").arg("pnpm");
+        command
+    } else {
+        std::process::Command::new("pnpm")
+    };
+
+    command
         .arg("prettier")
         .arg("--write")
         .arg(path)
