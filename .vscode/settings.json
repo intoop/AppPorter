@@ -21,6 +21,9 @@
     "[toml]": {
         "editor.defaultFormatter": "tamasfe.even-better-toml"
     },
+    "[just]": {
+        "editor.defaultFormatter": "nefrob.vscode-just-syntax"
+    },
     "eslint.useFlatConfig": true,
     "eslint.validate": ["javascript", "typescript", "svelte"],
     "evenBetterToml.formatter.alignComments": true,

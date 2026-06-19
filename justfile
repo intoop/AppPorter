@@ -1,4 +1,4 @@
-set default-list := true
+set default-list
 
 setup:
     cargo install cargo-binstall
