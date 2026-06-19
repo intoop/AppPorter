@@ -61,6 +61,6 @@ pub(crate) async fn open_program_from_archive(
     password: Option<&str>,
     app_handle: AppHandle,
 ) -> CommandResult<()> {
-    let tx = forward_channel_with_name(app_handle, "extract-progress".to_owned()).await;
+    let tx = channel::optional_watch::forward_with_name(app_handle, "extract-progress".to_owned());
     Ok(open::program_from_archive(Path::new(archive_path), executable_path, password, &tx).await?)
 }

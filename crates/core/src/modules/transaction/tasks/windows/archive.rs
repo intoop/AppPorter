@@ -43,7 +43,7 @@ impl Task for Extract {
         let handle = archive::extract_all(
             &self.archive_path,
             &self.destination_path,
-            &progress::PROGRESS.get_sender()?,
+            &optional_watch::Sender::from(progress::PROGRESS.get_sender()?),
             self.password.as_deref(),
         )
         .await?;

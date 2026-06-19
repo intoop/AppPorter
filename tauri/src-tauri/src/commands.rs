@@ -2,6 +2,7 @@
 pub(crate) mod app;
 pub(crate) mod core;
 pub(crate) mod utils;
+
 use crate::prelude::*;
 
 #[allow(unused_parens)]
@@ -62,43 +63,4 @@ pub(super) fn build() -> tauri_specta::Builder<tauri::Wry> {
         utils::windows::open_program_from_archive,
         utils::windows::toggle_node_expansion,
     )
-}
-
-pub(crate) async fn forward_channel<
-    T1: 'static + Clone + Send + AsRef<str> + Sync,
-    T2: 'static + Clone + Send + serde::Serialize + Sync,
->(
-    app_handle: AppHandle,
-) -> OptionalSender<(T1, T2)> {
-    let (tx, mut rx) = OptionalSender::<(T1, T2)>::new_none();
-
-    tokio::spawn(async move {
-        while let Some(msg) = rx.recv().await {
-            let event_name = msg.0.as_ref().to_owned();
-            if let Err(err) = app_handle.emit(&event_name, msg.1) {
-                tracing::error!(error = %err, event_name = %event_name, "failed to emit event");
-            }
-        }
-    });
-
-    tx
-}
-
-pub(crate) async fn forward_channel_with_name<
-    T: 'static + Clone + Send + serde::Serialize + Sync,
->(
-    app_handle: AppHandle,
-    event_name: String,
-) -> OptionalSender<T> {
-    let (tx, mut rx) = OptionalSender::<T>::new_none();
-
-    tokio::spawn(async move {
-        while let Some(msg) = rx.recv().await {
-            if let Err(err) = app_handle.emit(&event_name, msg) {
-                tracing::error!(error = %err, event_name = %event_name, "failed to emit event");
-            }
-        }
-    });
-
-    tx
 }

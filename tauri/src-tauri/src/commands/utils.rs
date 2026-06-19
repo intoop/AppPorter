@@ -9,7 +9,7 @@ use crate::prelude::*;
 #[specta]
 #[tracing::instrument(skip(app_handle), err, fields(trace_id = next_trace_id()))]
 pub(crate) async fn download_from_url(url: &str, app_handle: AppHandle) -> CommandResult<PathBuf> {
-    let tx = forward_channel_with_name(app_handle, "download-progress".to_owned()).await;
+    let tx = channel::optional_watch::forward_with_name(app_handle, "download-progress".to_owned());
     Ok(download::from_url(url, &tx).await?)
 }
 

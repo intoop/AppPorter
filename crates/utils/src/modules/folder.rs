@@ -16,7 +16,11 @@ pub enum MoveHandle {
 }
 
 #[tracing::instrument(skip(tx), err)]
-pub async fn r#move(src: &Path, dst: &Path, tx: &OptionalSender<f64>) -> Result<MoveHandle> {
+pub async fn r#move(
+    src: &Path,
+    dst: &Path,
+    tx: &optional_watch::Sender<f64>,
+) -> Result<MoveHandle> {
     let src_abs = std::fs::canonicalize(src).unwrap_or_else(|_| src.to_path_buf());
     let dst_parent = dst
         .parent()
@@ -91,7 +95,7 @@ pub struct CopyHandle {
 }
 
 #[tracing::instrument(skip(tx), err)]
-pub async fn copy(src: &Path, dst: &Path, tx: &OptionalSender<f64>) -> Result<CopyHandle> {
+pub async fn copy(src: &Path, dst: &Path, tx: &optional_watch::Sender<f64>) -> Result<CopyHandle> {
     let parent_path = dst
         .parent()
         .ok_code(UtilsError::ParentDirectoryUnavailable)?;

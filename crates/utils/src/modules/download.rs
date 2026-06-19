@@ -14,7 +14,7 @@ pub struct DownloadProgress {
 }
 
 #[tracing::instrument(skip(tx), err)]
-pub async fn from_url(url: &str, tx: &OptionalSender<DownloadProgress>) -> Result<PathBuf> {
+pub async fn from_url(url: &str, tx: &optional_watch::Sender<DownloadProgress>) -> Result<PathBuf> {
     let temp_dir = std::env::temp_dir().join("AppPorter").join("Downloads");
     tokio::fs::create_dir_all(&temp_dir).await?;
 

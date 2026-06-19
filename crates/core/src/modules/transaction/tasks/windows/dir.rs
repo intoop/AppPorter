@@ -37,7 +37,12 @@ impl Task for Copy {
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        let handle = folder::copy(&self.from, &self.to, &progress::PROGRESS.get_sender()?).await?;
+        let handle = folder::copy(
+            &self.from,
+            &self.to,
+            &optional_watch::Sender::from(progress::PROGRESS.get_sender()?),
+        )
+        .await?;
         Ok(HandleList::DirCopy(Box::from(CopyHandle { handle })))
     }
 }
@@ -150,8 +155,12 @@ impl Task for Move {
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        let handle =
-            folder::r#move(&self.from, &self.to, &progress::PROGRESS.get_sender()?).await?;
+        let handle = folder::r#move(
+            &self.from,
+            &self.to,
+            &optional_watch::Sender::from(progress::PROGRESS.get_sender()?),
+        )
+        .await?;
         Ok(HandleList::DirMove(Box::from(MoveHandle { handle })))
     }
 }

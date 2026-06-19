@@ -41,7 +41,7 @@ pub struct CopyHandle {
 }
 
 #[tracing::instrument(skip(tx), err)]
-pub async fn copy(from: &Path, to: &Path, tx: &OptionalSender<f64>) -> Result<CopyHandle> {
+pub async fn copy(from: &Path, to: &Path, tx: &optional_watch::Sender<f64>) -> Result<CopyHandle> {
     let parent_path = to
         .parent()
         .ok_code(UtilsError::ParentDirectoryUnavailable)?;

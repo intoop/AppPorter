@@ -197,7 +197,7 @@ pub struct ExtractHandle {
 pub async fn extract_all(
     archive_path: &Path,
     output_path: &Path,
-    tx: &OptionalSender<f64>,
+    tx: &optional_watch::Sender<f64>,
     password: Option<&str>,
 ) -> Result<ExtractHandle> {
     let path_7z = get_7z_path().await?;

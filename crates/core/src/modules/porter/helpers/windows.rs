@@ -1,4 +1,5 @@
 #![allow(clippy::needless_pass_by_value)]
+#![allow(dead_code)]
 
 use utils::config_file::ConfigFile as _;
 

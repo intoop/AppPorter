@@ -1,37 +1,45 @@
-use tokio::sync::watch::{Receiver, Sender};
+pub mod optional_watch {
+    use tokio::sync::watch;
 
-#[derive(Debug, Clone)]
-pub struct OptionalSender<T: Clone>(pub Option<Sender<Option<T>>>);
+    pub fn new<T: Clone>(init: T) -> (Sender<T>, Receiver<T>) {
+        let (tx, rx) = watch::channel(init);
 
-impl<T: Clone> OptionalSender<T> {
-    pub fn new(init: T) -> (Self, OptionalReceiver<T>) {
-        let (tx, rx) = tokio::sync::watch::channel(Some(init));
-
-        (Self(Some(tx)), OptionalReceiver(rx))
+        (Sender(Some(tx)), Receiver(rx))
     }
 
-    pub fn new_none() -> (Self, OptionalReceiver<T>) {
-        let (tx, rx) = tokio::sync::watch::channel(None);
+    #[must_use]
+    pub fn new_none<T: Clone + Default>() -> (Sender<T>, Receiver<T>) {
+        let (tx, rx) = watch::channel(T::default());
 
-        (Self(Some(tx)), OptionalReceiver(rx))
+        (Sender(Some(tx)), Receiver(rx))
     }
 
-    pub fn send(&self, value: T) {
-        if let Some(tx) = &self.0 {
-            let _ = tx.send(Some(value));
+    #[derive(Debug, Clone)]
+    pub struct Sender<T: Clone>(Option<watch::Sender<T>>);
+
+    impl<T: Clone> Sender<T> {
+        #[must_use]
+        pub fn from(tx: watch::Sender<T>) -> Self {
+            Self(Some(tx))
+        }
+
+        pub fn send(&self, value: T) {
+            if let Some(tx) = &self.0 {
+                let _ = tx.send(value);
+            }
         }
     }
-}
 
-#[derive(Debug, Clone)]
-pub struct OptionalReceiver<T: Clone>(Receiver<Option<T>>);
+    #[derive(Debug, Clone)]
+    pub struct Receiver<T: Clone>(watch::Receiver<T>);
 
-impl<T: Clone> OptionalReceiver<T> {
-    pub async fn recv(&mut self) -> Option<T> {
-        if self.0.changed().await.is_ok() {
-            self.0.borrow().clone()
-        } else {
-            None
+    impl<T: Clone> Receiver<T> {
+        pub async fn recv(&mut self) -> Option<T> {
+            if self.0.changed().await.is_ok() {
+                Some(self.0.borrow().clone())
+            } else {
+                None
+            }
         }
     }
 }

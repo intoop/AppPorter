@@ -47,8 +47,10 @@ impl TransactionProgress {
         let Ok(binding) = &mut self.state.write() else {
             return;
         };
-        let progress_state = match &mut binding.0 {
-            Status::Running(progress_state) | Status::RollingBack(progress_state) => progress_state,
+        let (Status::Running(progress_state) | Status::RollingBack(progress_state)) =
+            &mut binding.0
+        else {
+            return;
         };
         progress_state.get_rollback_task = total_get_rollback_task;
         progress_state.prepare = total_prepare;
@@ -64,6 +66,7 @@ impl TransactionProgress {
             Status::Running(progress_state) | Status::RollingBack(progress_state) => {
                 progress_state.stage = stage;
             }
+            Status::Uninitialized => (),
         }
     }
 
@@ -73,10 +76,10 @@ impl TransactionProgress {
             let Ok(mut binding) = self.state.write() else {
                 return;
             };
-            let progress_state = match &mut binding.0 {
-                Status::Running(progress_state) | Status::RollingBack(progress_state) => {
-                    progress_state
-                }
+            let (Status::Running(progress_state) | Status::RollingBack(progress_state)) =
+                &mut binding.0
+            else {
+                return;
             };
 
             match &mut progress_state.stage {
@@ -110,6 +113,7 @@ impl TransactionProgress {
                         Stage::Executing(_) => Stage::Executing(index_progress),
                     })
                 }
+                Status::Uninitialized => return,
             }
         };
 
@@ -168,6 +172,7 @@ impl TransactionProgress {
                             }
                         })
                     }
+                    Status::Uninitialized => return,
                 };
 
                 if let Some(sender_task_progress) = &sender_task_progress {
@@ -186,10 +191,10 @@ impl TransactionProgress {
                 return;
             };
 
-            let progress_state = match &binding.0 {
-                Status::Running(progress_state) | Status::RollingBack(progress_state) => {
-                    progress_state
-                }
+            let (Status::Running(progress_state) | Status::RollingBack(progress_state)) =
+                &binding.0
+            else {
+                return;
             };
 
             let total =
@@ -293,9 +298,11 @@ pub(crate) struct UnitProgress {
     pub(crate) index: usize,
 }
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Status<T> {
+    #[default]
+    Uninitialized,
     Running(T),
     RollingBack(T),
 }

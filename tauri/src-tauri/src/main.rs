@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+pub(crate) mod channel;
 mod commands;
 pub(crate) mod error;
 pub(crate) mod prelude;

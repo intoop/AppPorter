@@ -10,10 +10,11 @@ pub(crate) async fn execute_operation(
     operation: Operation,
 ) -> CommandResult<()> {
     let tx_total_progress =
-        forward_channel_with_name(app_handle.clone(), "operation-total".to_owned()).await;
+        channel::watch::forward_with_name(app_handle.clone(), "operation-total".to_owned());
     let tx_stage_progress =
-        forward_channel_with_name(app_handle.clone(), "operation-stage".to_owned()).await;
-    let tx_task_progress = forward_channel_with_name(app_handle, "operation-task".to_owned()).await;
+        channel::watch::forward_with_name(app_handle.clone(), "operation-stage".to_owned());
+    let tx_task_progress =
+        channel::watch::forward_with_name(app_handle, "operation-task".to_owned());
 
     operation
         .execute(tx_total_progress, tx_stage_progress, tx_task_progress)

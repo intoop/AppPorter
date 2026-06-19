@@ -64,7 +64,7 @@ fn handle_theme_change() {
     }
 
     if let (Some(tx), Ok(color)) = (TX_THEME.get(), get_accent_color()) {
-        tx.send(color);
+        let _ = tx.send(color);
     }
 }
 

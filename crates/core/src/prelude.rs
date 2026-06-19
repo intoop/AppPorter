@@ -1,6 +1,6 @@
 pub(crate) use std::path::{Path, PathBuf};
 
-pub(crate) use appporter_shared::channel::OptionalSender;
+pub(crate) use appporter_shared::channel::optional_watch;
 #[cfg(windows)]
 pub(crate) use appporter_shared::types::Scope;
 pub(crate) use appporter_utils as utils;

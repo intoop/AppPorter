@@ -34,7 +34,12 @@ impl Task for Copy {
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        let handle = file::copy(&self.from, &self.to, &progress::PROGRESS.get_sender()?).await?;
+        let handle = file::copy(
+            &self.from,
+            &self.to,
+            &optional_watch::Sender::from(progress::PROGRESS.get_sender()?),
+        )
+        .await?;
         Ok(HandleList::FileCopy(Box::from(CopyHandle { handle })))
     }
 }
