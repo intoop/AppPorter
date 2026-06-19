@@ -64,3 +64,21 @@ pub(super) fn build() -> tauri_specta::Builder<tauri::Wry> {
         utils::windows::toggle_node_expansion,
     )
 }
+
+#[cfg(debug_assertions)]
+pub(super) fn export_bindings(builder: &tauri_specta::Builder<tauri::Wry>) {
+    let bindings_path = "../src/lib/bindings.ts";
+
+    if let Err(e) = {
+        builder.export(
+            specta_typescript::Typescript::default()
+                .header("/* eslint-disable */\n// @ts-nocheck\n")
+                .bigint(specta_typescript::BigIntExportBehavior::BigInt),
+            bindings_path,
+        )
+    } {
+        tracing::error!(error = %e, "failed to export typescript bindings");
+    }
+
+    appporter_utils::export::fmt(bindings_path);
+}

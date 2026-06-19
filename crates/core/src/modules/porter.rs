@@ -3,6 +3,7 @@ pub use database::PorterDatabase;
 mod database;
 pub(crate) mod helpers;
 pub(crate) mod runtime;
+#[cfg(debug_assertions)]
 pub mod sdk;
 
 use std::{

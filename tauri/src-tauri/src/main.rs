@@ -40,20 +40,11 @@ async fn run() -> TauriAppResult<()> {
 
     #[cfg(debug_assertions)]
     {
-        let bindings_path = "../src/lib/bindings.ts";
-
-        if let Err(e) = {
-            builder.export(
-                specta_typescript::Typescript::default()
-                    .header("/* eslint-disable */\n// @ts-nocheck\n")
-                    .bigint(specta_typescript::BigIntExportBehavior::BigInt),
-                bindings_path,
-            )
-        } {
-            tracing::error!(error = %e, "failed to export typescript bindings");
-        }
-
-        appporter_core::porter::sdk::format(bindings_path);
+        commands::export_bindings(&builder);
+        appporter_core::porter::sdk::export(
+            "../../porters/types/types.d.ts",
+            "../../porters/types/helpers.d.ts",
+        );
     }
 
     tauri::Builder::default()

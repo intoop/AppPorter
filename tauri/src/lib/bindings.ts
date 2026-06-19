@@ -6,7 +6,7 @@
 /** user-defined commands **/
 
 export const commands = {
-    async exportTypes(types: Config): Promise<void> {
+    async exportTypes(types: [Config, ConfigPagePayload]): Promise<void> {
         await TAURI_INVOKE("export_types", { types });
     },
     async initAppDatabase(): Promise<App[]> {
@@ -38,9 +38,6 @@ export const commands = {
     },
     async savePreferences(preferences: Preferences): Promise<null> {
         return await TAURI_INVOKE("save_preferences", { preferences });
-    },
-    async cli(): Promise<null> {
-        return await TAURI_INVOKE("cli");
     },
     async exit(code: number): Promise<null> {
         return await TAURI_INVOKE("exit", { code });
@@ -133,6 +130,7 @@ export type ArchiveInputValue = {
     password?: string;
 };
 export type Config = Section[];
+export type ConfigPagePayload = { id: string; config: Config };
 export type ConfigValue = JsonValue;
 export type DirCopy = { from: string; to: string };
 export type DirDelete = { path: string };
