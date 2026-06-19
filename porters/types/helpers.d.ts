@@ -5,8 +5,8 @@ export function getPreferences(): Promise<Preferences>;
 export function getFileMetadata(path: string): Promise<ExeDetails>;
 
 export function extractFile(
-    archive_path: string,
-    selected_path: string,
+    archivePath: string,
+    selectedPath: string,
     password?: string,
 ): Promise<string>;
 

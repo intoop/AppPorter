@@ -86,6 +86,7 @@ fn function_to_ts(func: &Function, imports: &mut Vec<String>) -> String {
     let args: Vec<String> = func
         .args()
         .map(|(arg_name, arg_type)| {
+            let arg_name = to_camel_case(arg_name);
             let ts_type = datatype_to_ts(arg_type, imports);
             format!("{arg_name}: {ts_type}")
         })

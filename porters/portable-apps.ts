@@ -56,9 +56,9 @@ export default definePorter({
             } else {
                 filePath = inputValue.path;
             }
-            const file_metadata = await getFileMetadata(filePath);
+            const fileMetadata = await getFileMetadata(filePath);
 
-            const config_value = await defineConfigPage([
+            const configValue = await defineConfigPage([
                 {
                     name: "Details",
                     config: [
@@ -66,25 +66,25 @@ export default definePorter({
                             name: "name",
                             label: "Name",
                             type: "string",
-                            default: file_metadata.name,
+                            default: fileMetadata.name,
                         },
                         {
                             name: "version",
                             label: "Version",
                             type: "string",
-                            default: file_metadata.version,
+                            default: fileMetadata.version,
                         },
                         {
                             name: "publisher",
                             label: "Publisher",
                             type: "string",
-                            default: file_metadata.publisher,
+                            default: fileMetadata.publisher,
                         },
                         {
                             name: "executableType",
                             label: "Executable Type",
                             type: "executableType",
-                            default: file_metadata.executableType,
+                            default: fileMetadata.executableType,
                         },
                     ],
                 },
@@ -125,7 +125,7 @@ export default definePorter({
                 },
             ]);
 
-            return { ...{ subdirectory }, ...config_value };
+            return { ...{ subdirectory }, ...configValue };
         },
 
         async plan({ inputValue, configValue }) {
