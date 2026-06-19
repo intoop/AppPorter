@@ -3,7 +3,7 @@ use specta_typescript as _;
 mod modules {
     pub mod app;
     pub mod draft;
-    pub mod inputs;
+    pub mod input;
     pub mod operation;
     pub mod porter;
     pub mod preferences;

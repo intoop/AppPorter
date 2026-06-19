@@ -1,5 +1,5 @@
 use appporter_core::{
-    inputs::{self, InputValue},
+    input::{self, InputValue},
     porter::{Porter, PorterDatabase},
 };
 
@@ -9,7 +9,7 @@ use crate::prelude::*;
 #[specta]
 #[tracing::instrument(err, fields(trace_id = next_trace_id()))]
 pub(crate) async fn get_input_value(input: &str) -> CommandResult<Option<InputValue>> {
-    Ok(inputs::get_input_value(input).await)
+    Ok(input::get_input_value(input).await)
 }
 
 #[command(async)]

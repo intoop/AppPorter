@@ -13,8 +13,8 @@ pub fn export() {
     types
         .register::<crate::transaction::tasks::TaskList>()
         .register::<crate::porter::Config>()
-        .register::<crate::inputs::Inputs>()
-        .register::<crate::inputs::InputValue>()
+        .register::<crate::input::Inputs>()
+        .register::<crate::input::InputValue>()
         .register::<crate::app::NewApp>()
         .register::<crate::operation::Operation>()
         .register::<crate::preferences::Preferences>()

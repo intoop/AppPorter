@@ -7,7 +7,7 @@ use serde_json::Value as JsonValue;
 use tokio::sync::{mpsc, oneshot};
 
 use crate::{
-    inputs::InputValue,
+    input::InputValue,
     operation::{
         InstallOperation, ModifyOperation, Operation, RepairOperation, UninstallOperation,
         UpdateOperation,

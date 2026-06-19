@@ -5,7 +5,7 @@ use sqlx::{
 use tokio::sync::OnceCell;
 
 use crate::{
-    inputs::{InputValue, Inputs, is_input_supported},
+    input::{InputValue, Inputs, is_input_supported},
     porter::{InstallManifest, Manifest, Porter},
     prelude::*,
 };

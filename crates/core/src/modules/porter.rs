@@ -13,7 +13,7 @@ use std::{
 use serde_json::Value as JsonValue;
 
 use crate::{
-    inputs::Inputs,
+    input::Inputs,
     porter::runtime::{JsCtxExt as _, load_porter_module, with_runtime},
     prelude::*,
 };
