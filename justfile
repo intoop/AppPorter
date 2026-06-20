@@ -23,6 +23,7 @@ check:
 
 check-rust:
     cargo deny check
+    cargo +nightly fmt --check
     cargo clippy --all-targets --all-features --locked
 
 check-tauri:
