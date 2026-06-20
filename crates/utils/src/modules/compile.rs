@@ -17,21 +17,21 @@ pub fn to_js(ts_code: &str) -> Result<String> {
 
     let ParserReturn {
         mut program,
-        mut errors,
+        mut diagnostics,
         ..
     } = Parser::new(&allocator, ts_code, source_type).parse();
 
-    if !errors.is_empty() {
-        return UtilsError::fail_with(UtilsError::CompilationFailed, errors);
+    if !diagnostics.is_empty() {
+        return UtilsError::fail_with(UtilsError::CompilationFailed, diagnostics);
     }
 
     let semantic_return = SemanticBuilder::new()
         .with_excess_capacity(2.0)
         .build(&program);
 
-    errors.extend(semantic_return.errors);
-    if !errors.is_empty() {
-        return UtilsError::fail_with(UtilsError::CompilationFailed, errors);
+    diagnostics.extend(semantic_return.diagnostics);
+    if !diagnostics.is_empty() {
+        return UtilsError::fail_with(UtilsError::CompilationFailed, diagnostics);
     }
 
     let transform_options = TransformOptions {
@@ -42,8 +42,11 @@ pub fn to_js(ts_code: &str) -> Result<String> {
     let transformer_return = Transformer::new(&allocator, source_path, &transform_options)
         .build_with_scoping(semantic_return.semantic.into_scoping(), &mut program);
 
-    if !transformer_return.errors.is_empty() {
-        return UtilsError::fail_with(UtilsError::CompilationFailed, transformer_return.errors);
+    if !transformer_return.diagnostics.is_empty() {
+        return UtilsError::fail_with(
+            UtilsError::CompilationFailed,
+            transformer_return.diagnostics,
+        );
     }
 
     let codegen_options = CodegenOptions::default();
