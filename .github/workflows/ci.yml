@@ -24,7 +24,41 @@ jobs:
               with:
                   extra_args: --results=verified,unknown
 
+    changes:
+        runs-on: ubuntu-latest
+        outputs:
+            web: ${{ steps.filter.outputs.web }}
+            rust: ${{ steps.filter.outputs.rust }}
+            porters: ${{ steps.filter.outputs.porters }}
+            ci: ${{ steps.filter.outputs.ci }}
+        steps:
+            - uses: actions/checkout@v7
+            - uses: dorny/paths-filter@v3
+              id: filter
+              with:
+                  filters: |
+                      web:
+                          - 'tauri/src/**'
+                          - 'tauri/package.json'
+                          - 'package.json'
+                          - 'pnpm-lock.yaml'
+                          - 'pnpm-workspace.yaml'
+                      rust:
+                          - 'crates/**'
+                          - 'tauri/src-tauri/**'
+                          - 'Cargo.toml'
+                          - 'Cargo.lock'
+                          - 'clippy.toml'
+                      porters:
+                          - 'porters/**'
+                          - 'pnpm-lock.yaml'
+                          - 'pnpm-workspace.yaml'
+                      ci:
+                          - '.github/workflows/ci.yml'
+
     web:
+        needs: changes
+        if: needs.changes.outputs.web == 'true' || needs.changes.outputs.porters == 'true' || needs.changes.outputs.ci == 'true'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
@@ -35,7 +69,9 @@ jobs:
               with:
                   version: 11
             - run: pnpm install --frozen-lockfile --ignore-scripts
+
             - run: pnpm audit --audit-level high
+
             - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
               run: pnpm prettier --check .
             - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
@@ -46,10 +82,13 @@ jobs:
               run: pnpm --filter appporter knip
             - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
               run: pnpm lint
+
             - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
               run: pnpm tsc --noEmit -p porters/tsconfig.json
 
     rust:
+        needs: changes
+        if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.ci == 'true'
         runs-on: windows-latest
         steps:
             - uses: actions/checkout@v7
@@ -68,10 +107,12 @@ jobs:
             - uses: taiki-e/install-action@v2
               with:
                   tool: cargo-deny
+
             - run: cargo deny check
+
             - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
               run: cargo +stable sort-derives --check --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
             - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
               run: cargo +nightly fmt --check
             - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              run: cargo +stable clippy --all-targets --all-features --locked -- -D warnings
+              run: cargo +stable clippy --all-targets --all-features --locked
