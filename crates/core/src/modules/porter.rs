@@ -51,31 +51,38 @@ pub struct Config(Vec<Section>);
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Section {
-    name: Option<String>,
-    config: Vec<Input>,
+    label_key: Option<String>,
+    config: Vec<Field>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Input {
+pub(crate) struct Field {
     name: String,
-    label: String,
-    r#type: InputType,
+    label_key: Option<String>,
+    r#type: FieldType,
     default: Option<JsonValue>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) enum InputType {
+pub(crate) enum FieldType {
     String,
     Number,
     Bool,
-    Select(SelectType, Vec<String>),
+    Select(SelectField),
 
-    Subdirectory,
+    Subdirectory(SubdirectoryField),
     ExecutableType,
     Scope,
     Path,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SelectField {
+    r#type: SelectType,
+    options: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
@@ -83,6 +90,12 @@ pub(crate) enum InputType {
 pub(crate) enum SelectType {
     Single,
     Multiple,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SubdirectoryField {
+    extensions: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]

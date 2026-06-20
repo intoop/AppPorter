@@ -64,10 +64,5 @@ define_porter_helpers!(
 
             Ok(Path::new(&path1).join(path2).to_string_lossy().into_owned())
         }
-
-        #[specta::specta]
-        pub(crate) fn generate_app_id() -> String {
-            Uuid::new_v4().to_string()
-        }
     }
 );

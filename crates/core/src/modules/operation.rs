@@ -54,6 +54,7 @@ impl Operation {
                 let UninstallOperation {
                     porter: _,
                     app_id,
+                    derived: _,
                     tasks,
                 } = *operation;
                 AppDatabase::global().await?.delete_app(app_id).await?;
@@ -91,6 +92,8 @@ pub struct UninstallOperation {
     #[serde(skip)]
     pub(crate) porter: Porter,
     pub(crate) app_id: Uuid,
+    #[serde(skip)]
+    pub(crate) derived: bool,
     pub(crate) tasks: Vec<TaskList>,
 }
 
@@ -100,6 +103,8 @@ pub struct RepairOperation {
     #[serde(skip)]
     pub(crate) porter: Porter,
     pub(crate) app_id: Uuid,
+    #[serde(skip)]
+    pub(crate) derived: bool,
     pub(crate) tasks: Vec<TaskList>,
 }
 

@@ -51,14 +51,14 @@ export type FileInput = { extensions: string[] };
 
 export type FileInputValue = { path: string; parentPath: string; name: string; extension: string };
 
-export type Input = { name: string; label: string; type: InputType; default?: JsonValue };
+export type Field = { name: string; labelKey?: string; type: FieldType; default?: JsonValue };
 
-export type InputType =
+export type FieldType =
     | "string"
     | "number"
     | "bool"
-    | { select: [SelectType, string[]] }
-    | "subdirectory"
+    | { select: SelectField }
+    | { subdirectory: SubdirectoryField }
     | "executableType"
     | "scope"
     | "path";
@@ -154,7 +154,9 @@ export type RepairOperation = { appId: string; tasks: Task[] };
 
 export type Scope = "currentUser" | "allUsers";
 
-export type Section = { name?: string; config: Input[] };
+export type Section = { labelKey?: string; config: Field[] };
+
+export type SelectField = { type: SelectType; options: string[] };
 
 export type SelectType = "single" | "multiple";
 
@@ -172,6 +174,8 @@ export type ShortcutPath =
     | { startMenu: { scope: Scope; id: string } }
     | { startUp: { scope: Scope; id: string } }
     | { custom: string };
+
+export type SubdirectoryField = { extensions: string[] };
 
 export type Task =
     | { "archive.extract": ArchiveExtract }

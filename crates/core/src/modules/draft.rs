@@ -17,6 +17,7 @@ use crate::{
         runtime::{JsCtxExt as _, load_porter_helpers, load_porter_module, with_runtime},
     },
     prelude::*,
+    transaction::tasks::TaskList,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -92,8 +93,13 @@ impl Draft {
                 let ns = load_porter_module(ctx.clone(), script).await?;
                 let porter: rquickjs::Object = ctx.e(ns.get("default"))?;
                 let operation: rquickjs::Object = ctx.e(porter.get(operation_name))?;
-                let config_fn: rquickjs::Function = ctx.e(operation.get("config"))?;
-                let args = serde_json::json!({ "inputValue": input });
+                let config_fn: Option<rquickjs::Function> = ctx.e(operation.get("config"))?;
+                let Some(config_fn) = config_fn else {
+                    return Err(CoreError::ConfigFnUnavailable);
+                };
+                let args = serde_json::json!({
+                    "inputValue": input,
+                });
                 let args = rquickjs_serde::to_value(ctx.clone(), args)?;
                 let fn_promise: rquickjs::Promise =
                     ctx.e(config_fn.call((This(operation), args)))?;
@@ -111,35 +117,40 @@ impl Draft {
 
     #[tracing::instrument(skip(self), err)]
     pub async fn plan_operation(self) -> Result<Operation> {
-        let (porter, operation_name, input, config_value) = match self.clone() {
+        let (porter, operation_name, input, app_id, config_value) = match self.clone() {
             Draft::Install(install) => (
                 install.porter,
                 "install",
                 serde_json::to_value(&install.input_value)?,
+                install.app_id,
                 install.config_value,
             ),
             Draft::Uninstall(uninstall) => (
                 uninstall.porter,
                 "uninstall",
                 serde_json::to_value(&uninstall.app_id)?,
+                uninstall.app_id,
                 uninstall.config_value,
             ),
             Draft::Repair(repair) => (
                 repair.porter,
                 "repair",
                 serde_json::to_value(&repair.app_id)?,
+                repair.app_id,
                 repair.config_value,
             ),
             Draft::Modify(modify) => (
                 modify.porter,
                 "modify",
                 serde_json::to_value(&modify.app_id)?,
+                modify.app_id,
                 modify.config_value,
             ),
             Draft::Update(update) => (
                 update.porter,
                 "update",
                 serde_json::to_value(&update.app_id)?,
+                update.app_id,
                 update.config_value,
             ),
         };
@@ -153,10 +164,15 @@ impl Draft {
                 let porter_definition: rquickjs::Object = ctx.e(ns.get("default"))?;
                 let operation_definition: rquickjs::Object =
                     ctx.e(porter_definition.get(operation_name))?;
+                let derived: Option<bool> = ctx.e(operation_definition.get("derived"))?;
+                let derived = derived.unwrap_or(false);
                 let plan_fn: rquickjs::Function = ctx.e(operation_definition.get("plan"))?;
+                let tasks: Vec<TaskList> = if derived { todo!() } else { Vec::new() };
                 let args = serde_json::json!({
                     "inputValue": input,
                     "configValue": config_value,
+                    "appId": app_id,
+                    "tasks": tasks,
                 });
                 let args = rquickjs_serde::to_value(ctx.clone(), args)?;
                 let fn_promise: rquickjs::Promise =
@@ -171,11 +187,13 @@ impl Draft {
                     }
                     Draft::Uninstall(_) => {
                         let mut operation: UninstallOperation = from_js_json_value(value)?;
+                        operation.derived = derived;
                         operation.porter = porter;
                         Operation::Uninstall(Box::new(operation))
                     }
                     Draft::Repair(_) => {
                         let mut operation: RepairOperation = from_js_json_value(value)?;
+                        operation.derived = derived;
                         operation.porter = porter;
                         Operation::Repair(Box::new(operation))
                     }
@@ -263,6 +281,7 @@ fn from_js_json_value<T: DeserializeOwned>(value: rquickjs::Value<'_>) -> Result
 #[serde(rename_all = "camelCase")]
 pub struct InstallDraft {
     pub(crate) porter: Porter,
+    pub(crate) app_id: Uuid,
     pub(crate) input_value: Option<InputValue>,
     pub(crate) config_value: Option<ConfigValue>,
 }

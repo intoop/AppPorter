@@ -11,5 +11,3 @@ export function extractFile(
 ): Promise<string>;
 
 export function joinPaths(path1: string, path2: string): string;
-
-export function generateAppId(): string;

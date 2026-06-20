@@ -14,6 +14,7 @@ pub enum CoreError {
     JavaScriptException,
     ProgressStateUnavailable,
     ShortcutPathUnavailable,
+    ConfigFnUnavailable,
 }
 
 impl_error_code!(CoreError);

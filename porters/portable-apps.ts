@@ -1,5 +1,4 @@
 import { definePorter, defineInstall, defineConfigPage, derived } from "porter-sdk";
-import type { Task } from "porter-types";
 
 export default definePorter({
     identifier: "portable-apps",
@@ -35,18 +34,17 @@ export default definePorter({
                     break;
                 case "dir":
                 case "archive":
-                    ({ subdirectory } = (await defineConfigPage([
-                        {
-                            config: [
-                                {
-                                    name: "subdirectory",
-                                    label: "Executable Path",
-                                    type: "subdirectory",
-                                    config: { extensions: ["exe", "ps1", "bat", "cmd"] },
+                    ({ subdirectory } = (await defineConfigPage({
+                        default: {
+                            subdirectory: {
+                                type: {
+                                    subdirectory: {
+                                        extensions: ["exe", "ps1", "bat", "cmd"],
+                                    },
                                 },
-                            ],
+                            },
                         },
-                    ])) as { subdirectory: string });
+                    })) as { subdirectory: string });
                     break;
             }
 
@@ -58,81 +56,30 @@ export default definePorter({
             }
             const fileMetadata = await getFileMetadata(filePath);
 
-            const configValue = await defineConfigPage([
-                {
-                    name: "Details",
-                    config: [
-                        {
-                            name: "name",
-                            label: "Name",
-                            type: "string",
-                            default: fileMetadata.name,
-                        },
-                        {
-                            name: "version",
-                            label: "Version",
-                            type: "string",
-                            default: fileMetadata.version,
-                        },
-                        {
-                            name: "publisher",
-                            label: "Publisher",
-                            type: "string",
-                            default: fileMetadata.publisher,
-                        },
-                        {
-                            name: "executableType",
-                            label: "Executable Type",
-                            type: "executableType",
-                            default: fileMetadata.executableType,
-                        },
-                    ],
+            const configValue = await defineConfigPage({
+                details: {
+                    name: { type: "string", default: fileMetadata.name },
+                    version: { type: "string", default: fileMetadata.version },
+                    publisher: { type: "string", default: fileMetadata.publisher },
+                    executableType: {
+                        type: "executableType",
+                        default: fileMetadata.executableType,
+                    },
                 },
-                {
-                    name: "Config",
-                    config: [
-                        {
-                            name: "scope",
-                            label: "Install Scope",
-                            type: "scope",
-                            default: scope,
-                        },
-                        {
-                            name: "installPath",
-                            label: "Install Path",
-                            type: "path",
-                            default: installPath,
-                        },
-                        {
-                            name: "desktopShortcut",
-                            label: "Create Desktop Shortcut",
-                            type: "bool",
-                            default: false,
-                        },
-                        {
-                            name: "startMenuShortcut",
-                            label: "Create Start Menu Shortcut",
-                            type: "bool",
-                            default: true,
-                        },
-                        {
-                            name: "registerUninstall",
-                            label: "Create Register Entry",
-                            type: "bool",
-                            default: true,
-                        },
-                    ],
+                config: {
+                    scope: { type: "scope", default: scope },
+                    installPath: { type: "path", default: installPath },
+                    desktopShortcut: { type: "bool", default: false },
+                    startMenuShortcut: { type: "bool", default: true },
+                    registerUninstall: { type: "bool", default: true },
                 },
-            ]);
+            });
 
             return { ...{ subdirectory }, ...configValue };
         },
 
-        async plan({ inputValue, configValue }) {
-            const { joinPaths, generateAppId } = await import("porter-helpers");
-
-            const tasks: Task[] = [];
-            const appId = generateAppId();
+        async plan({ inputValue, configValue, appId, tasks }) {
+            const { joinPaths } = await import("porter-helpers");
 
             const appLibraryPath = joinPaths(configValue.installPath, appId);
             const contentsPath = joinPaths(appLibraryPath, "contents");

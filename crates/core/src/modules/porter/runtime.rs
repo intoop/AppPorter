@@ -17,7 +17,19 @@ export function defineConfigPage(config) {
     if (typeof globalThis.__appporterDefineConfigPage !== "function") {
         throw new Error("defineConfigPage is unavailable");
     }
-    return globalThis.__appporterDefineConfigPage(config).then((value) => JSON.parse(value));
+    const normalizedConfig = Array.isArray(config)
+        ? config
+        : Object.entries(config).map(([labelKey, fields]) => ({
+              labelKey,
+              config: Object.entries(fields).map(([name, field]) => ({
+                  name,
+                  ...field,
+              })),
+          }));
+
+    return globalThis.__appporterDefineConfigPage(normalizedConfig).then((value) =>
+        JSON.parse(value),
+    );
 }
 
 export function derived() {

@@ -1,14 +1,15 @@
 import type {
-    Config,
     Inputs,
     ExecutableType,
+    FieldType,
     InstallOperation,
+    JsonValue,
     ModifyOperation,
     RepairOperation,
     Scope,
+    TaskList,
     UninstallOperation,
     InputValue as BaseInputValue,
-    Section,
     UpdateOperation,
 } from "porter-types";
 
@@ -17,9 +18,25 @@ type InputValue<TInputs extends Partial<Inputs>> = Extract<
     { type: keyof TInputs & BaseInputValue["type"] }
 >;
 
-type ConfigItems<TConfig extends Config> = TConfig[number]["config"][number];
+type ConfigField = {
+    readonly labelKey?: string;
+    readonly type: FieldType;
+    readonly default?: JsonValue;
+};
 
-type ConfigValue<TItem extends Section["config"][number]> = TItem["type"] extends "bool"
+type ConfigPage = Record<string, Record<string, ConfigField>>;
+
+type ConfigFieldKeys<TConfig extends ConfigPage> = {
+    [TSection in keyof TConfig]: keyof TConfig[TSection];
+}[keyof TConfig];
+
+type ConfigFieldByKey<TConfig extends ConfigPage, TKey extends ConfigFieldKeys<TConfig>> = {
+    [TSection in keyof TConfig]: TKey extends keyof TConfig[TSection]
+        ? TConfig[TSection][TKey]
+        : never;
+}[keyof TConfig];
+
+type ConfigValue<TItem extends ConfigField> = TItem["type"] extends "bool"
     ? boolean
     : TItem["type"] extends "number"
       ? number
@@ -29,14 +46,18 @@ type ConfigValue<TItem extends Section["config"][number]> = TItem["type"] extend
           ? Scope
           : TItem["type"] extends "executableType"
             ? ExecutableType
-            : TItem["type"] extends { select: readonly [infer TSelectType, readonly string[]] }
+            : TItem["type"] extends { readonly select: { readonly type: infer TSelectType } }
               ? TSelectType extends "multiple"
                   ? string[]
                   : string
-              : TItem["default"];
+              : TItem["type"] extends { readonly subdirectory: unknown }
+                ? string
+                : TItem extends { readonly default: infer TDefault }
+                  ? TDefault
+                  : unknown;
 
-type ConfigValueObject<TConfig extends Config> = {
-    [TItem in ConfigItems<TConfig> as TItem["name"]]: ConfigValue<TItem>;
+type ConfigValueObject<TConfig extends ConfigPage> = {
+    [TKey in ConfigFieldKeys<TConfig> & string]: ConfigValue<ConfigFieldByKey<TConfig, TKey>>;
 };
 
 declare const installDefinition: unique symbol;
@@ -77,10 +98,12 @@ export declare function defineInstall(): <
     plan(context: {
         inputValue: InputValue<NoInfer<TInputs>>;
         configValue: TConfigValue;
+        appId: string;
+        tasks: TaskList;
     }): Promise<InstallOperation>;
 }) => DefinedInstall;
 
-export declare function defineConfigPage<const TConfig extends Config>(
+export declare function defineConfigPage<const TConfig extends ConfigPage>(
     config: TConfig,
 ): Promise<ConfigValueObject<TConfig>>;
 
