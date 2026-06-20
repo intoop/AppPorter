@@ -90,10 +90,12 @@ impl Draft {
             Box::pin(async move {
                 config_page_bridge(&ctx, tx_config_page)?;
                 load_porter_helpers(ctx.clone()).await?;
+
                 let ns = load_porter_module(ctx.clone(), script).await?;
                 let porter: rquickjs::Object = ctx.e(ns.get("default"))?;
                 let operation: rquickjs::Object = ctx.e(porter.get(operation_name))?;
                 let config_fn: Option<rquickjs::Function> = ctx.e(operation.get("config"))?;
+
                 let Some(config_fn) = config_fn else {
                     return Err(CoreError::ConfigFnUnavailable);
                 };
@@ -101,6 +103,7 @@ impl Draft {
                     "inputValue": input,
                 });
                 let args = rquickjs_serde::to_value(ctx.clone(), args)?;
+
                 let fn_promise: rquickjs::Promise =
                     ctx.e(config_fn.call((This(operation), args)))?;
                 let value = ctx.e(fn_promise.into_future().await)?;
@@ -160,6 +163,7 @@ impl Draft {
         let operation = with_runtime(|ctx| {
             Box::pin(async move {
                 load_porter_helpers(ctx.clone()).await?;
+
                 let ns = load_porter_module(ctx.clone(), script).await?;
                 let porter_definition: rquickjs::Object = ctx.e(ns.get("default"))?;
                 let operation_definition: rquickjs::Object =
@@ -167,6 +171,7 @@ impl Draft {
                 let derived: Option<bool> = ctx.e(operation_definition.get("derived"))?;
                 let derived = derived.unwrap_or(false);
                 let plan_fn: rquickjs::Function = ctx.e(operation_definition.get("plan"))?;
+
                 let tasks: Vec<TaskList> = if derived { todo!() } else { Vec::new() };
                 let args = serde_json::json!({
                     "inputValue": input,
@@ -175,6 +180,7 @@ impl Draft {
                     "tasks": tasks,
                 });
                 let args = rquickjs_serde::to_value(ctx.clone(), args)?;
+
                 let fn_promise: rquickjs::Promise =
                     ctx.e(plan_fn.call((This(operation_definition), args)))?;
                 let value = ctx.e(fn_promise.into_future().await)?;
