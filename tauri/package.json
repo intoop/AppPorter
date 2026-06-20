@@ -27,7 +27,7 @@
         "@sveltejs/vite-plugin-svelte": "^7.1.2",
         "@tailwindcss/vite": "^4.3.1",
         "@tanstack/table-core": "^8.21.3",
-        "@types/node": "^25.9.3",
+        "@types/node": "^26.0.0",
         "bits-ui": "^2.18.1",
         "clsx": "^2.1.1",
         "knip": "^6.17.1",
