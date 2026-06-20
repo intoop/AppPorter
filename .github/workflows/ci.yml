@@ -4,16 +4,30 @@ on:
     push:
         branches:
             - main
+            - dev
     pull_request:
+        branches:
+            - main
+            - dev
 
 permissions:
     contents: read
 
 jobs:
+    truffle-hog:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+            - uses: trufflesecurity/trufflehog@main
+              with:
+                  extra_args: --results=verified,unknown
+
     web:
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v6
+            - uses: actions/checkout@v7
             - uses: actions/setup-node@v6
               with:
                   node-version: 26
@@ -21,26 +35,43 @@ jobs:
               with:
                   version: 11
             - run: pnpm install --frozen-lockfile --ignore-scripts
-            - run: pnpm prettier --check .
-            - run: pnpm --filter appporter build
-            - run: pnpm --filter appporter check
-            - run: pnpm --filter appporter knip
-            - run: pnpm lint
+            - run: pnpm audit --audit-level high
+            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+              run: pnpm prettier --check .
+            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+              run: pnpm --filter appporter build
+            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+              run: pnpm --filter appporter check
+            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+              run: pnpm --filter appporter knip
+            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+              run: pnpm lint
+            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+              run: pnpm tsc --noEmit -p porters/tsconfig.json
 
     rust:
         runs-on: windows-latest
         steps:
-            - uses: actions/checkout@v6
+            - uses: actions/checkout@v7
             - uses: dtolnay/rust-toolchain@stable
-            - uses: dtolnay/rust-toolchain@nightly
+            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+              uses: dtolnay/rust-toolchain@nightly
               with:
                   components: rustfmt
             - uses: Swatinem/rust-cache@v2
               with:
                   cache-on-failure: true
-            - uses: taiki-e/install-action@v2
+            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+              uses: taiki-e/install-action@v2
               with:
                   tool: cargo-sort-derives
-            - run: cargo +stable sort-derives --check --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
-            - run: cargo +nightly fmt --check
-            - run: cargo +stable clippy --all-targets --all-features --locked -- -D warnings
+            - uses: taiki-e/install-action@v2
+              with:
+                  tool: cargo-deny
+            - run: cargo deny check
+            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+              run: cargo +stable sort-derives --check --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
+            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+              run: cargo +nightly fmt --check
+            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+              run: cargo +stable clippy --all-targets --all-features --locked -- -D warnings

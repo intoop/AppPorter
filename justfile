@@ -23,6 +23,7 @@ check:
 
 check-rust:
     cargo deny check
+    cargo sort-derives --check --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
     cargo +nightly fmt --check
     cargo clippy --all-targets --all-features --locked
 
