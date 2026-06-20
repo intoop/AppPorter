@@ -25,7 +25,9 @@ jobs:
             - if: |
                   (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
                    steps.metadata.outputs.update-type == 'version-update:semver-minor')
-              run: gh pr merge "$PR_NUMBER" --auto --squash
+              run: |
+                  gh pr merge "$PR_NUMBER" --disable-auto || true
+                  gh pr merge "$PR_NUMBER" --auto --squash
               env:
                   PR_NUMBER: ${{ github.event.pull_request.number }}
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
