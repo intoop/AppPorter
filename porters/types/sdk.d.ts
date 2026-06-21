@@ -7,7 +7,7 @@ import type {
     ModifyOperation,
     RepairOperation,
     Scope,
-    TaskList,
+    Task,
     UninstallOperation,
     InputValue as BaseInputValue,
     UpdateOperation,
@@ -99,7 +99,7 @@ export declare function defineInstall(): <
         inputValue: InputValue<NoInfer<TInputs>>;
         configValue: TConfigValue;
         appId: string;
-        tasks: TaskList;
+        tasks: Task[];
     }): Promise<InstallOperation>;
 }) => DefinedInstall;
 
