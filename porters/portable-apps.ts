@@ -34,7 +34,7 @@ export default definePorter({
                     break;
                 case "dir":
                 case "archive":
-                    ({ subdirectory } = (await defineConfigPage({
+                    ({ subdirectory } = await defineConfigPage({
                         default: {
                             subdirectory: {
                                 type: {
@@ -44,7 +44,7 @@ export default definePorter({
                                 },
                             },
                         },
-                    })) as { subdirectory: string });
+                    }));
                     break;
             }
 
