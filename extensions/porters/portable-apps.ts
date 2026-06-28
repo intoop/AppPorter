@@ -1,13 +1,12 @@
-import { definePorter, defineInstall, defineConfigPage, derived } from "porter-sdk";
+import { definePorter, defineConfigPage, derived } from "porter-sdk";
 
 export default definePorter({
-    identifier: "portable-apps",
     name: "Portable Apps",
     version: "0.1.0",
     author: "intoop",
     description: "Managing portable apps",
 
-    install: defineInstall()({
+    install: {
         inputs: {
             file: {
                 extensions: ["exe", "ps1", "bat", "cmd"],
@@ -16,8 +15,9 @@ export default definePorter({
             archive: {},
         },
 
-        async config({ inputValue }) {
-            const { getFileMetadata, extractFile, getPreferences } = await import("porter-helpers");
+        async plan({ inputValue, instanceId, tasks }) {
+            const { getFileMetadata, extractFile, getPreferences, joinPaths } =
+                await import("porter-helpers");
 
             const preferences = await getPreferences();
             const scope = preferences.installPreferences.scope;
@@ -75,13 +75,7 @@ export default definePorter({
                 },
             });
 
-            return { ...{ subdirectory }, ...configValue };
-        },
-
-        async plan({ inputValue, configValue, appId, tasks }) {
-            const { joinPaths } = await import("porter-helpers");
-
-            const appLibraryPath = joinPaths(configValue.installPath, appId);
+            const appLibraryPath = joinPaths(configValue.installPath, instanceId);
             const contentsPath = joinPaths(appLibraryPath, "contents");
 
             let targetPath: string;
@@ -96,7 +90,7 @@ export default definePorter({
                     });
                     break;
                 case "dir":
-                    targetPath = joinPaths(contentsPath, configValue.subdirectory);
+                    targetPath = joinPaths(contentsPath, subdirectory);
                     tasks.push({
                         "dir.copy": {
                             from: inputValue.path,
@@ -105,7 +99,7 @@ export default definePorter({
                     });
                     break;
                 case "archive":
-                    targetPath = joinPaths(contentsPath, configValue.subdirectory);
+                    targetPath = joinPaths(contentsPath, subdirectory);
                     tasks.push({
                         "archive.extract": {
                             archivePath: inputValue.path,
@@ -132,7 +126,7 @@ export default definePorter({
                         shortcutDirPath: {
                             startMenu: {
                                 scope: configValue.scope,
-                                id: appId,
+                                id: instanceId,
                             },
                         },
                         shortcutName: configValue.name,
@@ -165,7 +159,7 @@ export default definePorter({
                         keyPath: {
                             uninstall: {
                                 scope: configValue.scope,
-                                name: `AppPorter ${appId}`,
+                                name: `AppPorter ${instanceId}`,
                             },
                         },
                         value: values,
@@ -174,8 +168,8 @@ export default definePorter({
             }
 
             return {
-                newApp: {
-                    id: appId,
+                instance: {
+                    id: instanceId,
                     name: configValue.name,
                     publisher: configValue.publisher,
                     version: configValue.version,
@@ -195,7 +189,7 @@ export default definePorter({
                 tasks,
             };
         },
-    }),
+    },
 
     uninstall: derived(),
     repair: derived(),
