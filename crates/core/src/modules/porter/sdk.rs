@@ -8,7 +8,7 @@ pub fn export(types_path: &str, helpers_path: &str) {
         .register::<crate::porter::Config>()
         .register::<crate::input::Inputs>()
         .register::<crate::input::InputValue>()
-        .register::<crate::app::NewApp>()
+        .register::<crate::instance::NewInstance>()
         .register::<crate::operation::Operation>()
         .register::<crate::preferences::Preferences>()
         .register::<serde_json::Value>();

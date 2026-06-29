@@ -60,7 +60,7 @@ export default definePorter({
                 details: {
                     name: { type: "string", default: fileMetadata.name },
                     version: { type: "string", default: fileMetadata.version },
-                    publisher: { type: "string", default: fileMetadata.publisher },
+                    author: { type: "string", default: fileMetadata.publisher },
                     executableType: {
                         type: "executableType",
                         default: fileMetadata.executableType,
@@ -150,8 +150,8 @@ export default definePorter({
                     values.push(["DisplayVersion", configValue.version]);
                 }
 
-                if (configValue.publisher) {
-                    values.push(["Publisher", configValue.publisher]);
+                if (configValue.author) {
+                    values.push(["Publisher", configValue.author]);
                 }
 
                 tasks.push({
@@ -171,7 +171,7 @@ export default definePorter({
                 instance: {
                     id: instanceId,
                     name: configValue.name,
-                    publisher: configValue.publisher,
+                    author: configValue.author,
                     version: configValue.version,
                     entryPoints: [
                         {

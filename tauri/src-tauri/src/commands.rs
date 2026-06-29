@@ -22,7 +22,7 @@ macro_rules! universal_commands {
             .error_handling(tauri_specta::ErrorHandlingMode::Throw)
             .commands(tauri_specta::collect_commands!(
                 export_types,
-                core::app::init_app_database,
+                core::instance::init_instance_database,
                 core::draft::draft_config,
                 core::draft::plan_operation,
                 core::input::get_input_value,

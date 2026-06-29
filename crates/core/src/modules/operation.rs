@@ -1,7 +1,7 @@
 use tokio::sync::watch;
 
 use crate::{
-    app::{App, AppDatabase, NewApp},
+    instance::{Instance, InstanceDatabase, NewInstance},
     porter::Porter,
     prelude::*,
     transaction::{
@@ -36,28 +36,31 @@ impl Operation {
             Operation::Install(operation) => {
                 let InstallOperation {
                     porter,
-                    new_app,
+                    new_instance,
                     tasks,
                 } = *operation;
 
-                let app = App::from(
-                    new_app,
+                let instance = Instance::from(
+                    new_instance,
                     porter.manifest.identifier,
                     porter.manifest.version,
                     tasks.clone(),
                     Vec::new(), // todo
                 );
-                AppDatabase::global().await?.upsert_app(&app).await?;
+                InstanceDatabase::global().await?.upsert(&instance).await?;
                 tasks
             }
             Operation::Uninstall(operation) => {
                 let UninstallOperation {
                     porter: _,
-                    app_id,
+                    instance_id,
                     derived: _,
                     tasks,
                 } = *operation;
-                AppDatabase::global().await?.delete_app(app_id).await?;
+                InstanceDatabase::global()
+                    .await?
+                    .remove(instance_id)
+                    .await?;
                 tasks
             }
             Operation::Repair(operation) => operation.tasks,
@@ -82,7 +85,7 @@ impl Operation {
 pub struct InstallOperation {
     #[serde(skip)]
     pub(crate) porter: Porter,
-    pub(crate) new_app: NewApp,
+    pub(crate) new_instance: NewInstance,
     pub(crate) tasks: Vec<TaskList>,
 }
 
@@ -91,7 +94,7 @@ pub struct InstallOperation {
 pub struct UninstallOperation {
     #[serde(skip)]
     pub(crate) porter: Porter,
-    pub(crate) app_id: Uuid,
+    pub(crate) instance_id: Uuid,
     #[serde(skip)]
     pub(crate) derived: bool,
     pub(crate) tasks: Vec<TaskList>,
@@ -102,7 +105,7 @@ pub struct UninstallOperation {
 pub struct RepairOperation {
     #[serde(skip)]
     pub(crate) porter: Porter,
-    pub(crate) app_id: Uuid,
+    pub(crate) instance_id: Uuid,
     #[serde(skip)]
     pub(crate) derived: bool,
     pub(crate) tasks: Vec<TaskList>,
@@ -113,7 +116,7 @@ pub struct RepairOperation {
 pub struct ModifyOperation {
     #[serde(skip)]
     pub(crate) porter: Porter,
-    pub(crate) app_id: Uuid,
+    pub(crate) instance_id: Uuid,
     pub(crate) tasks: Vec<TaskList>,
 }
 
@@ -122,6 +125,6 @@ pub struct ModifyOperation {
 pub struct UpdateOperation {
     #[serde(skip)]
     pub(crate) porter: Porter,
-    pub(crate) app_id: Uuid,
+    pub(crate) instance_id: Uuid,
     pub(crate) tasks: Vec<TaskList>,
 }

@@ -65,22 +65,22 @@ impl Draft {
             Draft::Uninstall(uninstall) => (
                 &uninstall.porter,
                 "uninstall",
-                serde_json::to_value(uninstall.app_id)?,
+                serde_json::to_value(uninstall.instance_id)?,
             ),
             Draft::Repair(repair) => (
                 &repair.porter,
                 "repair",
-                serde_json::to_value(repair.app_id)?,
+                serde_json::to_value(repair.instance_id)?,
             ),
             Draft::Modify(modify) => (
                 &modify.porter,
                 "modify",
-                serde_json::to_value(modify.app_id)?,
+                serde_json::to_value(modify.instance_id)?,
             ),
             Draft::Update(update) => (
                 &update.porter,
                 "update",
-                serde_json::to_value(update.app_id)?,
+                serde_json::to_value(update.instance_id)?,
             ),
         };
 
@@ -120,40 +120,40 @@ impl Draft {
 
     #[tracing::instrument(skip(self), err)]
     pub async fn plan_operation(self) -> Result<Operation> {
-        let (porter, operation_name, input, app_id, config_value) = match self.clone() {
+        let (porter, operation_name, input, instance_id, config_value) = match self.clone() {
             Draft::Install(install) => (
                 install.porter,
                 "install",
                 serde_json::to_value(&install.input_value)?,
-                install.app_id,
+                install.instance_id,
                 install.config_value,
             ),
             Draft::Uninstall(uninstall) => (
                 uninstall.porter,
                 "uninstall",
-                serde_json::to_value(&uninstall.app_id)?,
-                uninstall.app_id,
+                serde_json::to_value(&uninstall.instance_id)?,
+                uninstall.instance_id,
                 uninstall.config_value,
             ),
             Draft::Repair(repair) => (
                 repair.porter,
                 "repair",
-                serde_json::to_value(&repair.app_id)?,
-                repair.app_id,
+                serde_json::to_value(&repair.instance_id)?,
+                repair.instance_id,
                 repair.config_value,
             ),
             Draft::Modify(modify) => (
                 modify.porter,
                 "modify",
-                serde_json::to_value(&modify.app_id)?,
-                modify.app_id,
+                serde_json::to_value(&modify.instance_id)?,
+                modify.instance_id,
                 modify.config_value,
             ),
             Draft::Update(update) => (
                 update.porter,
                 "update",
-                serde_json::to_value(&update.app_id)?,
-                update.app_id,
+                serde_json::to_value(&update.instance_id)?,
+                update.instance_id,
                 update.config_value,
             ),
         };
@@ -176,7 +176,7 @@ impl Draft {
                 let args = serde_json::json!({
                     "inputValue": input,
                     "configValue": config_value,
-                    "appId": app_id,
+                    "instanceId": instance_id,
                     "tasks": tasks,
                 });
                 let args = rquickjs_serde::to_value(ctx.clone(), args)?;
@@ -287,7 +287,7 @@ fn from_js_json_value<T: DeserializeOwned>(value: rquickjs::Value<'_>) -> Result
 #[serde(rename_all = "camelCase")]
 pub struct InstallDraft {
     pub(crate) porter: Porter,
-    pub(crate) app_id: Uuid,
+    pub(crate) instance_id: Uuid,
     pub(crate) input_value: Option<InputValue>,
     pub(crate) config_value: Option<ConfigValue>,
 }
@@ -296,7 +296,7 @@ pub struct InstallDraft {
 #[serde(rename_all = "camelCase")]
 pub struct UninstallDraft {
     pub(crate) porter: Porter,
-    pub(crate) app_id: Uuid,
+    pub(crate) instance_id: Uuid,
     pub(crate) config_value: Option<ConfigValue>,
 }
 
@@ -304,7 +304,7 @@ pub struct UninstallDraft {
 #[serde(rename_all = "camelCase")]
 pub struct RepairDraft {
     pub(crate) porter: Porter,
-    pub(crate) app_id: Uuid,
+    pub(crate) instance_id: Uuid,
     pub(crate) config_value: Option<ConfigValue>,
 }
 
@@ -312,7 +312,7 @@ pub struct RepairDraft {
 #[serde(rename_all = "camelCase")]
 pub struct ModifyDraft {
     pub(crate) porter: Porter,
-    pub(crate) app_id: Uuid,
+    pub(crate) instance_id: Uuid,
     pub(crate) config_value: Option<ConfigValue>,
 }
 
@@ -320,6 +320,6 @@ pub struct ModifyDraft {
 #[serde(rename_all = "camelCase")]
 pub struct UpdateDraft {
     pub(crate) porter: Porter,
-    pub(crate) app_id: Uuid,
+    pub(crate) instance_id: Uuid,
     pub(crate) config_value: Option<ConfigValue>,
 }

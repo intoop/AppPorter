@@ -5,14 +5,14 @@ use sqlx::{
 };
 use tokio::sync::OnceCell;
 
-use crate::{app::App, prelude::*};
+use crate::{instance::Instance, prelude::*};
 
 #[derive(Debug)]
-pub struct AppDatabase {
+pub struct InstanceDatabase {
     pub(crate) pool: SqlitePool,
 }
 
-impl<'r> FromRow<'r, SqliteRow> for App {
+impl<'r> FromRow<'r, SqliteRow> for Instance {
     fn from_row(row: &'r SqliteRow) -> sqlx::Result<Self> {
         let entry_points_json: String = row.try_get("entry_points_json")?;
         let forward_tasks_json: String = row.try_get("forward_tasks_json")?;
@@ -25,7 +25,7 @@ impl<'r> FromRow<'r, SqliteRow> for App {
             last_checked_at: row.try_get("last_checked_at")?,
             name: row.try_get("name")?,
             icon: row.try_get("icon")?,
-            publisher: row.try_get("publisher")?,
+            author: row.try_get("publisher")?,
             version: row.try_get("version")?,
             porter_identifier: row.try_get("porter_identifier")?,
             porter_version: row.try_get("porter_version")?,
@@ -46,10 +46,10 @@ where
     })
 }
 
-impl AppDatabase {
+impl InstanceDatabase {
     #[tracing::instrument(err)]
     pub async fn global() -> Result<&'static Self> {
-        APP_DATABASE.get_or_try_init(Self::init).await
+        INSTANCE_DATABASE.get_or_try_init(Self::init).await
     }
 
     #[tracing::instrument(err)]
@@ -59,7 +59,7 @@ impl AppDatabase {
             .parent()
             .map(Path::to_path_buf)
             .ok_code(CoreError::ExecutableDirectoryUnavailable)?;
-        let db_path = exe_dir.join("app_index.db");
+        let db_path = exe_dir.join("instance_index.db");
 
         let options = sqlx::sqlite::SqliteConnectOptions::new()
             .filename(db_path)
@@ -74,7 +74,7 @@ impl AppDatabase {
     async fn create_tables(&self) -> Result<()> {
         query(
             "
-            CREATE TABLE IF NOT EXISTS apps (
+            CREATE TABLE IF NOT EXISTS instances (
                 id TEXT PRIMARY KEY NOT NULL,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
@@ -97,15 +97,15 @@ impl AppDatabase {
         Ok(())
     }
 
-    #[tracing::instrument(skip(self, app), err)]
-    pub(crate) async fn upsert_app(&self, app: &App) -> Result<()> {
-        let entry_points_json = serde_json::to_string(&app.entry_points)?;
-        let forward_tasks_json = serde_json::to_string(&app.forward_tasks)?;
-        let inverse_tasks_json = serde_json::to_string(&app.inverse_tasks)?;
+    #[tracing::instrument(skip(self, instance), err)]
+    pub(crate) async fn upsert(&self, instance: &Instance) -> Result<()> {
+        let entry_points_json = serde_json::to_string(&instance.entry_points)?;
+        let forward_tasks_json = serde_json::to_string(&instance.forward_tasks)?;
+        let inverse_tasks_json = serde_json::to_string(&instance.inverse_tasks)?;
 
         query(
             "
-            INSERT INTO apps (
+            INSERT INTO instances (
                 id,
                 created_at,
                 updated_at,
@@ -136,16 +136,16 @@ impl AppDatabase {
                 inverse_tasks_json = excluded.inverse_tasks_json
             ",
         )
-        .bind(app.id)
-        .bind(&app.created_at)
-        .bind(&app.updated_at)
-        .bind(&app.last_checked_at)
-        .bind(&app.name)
-        .bind(&app.icon)
-        .bind(&app.publisher)
-        .bind(&app.version)
-        .bind(&app.porter_identifier)
-        .bind(&app.porter_version)
+        .bind(instance.id)
+        .bind(&instance.created_at)
+        .bind(&instance.updated_at)
+        .bind(&instance.last_checked_at)
+        .bind(&instance.name)
+        .bind(&instance.icon)
+        .bind(&instance.author)
+        .bind(&instance.version)
+        .bind(&instance.porter_identifier)
+        .bind(&instance.porter_version)
         .bind(entry_points_json)
         .bind(forward_tasks_json)
         .bind(inverse_tasks_json)
@@ -156,26 +156,26 @@ impl AppDatabase {
     }
 
     #[tracing::instrument(skip(self), err)]
-    pub(crate) async fn get_app(&self, app_id: &str) -> Result<Option<App>> {
-        query_as::<_, App>("SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM apps WHERE id = ?")
-            .bind(app_id)
+    pub(crate) async fn get(&self, instance_id: &str) -> Result<Option<Instance>> {
+        query_as::<_, Instance>("SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM instances WHERE id = ?")
+            .bind(instance_id)
             .fetch_optional(&self.pool)
             .await
             .unknown()
     }
 
     #[tracing::instrument(skip(self), err)]
-    pub async fn list_apps(&self) -> Result<Vec<App>> {
-        query_as::<_, App>("SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM apps")
+    pub async fn list(&self) -> Result<Vec<Instance>> {
+        query_as::<_, Instance>("SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM instances")
             .fetch_all(&self.pool)
             .await
             .unknown()
     }
 
     #[tracing::instrument(skip(self), err)]
-    pub(crate) async fn list_apps_by_porter(&self, porter_identifier: &str) -> Result<Vec<App>> {
-        query_as::<_, App>(
-            "SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM apps WHERE porter_identifier = ?",
+    pub(crate) async fn list_by_porter(&self, porter_identifier: &str) -> Result<Vec<Instance>> {
+        query_as::<_, Instance>(
+            "SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM instances WHERE porter_identifier = ?",
         )
             .bind(porter_identifier)
             .fetch_all(&self.pool)
@@ -184,13 +184,13 @@ impl AppDatabase {
     }
 
     #[tracing::instrument(skip(self), err)]
-    pub(crate) async fn delete_app(&self, app_id: Uuid) -> Result<bool> {
-        let result = query("DELETE FROM apps WHERE id = ?")
-            .bind(app_id)
+    pub(crate) async fn remove(&self, instance_id: Uuid) -> Result<bool> {
+        let result = query("DELETE FROM instances WHERE id = ?")
+            .bind(instance_id)
             .execute(&self.pool)
             .await?;
         Ok(result.rows_affected() > 0)
     }
 }
 
-static APP_DATABASE: OnceCell<AppDatabase> = OnceCell::const_new();
+static INSTANCE_DATABASE: OnceCell<InstanceDatabase> = OnceCell::const_new();

@@ -1,4 +1,4 @@
-pub use database::AppDatabase;
+pub use database::InstanceDatabase;
 
 mod database;
 
@@ -8,7 +8,7 @@ use crate::{prelude::*, transaction::tasks::TaskList};
 
 #[derive(Debug, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct App {
+pub struct Instance {
     pub(crate) id: Uuid,
 
     pub(crate) created_at: String,
@@ -17,7 +17,7 @@ pub struct App {
 
     pub(crate) name: String,
     pub(crate) icon: Option<String>,
-    pub(crate) publisher: Option<String>,
+    pub(crate) author: Option<String>,
     pub(crate) version: Option<String>,
 
     pub(crate) porter_identifier: String,
@@ -29,31 +29,31 @@ pub struct App {
     pub(crate) inverse_tasks: Vec<TaskList>,
 }
 
-impl App {
+impl Instance {
     pub(crate) fn from(
-        new_app: NewApp,
+        new_instance: NewInstance,
         porter_identifier: String,
         porter_version: String,
         forward_tasks: Vec<TaskList>,
         inverse_tasks: Vec<TaskList>,
     ) -> Self {
-        let mut app = Self {
+        let mut instance = Self {
             id: Uuid::new_v4(),
             created_at: chrono::Utc::now().to_rfc3339(),
             updated_at: chrono::Utc::now().to_rfc3339(),
             last_checked_at: String::new(),
-            name: new_app.name,
-            icon: new_app.icon,
-            publisher: new_app.publisher,
-            version: new_app.version,
+            name: new_instance.name,
+            icon: new_instance.icon,
+            author: new_instance.publisher,
+            version: new_instance.version,
             porter_identifier,
             porter_version,
-            entry_points: new_app.entry_points,
+            entry_points: new_instance.entry_points,
             forward_tasks,
             inverse_tasks,
         };
-        app.refresh();
-        app
+        instance.refresh();
+        instance
     }
 
     pub fn refresh(&mut self) {
@@ -63,7 +63,7 @@ impl App {
 
 #[derive(Debug, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct NewApp {
+pub struct NewInstance {
     pub(crate) id: Uuid,
     pub(crate) name: String,
     pub(crate) icon: Option<String>,
