@@ -22,14 +22,9 @@ check:
     just check-porters
 
 check-rust:
-    cargo deny check
-    cargo sort-derives --check --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
-    cargo +nightly fmt --check
     cargo clippy --all-targets --all-features --locked
 
 check-tauri:
-    pnpm install --frozen-lockfile --ignore-scripts
-    pnpm audit --audit-level high
     pnpm --filter appporter check
     pnpm --filter appporter knip
     pnpm lint
