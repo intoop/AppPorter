@@ -223,15 +223,9 @@ export type InstallPreferences = {
     currentUser: InstallOptions;
 };
 export type JsonValue =
-    | null
-    | boolean
-    | number
-    | string
-    | JsonValue[]
-    | Partial<{ [key in string]: JsonValue }>;
+    null | boolean | number | string | JsonValue[] | Partial<{ [key in string]: JsonValue }>;
 export type KeyPath =
-    | { uninstall: { scope: Scope; name: string } }
-    | { custom: { scope: Scope; path: string } };
+    { uninstall: { scope: Scope; name: string } } | { custom: { scope: Scope; path: string } };
 export type LanguageType = "en" | "zhHans" | "zhHant" | "fr" | "de" | "es" | "ja" | "ko" | "ru";
 export type Manifest = {
     identifier: string;

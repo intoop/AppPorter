@@ -100,6 +100,4 @@ export declare function derived(): DerivedOperation;
 export declare function definePorter<
     const TInputs extends Partial<Inputs>,
     const TPorter extends PorterDefinition<TInputs>,
->(
-    porter: PorterDefinition<TInputs> & TPorter,
-): TPorter;
+>(porter: PorterDefinition<TInputs> & TPorter): TPorter;
