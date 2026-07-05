@@ -36,12 +36,12 @@ impl Operation {
             Operation::Install(operation) => {
                 let InstallOperation {
                     porter,
-                    new_instance,
+                    instance,
                     tasks,
                 } = *operation;
 
                 let instance = Instance::from(
-                    new_instance,
+                    instance,
                     porter.manifest.identifier,
                     porter.manifest.version,
                     tasks.clone(),
@@ -85,7 +85,7 @@ impl Operation {
 pub struct InstallOperation {
     #[serde(skip)]
     pub(crate) porter: Porter,
-    pub(crate) new_instance: NewInstance,
+    pub(crate) instance: NewInstance,
     pub(crate) tasks: Vec<TaskList>,
 }
 

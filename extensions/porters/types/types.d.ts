@@ -80,7 +80,7 @@ export type Inputs = {
     other?: OtherInput;
 };
 
-export type InstallOperation = { newInstance: NewInstance; tasks: Task[] };
+export type InstallOperation = { instance: NewInstance; tasks: Task[] };
 
 export type InstallOptions = {
     installPath: string;
@@ -112,7 +112,7 @@ export type NewInstance = {
     id: string;
     name: string;
     icon?: string;
-    publisher?: string;
+    author?: string;
     version?: string;
     entryPoints: EntryPoint[];
 };

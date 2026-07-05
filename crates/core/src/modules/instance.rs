@@ -44,7 +44,7 @@ impl Instance {
             last_checked_at: String::new(),
             name: new_instance.name,
             icon: new_instance.icon,
-            author: new_instance.publisher,
+            author: new_instance.author,
             version: new_instance.version,
             porter_identifier,
             porter_version,
@@ -67,7 +67,7 @@ pub struct NewInstance {
     pub(crate) id: Uuid,
     pub(crate) name: String,
     pub(crate) icon: Option<String>,
-    pub(crate) publisher: Option<String>,
+    pub(crate) author: Option<String>,
     pub(crate) version: Option<String>,
 
     pub(crate) entry_points: Vec<EntryPoint>,

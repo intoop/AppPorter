@@ -22,9 +22,12 @@ check:
     just check-porters
 
 check-rust:
+    cargo deny check
     cargo clippy --all-targets --all-features --locked
 
 check-tauri:
+    pnpm install --frozen-lockfile --ignore-scripts
+    pnpm audit --audit-level high
     pnpm --filter appporter check
     pnpm --filter appporter knip
     pnpm lint
