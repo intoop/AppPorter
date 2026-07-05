@@ -41,10 +41,7 @@ async fn run() -> TauriAppResult<()> {
     #[cfg(debug_assertions)]
     {
         commands::export_bindings(&builder);
-        appporter_core::porter::sdk::export(
-            "../../porters/types/types.d.ts",
-            "../../porters/types/helpers.d.ts",
-        );
+        appporter_core::porter::sdk::export(Path::new("../../extensions"));
     }
 
     tauri::Builder::default()

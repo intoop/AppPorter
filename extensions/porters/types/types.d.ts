@@ -45,12 +45,6 @@ export type ExeDetails = {
 
 export type ExecutableType = "gui" | "cli";
 
-export type FileCopy = { from: string; to: string };
-
-export type FileInput = { extensions: string[] };
-
-export type FileInputValue = { path: string; parentPath: string; name: string; extension: string };
-
 export type Field = { name: string; labelKey?: string; type: FieldType; default?: JsonValue };
 
 export type FieldType =
@@ -62,6 +56,12 @@ export type FieldType =
     | "executableType"
     | "scope"
     | "path";
+
+export type FileCopy = { from: string; to: string };
+
+export type FileInput = { extensions: string[] };
+
+export type FileInputValue = { path: string; parentPath: string; name: string; extension: string };
 
 export type InputValue =
     | ({ type: "file" } & FileInputValue)
@@ -80,7 +80,7 @@ export type Inputs = {
     other?: OtherInput;
 };
 
-export type InstallOperation = { instance: NewApp; tasks: Task[] };
+export type InstallOperation = { newInstance: NewInstance; tasks: Task[] };
 
 export type InstallOptions = {
     installPath: string;
@@ -97,24 +97,18 @@ export type InstallPreferences = {
 };
 
 export type JsonValue =
-    | null
-    | boolean
-    | number
-    | string
-    | JsonValue[]
-    | Partial<{ [key in string]: JsonValue }>;
+    null | boolean | number | string | JsonValue[] | Partial<{ [key in string]: JsonValue }>;
 
 export type KeyPath =
-    | { uninstall: { scope: Scope; name: string } }
-    | { custom: { scope: Scope; path: string } };
+    { uninstall: { scope: Scope; name: string } } | { custom: { scope: Scope; path: string } };
 
-export type ModifyOperation = { appId: string; tasks: Task[] };
+export type ModifyOperation = { instanceId: string; tasks: Task[] };
 
 export type NameInput = { supportedNames: string[]; supportSearchFn: boolean };
 
 export type NameInputValue = { name: string; version?: string };
 
-export type NewApp = {
+export type NewInstance = {
     id: string;
     name: string;
     icon?: string;
@@ -150,7 +144,7 @@ export type RegistryCreate = { keyPath: KeyPath; value: [string, string][] };
 
 export type RegistryRemove = { keyPath: KeyPath };
 
-export type RepairOperation = { appId: string; tasks: Task[] };
+export type RepairOperation = { instanceId: string; tasks: Task[] };
 
 export type Scope = "currentUser" | "allUsers";
 
@@ -190,9 +184,9 @@ export type Task =
     | { "shortcut.create": ShortcutCreate }
     | { "shortcut.delete": ShortcutDelete };
 
-export type UninstallOperation = { appId: string; tasks: Task[] };
+export type UninstallOperation = { instanceId: string; tasks: Task[] };
 
-export type UpdateOperation = { appId: string; tasks: Task[] };
+export type UpdateOperation = { instanceId: string; tasks: Task[] };
 
 export type UrlInput = Record<string, never>;
 

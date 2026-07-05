@@ -4,7 +4,9 @@ use std::io::Write as _;
 
 use specta::datatype::Function;
 
-pub fn fmt(path: &str) {
+use crate::prelude::*;
+
+pub fn fmt(path: &Path) {
     nullable_to_optional(path).unwrap();
 
     let mut command = if cfg!(windows) {
@@ -25,7 +27,7 @@ pub fn fmt(path: &str) {
         .unwrap();
 }
 
-fn nullable_to_optional(path: &str) -> std::io::Result<()> {
+fn nullable_to_optional(path: &Path) -> std::io::Result<()> {
     let mut content = std::fs::read_to_string(path)?;
     let mut search_start = 0;
 
@@ -56,7 +58,7 @@ fn nullable_to_optional(path: &str) -> std::io::Result<()> {
     std::fs::write(path, content)
 }
 
-pub fn export_functions_to_dts(functions: &[Function], output_path: &str) {
+pub fn export_functions_to_dts(functions: &[Function], output_path: &Path) {
     let mut content = String::new();
     let mut imports = Vec::new();
 
