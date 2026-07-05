@@ -67,7 +67,7 @@ pub(super) fn build() -> tauri_specta::Builder<tauri::Wry> {
 
 #[cfg(debug_assertions)]
 pub(super) fn export_bindings(builder: &tauri_specta::Builder<tauri::Wry>) {
-    let bindings_path = "../src/lib/bindings.ts";
+    let bindings_path = Path::new("../src/lib/bindings.ts");
 
     if let Err(e) = {
         builder.export(
