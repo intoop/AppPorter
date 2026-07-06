@@ -84,7 +84,14 @@ type PorterDefinition<TInputs extends Partial<Inputs>> = {
     readonly author: string;
     readonly description: string;
 
-    readonly install: InstallDefinition<TInputs>;
+    readonly install: {
+        readonly inputs: TInputs;
+        plan(context: {
+            inputValue: InputValue<NoInfer<TInputs>>;
+            instanceId: string;
+            tasks: Task[];
+        }): Promise<InstallOperation>;
+    };
     readonly uninstall: DerivedOperation | CustomOperation<UninstallOperation>;
     readonly repair?: DerivedOperation | CustomOperation<RepairOperation>;
     readonly modify?: DerivedOperation | CustomOperation<ModifyOperation>;

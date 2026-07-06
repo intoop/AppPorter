@@ -18,7 +18,7 @@ import type {
     SemverInfo,
     ChecksumEntry,
     ExecResult,
-} from "porter-types";
+} from "source-types";
 
 export function getPreferences(): Promise<Preferences>;
 

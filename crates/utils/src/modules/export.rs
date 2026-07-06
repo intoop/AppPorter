@@ -58,7 +58,7 @@ fn nullable_to_optional(path: &Path) -> std::io::Result<()> {
     std::fs::write(path, content)
 }
 
-pub fn export_functions_to_dts(functions: &[Function], output_path: &Path) {
+pub fn export_functions_to_dts(functions: &[Function], import_name: &str, output_path: &Path) {
     let mut content = String::new();
     let mut imports = Vec::new();
 
@@ -72,7 +72,7 @@ pub fn export_functions_to_dts(functions: &[Function], output_path: &Path) {
         content.insert_str(
             0,
             &format!(
-                "import type {{ {} }} from \"porter-types\";\n",
+                "import type {{ {} }} from \"{import_name}\";\n",
                 imports.join(", ")
             ),
         );

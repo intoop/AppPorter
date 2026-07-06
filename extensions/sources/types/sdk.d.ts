@@ -2,16 +2,10 @@ import type {
     Inputs,
     ExecutableType,
     FieldType,
-    InstallOperation,
     JsonValue,
-    ModifyOperation,
-    RepairOperation,
     Scope,
-    Task,
-    UninstallOperation,
     InputValue as BaseInputValue,
-    UpdateOperation,
-} from "porter-types";
+} from "source-types";
 
 type InputValue<TInputs extends Partial<Inputs>> = Extract<
     BaseInputValue,
@@ -60,44 +54,22 @@ type ConfigValueObject<TConfig extends ConfigPage> = {
     [TKey in ConfigFieldKeys<TConfig> & string]: ConfigValue<ConfigFieldByKey<TConfig, TKey>>;
 };
 
-type DerivedOperation = {
-    readonly derived: true;
-};
-
-type CustomOperation<TOperation> = {
-    readonly plan: (context: { instanceId: string }) => Promise<TOperation>;
-};
-
-type InstallDefinition<TInputs extends Partial<Inputs>> = {
-    readonly inputs: TInputs;
-    plan(context: {
-        inputValue: InputValue<NoInfer<TInputs>>;
-        instanceId: string;
-        tasks: Task[];
-    }): Promise<InstallOperation>;
-};
-
-type PorterDefinition<TInputs extends Partial<Inputs>> = {
+type SourceDefinition<TInputs extends Partial<Inputs>> = {
     readonly name: string;
     readonly icon?: string;
     readonly version: string;
     readonly author: string;
     readonly description: string;
 
-    readonly install: InstallDefinition<TInputs>;
-    readonly uninstall: DerivedOperation | CustomOperation<UninstallOperation>;
-    readonly repair?: DerivedOperation | CustomOperation<RepairOperation>;
-    readonly modify?: DerivedOperation | CustomOperation<ModifyOperation>;
-    readonly update?: DerivedOperation | CustomOperation<UpdateOperation>;
+    readonly inputs: TInputs;
+    get(context: { inputValue: InputValue<NoInfer<TInputs>> }): Promise<InputValue>;
 };
 
 export declare function defineConfigPage<const TConfig extends ConfigPage>(
     config: TConfig,
 ): Promise<ConfigValueObject<TConfig>>;
 
-export declare function derived(): DerivedOperation;
-
-export declare function definePorter<
+export declare function defineSource<
     const TInputs extends Partial<Inputs>,
-    const TPorter extends PorterDefinition<TInputs>,
->(porter: PorterDefinition<TInputs> & TPorter): TPorter;
+    const TSource extends SourceDefinition<TInputs>,
+>(source: SourceDefinition<TInputs> & TSource): TSource;

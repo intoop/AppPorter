@@ -32,9 +32,10 @@ check-tauri:
     pnpm --filter appporter knip
     pnpm lint
 
-check-porters:
-    pnpm tsc --noEmit -p porters/tsconfig.json
-    pnpm eslint porters
+check-ext:
+    pnpm tsc --noEmit -p extensions/porters/tsconfig.json
+    pnpm tsc --noEmit -p extensions/sources/tsconfig.json
+    pnpm eslint extensions
 
 fmt:
     just fmt-rust
@@ -64,8 +65,8 @@ update-pnpm:
     pnpm update --recursive --latest
     just check-tauri
 
-gen-porter-sdk:
-    cargo run -p appporter-porter-sdk
+gen-ext-sdk:
+    cargo run -p appporter-ext-sdk
 
 build-windows-path-shim:
     cargo +nightly build --manifest-path tools/windows-path-shim/Cargo.toml --release

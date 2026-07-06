@@ -33,7 +33,7 @@ fn export_porter(path: &Path) {
         .unwrap();
 
     let functions = crate::porter::helpers::porter_helpers_specta(&mut types);
-    appporter_utils::export::export_functions_to_dts(&functions, &helpers_path);
+    appporter_utils::export::export_functions_to_dts(&functions, "porter-types", &helpers_path);
 
     appporter_utils::export::fmt(&types_path);
     appporter_utils::export::fmt(&helpers_path);
@@ -55,7 +55,7 @@ fn export_source(path: &Path) {
         .unwrap();
 
     let functions = crate::porter::helpers::porter_helpers_specta(&mut types);
-    appporter_utils::export::export_functions_to_dts(&functions, &helpers_path);
+    appporter_utils::export::export_functions_to_dts(&functions, "source-types", &helpers_path);
 
     appporter_utils::export::fmt(&types_path);
     appporter_utils::export::fmt(&helpers_path);
