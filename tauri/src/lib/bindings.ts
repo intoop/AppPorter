@@ -9,8 +9,8 @@ export const commands = {
     async exportTypes(types: [Config, ConfigPagePayload]): Promise<void> {
         await TAURI_INVOKE("export_types", { types });
     },
-    async initAppDatabase(): Promise<App[]> {
-        return await TAURI_INVOKE("init_app_database");
+    async initInstanceDatabase(): Promise<Instance[]> {
+        return await TAURI_INVOKE("init_instance_database");
     },
     async draftConfig(draft: Draft): Promise<ConfigValue> {
         return await TAURI_INVOKE("draft_config", { draft });
@@ -106,21 +106,6 @@ export const commands = {
 
 /** user-defined types **/
 
-export type App = {
-    id: string;
-    createdAt: string;
-    updatedAt: string;
-    lastCheckedAt: string;
-    name: string;
-    icon?: string;
-    publisher?: string;
-    version?: string;
-    porterIdentifier: string;
-    porterVersion: string;
-    entryPoints: EntryPoint[];
-    forwardTasks: Task[];
-    inverseTasks: Task[];
-};
 export type ArchiveExtract = { archivePath: string; destinationPath: string; password?: string };
 export type ArchiveInput = Record<string, never>;
 export type ArchiveInputValue = {
@@ -169,6 +154,16 @@ export type ExeDetails = {
     executableType: ExecutableType;
 };
 export type ExecutableType = "gui" | "cli";
+export type Field = { name: string; labelKey?: string; type: FieldType; default?: JsonValue };
+export type FieldType =
+    | "string"
+    | "number"
+    | "bool"
+    | { select: SelectField }
+    | { subdirectory: SubdirectoryField }
+    | "executableType"
+    | "scope"
+    | "path";
 export type FileCopy = { from: string; to: string };
 export type FileInput = { extensions: string[] };
 export type FileInputValue = { path: string; parentPath: string; name: string; extension: string };
@@ -182,34 +177,27 @@ export type FileTreeNode = {
     level: bigint;
     hasChildren: boolean;
 };
-export type Input = { name: string; label: string; type: InputType; default?: JsonValue };
-export type InputType =
-    | "string"
-    | "number"
-    | "bool"
-    | { select: [SelectType, string[]] }
-    | "subdirectory"
-    | "executableType"
-    | "scope"
-    | "path";
 export type InputValue =
     | ({ type: "file" } & FileInputValue)
     | ({ type: "dir" } & DirInputValue)
     | ({ type: "archive" } & ArchiveInputValue)
     | ({ type: "url" } & UrlInputValue)
-    | ({ type: "name" } & NameInputValue)
-    | ({ type: "other" } & OtherInputValue);
+    | ({ type: "string" } & StringInputValue);
 export type Inputs = {
     file?: FileInput;
     dir?: DirInput;
     archive?: ArchiveInput;
     url?: UrlInput;
-    name?: NameInput;
-    other?: OtherInput;
+    string?: StringInput;
 };
-export type InstallDraft = { porter: Porter; inputValue?: InputValue; configValue?: ConfigValue };
+export type InstallDraft = {
+    porter: Porter;
+    instanceId: string;
+    inputValue?: InputValue;
+    configValue?: ConfigValue;
+};
 export type InstallManifest = { inputs: Inputs };
-export type InstallOperation = { newApp: NewApp; tasks: Task[] };
+export type InstallOperation = { instance: NewInstance; tasks: Task[] };
 export type InstallOptions = {
     installPath: string;
     desktopShortcut: boolean;
@@ -221,6 +209,21 @@ export type InstallPreferences = {
     scope: Scope;
     allUsers: InstallOptions;
     currentUser: InstallOptions;
+};
+export type Instance = {
+    id: string;
+    createdAt: string;
+    updatedAt: string;
+    lastCheckedAt: string;
+    name: string;
+    icon?: string;
+    author?: string;
+    version?: string;
+    porterIdentifier: string;
+    porterVersion: string;
+    entryPoints: EntryPoint[];
+    forwardTasks: Task[];
+    inverseTasks: Task[];
 };
 export type JsonValue =
     null | boolean | number | string | JsonValue[] | Partial<{ [key in string]: JsonValue }>;
@@ -236,15 +239,13 @@ export type Manifest = {
     description: string;
     install: InstallManifest;
 };
-export type ModifyDraft = { porter: Porter; appId: string; configValue?: ConfigValue };
-export type ModifyOperation = { appId: string; tasks: Task[] };
-export type NameInput = { supportedNames: string[]; supportSearchFn: boolean };
-export type NameInputValue = { name: string; version?: string };
-export type NewApp = {
+export type ModifyDraft = { porter: Porter; instanceId: string; configValue?: ConfigValue };
+export type ModifyOperation = { instanceId: string; tasks: Task[] };
+export type NewInstance = {
     id: string;
     name: string;
     icon?: string;
-    publisher?: string;
+    author?: string;
     version?: string;
     entryPoints: EntryPoint[];
 };
@@ -254,8 +255,6 @@ export type Operation =
     | { repair: RepairOperation }
     | { modify: ModifyOperation }
     | { update: UpdateOperation };
-export type OtherInput = Record<string, never>;
-export type OtherInputValue = { value: string };
 export type PathShimAdd = {
     scope: Scope;
     mainLibraryPath: string;
@@ -268,10 +267,11 @@ export type Porter = { manifest: Manifest; script: string };
 export type Preferences = { installPreferences: InstallPreferences };
 export type RegistryCreate = { keyPath: KeyPath; value: [string, string][] };
 export type RegistryRemove = { keyPath: KeyPath };
-export type RepairDraft = { porter: Porter; appId: string; configValue?: ConfigValue };
-export type RepairOperation = { appId: string; tasks: Task[] };
+export type RepairDraft = { porter: Porter; instanceId: string; configValue?: ConfigValue };
+export type RepairOperation = { instanceId: string; tasks: Task[] };
 export type Scope = "currentUser" | "allUsers";
-export type Section = { name?: string; config: Input[] };
+export type Section = { labelKey?: string; config: Field[] };
+export type SelectField = { type: SelectType; options: string[] };
 export type SelectType = "single" | "multiple";
 export type Settings = {
     firstRun: boolean;
@@ -295,6 +295,9 @@ export type ShortcutPath =
     | { startMenu: { scope: Scope; id: string } }
     | { startUp: { scope: Scope; id: string } }
     | { custom: string };
+export type StringInput = Record<string, never>;
+export type StringInputValue = { value: string };
+export type SubdirectoryField = { extensions: string[] };
 export type Task =
     | { "archive.extract": ArchiveExtract }
     | { "dir.copy": DirCopy }
@@ -308,10 +311,10 @@ export type Task =
     | { "shortcut.create": ShortcutCreate }
     | { "shortcut.delete": ShortcutDelete };
 export type ThemeType = "system" | "light" | "dark";
-export type UninstallDraft = { porter: Porter; appId: string; configValue?: ConfigValue };
-export type UninstallOperation = { appId: string; tasks: Task[] };
-export type UpdateDraft = { porter: Porter; appId: string; configValue?: ConfigValue };
-export type UpdateOperation = { appId: string; tasks: Task[] };
+export type UninstallDraft = { porter: Porter; instanceId: string; configValue?: ConfigValue };
+export type UninstallOperation = { instanceId: string; tasks: Task[] };
+export type UpdateDraft = { porter: Porter; instanceId: string; configValue?: ConfigValue };
+export type UpdateOperation = { instanceId: string; tasks: Task[] };
 export type UrlInput = Record<string, never>;
 export type UrlInputValue = { url: string };
 export type UrlStatus =

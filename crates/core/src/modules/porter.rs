@@ -83,6 +83,7 @@ pub(crate) enum FieldType {
 pub(crate) struct SelectField {
     r#type: SelectType,
     options: Vec<String>,
+    expended_by_default: bool,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
@@ -96,6 +97,7 @@ pub(crate) enum SelectType {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SubdirectoryField {
     extensions: Vec<String>,
+    expended_by_default: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]

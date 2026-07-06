@@ -46,6 +46,13 @@ fn export_source(path: &Path) {
 
     let mut types = specta::TypeCollection::default();
 
+    types
+        .register::<crate::porter::Config>()
+        .register::<crate::input::Inputs>()
+        .register::<crate::input::InputValue>()
+        .register::<crate::preferences::Preferences>()
+        .register::<serde_json::Value>();
+
     #[cfg(windows)]
     types.register::<appporter_utils::windows::file_metadata::ExeDetails>();
 

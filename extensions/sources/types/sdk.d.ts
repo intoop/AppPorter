@@ -62,7 +62,7 @@ type SourceDefinition<TInputs extends Partial<Inputs>> = {
     readonly description: string;
 
     readonly inputs: TInputs;
-    get(context: { inputValue: InputValue<NoInfer<TInputs>> }): Promise<InputValue>;
+    get(context: { inputValue: InputValue<NoInfer<TInputs>> }): Promise<BaseInputValue>;
 };
 
 export declare function defineConfigPage<const TConfig extends ConfigPage>(

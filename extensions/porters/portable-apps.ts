@@ -27,19 +27,20 @@ export default definePorter({
                 preferences.installPreferences.allUsers.installPath ??
                 "";
 
-            let subdirectory: string;
+            let exePath: string;
             switch (inputValue.type) {
                 case "file":
-                    subdirectory = inputValue.path;
+                    exePath = inputValue.path;
                     break;
                 case "dir":
                 case "archive":
-                    ({ subdirectory } = await defineConfigPage({
+                    ({ exePath } = await defineConfigPage({
                         default: {
-                            subdirectory: {
+                            exePath: {
                                 type: {
                                     subdirectory: {
                                         extensions: ["exe", "ps1", "bat", "cmd"],
+                                        expendedByDefault: true,
                                     },
                                 },
                             },
@@ -50,7 +51,7 @@ export default definePorter({
 
             let filePath: string;
             if (inputValue.type === "archive") {
-                filePath = await extractFile(inputValue.path, subdirectory, inputValue.password);
+                filePath = await extractFile(inputValue.path, exePath, inputValue.password);
             } else {
                 filePath = inputValue.path;
             }
@@ -90,7 +91,7 @@ export default definePorter({
                     });
                     break;
                 case "dir":
-                    targetPath = joinPaths(contentsPath, subdirectory);
+                    targetPath = joinPaths(contentsPath, exePath);
                     tasks.push({
                         "dir.copy": {
                             from: inputValue.path,
@@ -99,7 +100,7 @@ export default definePorter({
                     });
                     break;
                 case "archive":
-                    targetPath = joinPaths(contentsPath, subdirectory);
+                    targetPath = joinPaths(contentsPath, exePath);
                     tasks.push({
                         "archive.extract": {
                             archivePath: inputValue.path,

@@ -8,9 +8,8 @@ pub struct Inputs {
     pub(crate) dir: Option<DirInput>,
     pub(crate) archive: Option<ArchiveInput>,
     pub(crate) url: Option<UrlInput>,
-    pub(crate) name: Option<NameInput>,
 
-    pub(crate) other: Option<OtherInput>,
+    pub(crate) string: Option<StringInput>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -31,16 +30,9 @@ pub(crate) struct ArchiveInput {}
 #[serde(rename_all = "camelCase")]
 pub(crate) struct UrlInput {}
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct NameInput {
-    pub(crate) supported_names: Vec<String>,
-    pub(crate) support_search_fn: bool,
-}
-
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct OtherInput {}
+pub(crate) struct StringInput {}
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -50,9 +42,8 @@ pub enum InputValue {
     Dir(DirInputValue),
     Archive(ArchiveInputValue),
     Url(UrlInputValue),
-    Name(NameInputValue),
 
-    Other(OtherInputValue),
+    String(StringInputValue),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -89,14 +80,7 @@ pub struct UrlInputValue {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct NameInputValue {
-    pub(crate) name: String,
-    pub(crate) version: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct OtherInputValue {
+pub struct StringInputValue {
     pub(crate) value: String,
 }
 
@@ -119,18 +103,7 @@ pub(crate) fn is_input_supported(entries: &Inputs, input: &InputValue) -> bool {
         InputValue::Dir(_) => entries.dir.is_some(),
         InputValue::Archive(_) => entries.archive.is_some(),
         InputValue::Url(_) => entries.url.is_some(),
-        InputValue::Name(name_input) => entries.name.as_ref().is_some_and(|input| {
-            if input.supported_names.is_empty() {
-                return true;
-            }
-
-            let target = name_input.name.trim().to_ascii_lowercase();
-            input
-                .supported_names
-                .iter()
-                .any(|name| name.trim().to_ascii_lowercase() == target)
-        }),
-        InputValue::Other(_) => entries.other.is_some(),
+        InputValue::String(_) => entries.string.is_some(),
     }
 }
 
@@ -190,10 +163,6 @@ pub async fn get_input_value(input: &str) -> Option<InputValue> {
             normalized.clone()
         };
         return Some(InputValue::Url(UrlInputValue { url }));
-    }
-
-    if let Some((name, version)) = utils::validation::parse_name(&normalized) {
-        return Some(InputValue::Name(NameInputValue { name, version }));
     }
 
     None

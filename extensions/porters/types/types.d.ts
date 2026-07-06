@@ -68,16 +68,14 @@ export type InputValue =
     | ({ type: "dir" } & DirInputValue)
     | ({ type: "archive" } & ArchiveInputValue)
     | ({ type: "url" } & UrlInputValue)
-    | ({ type: "name" } & NameInputValue)
-    | ({ type: "other" } & OtherInputValue);
+    | ({ type: "string" } & StringInputValue);
 
 export type Inputs = {
     file?: FileInput;
     dir?: DirInput;
     archive?: ArchiveInput;
     url?: UrlInput;
-    name?: NameInput;
-    other?: OtherInput;
+    string?: StringInput;
 };
 
 export type InstallOperation = { instance: NewInstance; tasks: Task[] };
@@ -104,10 +102,6 @@ export type KeyPath =
 
 export type ModifyOperation = { instanceId: string; tasks: Task[] };
 
-export type NameInput = { supportedNames: string[]; supportSearchFn: boolean };
-
-export type NameInputValue = { name: string; version?: string };
-
 export type NewInstance = {
     id: string;
     name: string;
@@ -123,10 +117,6 @@ export type Operation =
     | { repair: RepairOperation }
     | { modify: ModifyOperation }
     | { update: UpdateOperation };
-
-export type OtherInput = Record<string, never>;
-
-export type OtherInputValue = { value: string };
 
 export type PathShimAdd = {
     scope: Scope;
@@ -150,7 +140,7 @@ export type Scope = "currentUser" | "allUsers";
 
 export type Section = { labelKey?: string; config: Field[] };
 
-export type SelectField = { type: SelectType; options: string[] };
+export type SelectField = { type: SelectType; options: string[]; expendedByDefault: boolean };
 
 export type SelectType = "single" | "multiple";
 
@@ -169,7 +159,11 @@ export type ShortcutPath =
     | { startUp: { scope: Scope; id: string } }
     | { custom: string };
 
-export type SubdirectoryField = { extensions: string[] };
+export type StringInput = Record<string, never>;
+
+export type StringInputValue = { value: string };
+
+export type SubdirectoryField = { extensions: string[]; expendedByDefault: boolean };
 
 export type Task =
     | { "archive.extract": ArchiveExtract }
