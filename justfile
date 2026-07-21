@@ -1,4 +1,5 @@
 set default-list
+toolchain := env("RUST_FMT_TOOLCHAIN", "+nightly")
 
 setup:
     cargo install cargo-binstall
@@ -43,7 +44,7 @@ fmt:
 
 fmt-rust:
     just fmt-rust-derives
-    cargo +nightly fmt
+    cargo {{ toolchain }} fmt
 
 fmt-rust-derives:
     cargo sort-derives --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
