@@ -5,6 +5,7 @@ use sqlx::{
 use tokio::sync::OnceCell;
 
 use crate::{
+    ext::Ext as _,
     input::{InputValue, Inputs, is_input_supported},
     porter::{InstallManifest, Manifest, Porter},
     prelude::*,
@@ -105,7 +106,7 @@ impl PorterDatabase {
 
     #[tracing::instrument(skip(self), err)]
     pub async fn index_porters(&self) -> Result<()> {
-        let porters_path = Porter::resolve_porters_dir()?;
+        let porters_path = Porter::resolve_dir()?;
         if !porters_path.exists() {
             return Ok(());
         }

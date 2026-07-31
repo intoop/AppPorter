@@ -2,7 +2,7 @@
 
 use utils::config_file::ConfigFile as _;
 
-use super::define_porter_helpers;
+use super::define_helpers;
 use crate::prelude::*;
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -146,8 +146,8 @@ pub(crate) struct ExecResult {
     pub(crate) stderr: String,
 }
 
-define_porter_helpers!(
-    pub(crate) mod porter_helpers {
+define_helpers!(
+    pub(crate) mod helpers {
         use base64::Engine as _;
         use tokio::io::AsyncReadExt as _;
 

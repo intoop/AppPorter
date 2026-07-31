@@ -1,14 +1,14 @@
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-pub(crate) use windows::{js_porter_helpers_rqjs, porter_helpers_specta};
+pub(crate) use windows::{helpers_specta, js_helpers_rqjs};
 
 #[cfg(not(windows))]
-crate::porter::helpers::define_porter_helpers!(
-    pub(crate) mod porter_helpers {}
+crate::ext::helpers::define_helpers!(
+    pub(crate) mod helpers {}
 );
 
-macro_rules! define_porter_helpers {
+macro_rules! define_helpers {
     (
         pub(crate) mod $source_mod:ident {
             $($items:tt)*
@@ -18,14 +18,14 @@ macro_rules! define_porter_helpers {
             $($items)*
         }
 
-        crate::porter::helpers::define_porter_helpers_rqjs! {
+        crate::ext::helpers::define_helpers_rqjs! {
             @collect
             $source_mod
             []
             $($items)*
         }
 
-        crate::porter::helpers::define_porter_helpers_specta! {
+        crate::ext::helpers::define_helpers_specta! {
             @collect
             $source_mod
             [;]
@@ -33,11 +33,11 @@ macro_rules! define_porter_helpers {
         }
     };
 }
-use define_porter_helpers;
+use define_helpers;
 
-macro_rules! define_porter_helpers_specta {
+macro_rules! define_helpers_specta {
     (@collect $source_mod:ident [$($functions:ident,)* ;]) => {
-        pub(crate) fn porter_helpers_specta(
+        pub(crate) fn helpers_specta(
             types: &mut specta::TypeCollection,
         ) -> Vec<specta::datatype::Function> {
             specta::function::collect_functions![
@@ -56,7 +56,7 @@ macro_rules! define_porter_helpers_specta {
         ) -> $ret:ty $body:block
         $($rest:tt)*
     ) => {
-        crate::porter::helpers::define_porter_helpers_specta! {
+        crate::ext::helpers::define_helpers_specta! {
             @collect
             $source_mod
             [$($functions,)* $name, ;]
@@ -74,7 +74,7 @@ macro_rules! define_porter_helpers_specta {
         ) -> $ret:ty $body:block
         $($rest:tt)*
     ) => {
-        crate::porter::helpers::define_porter_helpers_specta! {
+        crate::ext::helpers::define_helpers_specta! {
             @collect
             $source_mod
             [$($functions,)* $name, ;]
@@ -83,7 +83,7 @@ macro_rules! define_porter_helpers_specta {
     };
 
     (@collect $source_mod:ident [$($functions:ident,)* ;] $item:item $($rest:tt)*) => {
-        crate::porter::helpers::define_porter_helpers_specta! {
+        crate::ext::helpers::define_helpers_specta! {
             @collect
             $source_mod
             [$($functions,)* ;]
@@ -91,13 +91,13 @@ macro_rules! define_porter_helpers_specta {
         }
     };
 }
-use define_porter_helpers_specta;
+use define_helpers_specta;
 
-macro_rules! define_porter_helpers_rqjs {
+macro_rules! define_helpers_rqjs {
     (@collect $source_mod:ident [$($generated:tt)*]) => {
         #[allow(dead_code, unreachable_pub)]
         #[rquickjs::module(rename_vars = "camelCase", rename_types = "camelCase")]
-        pub(crate) mod porter_helpers_rqjs {
+        pub(crate) mod helpers_rqjs {
             use rquickjs::{Ctx, Error, Result as JsResult, Value};
             use serde::Serialize;
 
@@ -126,7 +126,7 @@ macro_rules! define_porter_helpers_rqjs {
         ) -> std::result::Result<$ret:ty, String> $body:block
         $($rest:tt)*
     ) => {
-        crate::porter::helpers::define_porter_helpers_rqjs! {
+        crate::ext::helpers::define_helpers_rqjs! {
             @collect
             $source_mod
             [
@@ -157,7 +157,7 @@ macro_rules! define_porter_helpers_rqjs {
         ) -> std::result::Result<$ret:ty, String> $body:block
         $($rest:tt)*
     ) => {
-        crate::porter::helpers::define_porter_helpers_rqjs! {
+        crate::ext::helpers::define_helpers_rqjs! {
             @collect
             $source_mod
             [
@@ -188,7 +188,7 @@ macro_rules! define_porter_helpers_rqjs {
         ) -> $ret:ty $body:block
         $($rest:tt)*
     ) => {
-        crate::porter::helpers::define_porter_helpers_rqjs! {
+        crate::ext::helpers::define_helpers_rqjs! {
             @collect
             $source_mod
             [
@@ -217,7 +217,7 @@ macro_rules! define_porter_helpers_rqjs {
         ) -> $ret:ty $body:block
         $($rest:tt)*
     ) => {
-        crate::porter::helpers::define_porter_helpers_rqjs! {
+        crate::ext::helpers::define_helpers_rqjs! {
             @collect
             $source_mod
             [
@@ -239,7 +239,7 @@ macro_rules! define_porter_helpers_rqjs {
     };
 
     (@collect $source_mod:ident [$($generated:tt)*] $item:item $($rest:tt)*) => {
-        crate::porter::helpers::define_porter_helpers_rqjs! {
+        crate::ext::helpers::define_helpers_rqjs! {
             @collect
             $source_mod
             [$($generated)*]
@@ -247,4 +247,4 @@ macro_rules! define_porter_helpers_rqjs {
         }
     };
 }
-use define_porter_helpers_rqjs;
+use define_helpers_rqjs;

@@ -1,4 +1,4 @@
-use appporter_core::{draft::Draft, operation::Operation, porter::ConfigValue};
+use appporter_core::{draft::Draft, ext::ConfigValue, operation::Operation};
 use tauri::Listener as _;
 
 use crate::prelude::*;

@@ -3,7 +3,7 @@
     description = { workspace = true }
     edition = { workspace = true }
     license = { workspace = true }
-    name = "appporter-ext-sdk"
+    name = "appporter-sdk"
     publish = { workspace = true }
     repository = { workspace = true }
     version = { workspace = true }
