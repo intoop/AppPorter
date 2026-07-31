@@ -103,20 +103,12 @@
     }
 </script>
 
-<div class="h-screen overflow-hidden">
-    <div class="flex h-full flex-col">
-        <div style="-webkit-app-region: drag">
-            <AppHeader />
-            <AppNavigation />
-        </div>
-        <div class="min-h-0 flex-1 overflow-hidden">
-            <div class="bg-background flex size-full flex-col">
-                <main class="min-h-0 flex-1 overflow-auto">
-                    {@render children?.()}
-                </main>
-            </div>
-        </div>
+<div class="flex h-screen flex-col overflow-hidden">
+    <div class="bg-sidebar" style="-webkit-app-region: drag">
+        <AppHeader />
+        <AppNavigation />
     </div>
+    {@render children?.()}
 </div>
 
 {#if $installConfigDraft}
