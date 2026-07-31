@@ -40,15 +40,15 @@
     }
 </script>
 
-<div class="flex flex-col gap-3">
+<div class="flex flex-col gap-2">
     <ComplexInput bind:value bind:error {placeholder} />
-    <div class="flex gap-3">
-        <Button onclick={selectFile} variant="outline" class="h-11 flex-1 gap-2">
-            <File class="size-4" />
+    <div class="flex gap-2">
+        <Button onclick={selectFile} variant="outline" class="h-10 flex-1">
+            <File />
             Browse Files
         </Button>
-        <Button onclick={selectFolder} variant="outline" class="h-11 flex-1 gap-2">
-            <FolderOpen class="size-4" />
+        <Button onclick={selectFolder} variant="outline" class="h-10 flex-1">
+            <FolderOpen />
             Browse Folders
         </Button>
     </div>

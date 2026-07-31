@@ -83,18 +83,13 @@
     });
 </script>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-4">
     <PathInput bind:value={input} bind:error={inputError} />
 
-    <div class="flex justify-end pt-2">
-        <Button
-            onclick={handleContinue}
-            disabled={!canContinue}
-            class="h-11 gap-2 px-8 text-base"
-            size="lg"
-        >
+    <div class="flex justify-end">
+        <Button onclick={handleContinue} disabled={!canContinue} size="lg">
             Continue
-            <ChevronRight class="size-5" />
+            <ChevronRight />
         </Button>
     </div>
 </div>

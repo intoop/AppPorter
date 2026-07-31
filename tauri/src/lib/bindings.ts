@@ -271,7 +271,7 @@ export type RepairDraft = { porter: Porter; instanceId: string; configValue?: Co
 export type RepairOperation = { instanceId: string; tasks: Task[] };
 export type Scope = "currentUser" | "allUsers";
 export type Section = { labelKey?: string; config: Field[] };
-export type SelectField = { type: SelectType; options: string[] };
+export type SelectField = { type: SelectType; options: string[]; expendedByDefault: boolean };
 export type SelectType = "single" | "multiple";
 export type Settings = {
     firstRun: boolean;
@@ -297,7 +297,7 @@ export type ShortcutPath =
     | { custom: string };
 export type StringInput = Record<string, never>;
 export type StringInputValue = { value: string };
-export type SubdirectoryField = { extensions: string[] };
+export type SubdirectoryField = { extensions: string[]; expendedByDefault: boolean };
 export type Task =
     | { "archive.extract": ArchiveExtract }
     | { "dir.copy": DirCopy }
