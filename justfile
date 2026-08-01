@@ -1,5 +1,4 @@
 set default-list
-toolchain := env("RUST_FMT_TOOLCHAIN", "+nightly")
 
 setup:
     cargo install cargo-binstall

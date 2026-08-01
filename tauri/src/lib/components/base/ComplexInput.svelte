@@ -6,12 +6,22 @@
     import * as ContextMenu from "$lib/components/ui/context-menu/index.js";
 
     interface Props {
+        id?: string;
         value?: string;
         error?: string;
         placeholder?: string;
+        class?: string;
+        showClear?: boolean;
     }
 
-    let { value = $bindable(""), error = $bindable(""), placeholder = "" }: Props = $props();
+    let {
+        id,
+        value = $bindable(""),
+        error = $bindable(""),
+        placeholder = "",
+        class: className = "",
+        showClear = true,
+    }: Props = $props();
 
     async function handlePaste() {
         const text = await readText();
@@ -43,7 +53,7 @@
     }
 </script>
 
-<div class="flex flex-col">
+<div class="flex flex-1 flex-col">
     <ContextMenu.Root>
         <ContextMenu.Content onOpenAutoFocus={(e) => e.preventDefault()}>
             <ContextMenu.Item onclick={handleContextMenuCut}>
@@ -65,8 +75,8 @@
             </ContextMenu.Item>
         </ContextMenu.Content>
         <ContextMenu.Trigger>
-            <InputGroup.Root class="h-12">
-                <InputGroup.Input bind:value {placeholder} aria-invalid={Boolean(error)} />
+            <InputGroup.Root class={className}>
+                <InputGroup.Input {id} bind:value {placeholder} aria-invalid={Boolean(error)} />
                 <InputGroup.Addon align="inline-end">
                     <InputGroup.Button
                         onclick={handlePaste}
@@ -77,15 +87,17 @@
                     >
                         <Clipboard />
                     </InputGroup.Button>
-                    <InputGroup.Button
-                        onclick={handleClear}
-                        variant="ghost"
-                        size="icon-sm"
-                        title="Clear"
-                        aria-label="Clear"
-                    >
-                        <X />
-                    </InputGroup.Button>
+                    {#if showClear}
+                        <InputGroup.Button
+                            onclick={handleClear}
+                            variant="ghost"
+                            size="icon-sm"
+                            title="Clear"
+                            aria-label="Clear"
+                        >
+                            <X />
+                        </InputGroup.Button>
+                    {/if}
                 </InputGroup.Addon>
             </InputGroup.Root>
         </ContextMenu.Trigger>

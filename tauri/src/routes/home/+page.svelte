@@ -3,13 +3,10 @@
     import * as Card from "$lib/components/ui/card/index.js";
 </script>
 
-<div class="flex h-full flex-col items-center justify-center p-8">
-    <Card.Root class="w-full max-w-3xl">
+<div class="flex h-full items-center justify-center p-8">
+    <Card.Root class="w-full max-w-2xl">
         <Card.Header>
-            <Card.Title class="text-xl font-bold">Install Application</Card.Title>
-            <p class="text-muted-foreground">
-                Provide an input source to automatically detect and install
-            </p>
+            <Card.Title class="text-xl font-bold">Install</Card.Title>
         </Card.Header>
         <Card.Content>
             <Home />

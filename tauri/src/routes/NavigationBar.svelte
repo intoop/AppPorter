@@ -2,7 +2,7 @@
     import { page } from "$app/stores";
     import * as NavigationMenu from "$lib/components/ui/navigation-menu/index.js";
     import { cn } from "$lib/utils.js";
-    import { CircleFadingArrowUp, Info, LibraryBig, House, Settings } from "@lucide/svelte";
+    import { CircleFadingArrowUp, House, Settings, LayoutGrid } from "@lucide/svelte";
 
     const navigationGroups = $derived([
         {
@@ -19,14 +19,9 @@
                     icon: CircleFadingArrowUp,
                 },
                 {
-                    title: "Apps",
-                    url: "/apps",
-                    icon: LibraryBig,
-                },
-                {
-                    title: "Porters",
-                    url: "/porters",
-                    icon: LibraryBig,
+                    title: "Library",
+                    url: "/library",
+                    icon: LayoutGrid,
                 },
             ],
         },
@@ -37,11 +32,6 @@
                     title: "Settings",
                     url: "/settings",
                     icon: Settings,
-                },
-                {
-                    title: "About",
-                    url: "/about",
-                    icon: Info,
                 },
             ],
         },

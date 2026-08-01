@@ -84,7 +84,7 @@
 </script>
 
 <div class="flex flex-col gap-4">
-    <PathInput bind:value={input} bind:error={inputError} />
+    <PathInput bind:value={input} bind:error={inputError} showLabel={true} size="12" />
 
     <div class="flex justify-end">
         <Button onclick={handleContinue} disabled={!canContinue} size="lg">
