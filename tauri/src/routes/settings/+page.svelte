@@ -12,7 +12,6 @@
     import { setMode } from "mode-watcher";
     import { onMount, type Component } from "svelte";
     import { enable, disable } from "@tauri-apps/plugin-autostart";
-    import { open as openDialog } from "@tauri-apps/plugin-dialog";
     import { getVersion } from "@tauri-apps/api/app";
     import * as ButtonGroup from "$lib/components/ui/button-group/index.js";
     import { Badge } from "$lib/components/ui/badge/index.js";

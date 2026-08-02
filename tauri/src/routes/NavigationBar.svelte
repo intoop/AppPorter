@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { page } from "$app/stores";
+    import { page } from "$app/state";
     import * as NavigationMenu from "$lib/components/ui/navigation-menu/index.js";
     import { cn } from "$lib/utils.js";
     import { CircleFadingArrowUp, House, Settings, LayoutGrid } from "@lucide/svelte";
@@ -38,7 +38,7 @@
     ]);
 
     const isCurrentRoute = (itemUrl: string): boolean => {
-        return $page.url.pathname === itemUrl || $page.url.pathname.startsWith(itemUrl + "/");
+        return page.url.pathname === itemUrl || page.url.pathname.startsWith(itemUrl + "/");
     };
 </script>
 
