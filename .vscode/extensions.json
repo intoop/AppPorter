@@ -1,17 +1,15 @@
 {
     "recommendations": [
-        "vadimcn.vscode-lldb",
-        "fill-labs.dependi",
-        "editorconfig.editorconfig",
+        "bradlc.vscode-tailwindcss",
         "dbaeumer.vscode-eslint",
-        "tamasfe.even-better-toml",
-        "webpro.vscode-knip",
+        "editorconfig.editorconfig",
         "esbenp.prettier-vscode",
-        "emeraldwalk.RunOnSave",
+        "fill-labs.dependi",
+        "nefrob.vscode-just-syntax",
         "rust-lang.rust-analyzer",
         "svelte.svelte-vscode",
-        "bradlc.vscode-tailwindcss",
         "tauri-apps.tauri-vscode",
-        "nefrob.vscode-just-syntax"
-    ]
+        "tombi-toml.tombi",
+        "vadimcn.vscode-lldb",
+    ],
 }

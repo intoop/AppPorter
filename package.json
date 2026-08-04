@@ -1,4 +1,16 @@
 {
+    "devEngines": {
+        "packageManager": {
+            "name": "pnpm",
+            "version": "^11.0.0",
+            "onFail": "download"
+        },
+        "runtime": {
+            "name": "node",
+            "version": ">=24",
+            "onFail": "download"
+        }
+    },
     "private": true,
     "type": "module",
     "scripts": {

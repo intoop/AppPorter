@@ -1,21 +1,15 @@
 [workspace]
-    members = [
-        "crates/*",
-        "tauri/src-tauri",
-        "tools/sdk",
-    ]
     resolver = "3"
+    members = ["crates/*", "tauri/src-tauri", "tools/sdk"]
 
     [workspace.package]
-        authors = [
-            "intoop",
-        ]
-        description = "AppPorter"
+        version = "0.4.0"
+        authors = ["intoop"]
         edition = "2024"
+        description = "AppPorter"
+        repository = "https://github.com/intoop/AppPorter"
         license = "MPL-2.0"
         publish = false
-        repository = "https://github.com/intoop/AppPorter"
-        version = "0.4.0"
 
     [workspace.dependencies]
         appporter-app = { path = "./crates/app" }
@@ -43,91 +37,94 @@
         msi = "0.10.0"
         mslnk = "0.1.8"
         once_cell = "1.21.4"
-        oxc = { version = "0.142.0", features = [
-            "codegen",
-            "semantic",
-            "transformer",
-        ] }
+        oxc = {
+            version = "0.142.0",
+            features = [
+                "codegen",
+                "semantic",
+                "transformer",
+            ]
+        }
         path-clean = "1.0.1"
-        quick-xml = { version = "0.41.0", features = [
-            "serialize",
-        ] }
+        quick-xml = { version = "0.41.0", features = ["serialize"] }
         rand = "0.10.2"
-        reqwest = { version = "0.13.4", features = [
-            "stream",
-        ] }
-        rquickjs = { version = "0.12.0", features = [
-            "futures",
-            "loader",
-            "macro",
-            "parallel",
-        ] }
+        reqwest = { version = "0.13.4", features = ["stream"] }
+        rquickjs = {
+            version = "0.12.0",
+            features = [
+                "futures",
+                "loader",
+                "macro",
+                "parallel",
+            ]
+        }
         rquickjs-serde = "0.6.1"
         rust-ini = "0.21.3"
         semver = "1.0.28"
-        serde = { version = "1.0.228", features = [
-            "derive",
-        ] }
+        serde = { version = "1.0.228", features = ["derive"] }
         serde_json = "1.0.150"
         serde_yaml_ng = "0.10.0"
         sha1 = "0.11.0"
         sha2 = "0.11.0"
-        specta = { version = "=2.0.0-rc.22", features = [
-            "derive",
-            "function",
-            "serde",
-            "serde_json",
-            "uuid",
-        ] }
+        specta = {
+            version = "=2.0.0-rc.22",
+            features = [
+                "derive",
+                "function",
+                "serde",
+                "serde_json",
+                "uuid",
+            ]
+        }
         specta-typescript = "=0.0.9"
-        sqlx = { version = "0.9.0", features = [
-            "runtime-tokio",
-            "sqlite",
-            "uuid",
-        ] }
+        sqlx = {
+            version = "0.9.0",
+            features = [
+                "runtime-tokio",
+                "sqlite",
+                "uuid",
+            ]
+        }
         sys-locale = "0.3.2"
         sysinfo = "0.39.5"
         systemicons = "0.9.13"
         tempfile = "3.27.0"
-        tokio = { version = "1.52.3", features = [
-            "fs",
-            "io-util",
-            "macros",
-            "process",
-            "rt-multi-thread",
-            "sync",
-            "time",
-        ] }
+        tokio = {
+            version = "1.52.3",
+            features = [
+                "fs",
+                "io-util",
+                "macros",
+                "process",
+                "rt-multi-thread",
+                "sync",
+                "time",
+            ]
+        }
         toml = "1.1.2"
         tracing = "0.1.44"
         tracing-appender = "0.2.5"
         tracing-error = "0.2.1"
-        tracing-subscriber = { version = "0.3.23", features = [
-            "env-filter",
-            "fmt",
-            "registry",
-        ] }
+        tracing-subscriber = {
+            version = "0.3.23",
+            features = [
+                "env-filter",
+                "fmt",
+                "registry",
+            ]
+        }
         url = "2.5.8"
-        uuid = { version = "1.23.4", features = [
-            "serde",
-            "v4",
-        ] }
+        uuid = { version = "1.23.4", features = ["serde", "v4"] }
         version-compare = "0.2.1"
         which = "8.0.4"
-        windows = { version = "0.62.2", features = [
-            "Win32_Foundation",
-            "Win32_UI_WindowsAndMessaging",
-        ] }
+        windows = {
+            version = "0.62.2",
+            features = [
+                "Win32_Foundation",
+                "Win32_UI_WindowsAndMessaging",
+            ]
+        }
         windows-registry = "0.6.1"
-
-    [workspace.lints.rust]
-        missing_copy_implementations = "warn"
-        missing_debug_implementations = "warn"
-        trivial_numeric_casts = "warn"
-        unreachable_pub = "warn"
-        unused_crate_dependencies = "warn"
-        unused_qualifications = "warn"
-        variant_size_differences = "warn"
 
     [workspace.lints.clippy]
         cargo = { level = "warn", priority = -1 }
@@ -154,8 +151,17 @@
         struct_excessive_bools = "allow"
         too_many_lines = "allow"
 
+    [workspace.lints.rust]
+        missing_copy_implementations = "warn"
+        missing_debug_implementations = "warn"
+        trivial_numeric_casts = "warn"
+        unreachable_pub = "warn"
+        unused_crate_dependencies = "warn"
+        unused_qualifications = "warn"
+        variant_size_differences = "warn"
+
 [profile.release]
-    codegen-units = 1
-    lto = "fat"
-    panic = 'abort'
     strip = true
+    lto = "fat"
+    panic = "abort"
+    codegen-units = 1
