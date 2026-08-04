@@ -4,14 +4,14 @@
         "rust-analyzer": {
             "initialization_options": {
                 "check": { "command": "clippy" },
-                "rustfmt": { "extraArgs": ["+nightly"] },
-            },
-        },
+                "rustfmt": { "extraArgs": ["+nightly"] }
+            }
+        }
     },
     "languages": {
         "TOML": {
             "formatter": { "language_server": { "name": "tombi" } },
-            "show_edit_predictions": false,
-        },
-    },
+            "show_edit_predictions": false
+        }
+    }
 }

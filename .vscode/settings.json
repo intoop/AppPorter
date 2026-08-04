@@ -11,12 +11,20 @@
         "**/build": true,
         "**/node_modules": true,
         "**/src-tauri/gen": true,
-        "**/target": true,
+        "**/target": true
     },
     "files.watcherExclude": {
         "**/target/**": true,
-        "**/node_modules/**": true,
+        "**/node_modules/**": true
     },
     "rust-analyzer.check.command": "clippy",
     "rust-analyzer.rustfmt.extraArgs": ["+nightly"],
+    "emeraldwalk.runonsave": {
+        "commands": [
+            {
+                "match": "\\.rs$",
+                "cmd": "just fmt-rust-derives"
+            }
+        ]
+    }
 }

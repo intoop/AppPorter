@@ -7,7 +7,7 @@
             "problemMatcher": "$tsc",
             "isBackground": true,
             "command": "pnpm",
-            "args": ["dev"],
-        },
-    ],
+            "args": ["dev"]
+        }
+    ]
 }
