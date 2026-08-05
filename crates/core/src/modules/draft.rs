@@ -21,7 +21,7 @@ use crate::{
     transaction::tasks::TaskList,
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfigPagePayload {
     pub id: Uuid,
@@ -34,14 +34,14 @@ pub struct ConfigPageRequest {
     pub response: oneshot::Sender<ConfigValue>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfigValuePayload {
     pub id: Uuid,
     pub config_value: ConfigValue,
 }
 
-#[derive(Debug, Clone, Deserialize, Type)]
+#[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum Draft {
     Install(Box<InstallDraft>),
@@ -284,7 +284,7 @@ fn from_js_json_value<T: DeserializeOwned>(value: rquickjs::Value<'_>) -> Result
     Ok(serde_json::from_value(json_value)?)
 }
 
-#[derive(Debug, Clone, Deserialize, Type)]
+#[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallDraft {
     pub(crate) porter: Porter,
@@ -293,7 +293,7 @@ pub struct InstallDraft {
     pub(crate) config_value: Option<ConfigValue>,
 }
 
-#[derive(Debug, Clone, Deserialize, Type)]
+#[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct UninstallDraft {
     pub(crate) porter: Porter,
@@ -301,7 +301,7 @@ pub struct UninstallDraft {
     pub(crate) config_value: Option<ConfigValue>,
 }
 
-#[derive(Debug, Clone, Deserialize, Type)]
+#[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RepairDraft {
     pub(crate) porter: Porter,
@@ -309,7 +309,7 @@ pub struct RepairDraft {
     pub(crate) config_value: Option<ConfigValue>,
 }
 
-#[derive(Debug, Clone, Deserialize, Type)]
+#[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ModifyDraft {
     pub(crate) porter: Porter,
@@ -317,7 +317,7 @@ pub struct ModifyDraft {
     pub(crate) config_value: Option<ConfigValue>,
 }
 
-#[derive(Debug, Clone, Deserialize, Type)]
+#[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateDraft {
     pub(crate) porter: Porter,

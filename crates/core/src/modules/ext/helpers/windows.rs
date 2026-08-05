@@ -5,7 +5,7 @@ use utils::config_file::ConfigFile as _;
 use super::define_helpers;
 use crate::prelude::*;
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct HttpFetchResult {
     pub(crate) status: u16,
@@ -13,7 +13,7 @@ pub(crate) struct HttpFetchResult {
     pub(crate) body: String,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct HttpHeadResult {
     pub(crate) status: u16,
@@ -22,7 +22,7 @@ pub(crate) struct HttpHeadResult {
     pub(crate) final_url: String,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Type)]
+#[derive(Debug, Clone, Copy, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct FileStat {
     pub(crate) size: u64,
@@ -34,7 +34,7 @@ pub(crate) struct FileStat {
     pub(crate) created_ms: Option<u64>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DirEntryInfo {
     pub(crate) name: String,
@@ -43,14 +43,14 @@ pub(crate) struct DirEntryInfo {
     pub(crate) is_file: bool,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Type)]
+#[derive(Debug, Clone, Copy, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DiskSpaceInfo {
     pub(crate) total: u64,
     pub(crate) available: u64,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PeInfo {
     pub(crate) arch: String,
@@ -59,7 +59,7 @@ pub(crate) struct PeInfo {
     pub(crate) subsystem: Option<u16>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MsiInfo {
     pub(crate) title: Option<String>,
@@ -69,7 +69,7 @@ pub(crate) struct MsiInfo {
     pub(crate) properties: std::collections::HashMap<String, String>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LnkInfo {
     pub(crate) target: Option<String>,
@@ -79,14 +79,14 @@ pub(crate) struct LnkInfo {
     pub(crate) icon_location: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RegistryList {
     pub(crate) keys: Vec<String>,
     pub(crate) values: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct InstalledProgram {
     pub(crate) registry_key: String,
@@ -97,7 +97,7 @@ pub(crate) struct InstalledProgram {
     pub(crate) uninstall_string: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OsInfo {
     pub(crate) name: Option<String>,
@@ -106,14 +106,14 @@ pub(crate) struct OsInfo {
     pub(crate) long_version: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct EnvPathInfo {
     pub(crate) user: Vec<String>,
     pub(crate) system: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ProcessEntry {
     pub(crate) pid: u32,
@@ -121,7 +121,7 @@ pub(crate) struct ProcessEntry {
     pub(crate) exe: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SemverInfo {
     pub(crate) major: u64,
@@ -131,14 +131,14 @@ pub(crate) struct SemverInfo {
     pub(crate) build: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ChecksumEntry {
     pub(crate) hash: String,
     pub(crate) filename: String,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ExecResult {
     pub(crate) exit_code: Option<i32>,

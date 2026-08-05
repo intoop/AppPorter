@@ -6,7 +6,7 @@ use appporter_shared::types::ExecutableType;
 
 use crate::{prelude::*, transaction::tasks::TaskList};
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Instance {
     pub(crate) id: Uuid,
@@ -61,7 +61,7 @@ impl Instance {
     }
 }
 
-#[derive(Debug, Default, Serialize, Deserialize, Type)]
+#[derive(Debug, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct NewInstance {
     pub(crate) id: Uuid,
@@ -73,7 +73,7 @@ pub struct NewInstance {
     pub(crate) entry_points: Vec<EntryPoint>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct EntryPoint {
     pub(crate) name: String,
@@ -81,7 +81,7 @@ pub(crate) struct EntryPoint {
     pub(crate) is_primary: bool,
 }
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub(crate) enum EntryPointTarget {
     #[serde(rename_all = "camelCase")]

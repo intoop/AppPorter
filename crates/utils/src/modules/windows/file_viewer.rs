@@ -56,7 +56,7 @@ pub enum PathSource {
     Archive,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct FileTreeNode {
     pub key: String,

@@ -6,14 +6,14 @@ use std::fmt::Debug;
 
 use crate::{ext::Ext, input::Inputs, prelude::*};
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Porter {
     pub(crate) manifest: Manifest,
     pub(crate) script: String,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
     pub(crate) identifier: String,
@@ -25,7 +25,7 @@ pub struct Manifest {
     pub(crate) install: InstallManifest,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct InstallManifest {
     pub(crate) inputs: Inputs,

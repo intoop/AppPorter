@@ -8,7 +8,7 @@ use crate::{
     },
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "DirCopy")]
 pub(crate) struct Copy {
@@ -119,7 +119,7 @@ impl Handle for CopyInverseHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "DirMove")]
 pub(crate) struct Move {
@@ -235,7 +235,7 @@ impl Handle for MoveInverseHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "DirDelete")]
 pub(crate) struct Delete {

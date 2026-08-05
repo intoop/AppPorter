@@ -8,7 +8,7 @@ use crate::{
     },
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum ShortcutPath {
     Desktop,
@@ -44,7 +44,7 @@ fn start_menu_base_path(scope: Scope) -> Option<PathBuf> {
         .map(|path| path.join(r"Microsoft\Windows\Start Menu\Programs"))
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "ShortcutCreate")]
 pub(crate) struct Create {
@@ -167,7 +167,7 @@ impl Handle for CreateInverseHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "ShortcutDelete")]
 pub(crate) struct Delete {

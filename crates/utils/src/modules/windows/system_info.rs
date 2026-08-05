@@ -52,7 +52,7 @@ pub async fn get_user_sid() -> Result<String> {
     Ok(sid)
 }
 
-#[derive(Debug, Serialize, Type)]
+#[derive(Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Disk {
     pub mount_point: PathBuf,

@@ -6,7 +6,7 @@ use tokio::process::Command;
 
 use crate::{prelude::*, windows::pe};
 
-#[derive(Debug, Serialize, Type)]
+#[derive(Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ExeDetails {
     pub name: String,

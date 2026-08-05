@@ -7,7 +7,7 @@ use utils::{
 
 use crate::prelude::*;
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Preferences {
     pub(crate) install_preferences: InstallPreferences,
@@ -61,7 +61,7 @@ impl Default for Preferences {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct InstallPreferences {
     #[cfg(windows)]
@@ -73,7 +73,7 @@ pub(crate) struct InstallPreferences {
 }
 
 #[cfg(windows)]
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct InstallOptions {
     pub(crate) install_path: PathBuf,

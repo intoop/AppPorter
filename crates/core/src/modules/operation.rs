@@ -11,7 +11,7 @@ use crate::{
     },
 };
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum Operation {
     Install(Box<InstallOperation>),
@@ -80,7 +80,7 @@ impl Operation {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallOperation {
     #[serde(skip)]
@@ -89,7 +89,7 @@ pub struct InstallOperation {
     pub(crate) tasks: Vec<TaskList>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct UninstallOperation {
     #[serde(skip)]
@@ -100,7 +100,7 @@ pub struct UninstallOperation {
     pub(crate) tasks: Vec<TaskList>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RepairOperation {
     #[serde(skip)]
@@ -111,7 +111,7 @@ pub struct RepairOperation {
     pub(crate) tasks: Vec<TaskList>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ModifyOperation {
     #[serde(skip)]
@@ -120,7 +120,7 @@ pub struct ModifyOperation {
     pub(crate) tasks: Vec<TaskList>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateOperation {
     #[serde(skip)]

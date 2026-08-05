@@ -113,7 +113,7 @@ pub fn parse_name(input: &str) -> Option<(String, Option<String>)> {
     None
 }
 
-#[derive(Debug, Serialize, Type)]
+#[derive(Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum UrlStatus {
     Valid(String),
