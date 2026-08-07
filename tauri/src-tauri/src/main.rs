@@ -75,22 +75,19 @@ async fn run() -> Result<()> {
 
             #[cfg(windows)]
             {
-                if let Ok(native) = window.hwnd() {
-                    let (tx, mut rx) = tokio::sync::watch::channel("#0078D7".to_owned());
+                let (tx, mut rx) = tokio::sync::watch::channel("#0078D7".to_owned());
+                let app_handle = app_handle.clone();
 
-                    let app_handle = app_handle.clone();
-
-                    tokio::spawn(async move {
-                        while rx.changed().await.is_ok() {
-                            let color = rx.borrow().clone();
-                            if let Err(err) = app_handle.emit("theme-color-changed", color) {
-                                tracing::error!(error = %err, "failed to emit theme color change");
-                            }
+                tokio::spawn(async move {
+                    while rx.changed().await.is_ok() {
+                        let color = rx.borrow().clone();
+                        if let Err(err) = app_handle.emit("theme-color-changed", color) {
+                            tracing::error!(error = %err, "failed to emit theme color change");
                         }
-                    });
+                    }
+                });
 
-                    appporter_app::windows::theme::init_theme(native.0, tx);
-                }
+                appporter_app::windows::theme::init_theme(tx);
             }
 
             let args: Vec<String> = std::env::args().collect();
