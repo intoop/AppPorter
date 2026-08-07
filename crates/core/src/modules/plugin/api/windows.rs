@@ -1,7 +1,6 @@
 #![allow(clippy::needless_pass_by_value)]
 
-use super::define_api;
-use crate::prelude::*;
+use crate::{plugin::api::define_api, prelude::*};
 use utils::config_file::ConfigFile as _;
 
 #[derive(Debug, Clone, Serialize, specta::Type)]

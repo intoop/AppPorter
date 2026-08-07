@@ -38,7 +38,7 @@ impl Operation {
         tx_task_progress: watch::Sender<TaskProgress>,
     ) -> Result<()> {
         let tasks: Vec<TaskList> = match self {
-            Operation::Install(operation) => {
+            Self::Install(operation) => {
                 let InstallOperation {
                     porter,
                     instance,
@@ -55,7 +55,7 @@ impl Operation {
                 InstanceDatabase::global().await?.upsert(&instance).await?;
                 tasks
             }
-            Operation::Uninstall(operation) => {
+            Self::Uninstall(operation) => {
                 let UninstallOperation {
                     porter: _,
                     instance_id,
@@ -68,9 +68,9 @@ impl Operation {
                     .await?;
                 tasks
             }
-            Operation::Repair(operation) => operation.tasks,
-            Operation::Modify(operation) => operation.tasks,
-            Operation::Update(operation) => operation.tasks,
+            Self::Repair(operation) => operation.tasks,
+            Self::Modify(operation) => operation.tasks,
+            Self::Update(operation) => operation.tasks,
         };
 
         let transaction = PlannedTransaction::new(

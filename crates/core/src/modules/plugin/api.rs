@@ -18,17 +18,17 @@ macro_rules! define_api {
             $($items)*
         }
 
-        crate::plugin::api::define_api_rqjs! {
-            @collect
-            $source_mod
-            []
-            $($items)*
-        }
-
         crate::plugin::api::define_api_specta! {
             @collect
             $source_mod
             [;]
+            $($items)*
+        }
+
+        crate::plugin::api::define_api_rqjs! {
+            @collect
+            $source_mod
+            []
             $($items)*
         }
     };

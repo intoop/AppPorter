@@ -1,7 +1,9 @@
-use super::{Manifest, Source};
 use crate::{
     input::{InputValue, Inputs, is_input_supported},
-    plugin::Ext as _,
+    plugin::{
+        Ext as _,
+        source::{Manifest, Source},
+    },
     prelude::*,
 };
 use sqlx::{
@@ -119,9 +121,7 @@ impl Database {
     }
 
     async fn index_source(&self, source_file_path: &Path) -> Result<()> {
-        let file_path_str = source_file_path
-            .to_str()
-            .ok_code(Error::InvalidUtf8Path)?;
+        let file_path_str = source_file_path.to_str().ok_code(Error::InvalidUtf8Path)?;
 
         let source = Source::from_path(source_file_path).await?;
         let manifest = source.manifest;

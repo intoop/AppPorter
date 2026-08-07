@@ -75,7 +75,7 @@ impl Task for NoopTask {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(NoopTask))
+        Ok(TaskList::Noop(Self))
     }
 
     async fn prepare(self) -> Result<HandleList> {

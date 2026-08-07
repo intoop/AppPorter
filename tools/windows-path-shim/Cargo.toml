@@ -50,8 +50,11 @@ cargo-features = [
     unnecessary_self_imports = "warn"
     unused_trait_names = "warn"
     unwrap_used = "warn"
+    use_self = "warn"
 
+    implicit_hasher = "allow"
     missing_errors_doc = "allow"
+    missing_panics_doc = "allow"
     multiple_crate_versions = "allow"
     struct_excessive_bools = "allow"
     too_many_lines = "allow"
@@ -63,7 +66,6 @@ cargo-features = [
     unreachable_pub = "warn"
     unused_crate_dependencies = "warn"
     unused_qualifications = "warn"
-    variant_size_differences = "warn"
 
 [profile.release]
     opt-level = "z"

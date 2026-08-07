@@ -48,7 +48,7 @@ impl Default for Settings {
 impl Settings {
     #[tracing::instrument(err)]
     pub async fn initialize() -> Result<()> {
-        let mut settings = Settings::read().await?;
+        let mut settings = Self::read().await?;
 
         #[cfg(windows)]
         {

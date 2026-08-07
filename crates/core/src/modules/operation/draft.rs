@@ -57,27 +57,27 @@ impl Draft {
         tx_config_page: mpsc::Sender<ConfigPageRequest>,
     ) -> Result<ConfigValue> {
         let (porter, operation_name, input) = match self {
-            Draft::Install(install) => (
+            Self::Install(install) => (
                 &install.porter,
                 "install",
                 serde_json::to_value(&install.input_value)?,
             ),
-            Draft::Uninstall(uninstall) => (
+            Self::Uninstall(uninstall) => (
                 &uninstall.porter,
                 "uninstall",
                 serde_json::to_value(uninstall.instance_id)?,
             ),
-            Draft::Repair(repair) => (
+            Self::Repair(repair) => (
                 &repair.porter,
                 "repair",
                 serde_json::to_value(repair.instance_id)?,
             ),
-            Draft::Modify(modify) => (
+            Self::Modify(modify) => (
                 &modify.porter,
                 "modify",
                 serde_json::to_value(modify.instance_id)?,
             ),
-            Draft::Update(update) => (
+            Self::Update(update) => (
                 &update.porter,
                 "update",
                 serde_json::to_value(update.instance_id)?,
@@ -121,35 +121,35 @@ impl Draft {
     #[tracing::instrument(skip(self), err)]
     pub async fn plan_operation(self) -> Result<Operation> {
         let (porter, operation_name, input, instance_id, config_value) = match self.clone() {
-            Draft::Install(install) => (
+            Self::Install(install) => (
                 install.porter,
                 "install",
                 serde_json::to_value(&install.input_value)?,
                 install.instance_id,
                 install.config_value,
             ),
-            Draft::Uninstall(uninstall) => (
+            Self::Uninstall(uninstall) => (
                 uninstall.porter,
                 "uninstall",
                 serde_json::to_value(&uninstall.instance_id)?,
                 uninstall.instance_id,
                 uninstall.config_value,
             ),
-            Draft::Repair(repair) => (
+            Self::Repair(repair) => (
                 repair.porter,
                 "repair",
                 serde_json::to_value(&repair.instance_id)?,
                 repair.instance_id,
                 repair.config_value,
             ),
-            Draft::Modify(modify) => (
+            Self::Modify(modify) => (
                 modify.porter,
                 "modify",
                 serde_json::to_value(&modify.instance_id)?,
                 modify.instance_id,
                 modify.config_value,
             ),
-            Draft::Update(update) => (
+            Self::Update(update) => (
                 update.porter,
                 "update",
                 serde_json::to_value(&update.instance_id)?,
@@ -186,29 +186,29 @@ impl Draft {
                 let value = ctx.e(fn_promise.into_future().await)?;
 
                 let operation: Operation = match self {
-                    Draft::Install(_) => {
+                    Self::Install(_) => {
                         let mut operation: InstallOperation = from_js_json_value(value)?;
                         operation.porter = porter;
                         Operation::Install(Box::new(operation))
                     }
-                    Draft::Uninstall(_) => {
+                    Self::Uninstall(_) => {
                         let mut operation: UninstallOperation = from_js_json_value(value)?;
                         operation.derived = derived;
                         operation.porter = porter;
                         Operation::Uninstall(Box::new(operation))
                     }
-                    Draft::Repair(_) => {
+                    Self::Repair(_) => {
                         let mut operation: RepairOperation = from_js_json_value(value)?;
                         operation.derived = derived;
                         operation.porter = porter;
                         Operation::Repair(Box::new(operation))
                     }
-                    Draft::Modify(_) => {
+                    Self::Modify(_) => {
                         let mut operation: ModifyOperation = from_js_json_value(value)?;
                         operation.porter = porter;
                         Operation::Modify(Box::new(operation))
                     }
-                    Draft::Update(_) => {
+                    Self::Update(_) => {
                         let mut operation: UpdateOperation = from_js_json_value(value)?;
                         operation.porter = porter;
                         Operation::Update(Box::new(operation))

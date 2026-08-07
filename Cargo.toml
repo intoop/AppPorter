@@ -143,6 +143,7 @@
         unnecessary_self_imports = "warn"
         unused_trait_names = "warn"
         unwrap_used = "warn"
+        use_self = "warn"
 
         implicit_hasher = "allow"
         missing_errors_doc = "allow"
@@ -158,7 +159,6 @@
         unreachable_pub = "warn"
         unused_crate_dependencies = "warn"
         unused_qualifications = "warn"
-        variant_size_differences = "warn"
 
 [profile.release]
     strip = true

@@ -58,13 +58,13 @@ impl specta::Type for CommandError {
 
 impl From<CommandError> for tauri::ipc::InvokeError {
     fn from(err: CommandError) -> Self {
-        tauri::ipc::InvokeError::from(err.to_string())
+        Self::from(err.to_string())
     }
 }
 
 impl From<Box<CommandError>> for tauri::ipc::InvokeError {
     fn from(err: Box<CommandError>) -> Self {
-        tauri::ipc::InvokeError::from(err.to_string())
+        Self::from(err.to_string())
     }
 }
 

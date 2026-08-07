@@ -32,9 +32,7 @@ pub async fn r#move(
             dst: dst.to_path_buf(),
         })
     } else {
-        let dst_parent_path = dst
-            .parent()
-            .ok_code(Error::ParentDirectoryUnavailable)?;
+        let dst_parent_path = dst.parent().ok_code(Error::ParentDirectoryUnavailable)?;
         std::fs::create_dir_all(dst_parent_path)?;
         let temp_dir = tempfile::TempDir::new_in(dst_parent_path)?;
         let src_c = src.to_path_buf();
@@ -75,10 +73,10 @@ impl MoveHandle {
     #[tracing::instrument(skip(self), err)]
     pub fn commit(self) -> Result<()> {
         match self {
-            MoveHandle::Rename { src, dst } => {
+            Self::Rename { src, dst } => {
                 std::fs::rename(src, dst)?;
             }
-            MoveHandle::CopyRename { temp_dir, src, dst } => {
+            Self::CopyRename { temp_dir, src, dst } => {
                 std::fs::rename(temp_dir.path(), dst)?;
                 delete(&src)?;
             }
@@ -95,9 +93,7 @@ pub struct CopyHandle {
 
 #[tracing::instrument(skip(tx), err)]
 pub async fn copy(src: &Path, dst: &Path, tx: &optional_watch::Sender<f64>) -> Result<CopyHandle> {
-    let parent_path = dst
-        .parent()
-        .ok_code(Error::ParentDirectoryUnavailable)?;
+    let parent_path = dst.parent().ok_code(Error::ParentDirectoryUnavailable)?;
     tokio::fs::create_dir_all(parent_path).await?;
     let temp_dir = tempfile::TempDir::new_in(parent_path)?;
     let src_c = src.to_path_buf();
@@ -155,9 +151,7 @@ pub fn delete(path: &Path) -> Result<Option<DeleteHandle>> {
         return Ok(None);
     }
 
-    let parent_path = path
-        .parent()
-        .ok_code(Error::ParentDirectoryUnavailable)?;
+    let parent_path = path.parent().ok_code(Error::ParentDirectoryUnavailable)?;
     let file_name = path.file_name().ok_code(Error::FileNameUnavailable)?;
 
     let temp_dir = tempfile::Builder::new()

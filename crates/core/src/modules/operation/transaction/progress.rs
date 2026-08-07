@@ -132,11 +132,7 @@ impl TransactionProgress {
                     ProgressReporter::Ready(senders) => Some(senders.task.clone()),
                 });
 
-        let status = self
-            .state
-            .read()
-            .code(Error::ProgressStateUnavailable)?
-            .0;
+        let status = self.state.read().code(Error::ProgressStateUnavailable)?.0;
 
         let (tx, mut rx) = watch::channel(100.0);
 

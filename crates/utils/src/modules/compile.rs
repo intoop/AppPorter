@@ -42,10 +42,7 @@ pub fn to_js(ts_code: &str) -> Result<String> {
         .build_with_scoping(semantic_return.semantic.into_scoping(), &mut program);
 
     if !transformer_return.diagnostics.is_empty() {
-        return Error::fail_with(
-            Error::CompilationFailed,
-            transformer_return.diagnostics,
-        );
+        return Error::fail_with(Error::CompilationFailed, transformer_return.diagnostics);
     }
 
     let codegen_options = CodegenOptions::default();

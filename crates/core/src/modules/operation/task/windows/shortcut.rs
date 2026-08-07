@@ -19,15 +19,15 @@ pub(crate) enum ShortcutPath {
 impl ShortcutPath {
     fn resolve(&self) -> Option<PathBuf> {
         match self {
-            ShortcutPath::Desktop => dirs::desktop_dir(),
-            ShortcutPath::StartMenu { scope, id } => start_menu_base_path(*scope)
+            Self::Desktop => dirs::desktop_dir(),
+            Self::StartMenu { scope, id } => start_menu_base_path(*scope)
                 .map(|path| path.join("AppPorter-Library").join(id.to_string())),
-            ShortcutPath::StartUp { scope, id } => start_menu_base_path(*scope).map(|path| {
+            Self::StartUp { scope, id } => start_menu_base_path(*scope).map(|path| {
                 path.join("Startup")
                     .join("AppPorter-Library")
                     .join(id.to_string())
             }),
-            ShortcutPath::Custom(path) => Some(path.clone()),
+            Self::Custom(path) => Some(path.clone()),
         }
     }
 }
@@ -155,12 +155,12 @@ pub(crate) enum CreateInverseHandle {
 impl Handle for CreateInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
-            CreateInverseHandle::Delete { path } => {
+            Self::Delete { path } => {
                 if path.exists() {
                     tokio::fs::remove_file(&path).await?;
                 }
             }
-            CreateInverseHandle::None => {}
+            Self::None => {}
         }
         Ok(())
     }

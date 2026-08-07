@@ -125,7 +125,7 @@ pub(crate) enum AddInverseHandle {
 impl Handle for AddInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
-            AddInverseHandle::Delete {
+            Self::Delete {
                 scope,
                 main_library_path,
                 name,
@@ -133,7 +133,7 @@ impl Handle for AddInverseHandle {
                 let handle = path_shim::delete(scope, &main_library_path, &name)?;
                 handle.commit().await?;
             }
-            AddInverseHandle::None => {}
+            Self::None => {}
         }
         Ok(())
     }
@@ -254,7 +254,7 @@ pub(crate) enum DeleteInverseHandle {
 impl Handle for DeleteInverseHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         match *self {
-            DeleteInverseHandle::Restore {
+            Self::Restore {
                 scope,
                 main_library_path,
                 name,
@@ -265,7 +265,7 @@ impl Handle for DeleteInverseHandle {
                     path_shim::add(scope, &main_library_path, &name, &target_path, is_gui).await?;
                 handle.commit().await?;
             }
-            DeleteInverseHandle::None => {}
+            Self::None => {}
         }
         Ok(())
     }

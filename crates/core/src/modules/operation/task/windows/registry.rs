@@ -29,16 +29,16 @@ impl KeyPath {
 
     fn path(&self) -> String {
         match self {
-            KeyPath::Uninstall { name, .. } => {
+            Self::Uninstall { name, .. } => {
                 format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{name}")
             }
-            KeyPath::Custom { path, .. } => path.clone(),
+            Self::Custom { path, .. } => path.clone(),
         }
     }
 
     fn scope(&self) -> Scope {
         match self {
-            KeyPath::Uninstall { scope, .. } | KeyPath::Custom { scope, .. } => *scope,
+            Self::Uninstall { scope, .. } | Self::Custom { scope, .. } => *scope,
         }
     }
 

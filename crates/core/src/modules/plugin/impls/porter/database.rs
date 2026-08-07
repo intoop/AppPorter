@@ -1,7 +1,9 @@
-use super::{InstallManifest, Manifest, Porter};
 use crate::{
     input::{InputValue, Inputs, is_input_supported},
-    plugin::Ext as _,
+    plugin::{
+        Ext as _,
+        porter::{InstallManifest, Manifest, Porter},
+    },
     prelude::*,
 };
 use sqlx::{
@@ -125,9 +127,7 @@ impl Database {
     }
 
     async fn index_porter(&self, source_file_path: &Path) -> Result<()> {
-        let file_path_str = source_file_path
-            .to_str()
-            .ok_code(Error::InvalidUtf8Path)?;
+        let file_path_str = source_file_path.to_str().ok_code(Error::InvalidUtf8Path)?;
 
         let porter = Porter::from_path(source_file_path).await?;
         let manifest = porter.manifest;
