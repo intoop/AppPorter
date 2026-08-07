@@ -5,7 +5,7 @@ use crate::{
         UpdateOperation, task::TaskList,
     },
     plugin::{
-        Ext as _,
+        Plugin as _,
         config::{Config, ConfigValue},
         porter::Porter,
         runtime::{JsCtxExt as _, with_runtime},

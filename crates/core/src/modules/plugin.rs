@@ -20,9 +20,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub(crate) trait Ext: 'static + Sized + Send + Sync + Debug
+pub(crate) trait Plugin: 'static + Sized + Send + Sync + Debug
 where
-    for<'de> <Self as Ext>::Manifest: Deserialize<'de>,
+    for<'de> <Self as Plugin>::Manifest: Deserialize<'de>,
 {
     type Manifest: Send;
 

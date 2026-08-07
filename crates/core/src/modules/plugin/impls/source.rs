@@ -2,7 +2,7 @@ pub use database::Database;
 
 mod database;
 
-use crate::{input::Inputs, plugin::Ext, prelude::*};
+use crate::{input::Inputs, plugin::Plugin, prelude::*};
 use std::fmt::Debug;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
@@ -24,7 +24,7 @@ pub struct Manifest {
     pub(crate) inputs: Inputs,
 }
 
-impl Ext for Source {
+impl Plugin for Source {
     type Manifest = Manifest;
 
     fn get_ext_type() -> &'static str {

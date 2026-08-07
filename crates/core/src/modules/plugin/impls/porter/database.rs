@@ -1,7 +1,7 @@
 use crate::{
     input::{InputValue, Inputs, is_input_supported},
     plugin::{
-        Ext as _,
+        Plugin as _,
         porter::{InstallManifest, Manifest, Porter},
     },
     prelude::*,
