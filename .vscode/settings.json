@@ -29,5 +29,6 @@
     },
     "rust-analyzer.imports.granularity.group": "crate",
     "rust-analyzer.imports.granularity.enforce": true,
-    "rust-analyzer.imports.group.enable": false
+    "rust-analyzer.imports.group.enable": false,
+    "svelte.enable-ts-plugin": true
 }
