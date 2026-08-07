@@ -12,7 +12,7 @@ pub struct WriteHandle {
 pub fn write(path: &Path, content: &[u8]) -> Result<WriteHandle> {
     let parent_path = path
         .parent()
-        .ok_code(UtilsError::ParentDirectoryUnavailable)?;
+        .ok_code(Error::ParentDirectoryUnavailable)?;
     let mut temp = tempfile::NamedTempFile::new_in(parent_path)?;
 
     temp.as_file_mut().write_all(content)?;
@@ -42,7 +42,7 @@ pub struct CopyHandle {
 pub async fn copy(from: &Path, to: &Path, tx: &optional_watch::Sender<f64>) -> Result<CopyHandle> {
     let parent_path = to
         .parent()
-        .ok_code(UtilsError::ParentDirectoryUnavailable)?;
+        .ok_code(Error::ParentDirectoryUnavailable)?;
     tokio::fs::create_dir_all(parent_path).await?;
 
     let named_temp = tempfile::NamedTempFile::new_in(parent_path)?;

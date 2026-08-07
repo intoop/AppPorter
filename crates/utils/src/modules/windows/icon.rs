@@ -7,7 +7,7 @@ pub async fn from_base64(base64_data: &str, install_path: &Path) -> Result<Strin
         base64_data
             .split(',')
             .nth(1)
-            .ok_code(UtilsError::InvalidBase64DataUrl)?
+            .ok_code(Error::InvalidBase64DataUrl)?
             .to_owned()
     } else {
         base64_data.to_owned()
@@ -57,19 +57,19 @@ pub async fn into_base64(path: &str) -> Result<String> {
     let path = Path::new(&path);
 
     if !path.exists() {
-        return UtilsError::FileNotFound.log();
+        return Error::FileNotFound.log();
     }
 
     let extension = path
         .extension()
         .and_then(|ext| ext.to_str())
         .map(str::to_lowercase)
-        .ok_code(UtilsError::FileExtensionUnavailable)?;
+        .ok_code(Error::FileExtensionUnavailable)?;
 
     match extension.as_str() {
         "exe" => {
             let raw_icon = systemicons::get_icon(&path.to_string_lossy(), 64)
-                .code(UtilsError::IconExtractionFailed)?;
+                .code(Error::IconExtractionFailed)?;
             Ok(format!(
                 "data:image/png;base64,{}",
                 STANDARD.encode(&raw_icon)
@@ -89,6 +89,6 @@ pub async fn into_base64(path: &str) -> Result<String> {
                 STANDARD.encode(&icon_data)
             ))
         }
-        _ => UtilsError::UnsupportedIconFormat.log(),
+        _ => Error::UnsupportedIconFormat.log(),
     }
 }

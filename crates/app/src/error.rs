@@ -4,7 +4,7 @@ use serde::Serialize;
 
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum AppError {
+pub enum Error {
     Unknown,
 
     ExecutableDirectoryNotFound,
@@ -13,14 +13,14 @@ pub enum AppError {
     TracingAlreadyInitialized,
 }
 
-impl_error_code!(AppError);
-impl_error_code_helpers!(pub(crate) AppError, MapAppError, OptionAppError);
+impl_error_code!(Error);
+impl_error_code_helpers!(pub(crate) Error);
 impl_from_unknown!(
-    AppError;
+    Error;
 
-    appporter_utils::error::UtilsError,
+    appporter_utils::error::Error,
     std::io::Error,
     tokio::task::JoinError,
 );
 
-pub(crate) type Result<T> = std::result::Result<T, AppError>;
+pub(crate) type Result<T> = std::result::Result<T, Error>;

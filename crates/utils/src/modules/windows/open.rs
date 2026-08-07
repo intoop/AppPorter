@@ -10,8 +10,8 @@ pub async fn program(path: &Path) -> Result<()> {
         .output()
         .await?;
     if !output.stderr.is_empty() {
-        return UtilsError::fail_with(
-            UtilsError::ExternalCommandFailed,
+        return Error::fail_with(
+            Error::ExternalCommandFailed,
             String::from_utf8_lossy(&output.stderr),
         );
     }
@@ -26,8 +26,8 @@ pub async fn folder(path: &Path) -> Result<()> {
         .output()
         .await?;
     if !output.stderr.is_empty() {
-        return UtilsError::fail_with(
-            UtilsError::ExternalCommandFailed,
+        return Error::fail_with(
+            Error::ExternalCommandFailed,
             String::from_utf8_lossy(&output.stderr),
         );
     }
@@ -66,8 +66,8 @@ pub async fn registry(name: &str, scope: &Scope) -> Result<()> {
         .await?;
 
     if !output.status.success() {
-        return UtilsError::fail_with(
-            UtilsError::ExternalCommandFailed,
+        return Error::fail_with(
+            Error::ExternalCommandFailed,
             String::from_utf8_lossy(&output.stderr),
         );
     }
@@ -95,14 +95,14 @@ pub async fn program_from_archive(
     let exe_full_path = temp_dir.join(executable_path.replace('/', "\\"));
 
     if !exe_full_path.exists() {
-        return UtilsError::FileNotFound.log();
+        return Error::FileNotFound.log();
     }
 
     let output = Command::new(&exe_full_path)
         .current_dir(
             exe_full_path
                 .parent()
-                .ok_code(UtilsError::ParentDirectoryUnavailable)?,
+                .ok_code(Error::ParentDirectoryUnavailable)?,
         )
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -115,8 +115,8 @@ pub async fn program_from_archive(
     if output.stderr.is_empty() {
         Ok(())
     } else {
-        UtilsError::fail_with(
-            UtilsError::ExternalCommandFailed,
+        Error::fail_with(
+            Error::ExternalCommandFailed,
             String::from_utf8_lossy(&output.stderr),
         )
     }

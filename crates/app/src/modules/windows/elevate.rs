@@ -37,8 +37,8 @@ pub async fn elevate(revert: bool) -> Result<()> {
         .unknown()?;
 
     if !output.status.success() {
-        return Err(AppError::from_error(
-            AppError::PowerShellCommandFailed,
+        return Err(Error::from_error(
+            Error::PowerShellCommandFailed,
             String::from_utf8_lossy(&output.stderr).into_owned(),
         ));
     }

@@ -331,9 +331,9 @@ pub async fn get_archive_content(path: &str, password: Option<&str>) -> Result<V
     if !output.status.success() {
         let error_str = String::from_utf8_lossy(&output.stderr);
         if error_str.contains("Cannot open encrypted archive. Wrong password?") {
-            return UtilsError::WrongArchivePassword.log();
+            return Error::WrongArchivePassword.log();
         }
-        return UtilsError::fail_with(UtilsError::ArchiveListingFailed, error_str);
+        return Error::fail_with(Error::ArchiveListingFailed, error_str);
     }
 
     let output_str = String::from_utf8_lossy(&output.stdout);

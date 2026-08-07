@@ -52,7 +52,7 @@ where
         let exe_parent = std::env::current_exe()?
             .parent()
             .map(Path::to_path_buf)
-            .ok_code(CoreError::ExecutableDirectoryUnavailable)?;
+            .ok_code(Error::ExecutableDirectoryUnavailable)?;
 
         let mut candidates = vec![exe_parent.join(ext_type)];
 

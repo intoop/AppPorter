@@ -135,7 +135,7 @@ impl TransactionProgress {
         let status = self
             .state
             .read()
-            .code(CoreError::ProgressStateUnavailable)?
+            .code(Error::ProgressStateUnavailable)?
             .0;
 
         let (tx, mut rx) = watch::channel(100.0);

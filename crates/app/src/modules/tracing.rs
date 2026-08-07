@@ -18,7 +18,7 @@ pub fn init() -> Result<()> {
     let (file_writer, guard) = tracing_appender::non_blocking(file_appender);
 
     if LOG_GUARD.set(guard).is_err() {
-        return Err(AppError::TracingAlreadyInitialized);
+        return Err(Error::TracingAlreadyInitialized);
     }
 
     let filter = match EnvFilter::try_from_default_env() {
@@ -57,7 +57,7 @@ fn log_dir() -> Result<PathBuf> {
     let exe_path = std::env::current_exe().unknown()?;
     let exe_dir = exe_path
         .parent()
-        .ok_code(AppError::ExecutableDirectoryNotFound)?;
+        .ok_code(Error::ExecutableDirectoryNotFound)?;
 
     Ok(exe_dir.join("logs"))
 }

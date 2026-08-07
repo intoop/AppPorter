@@ -66,7 +66,7 @@ impl Task for Create {
         let path = self
             .shortcut_dir_path
             .resolve()
-            .ok_code(CoreError::ShortcutPathUnavailable)?
+            .ok_code(Error::ShortcutPathUnavailable)?
             .join(format!("{}.lnk", self.shortcut_name));
         let existed_before = path.exists();
 
@@ -81,7 +81,7 @@ impl Task for Create {
         let resolved_dir = self
             .shortcut_dir_path
             .resolve()
-            .ok_code(CoreError::ShortcutPathUnavailable)?;
+            .ok_code(Error::ShortcutPathUnavailable)?;
 
         let handle = shortcut::create(
             &resolved_dir,
@@ -138,7 +138,7 @@ impl Task for CreateInverse {
                     path: self
                         .shortcut_dir_path
                         .resolve()
-                        .ok_code(CoreError::ShortcutPathUnavailable)?
+                        .ok_code(Error::ShortcutPathUnavailable)?
                         .join(format!("{}.lnk", self.shortcut_name)),
                 },
             )))
@@ -187,7 +187,7 @@ impl Task for Delete {
         let path = self
             .shortcut_path
             .resolve()
-            .ok_code(CoreError::ShortcutPathUnavailable)?
+            .ok_code(Error::ShortcutPathUnavailable)?
             .join(format!("{}.lnk", self.shortcut_name));
 
         let restore_target_path = if path.exists() {
@@ -209,7 +209,7 @@ impl Task for Delete {
             &self
                 .shortcut_path
                 .resolve()
-                .ok_code(CoreError::ShortcutPathUnavailable)?,
+                .ok_code(Error::ShortcutPathUnavailable)?,
             &self.shortcut_name,
         )?;
         Ok(HandleList::ShortcutDelete(Box::from(DeleteHandle {
@@ -283,7 +283,7 @@ impl Handle for DeleteInverseHandle {
             let resolved_dir = self
                 .shortcut_path
                 .resolve()
-                .ok_code(CoreError::ShortcutPathUnavailable)?;
+                .ok_code(Error::ShortcutPathUnavailable)?;
             let handle = shortcut::create(
                 &resolved_dir,
                 &self.shortcut_name,

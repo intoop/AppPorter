@@ -5,7 +5,7 @@ use std::result;
 
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum CoreError {
+pub enum Error {
     Unknown,
 
     ExecutableDirectoryUnavailable,
@@ -16,12 +16,12 @@ pub enum CoreError {
     ConfigFnUnavailable,
 }
 
-impl_error_code!(CoreError);
-impl_error_code_helpers!(pub(crate) CoreError, MapCoreError, OptionCoreError);
+impl_error_code!(Error);
+impl_error_code_helpers!(pub(crate) Error);
 impl_from_unknown!(
-    CoreError;
+    Error;
 
-    appporter_utils::error::UtilsError,
+    appporter_utils::error::Error,
     rquickjs::Error,
     rquickjs_serde::Error,
     serde_json::Error,
@@ -33,4 +33,4 @@ impl_from_unknown!(
     tokio::task::JoinError,
 );
 
-pub(crate) type Result<T> = result::Result<T, CoreError>;
+pub(crate) type Result<T> = result::Result<T, Error>;

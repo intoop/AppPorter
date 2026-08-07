@@ -1,6 +1,4 @@
-pub(crate) use crate::error::{
-    CoreError, ErrorCode as _, MapCoreError as _, OptionCoreError as _, Result,
-};
+pub(crate) use crate::error::{Error, ErrorCode as _, MapError as _, OptionError as _, Result};
 pub(crate) use appporter_shared::channel::optional_watch;
 #[cfg(windows)]
 pub(crate) use appporter_shared::types::Scope;

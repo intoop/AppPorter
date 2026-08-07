@@ -7,7 +7,7 @@ fn get_app_path() -> Result<String> {
     let app_path = std::env::current_exe().unknown()?;
     Ok(app_path
         .to_str()
-        .ok_code(AppError::InvalidUtf8Path)?
+        .ok_code(Error::InvalidUtf8Path)?
         .to_owned())
 }
 

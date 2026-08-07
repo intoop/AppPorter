@@ -52,8 +52,8 @@ macro_rules! impl_error_code {
 
 #[macro_export]
 macro_rules! impl_error_code_helpers {
-    ($visibility:vis $error:ident, $map_trait:ident, $option_trait:ident) => {
-        $visibility trait $map_trait<T> {
+    ($visibility:vis $error:ident) => {
+        $visibility trait MapError<T> {
             fn code(self, code: $error) -> std::result::Result<T, $error>;
 
             fn unknown(self) -> std::result::Result<T, $error>
@@ -64,7 +64,7 @@ macro_rules! impl_error_code_helpers {
             }
         }
 
-        impl<T, E> $map_trait<T> for std::result::Result<T, E>
+        impl<T, E> MapError<T> for std::result::Result<T, E>
         where
             E: std::fmt::Debug,
         {
@@ -73,11 +73,11 @@ macro_rules! impl_error_code_helpers {
             }
         }
 
-        $visibility trait $option_trait<T> {
+        $visibility trait OptionError<T> {
             fn ok_code(self, code: $error) -> std::result::Result<T, $error>;
         }
 
-        impl<T> $option_trait<T> for Option<T> {
+        impl<T> OptionError<T> for Option<T> {
             fn ok_code(self, code: $error) -> std::result::Result<T, $error> {
                 self.ok_or(code)
             }

@@ -5,7 +5,7 @@ use std::result;
 
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum UtilsError {
+pub enum Error {
     Unknown,
 
     ArchiveExtractionFailed,
@@ -37,10 +37,10 @@ pub enum UtilsError {
     WrongArchivePassword,
 }
 
-impl_error_code!(UtilsError);
-impl_error_code_helpers!(pub UtilsError, MapUtilsError, OptionUtilsError);
+impl_error_code!(Error);
+impl_error_code_helpers!(pub Error);
 impl_from_unknown!(
-    UtilsError;
+    Error;
 
     fs_extra::error::Error,
     rand::distr::uniform::Error,
@@ -56,7 +56,7 @@ impl_from_unknown!(
 );
 #[cfg(windows)]
 impl_from_unknown!(
-    UtilsError;
+    Error;
 
     base64::DecodeError,
     goblin::error::Error,
@@ -65,4 +65,4 @@ impl_from_unknown!(
     systemicons::Error,
 );
 
-pub type Result<T> = result::Result<T, UtilsError>;
+pub type Result<T> = result::Result<T, Error>;

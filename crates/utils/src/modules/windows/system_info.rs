@@ -39,14 +39,14 @@ pub async fn get_user_sid() -> Result<String> {
         .await?;
 
     if !output.status.success() {
-        return UtilsError::fail_with(
-            UtilsError::ExternalCommandFailed,
+        return Error::fail_with(
+            Error::ExternalCommandFailed,
             String::from_utf8_lossy(&output.stderr),
         );
     }
     let sid = String::from_utf8_lossy(&output.stdout).trim().to_owned();
     if sid.is_empty() {
-        return UtilsError::SidOutputInvalid.log();
+        return Error::SidOutputInvalid.log();
     }
     Ok(sid)
 }
@@ -68,7 +68,7 @@ pub fn get_disk_list() -> Result<Vec<Disk>> {
 
     let disks = Disks::new_with_refreshed_list();
     if disks.is_empty() {
-        return UtilsError::NoDisksDetected.log();
+        return Error::NoDisksDetected.log();
     }
     for disk in &disks {
         result.push(Disk {

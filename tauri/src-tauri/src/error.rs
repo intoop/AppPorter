@@ -34,9 +34,9 @@ macro_rules! impl_from_command_error {
 }
 
 impl_from_command_error!(
-    appporter_app::error::AppError,
-    appporter_core::error::CoreError,
-    appporter_utils::error::UtilsError,
+    appporter_app::error::Error,
+    appporter_core::error::Error,
+    appporter_utils::error::Error,
 );
 
 impl fmt::Display for CommandError {
@@ -70,37 +70,37 @@ impl From<Box<CommandError>> for tauri::ipc::InvokeError {
 
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub(crate) enum TauriAppError {
+pub(crate) enum Error {
     Unknown,
 
-    Utils(appporter_utils::error::UtilsError),
-    Core(appporter_core::error::CoreError),
-    App(appporter_app::error::AppError),
+    Utils(appporter_utils::error::Error),
+    Core(appporter_core::error::Error),
+    App(appporter_app::error::Error),
 
     MainWindowNotFound,
 }
 
-impl_error_code!(TauriAppError);
+impl_error_code!(Error);
 
-impl From<appporter_utils::error::UtilsError> for TauriAppError {
-    fn from(error: appporter_utils::error::UtilsError) -> Self {
+impl From<appporter_utils::error::Error> for Error {
+    fn from(error: appporter_utils::error::Error) -> Self {
         Self::Utils(error)
     }
 }
 
-impl From<appporter_core::error::CoreError> for TauriAppError {
-    fn from(error: appporter_core::error::CoreError) -> Self {
+impl From<appporter_core::error::Error> for Error {
+    fn from(error: appporter_core::error::Error) -> Self {
         Self::Core(error)
     }
 }
 
-impl From<appporter_app::error::AppError> for TauriAppError {
-    fn from(error: appporter_app::error::AppError) -> Self {
+impl From<appporter_app::error::Error> for Error {
+    fn from(error: appporter_app::error::Error) -> Self {
         Self::App(error)
     }
 }
 
-impl_error_code_helpers!(pub(crate) TauriAppError, MapTauriAppError, OptionTauriAppError);
+impl_error_code_helpers!(pub(crate) Error);
 
-pub(crate) type CommandResult<T> = Result<T, CommandError>;
-pub(crate) type TauriAppResult<T> = Result<T, TauriAppError>;
+pub(crate) type CommandResult<T> = std::result::Result<T, CommandError>;
+pub(crate) type Result<T> = std::result::Result<T, Error>;

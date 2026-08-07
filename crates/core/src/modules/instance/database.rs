@@ -57,7 +57,7 @@ impl InstanceDatabase {
         let exe_dir = exe_path
             .parent()
             .map(Path::to_path_buf)
-            .ok_code(CoreError::ExecutableDirectoryUnavailable)?;
+            .ok_code(Error::ExecutableDirectoryUnavailable)?;
         let db_path = exe_dir.join("instance_index.db");
 
         let options = sqlx::sqlite::SqliteConnectOptions::new()

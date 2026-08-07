@@ -97,7 +97,7 @@ impl Draft {
                 let config_fn: Option<rquickjs::Function> = ctx.e(operation.get("config"))?;
 
                 let Some(config_fn) = config_fn else {
-                    return Err(CoreError::ConfigFnUnavailable);
+                    return Err(Error::ConfigFnUnavailable);
                 };
                 let args = serde_json::json!({
                     "inputValue": input,
@@ -110,7 +110,7 @@ impl Draft {
 
                 let config_state: ConfigValue = rquickjs_serde::from_value(value)?;
 
-                Ok::<ConfigValue, CoreError>(config_state)
+                Ok::<ConfigValue, Error>(config_state)
             })
         })
         .await?;
@@ -215,7 +215,7 @@ impl Draft {
                     }
                 };
 
-                Ok::<Operation, CoreError>(operation)
+                Ok::<Operation, Error>(operation)
             })
         })
         .await?;

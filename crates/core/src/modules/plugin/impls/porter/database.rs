@@ -45,7 +45,7 @@ impl Database {
         let exe_dir = exe_path
             .parent()
             .map(Path::to_path_buf)
-            .ok_code(CoreError::ExecutableDirectoryUnavailable)?;
+            .ok_code(Error::ExecutableDirectoryUnavailable)?;
         let db_path = exe_dir.join("porter_index.db");
 
         let opt = sqlx::sqlite::SqliteConnectOptions::new()
@@ -127,7 +127,7 @@ impl Database {
     async fn index_porter(&self, source_file_path: &Path) -> Result<()> {
         let file_path_str = source_file_path
             .to_str()
-            .ok_code(CoreError::InvalidUtf8Path)?;
+            .ok_code(Error::InvalidUtf8Path)?;
 
         let porter = Porter::from_path(source_file_path).await?;
         let manifest = porter.manifest;

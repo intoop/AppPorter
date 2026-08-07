@@ -7,7 +7,7 @@ pub(crate) mod prelude;
 
 use crate::{
     commands::app,
-    error::{MapTauriAppError as _, OptionTauriAppError as _, TauriAppError, TauriAppResult},
+    error::{Error, MapError as _, OptionError as _, Result},
 };
 use appporter_app::settings;
 use appporter_utils::config_file::ConfigFile as _;
@@ -16,7 +16,7 @@ use tauri::Manager as _;
 use tauri_plugin_autostart::ManagerExt as _;
 
 #[tokio::main]
-async fn main() -> TauriAppResult<()> {
+async fn main() -> Result<()> {
     appporter_app::tracing::init()?;
 
     if let Err(e) = run().await {
@@ -30,7 +30,7 @@ async fn main() -> TauriAppResult<()> {
     Ok(())
 }
 
-async fn run() -> TauriAppResult<()> {
+async fn run() -> Result<()> {
     if let Err(err) = settings::Settings::initialize().await {
         tracing::error!(error = %err, "failed to initialize settings");
     }
@@ -71,7 +71,7 @@ async fn run() -> TauriAppResult<()> {
 
             let window = app
                 .get_webview_window("main")
-                .ok_code(TauriAppError::MainWindowNotFound)?;
+                .ok_code(Error::MainWindowNotFound)?;
 
             #[cfg(windows)]
             {

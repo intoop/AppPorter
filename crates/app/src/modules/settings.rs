@@ -3,7 +3,7 @@ use crate::prelude::*;
 use utils::windows::system_info::get_user_sid;
 use utils::{
     config_file::ConfigFile,
-    error::{OptionUtilsError, UtilsError},
+    error::{Error, OptionError},
 };
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
@@ -23,11 +23,9 @@ pub struct Settings {
 impl ConfigFile for Settings {
     #[tracing::instrument(err)]
     fn get_file_path() -> utils::error::Result<PathBuf> {
-        let exe_path = utils::error::MapUtilsError::unknown(std::env::current_exe())?;
-        let exe_dir = OptionUtilsError::ok_code(
-            exe_path.parent(),
-            UtilsError::ExecutableDirectoryUnavailable,
-        )?;
+        let exe_path = utils::error::MapError::unknown(std::env::current_exe())?;
+        let exe_dir =
+            OptionError::ok_code(exe_path.parent(), Error::ExecutableDirectoryUnavailable)?;
         Ok(exe_dir.join("settings.json"))
     }
 }

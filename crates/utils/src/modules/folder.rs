@@ -34,7 +34,7 @@ pub async fn r#move(
     } else {
         let dst_parent_path = dst
             .parent()
-            .ok_code(UtilsError::ParentDirectoryUnavailable)?;
+            .ok_code(Error::ParentDirectoryUnavailable)?;
         std::fs::create_dir_all(dst_parent_path)?;
         let temp_dir = tempfile::TempDir::new_in(dst_parent_path)?;
         let src_c = src.to_path_buf();
@@ -97,7 +97,7 @@ pub struct CopyHandle {
 pub async fn copy(src: &Path, dst: &Path, tx: &optional_watch::Sender<f64>) -> Result<CopyHandle> {
     let parent_path = dst
         .parent()
-        .ok_code(UtilsError::ParentDirectoryUnavailable)?;
+        .ok_code(Error::ParentDirectoryUnavailable)?;
     tokio::fs::create_dir_all(parent_path).await?;
     let temp_dir = tempfile::TempDir::new_in(parent_path)?;
     let src_c = src.to_path_buf();
@@ -157,8 +157,8 @@ pub fn delete(path: &Path) -> Result<Option<DeleteHandle>> {
 
     let parent_path = path
         .parent()
-        .ok_code(UtilsError::ParentDirectoryUnavailable)?;
-    let file_name = path.file_name().ok_code(UtilsError::FileNameUnavailable)?;
+        .ok_code(Error::ParentDirectoryUnavailable)?;
+    let file_name = path.file_name().ok_code(Error::FileNameUnavailable)?;
 
     let temp_dir = tempfile::Builder::new()
         .prefix(".delete_")
@@ -179,7 +179,7 @@ impl DeleteHandle {
         let file_name = self
             .original_path
             .file_name()
-            .ok_code(UtilsError::FileNameUnavailable)?;
+            .ok_code(Error::FileNameUnavailable)?;
         let temp_path = self.temp_dir.path().join(file_name);
         std::fs::rename(temp_path, self.original_path)?;
         Ok(())
@@ -230,7 +230,7 @@ pub async fn flatten(
                             tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
                         }
                         Err(e) => {
-                            return UtilsError::fail_with(UtilsError::RenameFailed, e);
+                            return Error::fail_with(Error::RenameFailed, e);
                         }
                     }
                 }
@@ -247,7 +247,7 @@ pub async fn flatten(
                                 tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
                             }
                             Err(e) => {
-                                return UtilsError::fail_with(UtilsError::RenameFailed, e);
+                                return Error::fail_with(Error::RenameFailed, e);
                             }
                         }
                     }
@@ -271,13 +271,13 @@ pub async fn flatten(
 
         let exe_name = exe_path
             .file_name()
-            .ok_code(UtilsError::FileNameUnavailable)?
+            .ok_code(Error::FileNameUnavailable)?
             .to_string_lossy()
             .to_string();
 
         let actual_exe_path = find_executable(contents_path, &exe_name)
             .await?
-            .ok_code(UtilsError::ExecutableNotFound)?;
+            .ok_code(Error::ExecutableNotFound)?;
 
         let relative_path = actual_exe_path
             .strip_prefix(contents_path)

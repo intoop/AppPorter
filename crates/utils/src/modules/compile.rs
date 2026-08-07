@@ -21,7 +21,7 @@ pub fn to_js(ts_code: &str) -> Result<String> {
     } = Parser::new(&allocator, ts_code, source_type).parse();
 
     if !diagnostics.is_empty() {
-        return UtilsError::fail_with(UtilsError::CompilationFailed, diagnostics);
+        return Error::fail_with(Error::CompilationFailed, diagnostics);
     }
 
     let semantic_return = SemanticBuilder::new()
@@ -30,7 +30,7 @@ pub fn to_js(ts_code: &str) -> Result<String> {
 
     diagnostics.extend(semantic_return.diagnostics);
     if !diagnostics.is_empty() {
-        return UtilsError::fail_with(UtilsError::CompilationFailed, diagnostics);
+        return Error::fail_with(Error::CompilationFailed, diagnostics);
     }
 
     let transform_options = TransformOptions {
@@ -42,8 +42,8 @@ pub fn to_js(ts_code: &str) -> Result<String> {
         .build_with_scoping(semantic_return.semantic.into_scoping(), &mut program);
 
     if !transformer_return.diagnostics.is_empty() {
-        return UtilsError::fail_with(
-            UtilsError::CompilationFailed,
+        return Error::fail_with(
+            Error::CompilationFailed,
             transformer_return.diagnostics,
         );
     }
