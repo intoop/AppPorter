@@ -1,11 +1,11 @@
 use utils::windows::shortcut;
 
 use crate::{
-    prelude::*,
-    transaction::{
-        progress::TaskProgressWeight,
+    operation::{
         task::{Handle, HandleList, Task, TaskList},
+        transaction::progress::TaskProgressWeight,
     },
+    prelude::*,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -125,7 +125,7 @@ impl Task for CreateInverse {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::transaction::task::NoopTask))
+        Ok(TaskList::Noop(crate::operation::task::NoopTask))
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -255,7 +255,7 @@ impl Task for DeleteInverse {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::transaction::task::NoopTask))
+        Ok(TaskList::Noop(crate::operation::task::NoopTask))
     }
 
     async fn prepare(self) -> Result<HandleList> {

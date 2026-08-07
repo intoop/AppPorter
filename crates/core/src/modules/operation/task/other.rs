@@ -1,6 +1,6 @@
 use crate::{
     prelude::*,
-    transaction::tasks::{NoopHandle, NoopTask, impl_handle_list, impl_task_list},
+    transaction::task::{NoopHandle, NoopTask, impl_handle_list, impl_task_list},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

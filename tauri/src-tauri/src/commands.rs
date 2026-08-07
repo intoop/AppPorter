@@ -11,7 +11,7 @@ use crate::prelude::*;
 fn export_types(
     _types: (
         appporter_core::plugin::Config,
-        appporter_core::draft::ConfigPagePayload,
+        appporter_core::operation::draft::ConfigPagePayload,
     ),
 ) {
 }

@@ -1,14 +1,20 @@
+pub mod draft;
+pub(crate) mod task;
+pub(crate) mod transaction;
+
 use tokio::sync::watch;
 
 use crate::{
     instance::{Instance, InstanceDatabase, NewInstance},
+    operation::{
+        task::TaskList,
+        transaction::{
+            PlannedTransaction,
+            progress::{StageProgress, TaskProgress, TotalProgress},
+        },
+    },
     plugin::porter::Porter,
     prelude::*,
-    transaction::{
-        PlannedTransaction,
-        progress::{StageProgress, TaskProgress, TotalProgress},
-        task::TaskList,
-    },
 };
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]

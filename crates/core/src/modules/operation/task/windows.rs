@@ -6,8 +6,8 @@ pub(crate) mod registry;
 pub(crate) mod shortcut;
 
 use crate::{
+    operation::task::{NoopHandle, NoopTask, impl_handle_list, impl_task_list},
     prelude::*,
-    transaction::task::{NoopHandle, NoopTask, impl_handle_list, impl_task_list},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

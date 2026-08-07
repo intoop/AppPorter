@@ -10,7 +10,7 @@ use crate::{
     input::InputValue,
     operation::{
         InstallOperation, ModifyOperation, Operation, RepairOperation, UninstallOperation,
-        UpdateOperation,
+        UpdateOperation, task::TaskList,
     },
     plugin::{
         Ext as _,
@@ -19,7 +19,6 @@ use crate::{
         runtime::{JsCtxExt as _, with_runtime},
     },
     prelude::*,
-    transaction::task::TaskList,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

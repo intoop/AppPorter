@@ -1,7 +1,6 @@
 pub(crate) use api::{api_specta, js_api_rqjs};
 pub use config::{Config, ConfigValue};
 pub use impls::{porter, porter::Porter, source, source::Source};
-use rquickjs::{Ctx, Module, Object};
 
 pub(crate) mod api;
 pub(crate) mod config;
@@ -15,6 +14,8 @@ use std::{
     fmt::Debug,
     path::{Path, PathBuf},
 };
+
+use rquickjs::{Ctx, Module, Object};
 
 use crate::{
     plugin::runtime::{JsCtxExt as _, with_runtime},

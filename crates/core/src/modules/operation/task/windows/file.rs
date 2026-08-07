@@ -1,11 +1,11 @@
 use utils::{file, folder};
 
 use crate::{
-    prelude::*,
-    transaction::{
-        progress::{self, TaskProgressWeight},
+    operation::{
         task::{Handle, HandleList, Task, TaskList},
+        transaction::progress::{self, TaskProgressWeight},
     },
+    prelude::*,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -79,7 +79,7 @@ impl Task for CopyInverse {
                 to: self.to,
             }))
         } else {
-            Ok(TaskList::Noop(crate::transaction::task::NoopTask))
+            Ok(TaskList::Noop(crate::operation::task::NoopTask))
         }
     }
 

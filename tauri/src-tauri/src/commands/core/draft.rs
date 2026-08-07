@@ -1,4 +1,7 @@
-use appporter_core::{draft::Draft, operation::Operation, plugin::ConfigValue};
+use appporter_core::{
+    operation::{Operation, draft::Draft},
+    plugin::ConfigValue,
+};
 use tauri::Listener as _;
 
 use crate::prelude::*;
@@ -10,12 +13,13 @@ pub(crate) async fn draft_config(
     app_handle: AppHandle,
     draft: Draft,
 ) -> CommandResult<ConfigValue> {
-    let (tx, mut rx) = tokio::sync::mpsc::channel::<appporter_core::draft::ConfigPageRequest>(1);
+    let (tx, mut rx) =
+        tokio::sync::mpsc::channel::<appporter_core::operation::draft::ConfigPageRequest>(1);
 
     tokio::spawn(async move {
         while let Some(msg) = rx.recv().await {
             app_handle.once("porter-config-value", move |event| {
-                let payload: appporter_core::draft::ConfigValuePayload =
+                let payload: appporter_core::operation::draft::ConfigValuePayload =
                     match serde_json::from_str(event.payload()) {
                         Ok(value) => value,
                         Err(err) => {
