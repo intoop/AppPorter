@@ -1,10 +1,15 @@
+pub(crate) use api::{api_specta, js_api_rqjs};
 pub use config::{Config, ConfigValue};
-pub(crate) use helpers::{helpers_specta, js_helpers_rqjs};
+pub use impls::{porter, porter::Porter, source, source::Source};
 use rquickjs::{Ctx, Module, Object};
 
+pub(crate) mod api;
 pub(crate) mod config;
-pub(crate) mod helpers;
 pub(crate) mod runtime;
+pub(crate) mod impls {
+    pub mod porter;
+    pub mod source;
+}
 
 use std::{
     fmt::Debug,
@@ -12,7 +17,7 @@ use std::{
 };
 
 use crate::{
-    ext::runtime::{JsCtxExt as _, with_runtime},
+    plugin::runtime::{JsCtxExt as _, with_runtime},
     prelude::*,
 };
 
@@ -90,12 +95,12 @@ where
     }
 
     #[tracing::instrument(skip(ctx), err)]
-    async fn load_helpers(ctx: Ctx<'_>) -> Result<()> {
+    async fn load_api(ctx: Ctx<'_>) -> Result<()> {
         let ext_type = Self::get_ext_type();
 
-        let (_module, promise) = ctx.e(Module::evaluate_def::<js_helpers_rqjs, _>(
+        let (_module, promise) = ctx.e(Module::evaluate_def::<js_api_rqjs, _>(
             ctx.clone(),
-            format!("{ext_type}-helpers"),
+            format!("{ext_type}-api"),
         ))?;
 
         ctx.e(promise.into_future::<()>().await)?;
@@ -131,8 +136,8 @@ where
 }
 
 pub fn export_all_sdks(path: &Path) {
-    crate::porter::Porter::export_sdk(path);
-    crate::source::Source::export_sdk(path);
+    Porter::export_sdk(path);
+    Source::export_sdk(path);
 }
 
 const SDK_DEFINATION: &str = r#"

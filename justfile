@@ -31,17 +31,20 @@ check-tauri:
     pnpm lint
 
 check-exts:
-    pnpm tsc --noEmit -p extensions/porters/tsconfig.json
-    pnpm tsc --noEmit -p extensions/sources/tsconfig.json
-    pnpm eslint extensions
+    pnpm tsc --noEmit -p plugin/porters/tsconfig.json
+    pnpm tsc --noEmit -p plugin/sources/tsconfig.json
+    pnpm eslint plugin
 
 fmt:
     just fmt-rust
     just fmt-prettier
 
 fmt-rust:
-    cargo sort-derives --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
+    just fmt-rust-derives
     cargo +nightly fmt
+
+fmt-rust-derives:
+    cargo sort-derives --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
 
 fmt-prettier:
     pnpm fmt

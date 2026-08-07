@@ -1,6 +1,6 @@
 use appporter_core::{
     input::{self, InputValue},
-    porter::{Porter, PorterDatabase},
+    plugin::porter::{Database, Porter},
 };
 
 use crate::prelude::*;
@@ -18,6 +18,6 @@ pub(crate) async fn get_input_value(input: &str) -> CommandResult<Option<InputVa
 pub(crate) async fn get_matching_porters(
     input_value: InputValue,
 ) -> CommandResult<Option<Vec<Porter>>> {
-    let porter_database = PorterDatabase::global().await?;
-    Ok(porter_database.get_matching_porters(&input_value).await?)
+    let database = Database::global().await?;
+    Ok(database.get_matching_porters(&input_value).await?)
 }

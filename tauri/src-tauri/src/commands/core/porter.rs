@@ -1,4 +1,4 @@
-use appporter_core::porter::{Manifest, PorterDatabase};
+use appporter_core::plugin::porter::{Database, Manifest};
 
 use crate::prelude::*;
 
@@ -6,7 +6,7 @@ use crate::prelude::*;
 #[specta]
 #[tracing::instrument(err, fields(trace_id = next_trace_id()))]
 pub(crate) async fn index_porters() -> CommandResult<()> {
-    let database = PorterDatabase::global().await?;
+    let database = Database::global().await?;
     Ok(database.index_porters().await?)
 }
 
@@ -14,6 +14,6 @@ pub(crate) async fn index_porters() -> CommandResult<()> {
 #[specta]
 #[tracing::instrument(err, fields(trace_id = next_trace_id()))]
 pub(crate) async fn get_all_porter_manifests() -> CommandResult<Vec<Manifest>> {
-    let database = PorterDatabase::global().await?;
+    let database = Database::global().await?;
     Ok(database.get_all_manifests().await?)
 }

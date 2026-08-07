@@ -2,12 +2,12 @@ use tokio::sync::watch;
 
 use crate::{
     instance::{Instance, InstanceDatabase, NewInstance},
-    porter::Porter,
+    plugin::porter::Porter,
     prelude::*,
     transaction::{
         PlannedTransaction,
         progress::{StageProgress, TaskProgress, TotalProgress},
-        tasks::TaskList,
+        task::TaskList,
     },
 };
 

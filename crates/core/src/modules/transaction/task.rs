@@ -29,11 +29,11 @@ pub(crate) trait TaskEnum: Send + Sync + Debug {
 
 macro_rules! impl_task_list {
     ($category_list:ident { $($variant:ident),+ $(,)? }) => {
-        use crate::transaction::tasks::Task as _;
+        use crate::transaction::task::Task as _;
 
         #[async_trait]
-        impl crate::transaction::tasks::TaskEnum for $category_list {
-            fn progress_weight(&self) -> crate::transaction::tasks::TaskProgressWeight {
+        impl crate::transaction::task::TaskEnum for $category_list {
+            fn progress_weight(&self) -> crate::transaction::task::TaskProgressWeight {
                 match self {
                     $(Self::$variant(category) => category.progress_weight(),)+
                 }
@@ -42,7 +42,7 @@ macro_rules! impl_task_list {
            #[tracing::instrument(skip(self), err)]
            async fn get_rollback_task(
                 self,
-            ) -> crate::prelude::Result<crate::transaction::tasks::TaskList>
+            ) -> crate::prelude::Result<crate::transaction::task::TaskList>
             {
                 match self {
                     $(Self::$variant(category) => category.get_rollback_task().await,)+
@@ -52,7 +52,7 @@ macro_rules! impl_task_list {
            #[tracing::instrument(skip(self), err)]
            async fn prepare(
                 self,
-            ) -> crate::prelude::Result<crate::transaction::tasks::HandleList>
+            ) -> crate::prelude::Result<crate::transaction::task::HandleList>
             {
                 match self {
                     $(Self::$variant(category) => category.prepare().await,)+
@@ -97,10 +97,10 @@ pub(crate) trait HandleEnum: Send + Sync + Debug {
 
 macro_rules! impl_handle_list {
     ($handle_enum:ident { $($variant:ident),+ $(,)? }) => {
-        use crate::transaction::tasks::Handle as _;
+        use crate::transaction::task::Handle as _;
 
         #[async_trait]
-        impl crate::transaction::tasks::HandleEnum for $handle_enum {
+        impl crate::transaction::task::HandleEnum for $handle_enum {
             #[tracing::instrument(skip(self), err)]
             async fn commit(self) -> crate::prelude::Result<()> {
                 match self {

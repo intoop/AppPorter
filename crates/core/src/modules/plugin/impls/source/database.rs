@@ -4,15 +4,15 @@ use sqlx::{
 };
 use tokio::sync::OnceCell;
 
+use super::{Manifest, Source};
 use crate::{
-    ext::Ext as _,
     input::{InputValue, Inputs, is_input_supported},
+    plugin::Ext as _,
     prelude::*,
-    source::{Manifest, Source},
 };
 
 #[derive(Debug)]
-pub struct SourceDatabase {
+pub struct Database {
     pub(crate) pool: SqlitePool,
 }
 
@@ -31,10 +31,10 @@ impl<'r> FromRow<'r, SqliteRow> for Manifest {
     }
 }
 
-impl SourceDatabase {
+impl Database {
     #[tracing::instrument(err)]
     pub async fn global() -> Result<&'static Self> {
-        SOURCE_DATABASE.get_or_try_init(Self::init).await
+        DATABASE.get_or_try_init(Self::init).await
     }
 
     #[tracing::instrument(err)]
@@ -222,4 +222,4 @@ impl SourceDatabase {
     }
 }
 
-static SOURCE_DATABASE: OnceCell<SourceDatabase> = OnceCell::const_new();
+static DATABASE: OnceCell<Database> = OnceCell::const_new();

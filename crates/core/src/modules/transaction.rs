@@ -1,5 +1,5 @@
 pub(crate) mod progress;
-pub(crate) mod tasks;
+pub(crate) mod task;
 
 use tokio::sync::watch;
 
@@ -7,7 +7,7 @@ use crate::{
     prelude::*,
     transaction::{
         progress::{PROGRESS, StageProgress, TaskProgress, TotalProgress, UnitProgress},
-        tasks::{HandleEnum as _, HandleList, TaskEnum as _, TaskList},
+        task::{HandleEnum as _, HandleList, TaskEnum as _, TaskList},
     },
 };
 

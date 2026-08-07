@@ -7,18 +7,19 @@ use serde_json::Value as JsonValue;
 use tokio::sync::{mpsc, oneshot};
 
 use crate::{
-    ext::{
-        Config, ConfigValue, Ext as _,
-        runtime::{JsCtxExt as _, with_runtime},
-    },
     input::InputValue,
     operation::{
         InstallOperation, ModifyOperation, Operation, RepairOperation, UninstallOperation,
         UpdateOperation,
     },
-    porter::Porter,
+    plugin::{
+        Ext as _,
+        config::{Config, ConfigValue},
+        porter::Porter,
+        runtime::{JsCtxExt as _, with_runtime},
+    },
     prelude::*,
-    transaction::tasks::TaskList,
+    transaction::task::TaskList,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -90,7 +91,7 @@ impl Draft {
         let config_state = with_runtime(|ctx| {
             Box::pin(async move {
                 config_page_bridge(&ctx, tx_config_page)?;
-                Porter::load_helpers(ctx.clone()).await?;
+                Porter::load_api(ctx.clone()).await?;
 
                 let ns = Porter::load_module(ctx.clone(), script).await?;
                 let porter: rquickjs::Object = ctx.e(ns.get("default"))?;
@@ -163,7 +164,7 @@ impl Draft {
 
         let operation = with_runtime(|ctx| {
             Box::pin(async move {
-                Porter::load_helpers(ctx.clone()).await?;
+                Porter::load_api(ctx.clone()).await?;
 
                 let ns = Porter::load_module(ctx.clone(), script).await?;
                 let porter_definition: rquickjs::Object = ctx.e(ns.get("default"))?;

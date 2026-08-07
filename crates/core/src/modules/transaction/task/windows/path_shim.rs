@@ -4,7 +4,7 @@ use crate::{
     prelude::*,
     transaction::{
         progress::TaskProgressWeight,
-        tasks::{Handle, HandleList, Task, TaskList},
+        task::{Handle, HandleList, Task, TaskList},
     },
 };
 
@@ -93,7 +93,7 @@ impl Task for AddInverse {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::transaction::tasks::NoopTask))
+        Ok(TaskList::Noop(crate::transaction::task::NoopTask))
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -218,7 +218,7 @@ impl Task for DeleteInverse {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::transaction::tasks::NoopTask))
+        Ok(TaskList::Noop(crate::transaction::task::NoopTask))
     }
 
     async fn prepare(self) -> Result<HandleList> {

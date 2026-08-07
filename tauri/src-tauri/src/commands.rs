@@ -10,7 +10,7 @@ use crate::prelude::*;
 #[specta]
 fn export_types(
     _types: (
-        appporter_core::ext::Config,
+        appporter_core::plugin::Config,
         appporter_core::draft::ConfigPagePayload,
     ),
 ) {

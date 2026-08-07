@@ -41,7 +41,7 @@ async fn run() -> TauriAppResult<()> {
     #[cfg(debug_assertions)]
     {
         commands::export_bindings(&builder);
-        appporter_core::ext::export_all_sdks(Path::new("../../extensions"));
+        appporter_core::plugin::export_all_sdks(Path::new("../../plugin"));
     }
 
     tauri::Builder::default()

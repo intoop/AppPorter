@@ -4,7 +4,7 @@ use crate::{
     prelude::*,
     transaction::{
         progress::{self, TaskProgressWeight},
-        tasks::{Handle, HandleList, Task, TaskList},
+        task::{Handle, HandleList, Task, TaskList},
     },
 };
 
@@ -79,7 +79,7 @@ impl Task for CopyInverse {
                 to: self.to,
             }))
         } else {
-            Ok(TaskList::Noop(crate::transaction::tasks::NoopTask))
+            Ok(TaskList::Noop(crate::transaction::task::NoopTask))
         }
     }
 

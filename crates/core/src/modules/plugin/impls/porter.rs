@@ -1,10 +1,10 @@
-pub use database::PorterDatabase;
+pub use database::Database;
 
 mod database;
 
 use std::fmt::Debug;
 
-use crate::{ext::Ext, input::Inputs, prelude::*};
+use crate::{input::Inputs, plugin::Ext, prelude::*};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -61,13 +61,13 @@ export function derived() {
     fn export_sdk(path: &Path) {
         let path = path.join("porters").join("types");
         let types_path = path.join("types.d.ts");
-        let helpers_path = path.join("helpers.d.ts");
+        let api_path = path.join("api.d.ts");
 
         let mut types = specta::TypeCollection::default();
 
         types
-            .register::<crate::transaction::tasks::TaskList>()
-            .register::<crate::ext::config::Config>()
+            .register::<crate::transaction::task::TaskList>()
+            .register::<crate::plugin::config::Config>()
             .register::<Inputs>()
             .register::<crate::input::InputValue>()
             .register::<crate::instance::NewInstance>()
@@ -83,10 +83,10 @@ export function derived() {
             .export_to(&types_path, &types)
             .unwrap();
 
-        let functions = crate::ext::helpers_specta(&mut types);
-        appporter_utils::export::export_functions_to_dts(&functions, "porter-types", &helpers_path);
+        let functions = crate::plugin::api_specta(&mut types);
+        appporter_utils::export::export_functions_to_dts(&functions, "porter-types", &api_path);
 
         appporter_utils::export::fmt(&types_path);
-        appporter_utils::export::fmt(&helpers_path);
+        appporter_utils::export::fmt(&api_path);
     }
 }

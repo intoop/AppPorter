@@ -2,7 +2,7 @@
 
 use utils::config_file::ConfigFile as _;
 
-use super::define_helpers;
+use super::define_api;
 use crate::prelude::*;
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -146,8 +146,8 @@ pub(crate) struct ExecResult {
     pub(crate) stderr: String,
 }
 
-define_helpers!(
-    pub(crate) mod helpers {
+define_api!(
+    pub(crate) mod api {
         use base64::Engine as _;
         use tokio::io::AsyncReadExt as _;
 
