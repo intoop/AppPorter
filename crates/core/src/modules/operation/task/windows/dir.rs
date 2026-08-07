@@ -1,5 +1,3 @@
-use utils::folder;
-
 use crate::{
     operation::{
         task::{Handle, HandleList, Task, TaskList},
@@ -7,6 +5,7 @@ use crate::{
     },
     prelude::*,
 };
+use utils::folder;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -75,9 +74,7 @@ impl Task for CopyInverse {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(
-            crate::operation::task::NoopTask,
-        ))
+        Ok(TaskList::Noop(crate::operation::task::NoopTask))
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -196,9 +193,7 @@ impl Task for MoveInverse {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(
-            crate::operation::task::NoopTask,
-        ))
+        Ok(TaskList::Noop(crate::operation::task::NoopTask))
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -299,9 +294,7 @@ impl Task for DeleteInverse {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(
-            crate::operation::task::NoopTask,
-        ))
+        Ok(TaskList::Noop(crate::operation::task::NoopTask))
     }
 
     async fn prepare(self) -> Result<HandleList> {

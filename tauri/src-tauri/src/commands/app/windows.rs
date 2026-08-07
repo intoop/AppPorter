@@ -1,6 +1,5 @@
-use appporter_app::windows::{context_menu, elevate, theme};
-
 use crate::prelude::*;
+use appporter_app::windows::{context_menu, elevate, theme};
 
 #[command(async)]
 #[specta]

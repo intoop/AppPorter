@@ -1,7 +1,6 @@
+use crate::prelude::*;
 use reqwest::StatusCode;
 use url::Url;
-
-use crate::prelude::*;
 
 #[must_use]
 pub fn normalize_input(input: &str) -> String {

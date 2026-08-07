@@ -1,11 +1,10 @@
+use crate::{instance::Instance, prelude::*};
 use serde::de::DeserializeOwned;
 use sqlx::{
     FromRow, Row as _, query, query_as,
     sqlite::{SqlitePool, SqliteRow},
 };
 use tokio::sync::OnceCell;
-
-use crate::{instance::Instance, prelude::*};
 
 #[derive(Debug)]
 pub struct InstanceDatabase {

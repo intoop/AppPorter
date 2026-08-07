@@ -1,6 +1,5 @@
-use mslnk::ShellLink;
-
 use crate::prelude::*;
+use mslnk::ShellLink;
 
 pub struct ShortcutHandle {
     shell_link: ShellLink,

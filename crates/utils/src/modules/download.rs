@@ -1,9 +1,7 @@
-use std::cmp::min;
-
-use futures_util::StreamExt as _;
-use tokio::io::AsyncWriteExt as _;
-
 use crate::prelude::*;
+use futures_util::StreamExt as _;
+use std::cmp::min;
+use tokio::io::AsyncWriteExt as _;
 
 #[derive(Debug, Clone, Copy, Default, Serialize)]
 #[serde(rename_all = "camelCase")]

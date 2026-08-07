@@ -1,6 +1,5 @@
-use serde::de::DeserializeOwned;
-
 use crate::prelude::*;
+use serde::de::DeserializeOwned;
 
 #[async_trait]
 pub trait ConfigFile: DeserializeOwned + Serialize + Default + Send + 'static {

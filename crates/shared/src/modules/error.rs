@@ -1,6 +1,5 @@
-use std::{fmt, result::Result};
-
 use serde::Serialize;
+use std::{fmt, result::Result};
 
 pub trait ErrorCode: Copy + Serialize + fmt::Display {
     const UNKNOWN: Self;

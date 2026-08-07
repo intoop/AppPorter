@@ -1,15 +1,13 @@
+use crate::prelude::*;
 use std::{
     env,
     path::{Component, Path},
     process::Stdio,
 };
-
 use tokio::{
     io::AsyncReadExt as _,
     process::{Child, Command},
 };
-
-use crate::prelude::*;
 
 pub(crate) const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const SEPARATOR_LINE: &str = "------------------------";

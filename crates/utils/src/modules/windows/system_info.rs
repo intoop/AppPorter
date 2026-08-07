@@ -1,8 +1,7 @@
+use crate::prelude::*;
 use check_elevation::is_elevated;
 use sysinfo::Disks;
 use tokio::process::Command;
-
-use crate::prelude::*;
 
 #[must_use]
 pub fn get_debug() -> bool {

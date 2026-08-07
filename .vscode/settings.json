@@ -26,5 +26,8 @@
                 "cmd": "just fmt-rust-derives"
             }
         ]
-    }
+    },
+    "rust-analyzer.imports.granularity.group": "crate",
+    "rust-analyzer.imports.granularity.enforce": true,
+    "rust-analyzer.imports.group.enable": false
 }

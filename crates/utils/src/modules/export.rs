@@ -1,10 +1,8 @@
 #![allow(clippy::unwrap_used)]
 
-use std::io::Write as _;
-
-use specta::datatype::Function;
-
 use crate::prelude::*;
+use specta::datatype::Function;
+use std::io::Write as _;
 
 pub fn fmt(path: &Path) {
     nullable_to_optional(path).unwrap();

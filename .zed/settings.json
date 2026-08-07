@@ -4,7 +4,16 @@
         "rust-analyzer": {
             "initialization_options": {
                 "check": { "command": "clippy" },
-                "rustfmt": { "extraArgs": ["+nightly"] }
+                "rustfmt": { "extraArgs": ["+nightly"] },
+                "imports": {
+                    "granularity": {
+                        "group": "crate",
+                        "enforce": true
+                    },
+                    "group": {
+                        "enable": false
+                    }
+                }
             }
         }
     },

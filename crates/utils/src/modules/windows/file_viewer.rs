@@ -1,9 +1,7 @@
-use std::collections::{HashMap, HashSet};
-
-use futures_util::future::BoxFuture;
-use tokio::process::Command;
-
 use crate::{prelude::*, windows::archive};
+use futures_util::future::BoxFuture;
+use std::collections::{HashMap, HashSet};
+use tokio::process::Command;
 
 const EXECUTABLE_EXTENSIONS: [&str; 6] = [".exe", ".bat", ".cmd", ".ps1", ".sh", ".jar"];
 

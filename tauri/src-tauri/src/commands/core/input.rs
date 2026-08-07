@@ -1,9 +1,8 @@
+use crate::prelude::*;
 use appporter_core::{
     input::{self, InputValue},
     plugin::porter::{Database, Porter},
 };
-
-use crate::prelude::*;
 
 #[command(async)]
 #[specta]

@@ -145,7 +145,7 @@
                         </Item.Media>
                         <Item.Content class="min-w-0">
                             <Item.Title>{getTaskType(task)}</Item.Title>
-                            <Item.Description class="break-all line-clamp-none">
+                            <Item.Description class="line-clamp-none break-all">
                                 {getTaskDescription(task)}
                             </Item.Description>
                         </Item.Content>

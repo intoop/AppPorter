@@ -1,5 +1,3 @@
-use utils::{file, folder};
-
 use crate::{
     operation::{
         task::{Handle, HandleList, Task, TaskList},
@@ -7,6 +5,7 @@ use crate::{
     },
     prelude::*,
 };
+use utils::{file, folder};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]

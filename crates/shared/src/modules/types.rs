@@ -1,6 +1,5 @@
-use std::fmt::Display;
-
 use serde::{Deserialize, Serialize};
+use std::fmt::Display;
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]

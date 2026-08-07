@@ -1,6 +1,5 @@
-use sysinfo::Disks;
-
 use crate::prelude::*;
+use sysinfo::Disks;
 
 #[tracing::instrument(err)]
 pub fn check_disk(path: &Path, required_bytes: u64) -> Result<bool> {

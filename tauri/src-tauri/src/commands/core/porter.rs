@@ -1,6 +1,5 @@
-use appporter_core::plugin::porter::{Database, Manifest};
-
 use crate::prelude::*;
+use appporter_core::plugin::porter::{Database, Manifest};
 
 #[command(async)]
 #[specta]

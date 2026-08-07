@@ -1,8 +1,6 @@
-use std::io::Write as _;
-
-use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-
 use crate::prelude::*;
+use std::io::Write as _;
+use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
 #[derive(Debug)]
 pub struct WriteHandle {

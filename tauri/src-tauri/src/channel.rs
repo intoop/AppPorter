@@ -1,7 +1,6 @@
 pub(crate) mod watch {
-    use tokio::sync::watch;
-
     use crate::prelude::*;
+    use tokio::sync::watch;
 
     pub(crate) fn forward_with_name<
         T: 'static + Clone + Default + Send + serde::Serialize + Sync,
@@ -33,9 +32,8 @@ pub(crate) mod watch {
 }
 
 pub(crate) mod optional_watch {
-    use appporter_shared::channel::optional_watch;
-
     use crate::prelude::*;
+    use appporter_shared::channel::optional_watch;
 
     pub(crate) fn forward<
         T1: 'static + Clone + Default + Send + AsRef<str> + Sync,

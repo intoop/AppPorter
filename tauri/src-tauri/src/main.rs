@@ -5,16 +5,15 @@ mod commands;
 pub(crate) mod error;
 pub(crate) mod prelude;
 
+use crate::{
+    commands::app,
+    error::{MapTauriAppError as _, OptionTauriAppError as _, TauriAppError, TauriAppResult},
+};
 use appporter_app::settings;
 use appporter_utils::config_file::ConfigFile as _;
 use prelude::*;
 use tauri::Manager as _;
 use tauri_plugin_autostart::ManagerExt as _;
-
-use crate::{
-    commands::app,
-    error::{MapTauriAppError as _, OptionTauriAppError as _, TauriAppError, TauriAppResult},
-};
 
 #[tokio::main]
 async fn main() -> TauriAppResult<()> {

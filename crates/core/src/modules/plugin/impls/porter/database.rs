@@ -1,15 +1,14 @@
-use sqlx::{
-    FromRow, Row as _, query, query_as,
-    sqlite::{SqlitePool, SqliteRow},
-};
-use tokio::sync::OnceCell;
-
 use super::{InstallManifest, Manifest, Porter};
 use crate::{
     input::{InputValue, Inputs, is_input_supported},
     plugin::Ext as _,
     prelude::*,
 };
+use sqlx::{
+    FromRow, Row as _, query, query_as,
+    sqlite::{SqlitePool, SqliteRow},
+};
+use tokio::sync::OnceCell;
 
 #[derive(Debug)]
 pub struct Database {

@@ -1,6 +1,5 @@
-use appporter_utils::windows::{file_metadata, file_viewer, icon, open, system_info};
-
 use crate::prelude::*;
+use appporter_utils::windows::{file_metadata, file_viewer, icon, open, system_info};
 
 #[command(async)]
 #[specta]

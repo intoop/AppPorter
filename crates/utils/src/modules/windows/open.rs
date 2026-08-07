@@ -1,9 +1,7 @@
-use std::process::Stdio;
-
-use appporter_shared::types::Scope;
-use tokio::process::Command;
-
 use crate::{prelude::*, windows::archive::extract_all};
+use appporter_shared::types::Scope;
+use std::process::Stdio;
+use tokio::process::Command;
 
 #[tracing::instrument(err)]
 pub async fn program(path: &Path) -> Result<()> {

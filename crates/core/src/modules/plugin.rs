@@ -10,16 +10,14 @@ pub(crate) mod impls {
     pub mod source;
 }
 
-use std::{
-    fmt::Debug,
-    path::{Path, PathBuf},
-};
-
-use rquickjs::{Ctx, Module, Object};
-
 use crate::{
     plugin::runtime::{JsCtxExt as _, with_runtime},
     prelude::*,
+};
+use rquickjs::{Ctx, Module, Object};
+use std::{
+    fmt::Debug,
+    path::{Path, PathBuf},
 };
 
 pub(crate) trait Ext: 'static + Sized + Send + Sync + Debug

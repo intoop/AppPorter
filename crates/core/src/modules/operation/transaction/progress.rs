@@ -1,8 +1,6 @@
-use std::sync::RwLock;
-
-use tokio::sync::watch;
-
 use crate::prelude::*;
+use std::sync::RwLock;
+use tokio::sync::watch;
 
 pub(crate) struct TransactionProgress {
     reporter: RwLock<ProgressReporter>,

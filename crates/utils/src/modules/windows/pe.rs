@@ -1,7 +1,6 @@
+use crate::prelude::*;
 use appporter_shared::types::ExecutableType;
 use goblin::pe::PE;
-
-use crate::prelude::*;
 
 #[tracing::instrument(err)]
 pub async fn get_executable_type(file_path: &Path) -> Result<ExecutableType> {

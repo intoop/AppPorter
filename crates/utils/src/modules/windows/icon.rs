@@ -1,6 +1,5 @@
-use base64::{Engine as _, engine::general_purpose::STANDARD};
-
 use crate::prelude::*;
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 
 #[tracing::instrument(skip(base64_data), err)]
 pub async fn from_base64(base64_data: &str, install_path: &Path) -> Result<String> {

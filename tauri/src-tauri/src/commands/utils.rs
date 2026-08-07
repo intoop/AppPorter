@@ -1,9 +1,8 @@
 #[cfg(windows)]
 pub(crate) mod windows;
 
-use appporter_utils::{download, validation};
-
 use crate::prelude::*;
+use appporter_utils::{download, validation};
 
 #[command(async)]
 #[specta]

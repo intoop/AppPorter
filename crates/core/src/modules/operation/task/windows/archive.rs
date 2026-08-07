@@ -1,5 +1,3 @@
-use utils::windows::archive;
-
 use crate::{
     operation::{
         task::{Handle, HandleList, Task, TaskList},
@@ -7,6 +5,7 @@ use crate::{
     },
     prelude::*,
 };
+use utils::windows::archive;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -85,9 +84,7 @@ impl Task for ExtractInverse {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(
-            crate::operation::task::NoopTask,
-        ))
+        Ok(TaskList::Noop(crate::operation::task::NoopTask))
     }
 
     async fn prepare(self) -> Result<HandleList> {

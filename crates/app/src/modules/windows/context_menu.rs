@@ -1,6 +1,5 @@
-use windows_registry::CURRENT_USER;
-
 use crate::prelude::*;
+use windows_registry::CURRENT_USER;
 
 const SUPPORTED_EXTENSIONS: [&str; 8] = ["zip", "7z", "rar", "tar", "gz", "bz2", "xz", "cab"];
 

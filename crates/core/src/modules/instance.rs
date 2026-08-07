@@ -2,9 +2,8 @@ pub use database::InstanceDatabase;
 
 mod database;
 
-use appporter_shared::types::ExecutableType;
-
 use crate::{operation::task::TaskList, prelude::*};
+use appporter_shared::types::ExecutableType;
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]

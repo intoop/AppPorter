@@ -1,6 +1,5 @@
-use appporter_core::instance::{Instance, InstanceDatabase};
-
 use crate::prelude::*;
+use appporter_core::instance::{Instance, InstanceDatabase};
 
 #[command(async)]
 #[specta]

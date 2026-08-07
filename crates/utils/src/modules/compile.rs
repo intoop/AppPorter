@@ -1,3 +1,4 @@
+use crate::prelude::*;
 use oxc::{
     allocator::Allocator,
     codegen::{Codegen, CodegenOptions},
@@ -6,8 +7,6 @@ use oxc::{
     span::SourceType,
     transformer::{TransformOptions, Transformer},
 };
-
-use crate::prelude::*;
 
 #[tracing::instrument(skip(ts_code), err)]
 pub fn to_js(ts_code: &str) -> Result<String> {

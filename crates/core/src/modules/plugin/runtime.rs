@@ -1,8 +1,6 @@
-use std::{future::Future, pin::Pin};
-
-use rquickjs::{AsyncContext, AsyncRuntime, Ctx};
-
 use crate::prelude::*;
+use rquickjs::{AsyncContext, AsyncRuntime, Ctx};
+use std::{future::Future, pin::Pin};
 
 #[tracing::instrument(skip(f), err)]
 pub(crate) async fn with_runtime<F, T>(f: F) -> Result<T>

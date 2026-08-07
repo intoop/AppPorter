@@ -2,9 +2,8 @@ pub use database::Database;
 
 mod database;
 
-use std::fmt::Debug;
-
 use crate::{input::Inputs, plugin::Ext, prelude::*};
+use std::fmt::Debug;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]

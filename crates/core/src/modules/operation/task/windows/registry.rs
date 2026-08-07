@@ -1,5 +1,3 @@
-use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
-
 use crate::{
     operation::{
         task::{Handle, HandleList, Task, TaskList},
@@ -7,6 +5,7 @@ use crate::{
     },
     prelude::*,
 };
+use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]

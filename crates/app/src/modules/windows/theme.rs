@@ -1,9 +1,9 @@
+use crate::prelude::*;
+use once_cell::sync::OnceCell;
 use std::{
     sync::Mutex,
     time::{Duration, Instant},
 };
-
-use once_cell::sync::OnceCell;
 use tokio::sync::watch;
 use windows::{
     Win32::{
@@ -15,8 +15,6 @@ use windows::{
     core::PCWSTR,
 };
 use windows_registry::CURRENT_USER;
-
-use crate::prelude::*;
 
 static OLD_WNDPROC: OnceCell<WNDPROC> = OnceCell::new();
 static LAST_THEME_CHANGE: Mutex<Option<Instant>> = Mutex::new(None);

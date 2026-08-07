@@ -1,7 +1,5 @@
 pub(crate) mod progress;
 
-use tokio::sync::watch;
-
 use crate::{
     operation::{
         task::{HandleEnum as _, HandleList, TaskEnum as _, TaskList},
@@ -11,6 +9,7 @@ use crate::{
     },
     prelude::*,
 };
+use tokio::sync::watch;
 
 #[derive(Debug)]
 pub(crate) struct PlannedTransaction {

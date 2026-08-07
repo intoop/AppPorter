@@ -1,9 +1,8 @@
 #![allow(clippy::needless_pass_by_value)]
 
-use utils::config_file::ConfigFile as _;
-
 use super::define_api;
 use crate::prelude::*;
+use utils::config_file::ConfigFile as _;
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -148,10 +147,9 @@ pub(crate) struct ExecResult {
 
 define_api!(
     pub(crate) mod api {
+        use super::*;
         use base64::Engine as _;
         use tokio::io::AsyncReadExt as _;
-
-        use super::*;
 
         #[specta::specta]
         pub(crate) async fn get_preferences()

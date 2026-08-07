@@ -1,9 +1,7 @@
+use crate::prelude::*;
 use std::sync::OnceLock;
-
 use tracing_error::ErrorLayer;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt as _, util::SubscriberInitExt as _};
-
-use crate::prelude::*;
 
 pub fn init() -> Result<()> {
     static LOG_GUARD: OnceLock<tracing_appender::non_blocking::WorkerGuard> = OnceLock::new();

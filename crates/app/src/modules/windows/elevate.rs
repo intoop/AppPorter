@@ -1,7 +1,6 @@
+use crate::prelude::*;
 use tokio::process::Command;
 use utils::windows::system_info::get_user_sid;
-
-use crate::prelude::*;
 
 #[tracing::instrument(err)]
 pub async fn elevate(revert: bool) -> Result<()> {

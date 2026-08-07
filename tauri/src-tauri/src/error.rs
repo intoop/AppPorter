@@ -1,10 +1,9 @@
+use appporter_shared::{impl_error_code, impl_error_code_helpers};
+use serde::Serialize;
 use std::{
     fmt,
     sync::atomic::{AtomicU64, Ordering},
 };
-
-use appporter_shared::{impl_error_code, impl_error_code_helpers};
-use serde::Serialize;
 
 pub(crate) fn next_trace_id() -> u64 {
     static NEXT_TRACE_ID: AtomicU64 = AtomicU64::new(1);

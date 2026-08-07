@@ -1,2 +1,2 @@
-group_imports = "StdExternalCrate"
+group_imports = "One"
 imports_granularity = "Crate"
