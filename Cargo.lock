@@ -109,7 +109,6 @@ dependencies = [
  "appporter-shared",
  "appporter-utils",
  "async-trait",
- "once_cell",
  "serde",
  "specta",
  "tokio",
@@ -117,7 +116,6 @@ dependencies = [
  "tracing-appender",
  "tracing-error",
  "tracing-subscriber",
- "windows 0.62.2",
  "windows-registry",
 ]
 

@@ -22,8 +22,6 @@
     tracing-subscriber = { workspace = true }
 
 [target."cfg(windows)".dependencies]
-    once_cell = { workspace = true }
-    windows = { workspace = true }
     windows-registry = { workspace = true }
 
 [lints]
