@@ -1,4 +1,4 @@
-use crate::{pe, prelude::*};
+use crate::{prelude::*, windows::pe};
 use appporter_shared::types::ExecutableType;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::Value;

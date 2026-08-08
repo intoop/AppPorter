@@ -5,7 +5,7 @@ use crate::{
     },
     prelude::*,
 };
-use appporter_windows_utils::path_shim;
+use appporter_utils::windows::path_shim;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]

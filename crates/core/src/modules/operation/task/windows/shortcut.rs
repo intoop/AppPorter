@@ -5,7 +5,7 @@ use crate::{
     },
     prelude::*,
 };
-use appporter_windows_utils::shortcut;
+use appporter_utils::windows::shortcut;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]

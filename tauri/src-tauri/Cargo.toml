@@ -13,7 +13,6 @@
     appporter-core = { workspace = true }
     appporter-shared = { workspace = true }
     appporter-utils = { workspace = true }
-    appporter-windows_utils = { workspace = true }
 
     serde = { workspace = true }
     serde_json = { workspace = true }

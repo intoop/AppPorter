@@ -1,10 +1,10 @@
 use crate::prelude::*;
+#[cfg(windows)]
+use appporter_utils::windows::system_info::get_system_drive_letter;
 use appporter_utils::{
     config_file::ConfigFile,
     error::{Error, OptionError},
 };
-#[cfg(windows)]
-use appporter_windows_utils::system_info::get_system_drive_letter;
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]

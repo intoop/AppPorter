@@ -75,7 +75,7 @@ export function derived() {
             .register::<serde_json::Value>();
 
         #[cfg(windows)]
-        types.register::<appporter_windows_utils::file_metadata::ExeDetails>();
+        types.register::<appporter_utils::windows::file_metadata::ExeDetails>();
 
         specta_typescript::Typescript::default()
             .bigint(specta_typescript::BigIntExportBehavior::BigInt)

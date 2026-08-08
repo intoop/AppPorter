@@ -1,8 +1,8 @@
-use crate::{env_var, prelude::*};
+use crate::{prelude::*, windows::env_var};
 use appporter_shared::types::Scope;
 
-const SHIM_CLI_BIN: &[u8] = include_bytes!("../../resources/appporter-windows_path_shim-cli.exe");
-const SHIM_GUI_BIN: &[u8] = include_bytes!("../../resources/appporter-windows_path_shim-gui.exe");
+const SHIM_CLI_BIN: &[u8] = include_bytes!("../../../resources/appporter-shim-cli.exe");
+const SHIM_GUI_BIN: &[u8] = include_bytes!("../../../resources/appporter-shim-gui.exe");
 
 #[derive(Debug)]
 pub struct InitHandle {

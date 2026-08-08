@@ -39,9 +39,6 @@ impl_from_command_error!(
     appporter_utils::error::Error,
 );
 
-#[cfg(windows)]
-impl_from_command_error!(appporter_windows_utils::error::Error);
-
 impl fmt::Display for CommandError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.code)
@@ -76,8 +73,6 @@ impl From<Box<CommandError>> for tauri::ipc::InvokeError {
 pub(crate) enum Error {
     Unknown,
 
-    #[cfg(windows)]
-    WindowsUtils(appporter_windows_utils::error::Error),
     Utils(appporter_utils::error::Error),
     Core(appporter_core::error::Error),
     App(appporter_app::error::Error),
@@ -86,13 +81,6 @@ pub(crate) enum Error {
 }
 
 impl_error_code!(Error);
-
-#[cfg(windows)]
-impl From<appporter_windows_utils::error::Error> for Error {
-    fn from(error: appporter_windows_utils::error::Error) -> Self {
-        Self::WindowsUtils(error)
-    }
-}
 
 impl From<appporter_utils::error::Error> for Error {
     fn from(error: appporter_utils::error::Error) -> Self {

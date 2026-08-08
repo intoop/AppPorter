@@ -4,7 +4,7 @@ use appporter_utils::{
     error::{Error, OptionError},
 };
 #[cfg(windows)]
-use appporter_windows_utils::system_info::get_user_sid;
+use appporter_utils::windows::system_info::get_user_sid;
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]

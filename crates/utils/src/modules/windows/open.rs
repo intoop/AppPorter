@@ -1,4 +1,4 @@
-use crate::{archive::extract_all, prelude::*};
+use crate::{prelude::*, windows::archive::extract_all};
 use appporter_shared::types::Scope;
 use std::process::Stdio;
 use tokio::process::Command;

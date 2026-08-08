@@ -11,7 +11,6 @@
 [dependencies]
     appporter-shared = { workspace = true }
     appporter-utils = { workspace = true }
-    appporter-windows_utils = { workspace = true }
 
     async-trait = { workspace = true }
     chrono = { workspace = true }

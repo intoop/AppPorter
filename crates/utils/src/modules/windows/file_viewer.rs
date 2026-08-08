@@ -1,4 +1,4 @@
-use crate::{archive, prelude::*};
+use crate::{prelude::*, windows::archive};
 use futures_util::future::BoxFuture;
 use std::collections::{HashMap, HashSet};
 use tokio::process::Command;
