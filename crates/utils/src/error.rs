@@ -57,12 +57,6 @@ impl_from_unknown!(
 #[cfg(windows)]
 impl_from_unknown!(
     Error;
-
-    base64::DecodeError,
-    goblin::error::Error,
-    image::ImageError,
-    mslnk::MSLinkError,
-    systemicons::Error,
 );
 
 pub type Result<T> = result::Result<T, Error>;

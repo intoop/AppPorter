@@ -1,7 +1,7 @@
 #![allow(clippy::needless_pass_by_value)]
 
 use crate::{plugin::api::define_api, prelude::*};
-use utils::config_file::ConfigFile as _;
+use appporter_utils::config_file::ConfigFile as _;
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -161,8 +161,9 @@ define_api!(
         #[specta::specta]
         pub(crate) async fn get_file_metadata(
             path: String,
-        ) -> std::result::Result<utils::windows::file_metadata::ExeDetails, String> {
-            utils::windows::file_metadata::get(&path)
+        ) -> std::result::Result<appporter_windows_utils::file_metadata::ExeDetails, String>
+        {
+            appporter_windows_utils::file_metadata::get(&path)
                 .await
                 .map_err(|e| e.to_string())
         }
@@ -175,7 +176,7 @@ define_api!(
         ) -> std::result::Result<String, String> {
             let target_path = Path::new("");
 
-            utils::windows::archive::extract_file(
+            appporter_windows_utils::archive::extract_file(
                 Path::new(&archive_path),
                 &selected_path,
                 target_path,
@@ -510,7 +511,7 @@ define_api!(
 
         #[specta::specta]
         pub(crate) async fn archive_list(path: String) -> std::result::Result<Vec<String>, String> {
-            let path_7z = utils::windows::archive::get_7z_path()
+            let path_7z = appporter_windows_utils::archive::get_7z_path()
                 .await
                 .map_err(|e| e.to_string())?;
 
@@ -525,7 +526,7 @@ define_api!(
                 return Err(String::from_utf8_lossy(&output.stderr).into_owned());
             }
 
-            Ok(utils::windows::archive::parse_7z_output(
+            Ok(appporter_windows_utils::archive::parse_7z_output(
                 &String::from_utf8_lossy(&output.stdout),
             ))
         }
@@ -538,7 +539,7 @@ define_api!(
         ) -> std::result::Result<Vec<u8>, String> {
             let target = std::env::temp_dir().join(format!("appporter-entry-{}", Uuid::new_v4()));
 
-            utils::windows::archive::extract_file(Path::new(&path), &entry, &target, None)
+            appporter_windows_utils::archive::extract_file(Path::new(&path), &entry, &target, None)
                 .await
                 .map_err(|e| e.to_string())?
                 .commit()

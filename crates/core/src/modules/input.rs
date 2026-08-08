@@ -115,16 +115,16 @@ pub async fn get_input_value(input: &str) -> Option<InputValue> {
         )
     }
 
-    let normalized = utils::validation::normalize_input(input);
+    let normalized = appporter_utils::validation::normalize_input(input);
     if normalized.is_empty() {
         return None;
     }
 
-    if let Some(path) = utils::validation::is_file(&normalized) {
-        let path_text = utils::validation::as_display_path(&path);
-        let parent_path = utils::validation::path_parent(&path)?;
-        let name = utils::validation::path_file_name(&path)?;
-        let extension = utils::validation::path_extension(&path)?;
+    if let Some(path) = appporter_utils::validation::is_file(&normalized) {
+        let path_text = appporter_utils::validation::as_display_path(&path);
+        let parent_path = appporter_utils::validation::path_parent(&path)?;
+        let name = appporter_utils::validation::path_file_name(&path)?;
+        let extension = appporter_utils::validation::path_extension(&path)?;
 
         if is_archive_extension(&extension) {
             return Some(InputValue::Archive(ArchiveInputValue {
@@ -143,10 +143,10 @@ pub async fn get_input_value(input: &str) -> Option<InputValue> {
         }));
     }
 
-    if let Some(path) = utils::validation::is_folder(&normalized) {
-        let path_text = utils::validation::as_display_path(&path);
-        let parent_path = utils::validation::path_parent(&path)?;
-        let name = utils::validation::path_dir_name(&path)?;
+    if let Some(path) = appporter_utils::validation::is_folder(&normalized) {
+        let path_text = appporter_utils::validation::as_display_path(&path);
+        let parent_path = appporter_utils::validation::path_parent(&path)?;
+        let name = appporter_utils::validation::path_dir_name(&path)?;
 
         return Some(InputValue::Dir(DirInputValue {
             path: path_text,
@@ -155,9 +155,9 @@ pub async fn get_input_value(input: &str) -> Option<InputValue> {
         }));
     }
 
-    if utils::validation::looks_like_web_url(&normalized) {
-        let url_status = utils::validation::check_url(&normalized).await.ok()?;
-        let url = if let utils::validation::UrlStatus::Valid(valid_url) = url_status {
+    if appporter_utils::validation::looks_like_web_url(&normalized) {
+        let url_status = appporter_utils::validation::check_url(&normalized).await.ok()?;
+        let url = if let appporter_utils::validation::UrlStatus::Valid(valid_url) = url_status {
             valid_url
         } else {
             normalized.clone()

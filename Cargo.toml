@@ -16,6 +16,7 @@
         appporter-core = { path = "./crates/core" }
         appporter-shared = { path = "./crates/shared" }
         appporter-utils = { path = "./crates/utils" }
+        appporter-windows_utils = { path = "./crates/windows_utils" }
 
         async-trait = "0.1.89"
         base64 = "0.23.0"

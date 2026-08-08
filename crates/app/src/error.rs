@@ -19,6 +19,7 @@ impl_from_unknown!(
     Error;
 
     appporter_utils::error::Error,
+    appporter_windows_utils::error::Error,
     std::io::Error,
     tokio::task::JoinError,
 );

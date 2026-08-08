@@ -1,6 +1,3 @@
-#[cfg(windows)]
-pub(crate) mod windows;
-
 use crate::prelude::*;
 use appporter_utils::{download, validation};
 

@@ -22,6 +22,7 @@ impl_from_unknown!(
     Error;
 
     appporter_utils::error::Error,
+    appporter_windows_utils::error::Error,
     rquickjs::Error,
     rquickjs_serde::Error,
     serde_json::Error,

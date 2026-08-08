@@ -5,7 +5,7 @@ use crate::{
     },
     prelude::*,
 };
-use utils::{file, folder};
+use appporter_utils::{file, folder};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]

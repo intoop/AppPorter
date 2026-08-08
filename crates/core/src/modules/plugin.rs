@@ -39,7 +39,7 @@ where
     #[tracing::instrument(err)]
     async fn from_path(path: &Path) -> Result<Self> {
         let source = tokio::fs::read_to_string(path).await?;
-        let script = utils::compile::to_js(&source)?;
+        let script = appporter_utils::compile::to_js(&source)?;
         let manifest = Self::get_manifest(&script).await?;
 
         Ok(Self::from(manifest, script.clone()))
