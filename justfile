@@ -60,7 +60,7 @@ update-cargo:
 
 update-pnpm:
     pnpm self-update
-    pnpm update --recursive --latest
+    pnpm update --recursive
     just check-tauri
 
 gen-sdk:
