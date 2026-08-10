@@ -20,7 +20,6 @@ mod modules {
         pub mod path_shim;
         pub mod pe;
         pub mod shortcut;
-        pub mod system_info;
     }
 }
 pub mod error;

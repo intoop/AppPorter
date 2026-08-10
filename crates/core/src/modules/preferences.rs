@@ -1,6 +1,4 @@
 use crate::prelude::*;
-#[cfg(windows)]
-use appporter_utils::windows::system_info::get_system_drive_letter;
 use appporter_utils::{
     config_file::ConfigFile,
     error::{Error, OptionError},
@@ -32,7 +30,10 @@ impl Default for Preferences {
                 #[cfg(windows)]
                 all_users: InstallOptions {
                     install_path: {
-                        PathBuf::from(get_system_drive_letter()).join("AppPorter-Library")
+                        PathBuf::from(
+                            std::env::var("windir").map_or("C".to_owned(), |s| s[..1].to_owned()),
+                        )
+                        .join("AppPorter-Library")
                     },
                     desktop_shortcut: false,
                     registry_key: true,

@@ -5,7 +5,6 @@ pub mod modules {
     #[cfg(windows)]
     pub mod windows {
         pub mod context_menu;
-        pub mod elevate;
         pub mod theme;
     }
 }

@@ -3,8 +3,6 @@ use appporter_utils::{
     config_file::ConfigFile,
     error::{Error, OptionError},
 };
-#[cfg(windows)]
-use appporter_utils::windows::system_info::get_user_sid;
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -16,7 +14,6 @@ pub struct Settings {
     pub context_menu: bool,
     pub auto_startup: bool,
     pub color: String,
-    pub run_as_admin: bool,
 }
 
 #[async_trait::async_trait]
@@ -40,7 +37,6 @@ impl Default for Settings {
             auto_startup: false,
             color: String::new(),
             minimize_to_tray_on_close: false,
-            run_as_admin: false,
         }
     }
 }
@@ -52,8 +48,6 @@ impl Settings {
 
         #[cfg(windows)]
         {
-            settings.run_as_admin =
-                crate::windows::elevate::check_run_as_admin(&get_user_sid().await?)?;
             settings.context_menu = crate::windows::context_menu::check_and_fix()?;
         }
 

@@ -1,12 +1,5 @@
 use crate::prelude::*;
-use appporter_utils::windows::{file_metadata, file_viewer, icon, open, system_info};
-
-#[command(async)]
-#[specta]
-#[tracing::instrument(err, fields(trace_id = next_trace_id()))]
-pub(crate) async fn get_disk_list() -> CommandResult<Vec<system_info::Disk>> {
-    Ok(system_info::get_disk_list()?)
-}
+use appporter_utils::windows::{file_metadata, file_viewer, icon, open};
 
 #[command(async)]
 #[specta]
