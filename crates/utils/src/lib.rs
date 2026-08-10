@@ -13,12 +13,11 @@ mod modules {
     pub mod windows {
         pub mod archive;
         pub mod env_var;
-        pub mod file_metadata;
+        pub mod exe_details;
         pub mod file_viewer;
         pub mod icon;
         pub mod open;
         pub mod path_shim;
-        pub mod pe;
         pub mod shortcut;
     }
 }

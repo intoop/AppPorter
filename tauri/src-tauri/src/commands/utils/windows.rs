@@ -1,5 +1,5 @@
 use crate::prelude::*;
-use appporter_utils::windows::{file_metadata, file_viewer, icon, open};
+use appporter_utils::windows::{exe_details, file_viewer, icon, open};
 
 #[command(async)]
 #[specta]
@@ -34,14 +34,14 @@ pub(crate) fn flatten_tree(
 #[specta]
 #[tracing::instrument(err, fields(trace_id = next_trace_id()))]
 pub(crate) async fn icon_to_base64(path: &str) -> CommandResult<String> {
-    Ok(icon::into_base64(path).await?)
+    Ok(icon::from_path(path).await?)
 }
 
 #[command(async)]
 #[specta]
 #[tracing::instrument(err, fields(trace_id = next_trace_id()))]
-pub(crate) async fn get_file_metadata(input: &str) -> CommandResult<file_metadata::ExeDetails> {
-    Ok(file_metadata::get(input).await?)
+pub(crate) async fn get_file_metadata(input: &str) -> CommandResult<exe_details::ExeDetails> {
+    Ok(exe_details::get(input).await?)
 }
 
 #[command(async)]

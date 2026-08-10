@@ -28,10 +28,8 @@
 
 [target."cfg(windows)".dependencies]
     base64 = { workspace = true }
-    check_elevation = { workspace = true }
     chrono = { workspace = true }
     goblin = { workspace = true }
-    ico = { workspace = true }
     image = { workspace = true }
     mslnk = { workspace = true }
     systemicons = { workspace = true }

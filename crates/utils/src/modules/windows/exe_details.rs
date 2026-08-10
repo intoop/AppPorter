@@ -1,4 +1,4 @@
-use crate::{prelude::*, windows::pe};
+use crate::prelude::*;
 use appporter_shared::types::ExecutableType;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::Value;
@@ -86,7 +86,7 @@ pub async fn get(file_path: &str) -> Result<ExeDetails> {
 
     let publisher = get_valid_str(&details["publisher"]).unwrap_or_default();
 
-    let executable_type = pe::get_executable_type(Path::new(file_path))
+    let executable_type = get_executable_type(Path::new(file_path))
         .await
         .unwrap_or(ExecutableType::Gui);
 
@@ -97,6 +97,26 @@ pub async fn get(file_path: &str) -> Result<ExeDetails> {
         icon,
         executable_type,
     })
+}
+
+#[tracing::instrument(err)]
+async fn get_executable_type(file_path: &Path) -> Result<ExecutableType> {
+    let buffer = tokio::fs::read(file_path).await?;
+
+    let pe = goblin::pe::PE::parse(&buffer)?;
+
+    let optional_header = pe
+        .header
+        .optional_header
+        .ok_code(Error::PeOptionalHeaderUnavailable)?;
+
+    let subsystem = optional_header.windows_fields.subsystem;
+
+    match subsystem {
+        2 => Ok(ExecutableType::Gui),
+        3 => Ok(ExecutableType::Cli),
+        _ => Ok(ExecutableType::default()),
+    }
 }
 
 fn get_valid_str(value: &Value) -> Option<&str> {
