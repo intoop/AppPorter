@@ -1,15 +1,16 @@
+pub(crate) use implementations::{HandleList, TaskList};
+#[cfg(not(windows))]
+pub(crate) use other as implementations;
+#[cfg(windows)]
+pub(crate) use windows as implementations;
+
 #[cfg(not(windows))]
 pub(crate) mod other;
 #[cfg(windows)]
 pub(crate) mod windows;
 
 use crate::{operation::transaction::progress::TaskProgressWeight, prelude::*};
-pub(crate) use implementations::{HandleList, TaskList};
-#[cfg(not(windows))]
-pub(crate) use other as implementations;
 use std::fmt::Debug;
-#[cfg(windows)]
-pub(crate) use windows as implementations;
 
 #[async_trait]
 pub(crate) trait Task: Send + Sync + Debug {
