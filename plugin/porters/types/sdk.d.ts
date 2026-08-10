@@ -65,12 +65,12 @@ type DerivedOperation = {
 };
 
 type CustomOperation<TOperation> = {
-    readonly plan: (context: { instanceId: string }) => Promise<TOperation>;
+    readonly declare: (context: { instanceId: string }) => Promise<TOperation>;
 };
 
 type InstallDefinition<TInputs extends Partial<Inputs>> = {
     readonly inputs: TInputs;
-    plan(context: {
+    declare(context: {
         inputValue: InputValue<NoInfer<TInputs>>;
         instanceId: string;
         tasks: Task[];
@@ -86,7 +86,7 @@ type PorterDefinition<TInputs extends Partial<Inputs>> = {
 
     readonly install: {
         readonly inputs: TInputs;
-        plan(context: {
+        declare(context: {
             inputValue: InputValue<NoInfer<TInputs>>;
             instanceId: string;
             tasks: Task[];

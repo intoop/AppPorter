@@ -55,7 +55,7 @@
                 operation = result;
             }
         } catch (error) {
-            console.error("Failed to plan install:", error);
+            console.error("Failed to declare install:", error);
         }
     }
 

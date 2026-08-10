@@ -47,7 +47,7 @@ pub(crate) async fn plan_operation(
         }
     });
 
-    Ok(appporter_core::operation::plan(
+    Ok(appporter_core::operation::declare(
         porter,
         operation_type,
         input_value,

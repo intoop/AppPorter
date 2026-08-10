@@ -22,7 +22,7 @@ use rquickjs::function::This;
 use tokio::sync::{mpsc, watch};
 
 #[tracing::instrument(skip(tx_config_page), err)]
-pub async fn plan(
+pub async fn declare(
     porter: Porter,
     operation_type: Type,
     input_value: Option<InputValue>,
@@ -39,7 +39,7 @@ pub async fn plan(
             let ns = Porter::load_module(ctx.clone(), porter.script.clone()).await?;
             let porter_def: rquickjs::Object = ctx.e(ns.get("default"))?;
             let operation: rquickjs::Object = ctx.e(porter_def.get(operation_type.name()))?;
-            let plan_fn: rquickjs::Function = ctx.e(operation.get("plan"))?;
+            let plan_fn: rquickjs::Function = ctx.e(operation.get("declare"))?;
 
             let tasks: Vec<TaskList> = Vec::new();
             let args = serde_json::json!({

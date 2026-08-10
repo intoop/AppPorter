@@ -15,7 +15,7 @@ export default definePorter({
             archive: {},
         },
 
-        async plan({ inputValue, instanceId, tasks }) {
+        async declare({ inputValue, instanceId, tasks }) {
             const { getFileMetadata, extractFile, getPreferences, joinPaths } =
                 await import("porter-helpers");
 
