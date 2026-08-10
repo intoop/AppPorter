@@ -67,7 +67,6 @@
                 "uuid",
             ]
         }
-        sysinfo = "0.39.6"
         systemicons = "0.9.13"
         tempfile = "3.27.0"
         tokio = {

@@ -6,7 +6,6 @@ mod modules {
     pub mod export;
     pub mod file;
     pub mod folder;
-    pub mod size;
     pub mod validation;
 
     #[cfg(windows)]
