@@ -182,6 +182,7 @@ dependencies = [
  "tauri-specta",
  "tokio",
  "tracing",
+ "uuid",
 ]
 
 [[package]]

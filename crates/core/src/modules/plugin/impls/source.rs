@@ -61,7 +61,7 @@ export function derived() {
         let mut types = specta::TypeCollection::default();
 
         types
-            .register::<crate::plugin::config::Config>()
+            .register::<crate::config::Config>()
             .register::<Inputs>()
             .register::<crate::input::InputValue>()
             .register::<crate::preferences::Preferences>()

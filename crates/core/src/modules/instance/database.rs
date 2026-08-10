@@ -1,4 +1,7 @@
-use crate::{instance::Instance, prelude::*};
+use crate::{
+    instance::{Instance, SimpleInstance},
+    prelude::*,
+};
 use serde::de::DeserializeOwned;
 use sqlx::{
     FromRow, Row as _, query, query_as,
@@ -180,6 +183,25 @@ impl InstanceDatabase {
             .fetch_all(&self.pool)
             .await
             .unknown()
+    }
+
+    #[tracing::instrument(skip(self, simple_instance), err)]
+    pub(crate) async fn apply_simple_instance(
+        &self,
+        instance_id: Uuid,
+        simple_instance: SimpleInstance,
+    ) -> Result<()> {
+        if let Some(mut instance) = self.get(&instance_id.to_string()).await? {
+            instance.name = simple_instance.name;
+            instance.icon = simple_instance.icon;
+            instance.author = simple_instance.author;
+            instance.version = simple_instance.version;
+            instance.entry_points = simple_instance.entry_points;
+            instance.refresh();
+            self.upsert(&instance).await?;
+        }
+
+        Ok(())
     }
 
     #[tracing::instrument(skip(self), err)]

@@ -30,14 +30,13 @@ pub struct Instance {
 
 impl Instance {
     pub(crate) fn from(
-        new_instance: NewInstance,
+        instance_id: Uuid,
+        new_instance: SimpleInstance,
         porter_identifier: String,
         porter_version: String,
-        forward_tasks: Vec<TaskList>,
-        inverse_tasks: Vec<TaskList>,
     ) -> Self {
         let mut instance = Self {
-            id: Uuid::new_v4(),
+            id: instance_id,
             created_at: chrono::Utc::now().to_rfc3339(),
             updated_at: chrono::Utc::now().to_rfc3339(),
             last_checked_at: String::new(),
@@ -48,8 +47,8 @@ impl Instance {
             porter_identifier,
             porter_version,
             entry_points: new_instance.entry_points,
-            forward_tasks,
-            inverse_tasks,
+            forward_tasks: Vec::new(),
+            inverse_tasks: Vec::new(),
         };
         instance.refresh();
         instance
@@ -58,18 +57,6 @@ impl Instance {
     pub fn refresh(&mut self) {
         self.updated_at = chrono::Utc::now().to_rfc3339();
     }
-}
-
-#[derive(Debug, Default, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct NewInstance {
-    pub(crate) id: Uuid,
-    pub(crate) name: String,
-    pub(crate) icon: Option<String>,
-    pub(crate) author: Option<String>,
-    pub(crate) version: Option<String>,
-
-    pub(crate) entry_points: Vec<EntryPoint>,
 }
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
@@ -92,4 +79,16 @@ pub(crate) enum EntryPointTarget {
     },
     #[serde(rename_all = "camelCase")]
     Url { url: String },
+}
+
+#[derive(Debug, Default, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SimpleInstance {
+    pub(crate) id: Uuid,
+    pub(crate) name: String,
+    pub(crate) icon: Option<String>,
+    pub(crate) author: Option<String>,
+    pub(crate) version: Option<String>,
+
+    pub(crate) entry_points: Vec<EntryPoint>,
 }

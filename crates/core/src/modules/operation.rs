@@ -1,9 +1,10 @@
-pub mod draft;
 pub(crate) mod task;
 pub(crate) mod transaction;
 
 use crate::{
-    instance::{Instance, InstanceDatabase, NewInstance},
+    config::{ConfigPageRequest, config_page_bridge},
+    input::InputValue,
+    instance::{Instance, InstanceDatabase, SimpleInstance},
     operation::{
         task::TaskList,
         transaction::{
@@ -11,66 +12,128 @@ use crate::{
             progress::{StageProgress, TaskProgress, TotalProgress},
         },
     },
-    plugin::porter::Porter,
+    plugin::{
+        Plugin as _, Porter,
+        runtime::{JsCtxExt as _, with_runtime},
+    },
     prelude::*,
 };
-use tokio::sync::watch;
+use rquickjs::function::This;
+use tokio::sync::{mpsc, watch};
+
+#[tracing::instrument(skip(tx_config_page), err)]
+pub async fn plan(
+    porter: Porter,
+    operation_type: Type,
+    input_value: Option<InputValue>,
+    instance_id: &Uuid,
+    tx_config_page: mpsc::Sender<ConfigPageRequest>,
+) -> Result<Operation> {
+    let instance_id = instance_id.to_owned();
+
+    let result = with_runtime(|ctx| {
+        Box::pin(async move {
+            config_page_bridge(&ctx, tx_config_page)?;
+            Porter::load_api(ctx.clone()).await?;
+
+            let ns = Porter::load_module(ctx.clone(), porter.script.clone()).await?;
+            let porter_def: rquickjs::Object = ctx.e(ns.get("default"))?;
+            let operation: rquickjs::Object = ctx.e(porter_def.get(operation_type.name()))?;
+            let plan_fn: rquickjs::Function = ctx.e(operation.get("plan"))?;
+
+            let tasks: Vec<TaskList> = Vec::new();
+            let args = serde_json::json!({
+                "inputValue": input_value,
+                "instanceId": instance_id,
+                "tasks": tasks,
+            });
+            let args = rquickjs_serde::to_value(ctx.clone(), args)?;
+
+            let fn_promise: rquickjs::Promise = ctx.e(plan_fn.call((This(operation), args)))?;
+            let value = ctx.e(fn_promise.into_future().await)?;
+
+            let output: (Option<SimpleInstance>, Vec<TaskList>) =
+                rquickjs_serde::from_value(value)?;
+
+            let simple_instance = match operation_type {
+                Type::Install => {
+                    SimpleInstanceType::Install(output.0.ok_code(Error::MissingInstanceDefination)?)
+                }
+                Type::Uninstall => SimpleInstanceType::Uninstall,
+                Type::Repair | Type::Modify | Type::Update => SimpleInstanceType::Repair(output.0),
+            };
+
+            let result = Operation {
+                simple_instance,
+                porter,
+                instance_id,
+                tasks: output.1,
+            };
+
+            Ok::<Operation, Error>(result)
+        })
+    })
+    .await?;
+
+    Ok(result)
+}
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub enum Operation {
-    Install(Box<InstallOperation>),
-    Uninstall(Box<UninstallOperation>),
-    Repair(Box<RepairOperation>),
-    Modify(Box<ModifyOperation>),
-    Update(Box<UpdateOperation>),
+pub struct Operation {
+    pub(crate) simple_instance: SimpleInstanceType,
+    pub(crate) porter: Porter,
+    pub(crate) instance_id: Uuid,
+    pub(crate) tasks: Vec<TaskList>,
+}
+
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum SimpleInstanceType {
+    Install(SimpleInstance),
+    Uninstall,
+    Repair(Option<SimpleInstance>),
+    Modify(Option<SimpleInstance>),
+    Update(Option<SimpleInstance>),
 }
 
 impl Operation {
-    #[tracing::instrument(
-        skip(self, tx_total_progress, tx_stage_progress, tx_task_progress),
-        err
-    )]
+    #[tracing::instrument(skip(tx_total_progress, tx_stage_progress, tx_task_progress), err)]
     pub async fn execute(
         self,
         tx_total_progress: watch::Sender<TotalProgress>,
         tx_stage_progress: watch::Sender<StageProgress>,
         tx_task_progress: watch::Sender<TaskProgress>,
     ) -> Result<()> {
-        let tasks: Vec<TaskList> = match self {
-            Self::Install(operation) => {
-                let InstallOperation {
-                    porter,
-                    instance,
-                    tasks,
-                } = *operation;
-
+        let tasks: Vec<TaskList> = match self.simple_instance {
+            SimpleInstanceType::Install(simple_instance) => {
                 let instance = Instance::from(
-                    instance,
-                    porter.manifest.identifier,
-                    porter.manifest.version,
-                    tasks.clone(),
-                    Vec::new(), // todo
+                    self.instance_id,
+                    simple_instance,
+                    self.porter.manifest.identifier,
+                    self.porter.manifest.version,
                 );
                 InstanceDatabase::global().await?.upsert(&instance).await?;
-                tasks
+                self.tasks
             }
-            Self::Uninstall(operation) => {
-                let UninstallOperation {
-                    porter: _,
-                    instance_id,
-                    derived: _,
-                    tasks,
-                } = *operation;
+            SimpleInstanceType::Uninstall => {
                 InstanceDatabase::global()
                     .await?
-                    .remove(instance_id)
+                    .remove(self.instance_id)
                     .await?;
-                tasks
+                self.tasks
             }
-            Self::Repair(operation) => operation.tasks,
-            Self::Modify(operation) => operation.tasks,
-            Self::Update(operation) => operation.tasks,
+            SimpleInstanceType::Repair(simple_instance)
+            | SimpleInstanceType::Modify(simple_instance)
+            | SimpleInstanceType::Update(simple_instance) => {
+                if let Some(simple_instance) = simple_instance {
+                    InstanceDatabase::global()
+                        .await?
+                        .apply_simple_instance(self.instance_id, simple_instance)
+                        .await?;
+                }
+                self.tasks
+            }
         };
 
         let transaction = PlannedTransaction::new(
@@ -85,51 +148,24 @@ impl Operation {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub struct InstallOperation {
-    #[serde(skip)]
-    pub(crate) porter: Porter,
-    pub(crate) instance: NewInstance,
-    pub(crate) tasks: Vec<TaskList>,
+pub enum Type {
+    Install,
+    Uninstall,
+    Repair,
+    Modify,
+    Update,
 }
 
-#[derive(Debug, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct UninstallOperation {
-    #[serde(skip)]
-    pub(crate) porter: Porter,
-    pub(crate) instance_id: Uuid,
-    #[serde(skip)]
-    pub(crate) derived: bool,
-    pub(crate) tasks: Vec<TaskList>,
-}
-
-#[derive(Debug, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct RepairOperation {
-    #[serde(skip)]
-    pub(crate) porter: Porter,
-    pub(crate) instance_id: Uuid,
-    #[serde(skip)]
-    pub(crate) derived: bool,
-    pub(crate) tasks: Vec<TaskList>,
-}
-
-#[derive(Debug, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct ModifyOperation {
-    #[serde(skip)]
-    pub(crate) porter: Porter,
-    pub(crate) instance_id: Uuid,
-    pub(crate) tasks: Vec<TaskList>,
-}
-
-#[derive(Debug, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct UpdateOperation {
-    #[serde(skip)]
-    pub(crate) porter: Porter,
-    pub(crate) instance_id: Uuid,
-    pub(crate) tasks: Vec<TaskList>,
+impl Type {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Install => "install",
+            Self::Uninstall => "uninstall",
+            Self::Repair => "repair",
+            Self::Modify => "modify",
+            Self::Update => "update",
+        }
+    }
 }

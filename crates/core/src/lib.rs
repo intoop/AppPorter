@@ -1,6 +1,7 @@
 use specta_typescript as _;
 
 mod modules {
+    pub mod config;
     pub mod input;
     pub mod instance;
     pub mod operation;

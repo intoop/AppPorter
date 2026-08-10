@@ -14,6 +14,7 @@ pub enum Error {
     ProgressStateUnavailable,
     ShortcutPathUnavailable,
     ConfigFnUnavailable,
+    MissingInstanceDefination,
 }
 
 impl_error_code!(Error);
@@ -31,6 +32,7 @@ impl_from_unknown!(
     std::num::TryFromIntError,
     std::time::SystemTimeError,
     tokio::task::JoinError,
+    uuid::Error,
 );
 
 pub(crate) type Result<T> = result::Result<T, Error>;

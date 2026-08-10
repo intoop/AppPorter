@@ -8,13 +8,7 @@ use crate::prelude::*;
 #[allow(unused_parens)]
 #[command(async)]
 #[specta]
-fn export_types(
-    _types: (
-        appporter_core::plugin::Config,
-        appporter_core::operation::draft::ConfigPagePayload,
-    ),
-) {
-}
+fn export_types(_types: ()) {}
 
 macro_rules! universal_commands {
     ($($platform_command:ident $(:: $platform_command_segment:ident)*),* $(,)?) => {
@@ -23,8 +17,7 @@ macro_rules! universal_commands {
             .commands(tauri_specta::collect_commands!(
                 export_types,
                 core::instance::init_instance_database,
-                core::draft::draft_config,
-                core::draft::plan_operation,
+                core::operation::plan_operation,
                 core::input::get_input_value,
                 core::input::get_matching_porters,
                 core::porter::index_porters,

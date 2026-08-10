@@ -1,9 +1,7 @@
 pub(crate) use api::{api_specta, js_api_rqjs};
-pub use config::{Config, ConfigValue};
 pub use impls::{porter, porter::Porter, source, source::Source};
 
 pub(crate) mod api;
-pub(crate) mod config;
 pub(crate) mod runtime;
 pub(crate) mod impls {
     pub mod porter;

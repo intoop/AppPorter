@@ -66,10 +66,10 @@ export function derived() {
 
         types
             .register::<crate::operation::task::TaskList>()
-            .register::<crate::plugin::config::Config>()
+            .register::<crate::config::Config>()
             .register::<Inputs>()
             .register::<crate::input::InputValue>()
-            .register::<crate::instance::NewInstance>()
+            .register::<crate::instance::SimpleInstance>()
             .register::<crate::operation::Operation>()
             .register::<crate::preferences::Preferences>()
             .register::<serde_json::Value>();
