@@ -25,7 +25,7 @@ pub(crate) trait TaskEnum: Send + Sync + Debug {
     async fn prepare(self) -> Result<HandleList>;
 }
 
-macro_rules! impl_task_list {
+macro_rules! impl_task_enum {
     ($category_list:ident { $($variant:ident),+ $(,)? }) => {
         use crate::operation::task::Task as _;
 
@@ -59,7 +59,7 @@ macro_rules! impl_task_list {
         }
     };
 }
-use impl_task_list;
+use impl_task_enum;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub(crate) struct NoopTask;
@@ -93,7 +93,7 @@ pub(crate) trait HandleEnum: Send + Sync + Debug {
     async fn commit(self) -> Result<()>;
 }
 
-macro_rules! impl_handle_list {
+macro_rules! impl_handle_enum {
     ($handle_enum:ident { $($variant:ident),+ $(,)? }) => {
         use crate::operation::task::Handle as _;
 
@@ -108,7 +108,7 @@ macro_rules! impl_handle_list {
         }
     };
 }
-use impl_handle_list;
+use impl_handle_enum;
 
 #[derive(Debug)]
 pub(crate) struct NoopHandle;

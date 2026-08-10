@@ -6,7 +6,7 @@ pub(crate) mod registry;
 pub(crate) mod shortcut;
 
 use crate::{
-    operation::task::{NoopHandle, NoopTask, impl_handle_list, impl_task_list},
+    operation::task::{NoopHandle, NoopTask, impl_handle_enum, impl_task_enum},
     prelude::*,
 };
 
@@ -62,7 +62,7 @@ pub(crate) enum TaskList {
     ShortcutDeleteInverse(shortcut::DeleteInverse),
 }
 
-impl_task_list!(TaskList {
+impl_task_enum!(TaskList {
     Noop,
     ArchiveExtract,
     ArchiveExtractInverse,
@@ -115,7 +115,7 @@ pub(crate) enum HandleList {
     ShortcutDeleteInverse(Box<shortcut::DeleteInverseHandle>),
 }
 
-impl_handle_list!(HandleList {
+impl_handle_enum!(HandleList {
     Noop,
     ArchiveExtract,
     ArchiveExtractInverse,
