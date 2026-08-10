@@ -24,7 +24,7 @@ use tokio::sync::{mpsc, watch};
 #[tracing::instrument(skip(tx_config_page), err)]
 pub async fn declare(
     porter: Porter,
-    operation_type: Type,
+    operation_kind: Kind,
     input_value: Option<InputValue>,
     instance_id: &Uuid,
     tx_config_page: mpsc::Sender<ConfigPageRequest>,
@@ -38,7 +38,7 @@ pub async fn declare(
 
             let ns = Porter::load_module(ctx.clone(), porter.script.clone()).await?;
             let porter_def: rquickjs::Object = ctx.e(ns.get("default"))?;
-            let operation: rquickjs::Object = ctx.e(porter_def.get(operation_type.name()))?;
+            let operation: rquickjs::Object = ctx.e(porter_def.get(operation_kind.name()))?;
             let plan_fn: rquickjs::Function = ctx.e(operation.get("declare"))?;
 
             let tasks: Vec<TaskList> = Vec::new();
@@ -55,12 +55,12 @@ pub async fn declare(
             let output: (Option<SimpleInstance>, Vec<TaskList>) =
                 rquickjs_serde::from_value(value)?;
 
-            let simple_instance = match operation_type {
-                Type::Install => {
+            let simple_instance = match operation_kind {
+                Kind::Install => {
                     SimpleInstanceType::Install(output.0.ok_code(Error::MissingInstanceDefination)?)
                 }
-                Type::Uninstall => SimpleInstanceType::Uninstall,
-                Type::Repair | Type::Modify | Type::Update => SimpleInstanceType::Repair(output.0),
+                Kind::Uninstall => SimpleInstanceType::Uninstall,
+                Kind::Repair | Kind::Modify | Kind::Update => SimpleInstanceType::Repair(output.0),
             };
 
             let result = Operation {
@@ -150,7 +150,7 @@ impl Operation {
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub enum Type {
+pub enum Kind {
     Install,
     Uninstall,
     Repair,
@@ -158,7 +158,7 @@ pub enum Type {
     Update,
 }
 
-impl Type {
+impl Kind {
     fn name(self) -> &'static str {
         match self {
             Self::Install => "install",

@@ -1,17 +1,17 @@
 use crate::prelude::*;
 use appporter_core::{
     input::InputValue,
-    operation::{Operation, Type},
+    operation::{Kind, Operation},
     plugin::Porter,
 };
 use tauri::Listener as _;
 
 #[command(async)]
 #[specta]
-#[tracing::instrument(skip(porter,operation_type,input_value,instance_id), err, fields(trace_id = next_trace_id()))]
+#[tracing::instrument(skip(porter,operation_kind,input_value,instance_id), err, fields(trace_id = next_trace_id()))]
 pub(crate) async fn plan_operation(
     porter: Porter,
-    operation_type: Type,
+    operation_kind: Kind,
     input_value: Option<InputValue>,
     instance_id: String,
     app_handle: AppHandle,
@@ -49,7 +49,7 @@ pub(crate) async fn plan_operation(
 
     Ok(appporter_core::operation::declare(
         porter,
-        operation_type,
+        operation_kind,
         input_value,
         &uuid::Uuid::try_parse(&instance_id).map_err(appporter_core::error::Error::from)?,
         tx,
