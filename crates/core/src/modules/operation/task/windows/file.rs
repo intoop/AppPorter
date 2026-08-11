@@ -5,7 +5,7 @@ use crate::{
     },
     prelude::*,
 };
-use appporter_utils::{file, folder};
+use appporter_utils::{dir, file};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -84,7 +84,7 @@ impl Task for CopyInverse {
 
     async fn prepare(self) -> Result<HandleList> {
         let backup = if self.to_existed_before {
-            folder::delete(&self.to)?
+            dir::delete(&self.to)?
         } else {
             None
         };
@@ -98,7 +98,7 @@ impl Task for CopyInverse {
 #[derive(Debug)]
 pub(crate) struct CopyInverseHandle {
     to: PathBuf,
-    backup: Option<folder::DeleteHandle>,
+    backup: Option<dir::DeleteHandle>,
 }
 #[async_trait]
 impl Handle for CopyInverseHandle {

@@ -5,7 +5,7 @@ use crate::{
     },
     prelude::*,
 };
-use appporter_utils::folder;
+use appporter_utils::dir;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -36,7 +36,7 @@ impl Task for Copy {
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        let handle = folder::copy(
+        let handle = dir::copy(
             &self.from,
             &self.to,
             &optional_watch::Sender::from(progress::PROGRESS.get_sender()?),
@@ -48,7 +48,7 @@ impl Task for Copy {
 
 #[derive(Debug)]
 pub(crate) struct CopyHandle {
-    handle: folder::CopyHandle,
+    handle: dir::CopyHandle,
 }
 #[async_trait]
 impl Handle for CopyHandle {
@@ -79,7 +79,7 @@ impl Task for CopyInverse {
 
     async fn prepare(self) -> Result<HandleList> {
         let backup = if self.to_existed_before {
-            folder::delete(&self.to)?
+            dir::delete(&self.to)?
         } else {
             None
         };
@@ -93,7 +93,7 @@ impl Task for CopyInverse {
 #[derive(Debug)]
 pub(crate) struct CopyInverseHandle {
     to: PathBuf,
-    backup: Option<folder::DeleteHandle>,
+    backup: Option<dir::DeleteHandle>,
 }
 #[async_trait]
 impl Handle for CopyInverseHandle {
@@ -154,7 +154,7 @@ impl Task for Move {
     }
 
     async fn prepare(self) -> Result<HandleList> {
-        let handle = folder::r#move(
+        let handle = dir::r#move(
             &self.from,
             &self.to,
             &optional_watch::Sender::from(progress::PROGRESS.get_sender()?),
@@ -166,7 +166,7 @@ impl Task for Move {
 
 #[derive(Debug)]
 pub(crate) struct MoveHandle {
-    handle: folder::MoveHandle,
+    handle: dir::MoveHandle,
 }
 #[async_trait]
 impl Handle for MoveHandle {
@@ -198,7 +198,7 @@ impl Task for MoveInverse {
 
     async fn prepare(self) -> Result<HandleList> {
         let backup = if self.to_existed_before {
-            folder::delete(&self.to)?
+            dir::delete(&self.to)?
         } else {
             None
         };
@@ -214,7 +214,7 @@ impl Task for MoveInverse {
 pub(crate) struct MoveInverseHandle {
     from: PathBuf,
     to: PathBuf,
-    backup: Option<folder::DeleteHandle>,
+    backup: Option<dir::DeleteHandle>,
 }
 #[async_trait]
 impl Handle for MoveInverseHandle {
@@ -259,14 +259,14 @@ impl Task for Delete {
 
     async fn prepare(self) -> Result<HandleList> {
         let path_c = self.path.clone();
-        let handle = tokio::task::spawn_blocking(move || folder::delete(&path_c)).await??;
+        let handle = tokio::task::spawn_blocking(move || dir::delete(&path_c)).await??;
         Ok(HandleList::DirDelete(Box::from(DeleteHandle { handle })))
     }
 }
 
 #[derive(Debug)]
 pub(crate) struct DeleteHandle {
-    handle: Option<folder::DeleteHandle>,
+    handle: Option<dir::DeleteHandle>,
 }
 #[async_trait]
 impl Handle for DeleteHandle {
@@ -299,7 +299,7 @@ impl Task for DeleteInverse {
 
     async fn prepare(self) -> Result<HandleList> {
         let backup = if self.path_existed_before {
-            folder::delete(&self.path)?
+            dir::delete(&self.path)?
         } else {
             None
         };
@@ -311,7 +311,7 @@ impl Task for DeleteInverse {
 
 #[derive(Debug)]
 pub(crate) struct DeleteInverseHandle {
-    backup: Option<folder::DeleteHandle>,
+    backup: Option<dir::DeleteHandle>,
 }
 #[async_trait]
 impl Handle for DeleteInverseHandle {
