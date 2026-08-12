@@ -11,21 +11,23 @@ pub(crate) struct ResPath {
     pub rel: RelPath,
 }
 
+impl ResPath {
+    pub(crate) fn open(&self) -> Option<windows_registry::Key> {
+        self.hive.resolve().open(self.rel.0.join(r"\")).ok()
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Hive {
     Hkcu,
     Hklm,
-    Hkcr,
-    Hku,
 }
 impl Hive {
     fn resolve(&self) -> &windows_registry::Key {
         match self {
             Self::Hkcu => windows_registry::CURRENT_USER,
             Self::Hklm => windows_registry::LOCAL_MACHINE,
-            Self::Hkcr => windows_registry::CLASSES_ROOT,
-            Self::Hku => windows_registry::USERS,
         }
     }
 }

@@ -29,9 +29,8 @@ impl Kind for Dir {
         for file in self.tracked {
             match file.detect().await? {
                 ExistingStates::Unchanged => {}
-                ExistingStates::Modified => modified = true,
-                ExistingStates::Broken | ExistingStates::Missing => {
-                    return Ok(ExistingStates::Broken);
+                ExistingStates::Broken | ExistingStates::Missing | ExistingStates::Modified => {
+                    modified = true;
                 }
             }
         }

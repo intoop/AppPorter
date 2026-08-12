@@ -1,7 +1,7 @@
 pub(crate) mod env_var;
 pub(crate) mod fs;
 pub(crate) mod path_shim;
-pub(crate) mod registry;
+pub(crate) mod reg;
 
 use crate::{prelude::*, resource::impl_resource_enum};
 
