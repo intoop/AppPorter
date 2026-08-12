@@ -15,7 +15,7 @@ pub(crate) struct PathShim {
 #[async_trait]
 impl Kind for PathShim {
     async fn detect(self) -> Result<ExistingStates> {
-        Ok(todo!())
+        todo!()
     }
 
     async fn to_expected(
