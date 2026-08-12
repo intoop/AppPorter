@@ -24,6 +24,14 @@ pub(crate) trait Kind: Send + Sync + Debug {
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+pub(crate) enum Ownership {
+    Full,
+    External,
+    Dependency,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) enum ExistingStates {
     Unchanged,
     Modified,
@@ -41,33 +49,43 @@ pub(crate) enum ExpectedStates {
 }
 
 #[async_trait]
-pub(crate) trait ResourceEnum: Send + Sync + Debug {
-    async fn detect(self) -> Result<TaskList>;
+pub(crate) trait Enum: Send + Sync + Debug {
+    async fn detect(self) -> Result<ExistingStates>;
+    async fn to_expected(
+        self,
+        existing_states: ExistingStates,
+        expected_states: ExpectedStates,
+    ) -> Result<TaskList>;
 }
 
 macro_rules! impl_resource_enum {
     ($category_list:ident { $($variant:ident),+ $(,)? }) => {
-        use crate::resource::Resource as _;
+        use crate::resource::Kind as _;
 
-        impl crate::resource::ResourceEnum for $category_list {
-           #[tracing::instrument(skip(self), err)]
-           async fn detect(
+        #[async_trait]
+        impl crate::resource::Enum for $category_list {
+            #[tracing::instrument(skip(self), err)]
+            async fn detect(
                 self,
-            ) -> crate::prelude::Result<crate::resource::ResourceEnum>
+            ) -> crate::prelude::Result<crate::resource::ExistingStates>
             {
                 match self {
                     $(Self::$variant(category) => category.detect().await,)+
                 }
             }
+
+            #[tracing::instrument(skip(self), err)]
+            async fn to_expected(
+                 self,
+                 existing_states: crate::resource::ExistingStates,
+                 expected_states: crate::resource::ExpectedStates,
+             ) -> crate::prelude::Result<crate::operation::task::TaskList>
+             {
+                 match self {
+                     $(Self::$variant(category) => category.to_expected(existing_states, expected_states).await,)+
+                 }
+             }
         }
     };
 }
 use impl_resource_enum;
-
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum Ownership {
-    Full,
-    External,
-    Dependency,
-}
