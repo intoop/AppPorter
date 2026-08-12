@@ -1,9 +1,7 @@
-pub(crate) mod archive;
-pub(crate) mod dir;
-pub(crate) mod file;
+pub(crate) mod env_var;
+pub(crate) mod fs;
 pub(crate) mod path_shim;
 pub(crate) mod registry;
-pub(crate) mod shortcut;
 
 use crate::{prelude::*, resource::impl_resource_enum};
 
@@ -12,4 +10,4 @@ use crate::{prelude::*, resource::impl_resource_enum};
 #[serde(rename_all = "camelCase")]
 pub(crate) enum ResourceList {}
 
-impl_resource_enum!(ResourceList {});
+//impl_resource_enum!(ResourceList {});

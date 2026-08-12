@@ -7,6 +7,7 @@ mod modules {
     pub mod operation;
     pub mod plugin;
     pub mod preferences;
+    pub mod resource;
 }
 pub mod error;
 pub(crate) mod prelude;

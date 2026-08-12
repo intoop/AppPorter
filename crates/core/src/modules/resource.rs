@@ -9,9 +9,35 @@ pub(crate) mod other;
 #[cfg(windows)]
 pub(crate) mod windows;
 
+use crate::{operation::task::TaskList, prelude::*};
+use std::fmt::Debug;
+
 #[async_trait]
-pub(crate) trait Resource: Send + Sync + Debug {
-    async fn detect(self) -> Result<TaskList>;
+pub(crate) trait Kind: Send + Sync + Debug {
+    async fn detect(self) -> Result<ExistingStates>;
+    async fn to_expected(
+        self,
+        existing_states: ExistingStates,
+        expected_states: ExpectedStates,
+    ) -> Result<TaskList>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum ExistingStates {
+    Unchanged,
+    Modified,
+    Broken,
+    Missing,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum ExpectedStates {
+    Exact,
+    Functional,
+    Exist,
+    Deleted,
 }
 
 #[async_trait]
@@ -23,7 +49,6 @@ macro_rules! impl_resource_enum {
     ($category_list:ident { $($variant:ident),+ $(,)? }) => {
         use crate::resource::Resource as _;
 
-        #[async_trait]
         impl crate::resource::ResourceEnum for $category_list {
            #[tracing::instrument(skip(self), err)]
            async fn detect(
@@ -38,3 +63,11 @@ macro_rules! impl_resource_enum {
     };
 }
 use impl_resource_enum;
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum Ownership {
+    Full,
+    External,
+    Dependency,
+}
