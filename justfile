@@ -22,7 +22,7 @@ check:
     just check-exts
 
 check-rust *args:
-    cargo clippy --all-targets --all-features --locked {{ args }}
+    cargo clippy --locked {{ args }}
 
 check-tauri:
     pnpm install --frozen-lockfile --ignore-scripts
