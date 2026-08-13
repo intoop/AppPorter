@@ -3,5 +3,5 @@ pub(crate) use crate::{
     error::{CommandResult, next_trace_id},
 };
 pub(crate) use specta::specta;
-pub(crate) use std::path::{Path, PathBuf};
+pub(crate) use std::path::Path;
 pub(crate) use tauri::{AppHandle, Emitter, command};

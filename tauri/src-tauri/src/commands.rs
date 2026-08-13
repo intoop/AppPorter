@@ -24,9 +24,6 @@ macro_rules! universal_commands {
                 app::exit,
                 app::read_settings,
                 app::save_settings,
-                utils::check_url,
-                utils::download_from_url,
-                utils::is_file,
                 $($platform_command $(:: $platform_command_segment)*,)*
             ))
     };
