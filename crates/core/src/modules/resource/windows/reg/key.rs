@@ -24,7 +24,7 @@ impl Kind for Key {
         let mut modified = false;
         for value in self.tracked {
             match value.detect().await? {
-                ExistingStates::Unchanged => {}
+                ExistingStates::Exact => {}
                 ExistingStates::Broken | ExistingStates::Missing | ExistingStates::Modified => {
                     modified = true;
                 }
@@ -34,7 +34,7 @@ impl Kind for Key {
         Ok(if modified {
             ExistingStates::Modified
         } else {
-            ExistingStates::Unchanged
+            ExistingStates::Exact
         })
     }
 

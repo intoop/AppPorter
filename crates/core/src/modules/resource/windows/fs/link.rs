@@ -35,10 +35,10 @@ impl Kind for Link {
                     return Ok(ExistingStates::Broken);
                 }
                 let Ok(resolved) = tokio::fs::canonicalize(&path).await else {
-                    return Ok(ExistingStates::Unchanged);
+                    return Ok(ExistingStates::Exact);
                 };
                 if tokio::fs::canonicalize(&target).await.ok() == Some(resolved) {
-                    Ok(ExistingStates::Unchanged)
+                    Ok(ExistingStates::Exact)
                 } else {
                     Ok(ExistingStates::Modified)
                 }
@@ -49,7 +49,7 @@ impl Kind for Link {
                 }
                 match same_file::is_same_file(&path, &target) {
                     Ok(false) => Ok(ExistingStates::Modified),
-                    _ => Ok(ExistingStates::Unchanged),
+                    _ => Ok(ExistingStates::Exact),
                 }
             }
         }

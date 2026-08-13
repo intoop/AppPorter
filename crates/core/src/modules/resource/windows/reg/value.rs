@@ -60,7 +60,7 @@ impl Kind for Value {
         match self.tracked {
             Tracked::Hash(hash) => {
                 if blake3::hash(&value).to_hex().as_str() == hash {
-                    Ok(ExistingStates::Unchanged)
+                    Ok(ExistingStates::Exact)
                 } else {
                     Ok(ExistingStates::Modified)
                 }

@@ -28,7 +28,7 @@ impl Kind for Dir {
         let mut modified = false;
         for file in self.tracked {
             match file.detect().await? {
-                ExistingStates::Unchanged => {}
+                ExistingStates::Exact => {}
                 ExistingStates::Broken | ExistingStates::Missing | ExistingStates::Modified => {
                     modified = true;
                 }
@@ -38,7 +38,7 @@ impl Kind for Dir {
         Ok(if modified {
             ExistingStates::Modified
         } else {
-            ExistingStates::Unchanged
+            ExistingStates::Exact
         })
     }
 

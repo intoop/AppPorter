@@ -48,8 +48,9 @@ impl Kind for EnvVar {
     async fn detect(self) -> Result<ExistingStates> {
         let key = match self.scope {
             Scope::User => CURRENT_USER.open("Environment"),
-            Scope::Machine => LOCAL_MACHINE
-                .open(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
+            Scope::Machine => {
+                LOCAL_MACHINE.open(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
+            }
         };
         let Ok(key) = key else {
             return Ok(ExistingStates::Missing);
@@ -61,7 +62,7 @@ impl Kind for EnvVar {
         Ok(match self.mode {
             Mode::Scalar { value, .. } => {
                 if current == value {
-                    ExistingStates::Unchanged
+                    ExistingStates::Exact
                 } else {
                     ExistingStates::Modified
                 }
@@ -94,7 +95,7 @@ impl Kind for EnvVar {
                 };
 
                 if placed {
-                    ExistingStates::Unchanged
+                    ExistingStates::Exact
                 } else {
                     ExistingStates::Modified
                 }

@@ -37,7 +37,7 @@ impl Kind for File {
             Tracked::Hash(hash) => {
                 let content = tokio::fs::read(&path).await?;
                 if blake3::hash(&content).to_hex().as_str() == hash {
-                    Ok(ExistingStates::Unchanged)
+                    Ok(ExistingStates::Exact)
                 } else {
                     Ok(ExistingStates::Modified)
                 }
