@@ -29,13 +29,13 @@ impl Kind for Extract {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Task> {
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
         if self.destination_path.exists() {
-            Ok(Task::Noop(crate::task::NoopTask))
+            Ok(None)
         } else {
-            Ok(Task::FsDirDelete(fs::dir::Delete {
+            Ok(Some(Task::FsDirDelete(fs::dir::Delete {
                 path: self.destination_path,
-            }))
+            })))
         }
     }
 

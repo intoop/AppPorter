@@ -15,14 +15,14 @@ use std::fmt::Debug;
 #[async_trait]
 pub(crate) trait Kind: Send + Sync + Debug {
     fn progress_weight(&self) -> TaskProgressWeight;
-    async fn get_rollback_task(self) -> Result<Task>;
+    async fn get_rollback_task(self) -> Result<Option<Task>>;
     async fn prepare(self) -> Result<Handle>;
 }
 
 #[async_trait]
 pub(crate) trait Enum: Send + Sync + Debug {
     fn progress_weight(&self) -> TaskProgressWeight;
-    async fn get_rollback_task(self) -> Result<Task>;
+    async fn get_rollback_task(self) -> Result<Option<Task>>;
     async fn prepare(self) -> Result<Handle>;
 }
 
@@ -41,7 +41,7 @@ macro_rules! impl_enum {
            #[tracing::instrument(skip(self), err)]
            async fn get_rollback_task(
                 self,
-            ) -> crate::prelude::Result<crate::task::Task>
+            ) -> crate::prelude::Result<Option<crate::task::Task>>
             {
                 match self {
                     $(Self::$variant(category) => category.get_rollback_task().await,)+
@@ -61,28 +61,6 @@ macro_rules! impl_enum {
     };
 }
 use impl_enum;
-
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-pub(crate) struct NoopTask;
-
-#[async_trait]
-impl Kind for NoopTask {
-    fn progress_weight(&self) -> TaskProgressWeight {
-        TaskProgressWeight {
-            get_rollback_task: 0.0,
-            prepare: 0.0,
-            execute: 0.0,
-        }
-    }
-
-    async fn get_rollback_task(self) -> Result<Task> {
-        Ok(Task::Noop(Self))
-    }
-
-    async fn prepare(self) -> Result<Handle> {
-        Ok(Handle::Noop(Box::from(NoopHandle)))
-    }
-}
 
 #[async_trait]
 pub(crate) trait HandleKind: Send + Sync + Debug {
@@ -110,13 +88,3 @@ macro_rules! impl_handle_enum {
     };
 }
 use impl_handle_enum;
-
-#[derive(Debug)]
-pub(crate) struct NoopHandle;
-
-#[async_trait]
-impl HandleKind for NoopHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        Ok(())
-    }
-}

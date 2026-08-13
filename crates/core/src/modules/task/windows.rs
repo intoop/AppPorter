@@ -6,14 +6,12 @@ pub(crate) mod shortcut;
 
 use crate::{
     prelude::*,
-    task::{NoopHandle, NoopTask, impl_enum, impl_handle_enum},
+    task::{impl_enum, impl_handle_enum},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Task {
-    #[serde(skip)]
-    Noop(NoopTask),
     ArchiveExtract(archive::Extract),
     FsDirCopy(fs::dir::Copy),
     FsDirMove(fs::dir::Move),
@@ -28,7 +26,6 @@ pub(crate) enum Task {
 }
 
 impl_enum!(Task {
-    Noop,
     ArchiveExtract,
     FsDirCopy,
     FsDirMove,
@@ -44,7 +41,6 @@ impl_enum!(Task {
 
 #[derive(Debug)]
 pub(crate) enum Handle {
-    Noop(Box<NoopHandle>),
     ArchiveExtract(Box<archive::ExtractHandle>),
     FsDirCopy(Box<fs::dir::CopyHandle>),
     FsDirMove(Box<fs::dir::MoveHandle>),
@@ -59,7 +55,6 @@ pub(crate) enum Handle {
 }
 
 impl_handle_enum!(Handle {
-    Noop,
     ArchiveExtract,
     FsDirCopy,
     FsDirMove,

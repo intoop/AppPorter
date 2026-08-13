@@ -24,15 +24,15 @@ impl Kind for Copy {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Task> {
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
         if self.to.exists() {
             let backup = take_backup(&self.to)?;
-            Ok(Task::FsDirMove(Move {
+            Ok(Some(Task::FsDirMove(Move {
                 from: backup,
                 to: self.to,
-            }))
+            })))
         } else {
-            Ok(Task::FsDirDelete(Delete { path: self.to }))
+            Ok(Some(Task::FsDirDelete(Delete { path: self.to })))
         }
     }
 
@@ -130,11 +130,11 @@ impl Kind for Move {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Task> {
-        Ok(Task::FsDirMove(Self {
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
+        Ok(Some(Task::FsDirMove(Self {
             from: self.to,
             to: self.from,
-        }))
+        })))
     }
 
     async fn prepare(self) -> Result<Handle> {
@@ -239,15 +239,15 @@ impl Kind for Delete {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Task> {
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
         if self.path.exists() {
             let backup = take_backup(&self.path)?;
-            Ok(Task::FsDirMove(Move {
+            Ok(Some(Task::FsDirMove(Move {
                 from: backup,
                 to: self.path,
-            }))
+            })))
         } else {
-            Ok(Task::Noop(crate::task::NoopTask))
+            Ok(None)
         }
     }
 

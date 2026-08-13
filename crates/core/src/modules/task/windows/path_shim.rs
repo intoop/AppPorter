@@ -27,7 +27,7 @@ impl Kind for Add {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Task> {
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
         let path_shim_path = self.main_library_path.join("path_shim");
         let path_shim_path = match self.scope {
             Scope::CurrentUser => path_shim_path.join("user"),
@@ -39,19 +39,19 @@ impl Kind for Add {
 
         if shim_config_path.exists() {
             let target_path_str = tokio::fs::read_to_string(&shim_config_path).await?;
-            Ok(Task::PathShimAdd(Self {
+            Ok(Some(Task::PathShimAdd(Self {
                 scope: self.scope,
                 main_library_path: self.main_library_path,
                 name: self.name,
                 target_path: PathBuf::from(target_path_str),
                 is_gui: false,
-            }))
+            })))
         } else {
-            Ok(Task::PathShimDelete(Delete {
+            Ok(Some(Task::PathShimDelete(Delete {
                 scope: self.scope,
                 main_library_path: self.main_library_path,
                 name: self.name,
-            }))
+            })))
         }
     }
 
@@ -170,7 +170,7 @@ impl Kind for Delete {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Task> {
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
         let path_shim_path = self.main_library_path.join("path_shim");
         let path_shim_path = match self.scope {
             Scope::CurrentUser => path_shim_path.join("user"),
@@ -182,15 +182,15 @@ impl Kind for Delete {
 
         if shim_config_path.exists() {
             let target_path_str = tokio::fs::read_to_string(&shim_config_path).await?;
-            Ok(Task::PathShimAdd(Add {
+            Ok(Some(Task::PathShimAdd(Add {
                 scope: self.scope,
                 main_library_path: self.main_library_path,
                 name: self.name,
                 target_path: PathBuf::from(target_path_str),
                 is_gui: false,
-            }))
+            })))
         } else {
-            Ok(Task::Noop(crate::task::NoopTask))
+            Ok(None)
         }
     }
 

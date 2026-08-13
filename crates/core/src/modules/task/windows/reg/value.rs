@@ -69,11 +69,11 @@ impl Kind for Create {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Task> {
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
         let Some(key) = self.key_path.open() else {
-            return Ok(Task::RegValueRemove(Remove {
+            return Ok(Some(Task::RegValueRemove(Remove {
                 key_path: self.key_path,
-            }));
+            })));
         };
 
         let mut old_values = Vec::new();
@@ -83,10 +83,10 @@ impl Kind for Create {
             }
         }
 
-        Ok(Task::RegValueCreate(Self {
+        Ok(Some(Task::RegValueCreate(Self {
             key_path: self.key_path,
             value: old_values,
-        }))
+        })))
     }
 
     async fn prepare(self) -> Result<Handle> {
@@ -129,9 +129,9 @@ impl Kind for Remove {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Task> {
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
         let Some(key) = self.key_path.open() else {
-            return Ok(Task::Noop(crate::task::NoopTask));
+            return Ok(None);
         };
 
         let mut old_values = Vec::new();
@@ -143,10 +143,10 @@ impl Kind for Remove {
             }
         }
 
-        Ok(Task::RegValueCreate(Create {
+        Ok(Some(Task::RegValueCreate(Create {
             key_path: self.key_path,
             value: old_values,
-        }))
+        })))
     }
 
     async fn prepare(self) -> Result<Handle> {

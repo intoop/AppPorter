@@ -61,7 +61,9 @@ impl PlannedTransaction {
         }));
         for (index, task) in self.tasks.clone().into_iter().enumerate() {
             PROGRESS.set_index(index, 0.0, task.progress_weight().get_rollback_task);
-            rollback_tasks.push(task.clone().get_rollback_task().await?);
+            if let Some(task) = task.clone().get_rollback_task().await? {
+                rollback_tasks.push(task);
+            }
             PROGRESS.set_index(index, 100.0, task.progress_weight().get_rollback_task);
         }
 

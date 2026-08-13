@@ -21,15 +21,15 @@ impl Kind for Copy {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Task> {
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
         if self.to.exists() {
             let backup = dir::take_backup(&self.to)?;
-            Ok(Task::FsFileCopy(Self {
+            Ok(Some(Task::FsFileCopy(Self {
                 from: backup,
                 to: self.to,
-            }))
+            })))
         } else {
-            Ok(Task::FsDirDelete(dir::Delete { path: self.to }))
+            Ok(Some(Task::FsDirDelete(dir::Delete { path: self.to })))
         }
     }
 

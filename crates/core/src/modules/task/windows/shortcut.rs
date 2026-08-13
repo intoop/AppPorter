@@ -62,7 +62,7 @@ impl Kind for Create {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Task> {
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
         let path = self
             .shortcut_dir_path
             .resolve()
@@ -71,15 +71,15 @@ impl Kind for Create {
 
         if path.exists() {
             let backup = dir::take_backup(&path)?;
-            Ok(Task::FsFileCopy(fs::file::Copy {
+            Ok(Some(Task::FsFileCopy(fs::file::Copy {
                 from: backup,
                 to: path,
-            }))
+            })))
         } else {
-            Ok(Task::ShortcutDelete(Delete {
+            Ok(Some(Task::ShortcutDelete(Delete {
                 shortcut_path: self.shortcut_dir_path,
                 shortcut_name: self.shortcut_name,
-            }))
+            })))
         }
     }
 
@@ -157,7 +157,7 @@ impl Kind for Delete {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Task> {
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
         let path = self
             .shortcut_path
             .resolve()
@@ -166,12 +166,12 @@ impl Kind for Delete {
 
         if path.exists() {
             let backup = dir::take_backup(&path)?;
-            Ok(Task::FsFileCopy(fs::file::Copy {
+            Ok(Some(Task::FsFileCopy(fs::file::Copy {
                 from: backup,
                 to: path,
-            }))
+            })))
         } else {
-            Ok(Task::Noop(crate::task::NoopTask))
+            Ok(None)
         }
     }
 
