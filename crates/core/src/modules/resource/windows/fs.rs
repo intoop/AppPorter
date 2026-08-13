@@ -1,7 +1,6 @@
 pub(crate) mod dir;
 pub(crate) mod file;
 pub(crate) mod link;
-pub(crate) mod part;
 
 use crate::prelude::*;
 use std::{fmt::Debug, path::PathBuf};

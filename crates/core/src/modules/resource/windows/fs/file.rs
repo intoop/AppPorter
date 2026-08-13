@@ -1,10 +1,7 @@
 use crate::{
     operation::task::TaskList,
     prelude::*,
-    resource::{
-        ExistingStates, ExpectedStates, Kind,
-        windows::fs::{ResPath, part::Part},
-    },
+    resource::{ExistingStates, ExpectedStates, Kind, windows::fs::ResPath},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -14,12 +11,10 @@ pub(crate) struct File {
     tracked: Tracked,
 }
 
-// todo
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Tracked {
     Hash(String),
-    Parts(Vec<Part>),
 }
 
 #[async_trait]
@@ -42,7 +37,6 @@ impl Kind for File {
                     Ok(ExistingStates::Modified)
                 }
             }
-            Tracked::Parts(_) => todo!(),
         }
     }
 

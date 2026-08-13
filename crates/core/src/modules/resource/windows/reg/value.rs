@@ -1,10 +1,7 @@
 use crate::{
     operation::task::TaskList,
     prelude::*,
-    resource::{
-        ExistingStates, ExpectedStates, Kind,
-        windows::reg::{ResPath, part::Part},
-    },
+    resource::{ExistingStates, ExpectedStates, Kind, windows::reg::ResPath},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -27,12 +24,10 @@ pub(crate) enum Type {
     Binary(Vec<u8>),
 }
 
-// todo
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Tracked {
     Hash(String),
-    Parts(Vec<Part>),
 }
 
 #[async_trait]
@@ -65,7 +60,6 @@ impl Kind for Value {
                     Ok(ExistingStates::Modified)
                 }
             }
-            Tracked::Parts(_) => todo!(),
         }
     }
 

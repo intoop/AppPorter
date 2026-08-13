@@ -16,7 +16,6 @@ pub(crate) struct Link {
 #[serde(rename_all = "camelCase")]
 pub(crate) enum LinkType {
     Symlink,
-    Hardlink,
     Junction,
 }
 
@@ -41,15 +40,6 @@ impl Kind for Link {
                     Ok(ExistingStates::Exact)
                 } else {
                     Ok(ExistingStates::Modified)
-                }
-            }
-            LinkType::Hardlink => {
-                if !metadata.is_file() {
-                    return Ok(ExistingStates::Broken);
-                }
-                match same_file::is_same_file(&path, &target) {
-                    Ok(false) => Ok(ExistingStates::Modified),
-                    _ => Ok(ExistingStates::Exact),
                 }
             }
         }
