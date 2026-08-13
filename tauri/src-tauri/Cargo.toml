@@ -15,12 +15,10 @@
     appporter-utils = { workspace = true }
 
     serde = { workspace = true }
-    serde_json = { workspace = true }
     specta = { workspace = true }
     specta-typescript = { workspace = true }
     tokio = { workspace = true }
     tracing = { workspace = true }
-    uuid = { workspace = true }
 
     tauri = { version = "2.11.5", features = [] }
     tauri-plugin-clipboard-manager = "2.3.2"

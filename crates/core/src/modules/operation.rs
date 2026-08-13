@@ -1,11 +1,6 @@
 use crate::{
-    config::{ConfigPageRequest, config_page_bridge},
-    input::InputValue,
     instance::{Instance, InstanceDatabase, SimpleInstance},
-    plugin::{
-        Plugin as _, Porter,
-        runtime::{JsCtxExt as _, with_runtime},
-    },
+    porter,
     prelude::*,
     task::Task,
     transaction::{
@@ -13,70 +8,13 @@ use crate::{
         progress::{StageProgress, TaskProgress, TotalProgress},
     },
 };
-use rquickjs::function::This;
-use tokio::sync::{mpsc, watch};
-
-#[tracing::instrument(skip(tx_config_page), err)]
-pub async fn declare(
-    porter: Porter,
-    operation_kind: Kind,
-    input_value: Option<InputValue>,
-    instance_id: &Uuid,
-    tx_config_page: mpsc::Sender<ConfigPageRequest>,
-) -> Result<Operation> {
-    let instance_id = instance_id.to_owned();
-
-    let result = with_runtime(|ctx| {
-        Box::pin(async move {
-            config_page_bridge(&ctx, tx_config_page)?;
-            Porter::load_api(ctx.clone()).await?;
-
-            let ns = Porter::load_module(ctx.clone(), porter.script.clone()).await?;
-            let porter_def: rquickjs::Object = ctx.e(ns.get("default"))?;
-            let operation: rquickjs::Object = ctx.e(porter_def.get(operation_kind.name()))?;
-            let plan_fn: rquickjs::Function = ctx.e(operation.get("declare"))?;
-
-            let tasks: Vec<Task> = Vec::new();
-            let args = serde_json::json!({
-                "inputValue": input_value,
-                "instanceId": instance_id,
-                "tasks": tasks,
-            });
-            let args = rquickjs_serde::to_value(ctx.clone(), args)?;
-
-            let fn_promise: rquickjs::Promise = ctx.e(plan_fn.call((This(operation), args)))?;
-            let value = ctx.e(fn_promise.into_future().await)?;
-
-            let output: (Option<SimpleInstance>, Vec<Task>) = rquickjs_serde::from_value(value)?;
-
-            let simple_instance = match operation_kind {
-                Kind::Install => {
-                    SimpleInstanceType::Install(output.0.ok_code(Error::MissingInstanceDefination)?)
-                }
-                Kind::Uninstall => SimpleInstanceType::Uninstall,
-                Kind::Repair | Kind::Modify | Kind::Update => SimpleInstanceType::Repair(output.0),
-            };
-
-            let result = Operation {
-                simple_instance,
-                porter,
-                instance_id,
-                tasks: output.1,
-            };
-
-            Ok::<Operation, Error>(result)
-        })
-    })
-    .await?;
-
-    Ok(result)
-}
+use tokio::sync::watch;
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Operation {
     pub(crate) simple_instance: SimpleInstanceType,
-    pub(crate) porter: Porter,
+    pub(crate) porter_manifest: porter::Manifest,
     pub(crate) instance_id: Uuid,
     pub(crate) tasks: Vec<Task>,
 }
@@ -104,8 +42,8 @@ impl Operation {
                 let instance = Instance::from(
                     self.instance_id,
                     simple_instance,
-                    self.porter.manifest.identifier,
-                    self.porter.manifest.version,
+                    self.porter_manifest.identifier,
+                    self.porter_manifest.version,
                 );
                 InstanceDatabase::global().await?.upsert(&instance).await?;
                 self.tasks
@@ -139,27 +77,5 @@ impl Operation {
         transaction.prepare().await?.execute().await?;
 
         Ok(())
-    }
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub enum Kind {
-    Install,
-    Uninstall,
-    Repair,
-    Modify,
-    Update,
-}
-
-impl Kind {
-    fn name(self) -> &'static str {
-        match self {
-            Self::Install => "install",
-            Self::Uninstall => "uninstall",
-            Self::Repair => "repair",
-            Self::Modify => "modify",
-            Self::Update => "update",
-        }
     }
 }

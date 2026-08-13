@@ -1,10 +1,6 @@
-use crate::{plugin::runtime::JsCtxExt as _, prelude::*};
-use rquickjs::{
-    Ctx,
-    function::{Async, Func},
-};
+use crate::prelude::*;
 use serde_json::Value as JsonValue;
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::oneshot;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -84,58 +80,4 @@ pub struct ConfigPageRequest {
 pub struct ConfigValuePayload {
     pub id: Uuid,
     pub config_value: ConfigValue,
-}
-
-#[tracing::instrument(skip(ctx, tx_config_page), err)]
-pub(super) fn config_page_bridge(
-    ctx: &Ctx<'_>,
-    tx_config_page: mpsc::Sender<ConfigPageRequest>,
-) -> Result<()> {
-    let define_config_page = Func::from(Async(move |config: rquickjs::Value<'_>| {
-        let tx_config_page = tx_config_page.clone();
-        let config = rquickjs_serde::from_value(config).map_err(|err| {
-            rquickjs::Error::new_from_js_message(
-                "config page value",
-                "config page value",
-                err.to_string(),
-            )
-        });
-        async move {
-            let config: Config = config?;
-            let id = Uuid::new_v4();
-            let (tx_config_value, rx_config_value) = oneshot::channel();
-            let request = ConfigPageRequest {
-                payload: ConfigPagePayload { id, config },
-                response: tx_config_value,
-            };
-
-            tx_config_page.send(request).await.map_err(|_| {
-                rquickjs::Error::new_from_js_message(
-                    "config page request",
-                    "config page response",
-                    "config page receiver was dropped",
-                )
-            })?;
-
-            let config_value = rx_config_value.await.map_err(|_| {
-                rquickjs::Error::new_from_js_message(
-                    "config page response",
-                    "config value",
-                    "config page response sender was dropped",
-                )
-            })?;
-
-            let value = serde_json::to_string(&config_value).map_err(|err| {
-                rquickjs::Error::new_from_js_message("config page value", "json", err.to_string())
-            })?;
-
-            Ok::<String, rquickjs::Error>(value)
-        }
-    }));
-
-    ctx.e(ctx
-        .globals()
-        .set("__appporterDefineConfigPage", define_config_page))?;
-
-    Ok(())
 }

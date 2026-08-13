@@ -5,9 +5,10 @@ mod modules {
     pub mod input;
     pub mod instance;
     pub mod operation;
-    pub mod plugin;
+    pub mod porter;
     pub mod preferences;
     pub mod resource;
+    pub mod source;
     pub(crate) mod task;
     pub(crate) mod transaction;
 }

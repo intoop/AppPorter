@@ -19,7 +19,6 @@ build-tauri:
 check:
     just check-rust
     just check-tauri
-    just check-exts
 
 check-rust *args:
     cargo clippy --locked {{ args }}
@@ -29,11 +28,6 @@ check-tauri:
     pnpm --filter appporter check
     pnpm --filter appporter knip
     pnpm lint
-
-check-exts:
-    pnpm tsc --noEmit -p plugin/porters/tsconfig.json
-    pnpm tsc --noEmit -p plugin/sources/tsconfig.json
-    pnpm eslint plugin
 
 fmt:
     just fmt-rust
@@ -62,9 +56,6 @@ update-pnpm:
     pnpm self-update
     pnpm update --recursive
     just check-tauri
-
-gen-sdk:
-    cargo run -p appporter-sdk
 
 build-windows-path-shim:
     cargo +nightly build --manifest-path tools/windows-path-shim/Cargo.toml --release

@@ -17,11 +17,7 @@ macro_rules! universal_commands {
             .commands(tauri_specta::collect_commands!(
                 export_types,
                 core::instance::init_instance_database,
-                core::operation::plan_operation,
                 core::input::get_input_value,
-                core::input::get_matching_porters,
-                core::porter::index_porters,
-                core::porter::get_all_porter_manifests,
                 core::operation::execute_operation,
                 core::preferences::read_preferences,
                 core::preferences::save_preferences,
@@ -71,5 +67,61 @@ pub(super) fn export_bindings(builder: &tauri_specta::Builder<tauri::Wry>) {
         tracing::error!(error = %e, "failed to export typescript bindings");
     }
 
-    appporter_utils::export::fmt(bindings_path);
+    fmt(bindings_path);
+}
+
+#[cfg(debug_assertions)]
+#[allow(clippy::unwrap_used)]
+fn fmt(path: &Path) {
+    nullable_to_optional(path).unwrap();
+
+    let mut command = if cfg!(windows) {
+        let mut command = std::process::Command::new("cmd");
+        command.arg("/C").arg("pnpm");
+        command
+    } else {
+        std::process::Command::new("pnpm")
+    };
+
+    command
+        .arg("prettier")
+        .arg("--write")
+        .arg(path)
+        .output()
+        .map(|_| ())
+        .map_err(std::io::Error::other)
+        .unwrap();
+}
+
+#[cfg(debug_assertions)]
+#[allow(clippy::unwrap_used)]
+fn nullable_to_optional(path: &Path) -> std::io::Result<()> {
+    let mut content = std::fs::read_to_string(path)?;
+    let mut search_start = 0;
+
+    while let Some(relative_null_start) = content[search_start..].find("| null") {
+        let null_start = search_start + relative_null_start;
+        let line_start = content[..null_start]
+            .rfind('\n')
+            .map_or(0, |index| index + 1);
+
+        if let Some(relative_colon_index) = content[line_start..null_start].rfind(':') {
+            let colon_index = line_start + relative_colon_index;
+            let before_colon = &content[line_start..colon_index];
+
+            if before_colon.ends_with(')') || before_colon.chars().rev().nth(1) == Some(')') {
+                search_start = null_start + "| null".len();
+                continue;
+            }
+
+            content.replace_range(colon_index..=colon_index, "?:");
+            let shifted_null_start = null_start + 1;
+            content.replace_range(shifted_null_start..shifted_null_start + "| null".len(), "");
+            search_start = shifted_null_start;
+        } else {
+            search_start = null_start + "| null".len();
+        }
+    }
+
+    std::fs::write(path, content)
 }
