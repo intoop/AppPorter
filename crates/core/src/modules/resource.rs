@@ -1,6 +1,6 @@
 #![allow(warnings)]
 
-pub(crate) use implementations::ResourceList;
+pub(crate) use implementations::Resource;
 #[cfg(not(windows))]
 pub(crate) use other as implementations;
 #[cfg(windows)]

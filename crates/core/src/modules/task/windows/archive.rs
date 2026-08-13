@@ -10,7 +10,6 @@ use appporter_utils::windows::archive;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-#[serde(rename = "ArchiveExtract")]
 pub(crate) struct Extract {
     archive_path: PathBuf,
     destination_path: PathBuf,

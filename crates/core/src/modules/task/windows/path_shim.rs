@@ -10,7 +10,6 @@ const SHIM_GUI_BIN: &[u8] = include_bytes!("../../../../resources/appporter-shim
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-#[serde(rename = "PathShimAdd")]
 pub(crate) struct Add {
     scope: Scope,
     main_library_path: PathBuf,
@@ -156,7 +155,6 @@ impl HandleKind for AddHandle {
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-#[serde(rename = "PathShimDelete")]
 pub(crate) struct Delete {
     scope: Scope,
     main_library_path: PathBuf,

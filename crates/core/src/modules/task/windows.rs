@@ -10,32 +10,20 @@ use crate::{
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename = "Task")]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Task {
     #[serde(skip)]
     Noop(NoopTask),
-    #[serde(rename = "archive.extract")]
     ArchiveExtract(archive::Extract),
-    #[serde(rename = "dir.copy")]
     FsDirCopy(fs::dir::Copy),
-    #[serde(rename = "dir.move")]
     FsDirMove(fs::dir::Move),
-    #[serde(rename = "dir.delete")]
     FsDirDelete(fs::dir::Delete),
-    #[serde(rename = "file.copy")]
     FsFileCopy(fs::file::Copy),
-    #[serde(rename = "pathShim.add")]
     PathShimAdd(path_shim::Add),
-    #[serde(rename = "pathShim.delete")]
     PathShimDelete(path_shim::Delete),
-    #[serde(rename = "registry.create")]
     RegValueCreate(reg::value::Create),
-    #[serde(rename = "registry.remove")]
     RegValueRemove(reg::value::Remove),
-    #[serde(rename = "shortcut.create")]
     ShortcutCreate(shortcut::Create),
-    #[serde(rename = "shortcut.delete")]
     ShortcutDelete(shortcut::Delete),
 }
 

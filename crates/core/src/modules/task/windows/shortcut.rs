@@ -46,7 +46,6 @@ fn start_menu_base_path(scope: Scope) -> Option<PathBuf> {
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-#[serde(rename = "ShortcutCreate")]
 pub(crate) struct Create {
     shortcut_dir_path: ShortcutPath,
     shortcut_name: String,
@@ -144,7 +143,6 @@ impl HandleKind for CreateHandle {
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-#[serde(rename = "ShortcutDelete")]
 pub(crate) struct Delete {
     shortcut_path: ShortcutPath,
     shortcut_name: String,

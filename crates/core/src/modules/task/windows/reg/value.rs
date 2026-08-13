@@ -53,7 +53,6 @@ impl KeyPath {
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-#[serde(rename = "RegistryCreate")]
 pub(crate) struct Create {
     key_path: KeyPath,
     value: Vec<(String, String)>,
@@ -117,7 +116,6 @@ impl HandleKind for CreateHandle {
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-#[serde(rename = "RegistryRemove")]
 pub(crate) struct Remove {
     key_path: KeyPath,
 }

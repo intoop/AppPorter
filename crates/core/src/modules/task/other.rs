@@ -4,7 +4,6 @@ use crate::{
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename = "Task")]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Task {
     Noop(NoopTask),

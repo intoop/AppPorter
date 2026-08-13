@@ -5,9 +5,8 @@ pub(crate) mod reg;
 use crate::{prelude::*, resource::impl_enum};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename = "Resource")]
 #[serde(rename_all = "camelCase")]
-pub(crate) enum ResourceList {
+pub(crate) enum Resource {
     FsDir(fs::dir::Dir),
     FsFile(fs::file::File),
     FsLink(fs::link::Link),
@@ -16,7 +15,7 @@ pub(crate) enum ResourceList {
     RegValue(reg::value::Value),
 }
 
-impl_enum!(ResourceList {
+impl_enum!(Resource {
     FsDir,
     FsFile,
     FsLink,

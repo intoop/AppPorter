@@ -6,7 +6,6 @@ use crate::{
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-#[serde(rename = "DirCopy")]
 pub(crate) struct Copy {
     pub(crate) from: PathBuf,
     pub(crate) to: PathBuf,
@@ -107,7 +106,6 @@ impl HandleKind for CopyHandle {
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-#[serde(rename = "DirMove")]
 pub(crate) struct Move {
     pub(crate) from: PathBuf,
     pub(crate) to: PathBuf,
@@ -228,7 +226,6 @@ impl HandleKind for MoveHandle {
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-#[serde(rename = "DirDelete")]
 pub(crate) struct Delete {
     pub(crate) path: PathBuf,
 }
