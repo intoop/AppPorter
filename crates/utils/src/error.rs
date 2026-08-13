@@ -42,15 +42,12 @@ impl_error_code_helpers!(pub Error);
 impl_from_unknown!(
     Error;
 
-    fs_extra::error::Error,
     rand::distr::uniform::Error,
     reqwest::Error,
     serde_json::Error,
     std::env::VarError,
     std::io::Error,
     std::path::StripPrefixError,
-    tempfile::PathPersistError,
-    tempfile::PersistError,
     tokio::task::JoinError,
     url::ParseError,
 );

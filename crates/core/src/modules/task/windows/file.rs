@@ -3,7 +3,7 @@ use crate::{
     task::{Handle, HandleKind, Kind, Task, windows::dir},
     transaction::progress::{self, TaskProgressWeight},
 };
-use appporter_utils::file;
+use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -35,24 +35,66 @@ impl Kind for Copy {
     }
 
     async fn prepare(self) -> Result<Handle> {
-        let handle = file::copy(
-            &self.from,
-            &self.to,
-            &optional_watch::Sender::from(progress::PROGRESS.get_sender()?),
-        )
-        .await?;
-        Ok(Handle::FileCopy(Box::from(CopyHandle { handle })))
+        let parent_path = self.to.parent().ok_code(Error::ParentDirectoryUnavailable)?;
+        tokio::fs::create_dir_all(parent_path).await?;
+
+        let named_temp = tempfile::NamedTempFile::new_in(parent_path)?;
+        let temp_path = named_temp.into_temp_path();
+
+        let total = tokio::fs::metadata(&self.from).await?.len();
+
+        let mut src = tokio::fs::File::open(&self.from).await?;
+        let mut dst = tokio::fs::OpenOptions::new()
+            .write(true)
+            .open(&temp_path)
+            .await?;
+
+        let tx = optional_watch::Sender::from(progress::PROGRESS.get_sender()?);
+        let mut buf = vec![0u8; 64 * 1024];
+        let mut copied = 0u64;
+        let mut last_ratio = u16::MAX;
+
+        loop {
+            let n = src.read(&mut buf).await?;
+            if n == 0 {
+                break;
+            }
+            dst.write_all(&buf[..n]).await?;
+            copied += n as u64;
+            let ratio = if total > 0 {
+                u16::try_from((u128::from(copied.min(total)) * 1000) / u128::from(total))
+                    .unwrap_or(1000)
+            } else {
+                1000_u16
+            };
+            if ratio != last_ratio {
+                tx.send(f64::from(ratio) / 10.0);
+                last_ratio = ratio;
+            }
+        }
+
+        dst.sync_all().await?;
+
+        Ok(Handle::FileCopy(Box::from(CopyHandle {
+            temp_path,
+            dest: self.to,
+        })))
     }
 }
 
 #[derive(Debug)]
 pub(crate) struct CopyHandle {
-    handle: file::CopyHandle,
+    temp_path: tempfile::TempPath,
+    dest: PathBuf,
 }
 #[async_trait]
 impl HandleKind for CopyHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        tokio::task::spawn_blocking(move || self.handle.commit()).await??;
+        tokio::task::spawn_blocking(move || -> Result<()> {
+            self.temp_path.persist(&self.dest)?;
+            Ok(())
+        })
+        .await??;
         Ok(())
     }
 }

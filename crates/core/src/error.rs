@@ -9,8 +9,10 @@ pub enum Error {
     Unknown,
 
     ExecutableDirectoryUnavailable,
+    FileNameUnavailable,
     InvalidUtf8Path,
     JavaScriptException,
+    ParentDirectoryUnavailable,
     ProgressStateUnavailable,
     ShortcutPathUnavailable,
     ConfigFnUnavailable,
@@ -23,6 +25,7 @@ impl_from_unknown!(
     Error;
 
     appporter_utils::error::Error,
+    fs_extra::error::Error,
     rquickjs::Error,
     rquickjs_serde::Error,
     serde_json::Error,
@@ -31,6 +34,8 @@ impl_from_unknown!(
     std::io::Error,
     std::num::TryFromIntError,
     std::time::SystemTimeError,
+    tempfile::PathPersistError,
+    tempfile::PersistError,
     tokio::task::JoinError,
     uuid::Error,
 );

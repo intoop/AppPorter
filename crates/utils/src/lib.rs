@@ -1,8 +1,6 @@
 mod modules {
     pub mod config_file;
-    pub mod dir;
     pub mod download;
-    pub mod file;
     pub mod validation;
 
     #[cfg(windows)]
