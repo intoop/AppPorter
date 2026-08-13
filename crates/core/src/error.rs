@@ -39,5 +39,11 @@ impl_from_unknown!(
     tokio::task::JoinError,
     uuid::Error,
 );
+#[cfg(windows)]
+impl_from_unknown!(
+    Error;
+
+    mslnk::MSLinkError,
+);
 
 pub(crate) type Result<T> = result::Result<T, Error>;

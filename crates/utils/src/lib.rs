@@ -10,7 +10,6 @@ mod modules {
         pub mod file_viewer;
         pub mod icon;
         pub mod open;
-        pub mod shortcut;
     }
 }
 pub mod error;

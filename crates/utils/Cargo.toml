@@ -28,7 +28,6 @@
     chrono = { workspace = true }
     goblin = { workspace = true }
     image = { workspace = true }
-    mslnk = { workspace = true }
     systemicons = { workspace = true }
 
 [lints]

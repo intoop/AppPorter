@@ -22,7 +22,6 @@ pub enum Error {
     IconExtractionFailed,
     InvalidArchivePath,
     InvalidBase64DataUrl,
-    InvalidUtf8,
     NoDisksDetected,
     ParentDirectoryUnavailable,
     PeOptionalHeaderUnavailable,
@@ -58,7 +57,6 @@ impl_from_unknown!(
     base64::DecodeError,
     goblin::error::Error,
     image::ImageError,
-    mslnk::MSLinkError,
     systemicons::Error,
 );
 
