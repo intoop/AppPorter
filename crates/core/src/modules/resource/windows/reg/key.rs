@@ -42,7 +42,7 @@ impl Kind for Key {
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
-    ) -> Result<Task> {
+    ) -> Result<Option<Task>> {
         Ok(todo!())
     }
 }

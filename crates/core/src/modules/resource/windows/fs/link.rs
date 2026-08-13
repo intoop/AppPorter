@@ -49,7 +49,7 @@ impl Kind for Link {
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
-    ) -> Result<Task> {
+    ) -> Result<Option<Task>> {
         Ok(todo!())
     }
 }

@@ -11,7 +11,7 @@ use crate::{
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Dir {
     path: ResPath,
-    content: Option<PathBuf>,
+    content_path: Option<PathBuf>,
     tracked: Vec<File>,
 }
 
@@ -47,7 +47,7 @@ impl Kind for Dir {
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
-    ) -> Result<Task> {
+    ) -> Result<Option<Task>> {
         todo!()
     }
 }

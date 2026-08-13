@@ -21,7 +21,7 @@ pub(crate) trait Kind: Send + Sync + Debug {
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
-    ) -> Result<Task>;
+    ) -> Result<Option<Task>>;
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -57,7 +57,7 @@ pub(crate) trait Enum: Send + Sync + Debug {
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
-    ) -> Result<Task>;
+    ) -> Result<Option<Task>>;
 }
 
 macro_rules! impl_enum {
@@ -81,7 +81,7 @@ macro_rules! impl_enum {
                  self,
                  existing_states: crate::resource::ExistingStates,
                  expected_states: crate::resource::ExpectedStates,
-             ) -> crate::prelude::Result<crate::task::Task>
+             ) -> crate::prelude::Result<Option<crate::task::Task>>
              {
                  match self {
                      $(Self::$variant(category) => category.to_expected(existing_states, expected_states).await,)+
