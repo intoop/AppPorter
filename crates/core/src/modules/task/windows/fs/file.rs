@@ -101,6 +101,74 @@ impl HandleKind for CopyHandle {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Delete {
+    pub(crate) path: PathBuf,
+}
+#[async_trait]
+impl Kind for Delete {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        TaskProgressWeight {
+            get_rollback_task: 0.02,
+            prepare: 0.04,
+            execute: file_io_weight(&self.path),
+        }
+    }
+
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
+        if self.path.exists() {
+            let backup = dir::take_backup(&self.path)?;
+            Ok(Some(Task::FsFileCopy(Copy {
+                from: backup,
+                to: self.path,
+            })))
+        } else {
+            Ok(None)
+        }
+    }
+
+    async fn prepare(self) -> Result<Handle> {
+        let handle = tokio::task::spawn_blocking(move || -> Result<DeleteHandle> {
+            if !self.path.exists() {
+                return Ok(DeleteHandle { temp_dir: None });
+            }
+
+            let parent_path = self
+                .path
+                .parent()
+                .ok_code(Error::ParentDirectoryUnavailable)?;
+            let file_name = self.path.file_name().ok_code(Error::FileNameUnavailable)?;
+
+            let temp_dir = tempfile::Builder::new()
+                .prefix(".delete_")
+                .tempdir_in(parent_path)?;
+
+            std::fs::rename(&self.path, temp_dir.path().join(file_name))?;
+
+            Ok(DeleteHandle {
+                temp_dir: Some(temp_dir),
+            })
+        })
+        .await??;
+        Ok(Handle::FsFileDelete(Box::from(handle)))
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct DeleteHandle {
+    temp_dir: Option<tempfile::TempDir>,
+}
+#[async_trait]
+impl HandleKind for DeleteHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        if let Some(temp_dir) = self.temp_dir {
+            tokio::task::spawn_blocking(move || std::fs::remove_dir_all(temp_dir.path())).await??;
+        }
+        Ok(())
+    }
+}
+
 fn file_io_weight(path: &Path) -> f64 {
     fn io_weight_for_bytes(bytes: u64) -> f64 {
         const FULL_WEIGHT_BYTES: u32 = 256 * 1024 * 1024;

@@ -1,7 +1,7 @@
 use crate::{
     prelude::*,
     resource::{ExistingStates, ExpectedStates, Kind, windows::fs::ResPath},
-    task::Task,
+    task::{Task, windows::fs},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -46,6 +46,49 @@ impl Kind for File {
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
     ) -> Result<Option<Task>> {
-        todo!()
+        match existing_states {
+            ExistingStates::Exact => match expected_states {
+                ExpectedStates::Deleted => Ok(Some(Task::FsFileDelete(fs::file::Delete {
+                    path: self.path.resolve()?,
+                }))),
+                _ => Ok(None),
+            },
+            ExistingStates::Modified => match expected_states {
+                ExpectedStates::Deleted => Ok(Some(Task::FsFileDelete(fs::file::Delete {
+                    path: self.path.resolve()?,
+                }))),
+                ExpectedStates::Exact => match self.content_path {
+                    Some(content_path) => Ok(Some(Task::FsFileCopy(fs::file::Copy {
+                        from: content_path,
+                        to: self.path.resolve()?,
+                    }))),
+                    _ => Err(Error::ResourceContentPathUnavailable),
+                },
+                _ => Ok(None),
+            },
+            ExistingStates::Broken => match expected_states {
+                ExpectedStates::Exist => Ok(None),
+                ExpectedStates::Deleted => Ok(Some(Task::FsFileDelete(fs::file::Delete {
+                    path: self.path.resolve()?,
+                }))),
+                _ => match self.content_path {
+                    Some(content_path) => Ok(Some(Task::FsFileCopy(fs::file::Copy {
+                        from: content_path,
+                        to: self.path.resolve()?,
+                    }))),
+                    _ => Err(Error::ResourceContentPathUnavailable),
+                },
+            },
+            ExistingStates::Missing => match expected_states {
+                ExpectedStates::Deleted => Ok(None),
+                _ => match self.content_path {
+                    Some(content_path) => Ok(Some(Task::FsFileCopy(fs::file::Copy {
+                        from: content_path,
+                        to: self.path.resolve()?,
+                    }))),
+                    _ => Err(Error::ResourceContentPathUnavailable),
+                },
+            },
+        }
     }
 }
