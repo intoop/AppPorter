@@ -1,5 +1,5 @@
 use crate::{
-    operation::task::TaskList,
+    operation::task::Task,
     prelude::*,
     resource::{ExistingStates, ExpectedStates, Kind, windows::fs::ResPath},
 };
@@ -22,7 +22,7 @@ impl Kind for PathShim {
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
-    ) -> Result<TaskList> {
+    ) -> Result<Task> {
         Ok(todo!())
     }
 }

@@ -1,7 +1,7 @@
 use crate::{
     operation::{
         task::{
-            Handle, HandleList, Task, TaskList,
+            Handle, HandleKind, Kind, Task,
             windows::{dir, file},
         },
         transaction::progress::TaskProgressWeight,
@@ -56,7 +56,7 @@ pub(crate) struct Create {
     target_path: PathBuf,
 }
 #[async_trait]
-impl Task for Create {
+impl Kind for Create {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.02,
@@ -65,7 +65,7 @@ impl Task for Create {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<Task> {
         let path = self
             .shortcut_dir_path
             .resolve()
@@ -74,16 +74,19 @@ impl Task for Create {
 
         if path.exists() {
             let backup = dir::take_backup(&path)?;
-            Ok(TaskList::FileCopy(file::Copy { from: backup, to: path }))
+            Ok(Task::FileCopy(file::Copy {
+                from: backup,
+                to: path,
+            }))
         } else {
-            Ok(TaskList::ShortcutDelete(Delete {
+            Ok(Task::ShortcutDelete(Delete {
                 shortcut_path: self.shortcut_dir_path,
                 shortcut_name: self.shortcut_name,
             }))
         }
     }
 
-    async fn prepare(self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<Handle> {
         let resolved_dir = self
             .shortcut_dir_path
             .resolve()
@@ -95,9 +98,7 @@ impl Task for Create {
             self.shortcut_icon_path.as_deref(),
             &self.target_path,
         )?;
-        Ok(HandleList::ShortcutCreate(Box::from(CreateHandle {
-            handle,
-        })))
+        Ok(Handle::ShortcutCreate(Box::from(CreateHandle { handle })))
     }
 }
 
@@ -106,7 +107,7 @@ pub(crate) struct CreateHandle {
     handle: shortcut::ShortcutHandle,
 }
 #[async_trait]
-impl Handle for CreateHandle {
+impl HandleKind for CreateHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle.commit()?;
         Ok(())
@@ -121,7 +122,7 @@ pub(crate) struct Delete {
     shortcut_name: String,
 }
 #[async_trait]
-impl Task for Delete {
+impl Kind for Delete {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.02,
@@ -130,7 +131,7 @@ impl Task for Delete {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<Task> {
         let path = self
             .shortcut_path
             .resolve()
@@ -139,13 +140,16 @@ impl Task for Delete {
 
         if path.exists() {
             let backup = dir::take_backup(&path)?;
-            Ok(TaskList::FileCopy(file::Copy { from: backup, to: path }))
+            Ok(Task::FileCopy(file::Copy {
+                from: backup,
+                to: path,
+            }))
         } else {
-            Ok(TaskList::Noop(crate::operation::task::NoopTask))
+            Ok(Task::Noop(crate::operation::task::NoopTask))
         }
     }
 
-    async fn prepare(self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<Handle> {
         let handle = shortcut::delete(
             &self
                 .shortcut_path
@@ -153,9 +157,7 @@ impl Task for Delete {
                 .ok_code(Error::ShortcutPathUnavailable)?,
             &self.shortcut_name,
         )?;
-        Ok(HandleList::ShortcutDelete(Box::from(DeleteHandle {
-            handle,
-        })))
+        Ok(Handle::ShortcutDelete(Box::from(DeleteHandle { handle })))
     }
 }
 
@@ -164,7 +166,7 @@ pub(crate) struct DeleteHandle {
     handle: Option<shortcut::ShortcutDeleteHandle>,
 }
 #[async_trait]
-impl Handle for DeleteHandle {
+impl HandleKind for DeleteHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(h) = self.handle {
             h.commit().await?;

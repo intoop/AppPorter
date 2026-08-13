@@ -1,6 +1,6 @@
 use crate::{
     operation::{
-        task::{Handle, HandleList, Task, TaskList},
+        task::{Handle, HandleKind, Kind, Task},
         transaction::progress::TaskProgressWeight,
     },
     prelude::*,
@@ -18,7 +18,7 @@ pub(crate) struct Add {
     is_gui: bool,
 }
 #[async_trait]
-impl Task for Add {
+impl Kind for Add {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.03,
@@ -27,12 +27,12 @@ impl Task for Add {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<Task> {
         let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)?;
 
         if handle.shim_config_path.exists() {
             let target_path_str = tokio::fs::read_to_string(&handle.shim_config_path).await?;
-            Ok(TaskList::PathShimAdd(Self {
+            Ok(Task::PathShimAdd(Self {
                 scope: self.scope,
                 main_library_path: self.main_library_path,
                 name: self.name,
@@ -40,7 +40,7 @@ impl Task for Add {
                 is_gui: false,
             }))
         } else {
-            Ok(TaskList::PathShimDelete(Delete {
+            Ok(Task::PathShimDelete(Delete {
                 scope: self.scope,
                 main_library_path: self.main_library_path,
                 name: self.name,
@@ -48,7 +48,7 @@ impl Task for Add {
         }
     }
 
-    async fn prepare(self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<Handle> {
         let init_handle = path_shim::init(self.scope, &self.main_library_path)?;
 
         let add_handle = path_shim::add(
@@ -60,7 +60,7 @@ impl Task for Add {
         )
         .await?;
 
-        Ok(HandleList::PathShimAdd(Box::from(AddHandle {
+        Ok(Handle::PathShimAdd(Box::from(AddHandle {
             init_handle,
             add_handle,
         })))
@@ -73,7 +73,7 @@ pub(crate) struct AddHandle {
     add_handle: path_shim::AddHandle,
 }
 #[async_trait]
-impl Handle for AddHandle {
+impl HandleKind for AddHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(init_handle) = self.init_handle {
             init_handle.commit()?;
@@ -93,7 +93,7 @@ pub(crate) struct Delete {
     name: String,
 }
 #[async_trait]
-impl Task for Delete {
+impl Kind for Delete {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.05,
@@ -102,12 +102,12 @@ impl Task for Delete {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<Task> {
         let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)?;
 
         if handle.shim_config_path.exists() {
             let target_path_str = tokio::fs::read_to_string(&handle.shim_config_path).await?;
-            Ok(TaskList::PathShimAdd(Add {
+            Ok(Task::PathShimAdd(Add {
                 scope: self.scope,
                 main_library_path: self.main_library_path,
                 name: self.name,
@@ -115,15 +115,13 @@ impl Task for Delete {
                 is_gui: false,
             }))
         } else {
-            Ok(TaskList::Noop(crate::operation::task::NoopTask))
+            Ok(Task::Noop(crate::operation::task::NoopTask))
         }
     }
 
-    async fn prepare(self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<Handle> {
         let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)?;
-        Ok(HandleList::PathShimDelete(Box::from(DeleteHandle {
-            handle,
-        })))
+        Ok(Handle::PathShimDelete(Box::from(DeleteHandle { handle })))
     }
 }
 
@@ -132,7 +130,7 @@ pub(crate) struct DeleteHandle {
     handle: path_shim::DeleteHandle,
 }
 #[async_trait]
-impl Handle for DeleteHandle {
+impl HandleKind for DeleteHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle.commit().await?;
         Ok(())

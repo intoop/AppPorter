@@ -2,7 +2,7 @@ pub use database::InstanceDatabase;
 
 mod database;
 
-use crate::{operation::task::TaskList, prelude::*};
+use crate::{operation::task::Task, prelude::*};
 use appporter_shared::types::ExecutableType;
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
@@ -24,8 +24,8 @@ pub struct Instance {
 
     pub(crate) entry_points: Vec<EntryPoint>,
 
-    pub(crate) forward_tasks: Vec<TaskList>,
-    pub(crate) inverse_tasks: Vec<TaskList>,
+    pub(crate) forward_tasks: Vec<Task>,
+    pub(crate) inverse_tasks: Vec<Task>,
 }
 
 impl Instance {

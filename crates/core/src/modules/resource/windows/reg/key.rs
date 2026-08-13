@@ -1,5 +1,5 @@
 use crate::{
-    operation::task::TaskList,
+    operation::task::Task,
     prelude::*,
     resource::{
         ExistingStates, ExpectedStates, Kind,
@@ -42,7 +42,7 @@ impl Kind for Key {
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
-    ) -> Result<TaskList> {
+    ) -> Result<Task> {
         Ok(todo!())
     }
 }

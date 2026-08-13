@@ -2,7 +2,7 @@ pub(crate) mod progress;
 
 use crate::{
     operation::{
-        task::{HandleEnum as _, HandleList, TaskEnum as _, TaskList},
+        task::{Enum as _, Handle, HandleEnum as _, Task},
         transaction::progress::{
             PROGRESS, StageProgress, TaskProgress, TotalProgress, UnitProgress,
         },
@@ -13,25 +13,25 @@ use tokio::sync::watch;
 
 #[derive(Debug)]
 pub(crate) struct PlannedTransaction {
-    tasks: Vec<TaskList>,
+    tasks: Vec<Task>,
 }
 
 #[derive(Debug)]
 pub(crate) struct PreparedTransaction {
     handles: Vec<PreparedHandle>,
-    rollback_tasks: Vec<TaskList>,
+    rollback_tasks: Vec<Task>,
     last_finished_index: Option<usize>,
 }
 
 #[derive(Debug)]
 pub(crate) struct PreparedHandle {
-    handle: HandleList,
+    handle: Handle,
     execute_weight: f64,
 }
 
 impl PlannedTransaction {
     pub(crate) fn new(
-        tasks: Vec<TaskList>,
+        tasks: Vec<Task>,
         tx_total_progress: watch::Sender<TotalProgress>,
         tx_stage_progress: watch::Sender<StageProgress>,
         tx_task_progress: watch::Sender<TaskProgress>,
@@ -120,7 +120,7 @@ impl PreparedTransaction {
             return Ok(());
         };
 
-        let mut rollback_handles: Vec<HandleList> = Vec::with_capacity(last_finished_index + 1);
+        let mut rollback_handles: Vec<Handle> = Vec::with_capacity(last_finished_index + 1);
         for i in (0..=last_finished_index).rev() {
             let rollback_handle = self.rollback_tasks.remove(i).prepare().await?;
             rollback_handles.push(rollback_handle);

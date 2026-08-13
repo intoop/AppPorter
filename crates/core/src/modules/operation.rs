@@ -6,7 +6,7 @@ use crate::{
     input::InputValue,
     instance::{Instance, InstanceDatabase, SimpleInstance},
     operation::{
-        task::TaskList,
+        task::Task,
         transaction::{
             PlannedTransaction,
             progress::{StageProgress, TaskProgress, TotalProgress},
@@ -41,7 +41,7 @@ pub async fn declare(
             let operation: rquickjs::Object = ctx.e(porter_def.get(operation_kind.name()))?;
             let plan_fn: rquickjs::Function = ctx.e(operation.get("declare"))?;
 
-            let tasks: Vec<TaskList> = Vec::new();
+            let tasks: Vec<Task> = Vec::new();
             let args = serde_json::json!({
                 "inputValue": input_value,
                 "instanceId": instance_id,
@@ -52,7 +52,7 @@ pub async fn declare(
             let fn_promise: rquickjs::Promise = ctx.e(plan_fn.call((This(operation), args)))?;
             let value = ctx.e(fn_promise.into_future().await)?;
 
-            let output: (Option<SimpleInstance>, Vec<TaskList>) =
+            let output: (Option<SimpleInstance>, Vec<Task>) =
                 rquickjs_serde::from_value(value)?;
 
             let simple_instance = match operation_kind {
@@ -84,7 +84,7 @@ pub struct Operation {
     pub(crate) simple_instance: SimpleInstanceType,
     pub(crate) porter: Porter,
     pub(crate) instance_id: Uuid,
-    pub(crate) tasks: Vec<TaskList>,
+    pub(crate) tasks: Vec<Task>,
 }
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
@@ -105,7 +105,7 @@ impl Operation {
         tx_stage_progress: watch::Sender<StageProgress>,
         tx_task_progress: watch::Sender<TaskProgress>,
     ) -> Result<()> {
-        let tasks: Vec<TaskList> = match self.simple_instance {
+        let tasks: Vec<Task> = match self.simple_instance {
             SimpleInstanceType::Install(simple_instance) => {
                 let instance = Instance::from(
                     self.instance_id,

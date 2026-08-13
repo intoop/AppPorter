@@ -1,6 +1,6 @@
 use crate::{
     operation::{
-        task::{Handle, HandleList, Task, TaskList},
+        task::{Handle, HandleKind, Kind, Task},
         transaction::progress::TaskProgressWeight,
     },
     prelude::*,
@@ -61,7 +61,7 @@ pub(crate) struct Create {
     value: Vec<(String, String)>,
 }
 #[async_trait]
-impl Task for Create {
+impl Kind for Create {
     fn progress_weight(&self) -> TaskProgressWeight {
         let value_weight = registry_value_weight(self.value.len());
 
@@ -72,9 +72,9 @@ impl Task for Create {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<Task> {
         let Some(key) = self.key_path.open() else {
-            return Ok(TaskList::RegistryRemove(Remove {
+            return Ok(Task::RegistryRemove(Remove {
                 key_path: self.key_path,
             }));
         };
@@ -86,14 +86,14 @@ impl Task for Create {
             }
         }
 
-        Ok(TaskList::RegistryCreate(Self {
+        Ok(Task::RegistryCreate(Self {
             key_path: self.key_path,
             value: old_values,
         }))
     }
 
-    async fn prepare(self) -> Result<HandleList> {
-        Ok(HandleList::RegistryCreate(Box::from(CreateHandle {
+    async fn prepare(self) -> Result<Handle> {
+        Ok(Handle::RegistryCreate(Box::from(CreateHandle {
             task: self,
         })))
     }
@@ -104,7 +104,7 @@ pub(crate) struct CreateHandle {
     task: Create,
 }
 #[async_trait]
-impl Handle for CreateHandle {
+impl HandleKind for CreateHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let Create { key_path, value } = self.task;
 
@@ -124,7 +124,7 @@ pub(crate) struct Remove {
     key_path: KeyPath,
 }
 #[async_trait]
-impl Task for Remove {
+impl Kind for Remove {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.15,
@@ -133,9 +133,9 @@ impl Task for Remove {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<Task> {
         let Some(key) = self.key_path.open() else {
-            return Ok(TaskList::Noop(crate::operation::task::NoopTask));
+            return Ok(Task::Noop(crate::operation::task::NoopTask));
         };
 
         let mut old_values = Vec::new();
@@ -147,14 +147,14 @@ impl Task for Remove {
             }
         }
 
-        Ok(TaskList::RegistryCreate(Create {
+        Ok(Task::RegistryCreate(Create {
             key_path: self.key_path,
             value: old_values,
         }))
     }
 
-    async fn prepare(self) -> Result<HandleList> {
-        Ok(HandleList::RegistryRemove(Box::from(RemoveHandle {
+    async fn prepare(self) -> Result<Handle> {
+        Ok(Handle::RegistryRemove(Box::from(RemoveHandle {
             task: self,
         })))
     }
@@ -165,7 +165,7 @@ pub(crate) struct RemoveHandle {
     task: Remove,
 }
 #[async_trait]
-impl Handle for RemoveHandle {
+impl HandleKind for RemoveHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         let Remove { key_path } = self.task;
 

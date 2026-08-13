@@ -1,9 +1,6 @@
 use crate::{
     operation::{
-        task::{
-            Handle, HandleList, Task, TaskList,
-            windows::dir,
-        },
+        task::{Handle, HandleKind, Kind, Task, windows::dir},
         transaction::progress::{self, TaskProgressWeight},
     },
     prelude::*,
@@ -18,7 +15,7 @@ pub(crate) struct Copy {
     pub(crate) to: PathBuf,
 }
 #[async_trait]
-impl Task for Copy {
+impl Kind for Copy {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.02,
@@ -27,26 +24,26 @@ impl Task for Copy {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<Task> {
         if self.to.exists() {
             let backup = dir::take_backup(&self.to)?;
-            Ok(TaskList::FileCopy(Self {
+            Ok(Task::FileCopy(Self {
                 from: backup,
                 to: self.to,
             }))
         } else {
-            Ok(TaskList::DirDelete(dir::Delete { path: self.to }))
+            Ok(Task::DirDelete(dir::Delete { path: self.to }))
         }
     }
 
-    async fn prepare(self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<Handle> {
         let handle = file::copy(
             &self.from,
             &self.to,
             &optional_watch::Sender::from(progress::PROGRESS.get_sender()?),
         )
         .await?;
-        Ok(HandleList::FileCopy(Box::from(CopyHandle { handle })))
+        Ok(Handle::FileCopy(Box::from(CopyHandle { handle })))
     }
 }
 
@@ -55,7 +52,7 @@ pub(crate) struct CopyHandle {
     handle: file::CopyHandle,
 }
 #[async_trait]
-impl Handle for CopyHandle {
+impl HandleKind for CopyHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         tokio::task::spawn_blocking(move || self.handle.commit()).await??;
         Ok(())

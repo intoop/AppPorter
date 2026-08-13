@@ -1,6 +1,6 @@
 use crate::{
     operation::{
-        task::{Handle, HandleList, Task, TaskList},
+        task::{Handle, HandleKind, Kind, Task},
         transaction::progress::{self, TaskProgressWeight},
     },
     prelude::*,
@@ -15,7 +15,7 @@ pub(crate) struct Copy {
     pub(crate) to: PathBuf,
 }
 #[async_trait]
-impl Task for Copy {
+impl Kind for Copy {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.02,
@@ -28,26 +28,26 @@ impl Task for Copy {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<Task> {
         if self.to.exists() {
             let backup = take_backup(&self.to)?;
-            Ok(TaskList::DirMove(Move {
+            Ok(Task::DirMove(Move {
                 from: backup,
                 to: self.to,
             }))
         } else {
-            Ok(TaskList::DirDelete(Delete { path: self.to }))
+            Ok(Task::DirDelete(Delete { path: self.to }))
         }
     }
 
-    async fn prepare(self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<Handle> {
         let handle = dir::copy(
             &self.from,
             &self.to,
             &optional_watch::Sender::from(progress::PROGRESS.get_sender()?),
         )
         .await?;
-        Ok(HandleList::DirCopy(Box::from(CopyHandle { handle })))
+        Ok(Handle::DirCopy(Box::from(CopyHandle { handle })))
     }
 }
 
@@ -56,7 +56,7 @@ pub(crate) struct CopyHandle {
     handle: dir::CopyHandle,
 }
 #[async_trait]
-impl Handle for CopyHandle {
+impl HandleKind for CopyHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         tokio::task::spawn_blocking(move || self.handle.commit()).await??;
         Ok(())
@@ -71,7 +71,7 @@ pub(crate) struct Move {
     pub(crate) to: PathBuf,
 }
 #[async_trait]
-impl Task for Move {
+impl Kind for Move {
     fn progress_weight(&self) -> TaskProgressWeight {
         let is_same_volume = same_volume(&self.from, &self.to);
 
@@ -90,21 +90,21 @@ impl Task for Move {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::DirMove(Self {
+    async fn get_rollback_task(self) -> Result<Task> {
+        Ok(Task::DirMove(Self {
             from: self.to,
             to: self.from,
         }))
     }
 
-    async fn prepare(self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<Handle> {
         let handle = dir::r#move(
             &self.from,
             &self.to,
             &optional_watch::Sender::from(progress::PROGRESS.get_sender()?),
         )
         .await?;
-        Ok(HandleList::DirMove(Box::from(MoveHandle { handle })))
+        Ok(Handle::DirMove(Box::from(MoveHandle { handle })))
     }
 }
 
@@ -113,7 +113,7 @@ pub(crate) struct MoveHandle {
     handle: dir::MoveHandle,
 }
 #[async_trait]
-impl Handle for MoveHandle {
+impl HandleKind for MoveHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         tokio::task::spawn_blocking(move || self.handle.commit()).await??;
         Ok(())
@@ -127,7 +127,7 @@ pub(crate) struct Delete {
     pub(crate) path: PathBuf,
 }
 #[async_trait]
-impl Task for Delete {
+impl Kind for Delete {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.02,
@@ -136,22 +136,22 @@ impl Task for Delete {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<Task> {
         if self.path.exists() {
             let backup = take_backup(&self.path)?;
-            Ok(TaskList::DirMove(Move {
+            Ok(Task::DirMove(Move {
                 from: backup,
                 to: self.path,
             }))
         } else {
-            Ok(TaskList::Noop(crate::operation::task::NoopTask))
+            Ok(Task::Noop(crate::operation::task::NoopTask))
         }
     }
 
-    async fn prepare(self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<Handle> {
         let path_c = self.path.clone();
         let handle = tokio::task::spawn_blocking(move || dir::delete(&path_c)).await??;
-        Ok(HandleList::DirDelete(Box::from(DeleteHandle { handle })))
+        Ok(Handle::DirDelete(Box::from(DeleteHandle { handle })))
     }
 }
 
@@ -160,7 +160,7 @@ pub(crate) struct DeleteHandle {
     handle: Option<dir::DeleteHandle>,
 }
 #[async_trait]
-impl Handle for DeleteHandle {
+impl HandleKind for DeleteHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(h) = self.handle {
             tokio::task::spawn_blocking(move || h.commit()).await??;

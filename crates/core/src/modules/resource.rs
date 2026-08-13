@@ -1,3 +1,5 @@
+#![allow(warnings)]
+
 pub(crate) use implementations::ResourceList;
 #[cfg(not(windows))]
 pub(crate) use other as implementations;
@@ -9,7 +11,7 @@ pub(crate) mod other;
 #[cfg(windows)]
 pub(crate) mod windows;
 
-use crate::{operation::task::TaskList, prelude::*};
+use crate::{operation::task::Task, prelude::*};
 use std::fmt::Debug;
 
 #[async_trait]
@@ -19,7 +21,7 @@ pub(crate) trait Kind: Send + Sync + Debug {
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
-    ) -> Result<TaskList>;
+    ) -> Result<Task>;
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -55,10 +57,10 @@ pub(crate) trait Enum: Send + Sync + Debug {
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
-    ) -> Result<TaskList>;
+    ) -> Result<Task>;
 }
 
-macro_rules! impl_resource_enum {
+macro_rules! impl_enum {
     ($category_list:ident { $($variant:ident),+ $(,)? }) => {
         use crate::resource::Kind as _;
 
@@ -79,7 +81,7 @@ macro_rules! impl_resource_enum {
                  self,
                  existing_states: crate::resource::ExistingStates,
                  expected_states: crate::resource::ExpectedStates,
-             ) -> crate::prelude::Result<crate::operation::task::TaskList>
+             ) -> crate::prelude::Result<crate::operation::task::Task>
              {
                  match self {
                      $(Self::$variant(category) => category.to_expected(existing_states, expected_states).await,)+
@@ -88,4 +90,4 @@ macro_rules! impl_resource_enum {
         }
     };
 }
-use impl_resource_enum;
+use impl_enum;

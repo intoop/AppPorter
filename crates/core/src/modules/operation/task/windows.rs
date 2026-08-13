@@ -6,14 +6,14 @@ pub(crate) mod registry;
 pub(crate) mod shortcut;
 
 use crate::{
-    operation::task::{NoopHandle, NoopTask, impl_handle_enum, impl_task_enum},
+    operation::task::{NoopHandle, NoopTask, impl_enum, impl_handle_enum},
     prelude::*,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename = "Task")]
 #[serde(rename_all = "camelCase")]
-pub(crate) enum TaskList {
+pub(crate) enum Task {
     #[serde(skip)]
     Noop(NoopTask),
     #[serde(rename = "archive.extract")]
@@ -40,7 +40,7 @@ pub(crate) enum TaskList {
     ShortcutDelete(shortcut::Delete),
 }
 
-impl_task_enum!(TaskList {
+impl_enum!(Task {
     Noop,
     ArchiveExtract,
     DirCopy,
@@ -56,7 +56,7 @@ impl_task_enum!(TaskList {
 });
 
 #[derive(Debug)]
-pub(crate) enum HandleList {
+pub(crate) enum Handle {
     Noop(Box<NoopHandle>),
     ArchiveExtract(Box<archive::ExtractHandle>),
     DirCopy(Box<dir::CopyHandle>),
@@ -71,7 +71,7 @@ pub(crate) enum HandleList {
     ShortcutDelete(Box<shortcut::DeleteHandle>),
 }
 
-impl_handle_enum!(HandleList {
+impl_handle_enum!(Handle {
     Noop,
     ArchiveExtract,
     DirCopy,

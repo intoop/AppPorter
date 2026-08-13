@@ -1,9 +1,6 @@
 use crate::{
     operation::{
-        task::{
-            Handle, HandleList, Task, TaskList,
-            windows::dir,
-        },
+        task::{Handle, HandleKind, Kind, Task, windows::dir},
         transaction::progress::{self, TaskProgressWeight},
     },
     prelude::*,
@@ -19,7 +16,7 @@ pub(crate) struct Extract {
     password: Option<String>,
 }
 #[async_trait]
-impl Task for Extract {
+impl Kind for Extract {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
             get_rollback_task: 0.02,
@@ -32,17 +29,17 @@ impl Task for Extract {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<TaskList> {
+    async fn get_rollback_task(self) -> Result<Task> {
         if self.destination_path.exists() {
-            Ok(TaskList::Noop(crate::operation::task::NoopTask))
+            Ok(Task::Noop(crate::operation::task::NoopTask))
         } else {
-            Ok(TaskList::DirDelete(dir::Delete {
+            Ok(Task::DirDelete(dir::Delete {
                 path: self.destination_path,
             }))
         }
     }
 
-    async fn prepare(self) -> Result<HandleList> {
+    async fn prepare(self) -> Result<Handle> {
         let handle = archive::extract_all(
             &self.archive_path,
             &self.destination_path,
@@ -50,9 +47,7 @@ impl Task for Extract {
             self.password.as_deref(),
         )
         .await?;
-        Ok(HandleList::ArchiveExtract(Box::from(ExtractHandle {
-            handle,
-        })))
+        Ok(Handle::ArchiveExtract(Box::from(ExtractHandle { handle })))
     }
 }
 
@@ -61,7 +56,7 @@ pub(crate) struct ExtractHandle {
     handle: archive::ExtractHandle,
 }
 #[async_trait]
-impl Handle for ExtractHandle {
+impl HandleKind for ExtractHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle.commit().await?;
         Ok(())

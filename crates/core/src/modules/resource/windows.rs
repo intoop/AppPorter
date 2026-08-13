@@ -2,7 +2,7 @@ pub(crate) mod fs;
 pub(crate) mod path_shim;
 pub(crate) mod reg;
 
-use crate::{prelude::*, resource::impl_resource_enum};
+use crate::{prelude::*, resource::impl_enum};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename = "Resource")]
@@ -16,7 +16,7 @@ pub(crate) enum ResourceList {
     RegValue(reg::value::Value),
 }
 
-impl_resource_enum!(ResourceList {
+impl_enum!(ResourceList {
     FsDir,
     FsFile,
     FsLink,
