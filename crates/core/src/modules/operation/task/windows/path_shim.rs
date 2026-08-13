@@ -29,13 +29,23 @@ impl Task for Add {
 
     async fn get_rollback_task(self) -> Result<TaskList> {
         let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)?;
-        let existed_before = handle.bin_path.exists();
-        Ok(TaskList::PathShimAddInverse(AddInverse {
-            scope: self.scope,
-            main_library_path: self.main_library_path,
-            name: self.name,
-            existed_before,
-        }))
+
+        if handle.shim_config_path.exists() {
+            let target_path_str = tokio::fs::read_to_string(&handle.shim_config_path).await?;
+            Ok(TaskList::PathShimAdd(Self {
+                scope: self.scope,
+                main_library_path: self.main_library_path,
+                name: self.name,
+                target_path: PathBuf::from(target_path_str),
+                is_gui: false,
+            }))
+        } else {
+            Ok(TaskList::PathShimDelete(Delete {
+                scope: self.scope,
+                main_library_path: self.main_library_path,
+                name: self.name,
+            }))
+        }
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -74,71 +84,6 @@ impl Handle for AddHandle {
     }
 }
 
-#[derive(Debug, Clone)]
-pub(crate) struct AddInverse {
-    scope: Scope,
-    main_library_path: PathBuf,
-    name: String,
-    existed_before: bool,
-}
-#[async_trait]
-impl Task for AddInverse {
-    fn progress_weight(&self) -> TaskProgressWeight {
-        TaskProgressWeight {
-            get_rollback_task: 0.01,
-            prepare: 0.01,
-            execute: if self.existed_before { 0.01 } else { 0.08 },
-        }
-    }
-
-    async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::operation::task::NoopTask))
-    }
-
-    async fn prepare(self) -> Result<HandleList> {
-        if self.existed_before {
-            Ok(HandleList::PathShimAddInverse(Box::from(
-                AddInverseHandle::None,
-            )))
-        } else {
-            Ok(HandleList::PathShimAddInverse(Box::from(
-                AddInverseHandle::Delete {
-                    scope: self.scope,
-                    main_library_path: self.main_library_path,
-                    name: self.name,
-                },
-            )))
-        }
-    }
-}
-
-#[derive(Debug)]
-pub(crate) enum AddInverseHandle {
-    Delete {
-        scope: Scope,
-        main_library_path: PathBuf,
-        name: String,
-    },
-    None,
-}
-#[async_trait]
-impl Handle for AddInverseHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        match *self {
-            Self::Delete {
-                scope,
-                main_library_path,
-                name,
-            } => {
-                let handle = path_shim::delete(scope, &main_library_path, &name)?;
-                handle.commit().await?;
-            }
-            Self::None => {}
-        }
-        Ok(())
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "PathShimDelete")]
@@ -160,19 +105,18 @@ impl Task for Delete {
     async fn get_rollback_task(self) -> Result<TaskList> {
         let handle = path_shim::delete(self.scope, &self.main_library_path, &self.name)?;
 
-        let restore_info = if handle.shim_config_path.exists() {
+        if handle.shim_config_path.exists() {
             let target_path_str = tokio::fs::read_to_string(&handle.shim_config_path).await?;
-            Some((target_path_str, false))
+            Ok(TaskList::PathShimAdd(Add {
+                scope: self.scope,
+                main_library_path: self.main_library_path,
+                name: self.name,
+                target_path: PathBuf::from(target_path_str),
+                is_gui: false,
+            }))
         } else {
-            None
-        };
-
-        Ok(TaskList::PathShimDeleteInverse(DeleteInverse {
-            scope: self.scope,
-            main_library_path: self.main_library_path,
-            name: self.name,
-            restore_info,
-        }))
+            Ok(TaskList::Noop(crate::operation::task::NoopTask))
+        }
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -191,82 +135,6 @@ pub(crate) struct DeleteHandle {
 impl Handle for DeleteHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle.commit().await?;
-        Ok(())
-    }
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct DeleteInverse {
-    scope: Scope,
-    main_library_path: PathBuf,
-    name: String,
-    restore_info: Option<(String, bool)>,
-}
-#[async_trait]
-impl Task for DeleteInverse {
-    fn progress_weight(&self) -> TaskProgressWeight {
-        TaskProgressWeight {
-            get_rollback_task: 0.01,
-            prepare: 0.01,
-            execute: if self.restore_info.is_some() {
-                0.08
-            } else {
-                0.01
-            },
-        }
-    }
-
-    async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::operation::task::NoopTask))
-    }
-
-    async fn prepare(self) -> Result<HandleList> {
-        if let Some((target_path_str, is_gui)) = self.restore_info {
-            Ok(HandleList::PathShimDeleteInverse(Box::from(
-                DeleteInverseHandle::Restore {
-                    scope: self.scope,
-                    main_library_path: self.main_library_path,
-                    name: self.name,
-                    target_path: PathBuf::from(target_path_str),
-                    is_gui,
-                },
-            )))
-        } else {
-            Ok(HandleList::PathShimDeleteInverse(Box::from(
-                DeleteInverseHandle::None,
-            )))
-        }
-    }
-}
-
-#[derive(Debug)]
-pub(crate) enum DeleteInverseHandle {
-    Restore {
-        scope: Scope,
-        main_library_path: PathBuf,
-        name: String,
-        target_path: PathBuf,
-        is_gui: bool,
-    },
-    None,
-}
-#[async_trait]
-impl Handle for DeleteInverseHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        match *self {
-            Self::Restore {
-                scope,
-                main_library_path,
-                name,
-                target_path,
-                is_gui,
-            } => {
-                let handle =
-                    path_shim::add(scope, &main_library_path, &name, &target_path, is_gui).await?;
-                handle.commit().await?;
-            }
-            Self::None => {}
-        }
         Ok(())
     }
 }

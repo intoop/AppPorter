@@ -11,8 +11,8 @@ use appporter_utils::dir;
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "DirCopy")]
 pub(crate) struct Copy {
-    from: PathBuf,
-    to: PathBuf,
+    pub(crate) from: PathBuf,
+    pub(crate) to: PathBuf,
 }
 #[async_trait]
 impl Task for Copy {
@@ -29,10 +29,15 @@ impl Task for Copy {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::DirCopyInverse(CopyInverse {
-            to: self.to.clone(),
-            to_existed_before: self.to.exists(),
-        }))
+        if self.to.exists() {
+            let backup = take_backup(&self.to)?;
+            Ok(TaskList::DirMove(Move {
+                from: backup,
+                to: self.to,
+            }))
+        } else {
+            Ok(TaskList::DirDelete(Delete { path: self.to }))
+        }
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -58,72 +63,12 @@ impl Handle for CopyHandle {
     }
 }
 
-#[derive(Debug, Clone)]
-pub(crate) struct CopyInverse {
-    to: PathBuf,
-    to_existed_before: bool,
-}
-#[async_trait]
-impl Task for CopyInverse {
-    fn progress_weight(&self) -> TaskProgressWeight {
-        TaskProgressWeight {
-            get_rollback_task: 0.01,
-            prepare: if self.to_existed_before { 0.04 } else { 0.01 },
-            execute: dir_io_weight(&self.to),
-        }
-    }
-
-    async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::operation::task::NoopTask))
-    }
-
-    async fn prepare(self) -> Result<HandleList> {
-        let backup = if self.to_existed_before {
-            dir::delete(&self.to)?
-        } else {
-            None
-        };
-        Ok(HandleList::DirCopyInverse(Box::from(CopyInverseHandle {
-            to: self.to,
-            backup,
-        })))
-    }
-}
-
-#[derive(Debug)]
-pub(crate) struct CopyInverseHandle {
-    to: PathBuf,
-    backup: Option<dir::DeleteHandle>,
-}
-#[async_trait]
-impl Handle for CopyInverseHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        if self.to.exists() {
-            tokio::task::spawn_blocking({
-                let to_clone = self.to.clone();
-                move || {
-                    if to_clone.is_dir() {
-                        std::fs::remove_dir_all(&to_clone)
-                    } else {
-                        std::fs::remove_file(&to_clone)
-                    }
-                }
-            })
-            .await??;
-        }
-        if let Some(handle) = self.backup {
-            tokio::task::spawn_blocking(move || handle.rollback()).await??;
-        }
-        Ok(())
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "DirMove")]
 pub(crate) struct Move {
-    from: PathBuf,
-    to: PathBuf,
+    pub(crate) from: PathBuf,
+    pub(crate) to: PathBuf,
 }
 #[async_trait]
 impl Task for Move {
@@ -146,10 +91,9 @@ impl Task for Move {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::DirMoveInverse(MoveInverse {
-            from: self.from,
-            to: self.to.clone(),
-            to_existed_before: self.to.exists(),
+        Ok(TaskList::DirMove(Self {
+            from: self.to,
+            to: self.from,
         }))
     }
 
@@ -176,69 +120,11 @@ impl Handle for MoveHandle {
     }
 }
 
-#[derive(Debug, Clone)]
-pub(crate) struct MoveInverse {
-    from: PathBuf,
-    to: PathBuf,
-    to_existed_before: bool,
-}
-#[async_trait]
-impl Task for MoveInverse {
-    fn progress_weight(&self) -> TaskProgressWeight {
-        TaskProgressWeight {
-            get_rollback_task: 0.01,
-            prepare: if self.to_existed_before { 0.04 } else { 0.01 },
-            execute: 0.06,
-        }
-    }
-
-    async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::operation::task::NoopTask))
-    }
-
-    async fn prepare(self) -> Result<HandleList> {
-        let backup = if self.to_existed_before {
-            dir::delete(&self.to)?
-        } else {
-            None
-        };
-        Ok(HandleList::DirMoveInverse(Box::from(MoveInverseHandle {
-            from: self.from,
-            to: self.to,
-            backup,
-        })))
-    }
-}
-
-#[derive(Debug)]
-pub(crate) struct MoveInverseHandle {
-    from: PathBuf,
-    to: PathBuf,
-    backup: Option<dir::DeleteHandle>,
-}
-#[async_trait]
-impl Handle for MoveInverseHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        if self.to.exists() {
-            tokio::task::spawn_blocking({
-                let from_clone = self.from.clone();
-                let to_clone = self.to.clone();
-                move || std::fs::rename(to_clone, from_clone)
-            })
-            .await??;
-        }
-        if let Some(handle) = self.backup {
-            tokio::task::spawn_blocking(move || handle.rollback()).await??;
-        }
-        Ok(())
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "DirDelete")]
 pub(crate) struct Delete {
-    path: PathBuf,
+    pub(crate) path: PathBuf,
 }
 #[async_trait]
 impl Task for Delete {
@@ -251,10 +137,15 @@ impl Task for Delete {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::DirDeleteInverse(DeleteInverse {
-            path: self.path.clone(),
-            path_existed_before: self.path.exists(),
-        }))
+        if self.path.exists() {
+            let backup = take_backup(&self.path)?;
+            Ok(TaskList::DirMove(Move {
+                from: backup,
+                to: self.path,
+            }))
+        } else {
+            Ok(TaskList::Noop(crate::operation::task::NoopTask))
+        }
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -278,49 +169,17 @@ impl Handle for DeleteHandle {
     }
 }
 
-#[derive(Debug, Clone)]
-pub(crate) struct DeleteInverse {
-    path: PathBuf,
-    path_existed_before: bool,
-}
-#[async_trait]
-impl Task for DeleteInverse {
-    fn progress_weight(&self) -> TaskProgressWeight {
-        TaskProgressWeight {
-            get_rollback_task: 0.01,
-            prepare: if self.path_existed_before { 0.04 } else { 0.01 },
-            execute: if self.path_existed_before { 0.06 } else { 0.01 },
-        }
-    }
-
-    async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::operation::task::NoopTask))
-    }
-
-    async fn prepare(self) -> Result<HandleList> {
-        let backup = if self.path_existed_before {
-            dir::delete(&self.path)?
-        } else {
-            None
-        };
-        Ok(HandleList::DirDeleteInverse(Box::from(
-            DeleteInverseHandle { backup },
-        )))
-    }
-}
-
-#[derive(Debug)]
-pub(crate) struct DeleteInverseHandle {
-    backup: Option<dir::DeleteHandle>,
-}
-#[async_trait]
-impl Handle for DeleteInverseHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        if let Some(handle) = self.backup {
-            tokio::task::spawn_blocking(move || handle.rollback()).await??;
-        }
-        Ok(())
-    }
+pub(crate) fn take_backup(path: &Path) -> Result<PathBuf> {
+    let file_name = path
+        .file_name()
+        .unwrap_or_else(|| std::ffi::OsStr::new("backup"));
+    let mut backup_name = std::ffi::OsString::from(".apporter_backup_");
+    backup_name.push(Uuid::new_v4().to_string());
+    backup_name.push("_");
+    backup_name.push(file_name);
+    let backup_path = path.with_file_name(&backup_name);
+    std::fs::rename(path, &backup_path)?;
+    Ok(backup_path)
 }
 
 fn dir_io_weight(path: &Path) -> f64 {

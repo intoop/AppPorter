@@ -1,6 +1,9 @@
 use crate::{
     operation::{
-        task::{Handle, HandleList, Task, TaskList},
+        task::{
+            Handle, HandleList, Task, TaskList,
+            windows::{dir, file},
+        },
         transaction::progress::TaskProgressWeight,
     },
     prelude::*,
@@ -68,13 +71,16 @@ impl Task for Create {
             .resolve()
             .ok_code(Error::ShortcutPathUnavailable)?
             .join(format!("{}.lnk", self.shortcut_name));
-        let existed_before = path.exists();
 
-        Ok(TaskList::ShortcutCreateInverse(CreateInverse {
-            shortcut_dir_path: self.shortcut_dir_path,
-            shortcut_name: self.shortcut_name,
-            existed_before,
-        }))
+        if path.exists() {
+            let backup = dir::take_backup(&path)?;
+            Ok(TaskList::FileCopy(file::Copy { from: backup, to: path }))
+        } else {
+            Ok(TaskList::ShortcutDelete(Delete {
+                shortcut_path: self.shortcut_dir_path,
+                shortcut_name: self.shortcut_name,
+            }))
+        }
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -107,65 +113,6 @@ impl Handle for CreateHandle {
     }
 }
 
-#[derive(Debug, Clone)]
-pub(crate) struct CreateInverse {
-    shortcut_dir_path: ShortcutPath,
-    shortcut_name: String,
-    existed_before: bool,
-}
-#[async_trait]
-impl Task for CreateInverse {
-    fn progress_weight(&self) -> TaskProgressWeight {
-        TaskProgressWeight {
-            get_rollback_task: 0.01,
-            prepare: 0.02,
-            execute: if self.existed_before { 0.01 } else { 0.03 },
-        }
-    }
-
-    async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::operation::task::NoopTask))
-    }
-
-    async fn prepare(self) -> Result<HandleList> {
-        if self.existed_before {
-            Ok(HandleList::ShortcutCreateInverse(Box::from(
-                CreateInverseHandle::None,
-            )))
-        } else {
-            Ok(HandleList::ShortcutCreateInverse(Box::from(
-                CreateInverseHandle::Delete {
-                    path: self
-                        .shortcut_dir_path
-                        .resolve()
-                        .ok_code(Error::ShortcutPathUnavailable)?
-                        .join(format!("{}.lnk", self.shortcut_name)),
-                },
-            )))
-        }
-    }
-}
-
-#[derive(Debug)]
-pub(crate) enum CreateInverseHandle {
-    Delete { path: PathBuf },
-    None,
-}
-#[async_trait]
-impl Handle for CreateInverseHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        match *self {
-            Self::Delete { path } => {
-                if path.exists() {
-                    tokio::fs::remove_file(&path).await?;
-                }
-            }
-            Self::None => {}
-        }
-        Ok(())
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "ShortcutDelete")]
@@ -190,18 +137,12 @@ impl Task for Delete {
             .ok_code(Error::ShortcutPathUnavailable)?
             .join(format!("{}.lnk", self.shortcut_name));
 
-        let restore_target_path = if path.exists() {
-            Some(PathBuf::new())
+        if path.exists() {
+            let backup = dir::take_backup(&path)?;
+            Ok(TaskList::FileCopy(file::Copy { from: backup, to: path }))
         } else {
-            None
-        };
-
-        Ok(TaskList::ShortcutDeleteInverse(DeleteInverse {
-            shortcut_path: self.shortcut_path,
-            shortcut_name: self.shortcut_name,
-            restore_target_path,
-            restore_icon_path: None,
-        }))
+            Ok(TaskList::Noop(crate::operation::task::NoopTask))
+        }
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -227,70 +168,6 @@ impl Handle for DeleteHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(h) = self.handle {
             h.commit().await?;
-        }
-        Ok(())
-    }
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct DeleteInverse {
-    shortcut_path: ShortcutPath,
-    shortcut_name: String,
-    restore_target_path: Option<PathBuf>,
-    restore_icon_path: Option<String>,
-}
-#[async_trait]
-impl Task for DeleteInverse {
-    fn progress_weight(&self) -> TaskProgressWeight {
-        TaskProgressWeight {
-            get_rollback_task: 0.01,
-            prepare: 0.01,
-            execute: if self.restore_target_path.is_some() {
-                0.08
-            } else {
-                0.01
-            },
-        }
-    }
-
-    async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::operation::task::NoopTask))
-    }
-
-    async fn prepare(self) -> Result<HandleList> {
-        Ok(HandleList::ShortcutDeleteInverse(Box::from(
-            DeleteInverseHandle {
-                shortcut_path: self.shortcut_path,
-                shortcut_name: self.shortcut_name,
-                restore_target_path: self.restore_target_path,
-                restore_icon_path: self.restore_icon_path,
-            },
-        )))
-    }
-}
-
-#[derive(Debug)]
-pub(crate) struct DeleteInverseHandle {
-    shortcut_path: ShortcutPath,
-    shortcut_name: String,
-    restore_target_path: Option<PathBuf>,
-    restore_icon_path: Option<String>,
-}
-#[async_trait]
-impl Handle for DeleteInverseHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        if let Some(target_path) = self.restore_target_path {
-            let resolved_dir = self
-                .shortcut_path
-                .resolve()
-                .ok_code(Error::ShortcutPathUnavailable)?;
-            let handle = shortcut::create(
-                &resolved_dir,
-                &self.shortcut_name,
-                self.restore_icon_path.as_deref(),
-                &target_path,
-            )?;
-            handle.commit()?;
         }
         Ok(())
     }

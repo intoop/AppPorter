@@ -73,21 +73,22 @@ impl Task for Create {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        let key_opt = self.key_path.open();
-        let mut old_values = Vec::new();
-        let key_existed_before = key_opt.is_some();
+        let Some(key) = self.key_path.open() else {
+            return Ok(TaskList::RegistryRemove(Remove {
+                key_path: self.key_path,
+            }));
+        };
 
-        if let Some(key) = key_opt {
-            for (k, _) in &self.value {
-                let old_val = key.get_string(k).ok();
+        let mut old_values = Vec::new();
+        for (k, _) in &self.value {
+            if let Ok(old_val) = key.get_string(k) {
                 old_values.push((k.clone(), old_val));
             }
         }
 
-        Ok(TaskList::RegistryCreateInverse(CreateInverse {
+        Ok(TaskList::RegistryCreate(Self {
             key_path: self.key_path,
-            old_values,
-            key_existed_before,
+            value: old_values,
         }))
     }
 
@@ -116,73 +117,6 @@ impl Handle for CreateHandle {
     }
 }
 
-#[derive(Debug, Clone)]
-pub(crate) struct CreateInverse {
-    key_path: KeyPath,
-    old_values: Vec<(String, Option<String>)>,
-    key_existed_before: bool,
-}
-#[async_trait]
-impl Task for CreateInverse {
-    fn progress_weight(&self) -> TaskProgressWeight {
-        let value_weight = registry_value_weight(self.old_values.len());
-
-        TaskProgressWeight {
-            get_rollback_task: 0.01,
-            prepare: 0.01,
-            execute: if self.key_existed_before {
-                value_weight
-            } else {
-                0.08
-            },
-        }
-    }
-
-    async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::operation::task::NoopTask))
-    }
-
-    async fn prepare(self) -> Result<HandleList> {
-        Ok(HandleList::RegistryCreateInverse(Box::from(
-            CreateInverseHandle {
-                key_path: self.key_path,
-                old_values: self.old_values,
-                key_existed_before: self.key_existed_before,
-            },
-        )))
-    }
-}
-
-#[derive(Debug)]
-pub(crate) struct CreateInverseHandle {
-    key_path: KeyPath,
-    old_values: Vec<(String, Option<String>)>,
-    key_existed_before: bool,
-}
-#[async_trait]
-impl Handle for CreateInverseHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        if self.key_existed_before {
-            let key = self.key_path.create()?;
-            for (k, v) in self.old_values {
-                if let Some(val) = v {
-                    key.set_string(&k, &val).unknown()?;
-                } else {
-                    let _ = key.remove_value(&k);
-                }
-            }
-        } else {
-            let path = self.key_path.path();
-            match self.key_path.scope() {
-                Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
-                Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
-            }
-            .unknown()?;
-        }
-        Ok(())
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 #[serde(rename = "RegistryRemove")]
@@ -200,24 +134,22 @@ impl Task for Remove {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        let key_opt = self.key_path.open();
-        let mut old_values = Vec::new();
-        let key_existed_before = key_opt.is_some();
+        let Some(key) = self.key_path.open() else {
+            return Ok(TaskList::Noop(crate::operation::task::NoopTask));
+        };
 
-        if let Some(key) = key_opt
-            && let Ok(value_names) = key.keys()
-        {
+        let mut old_values = Vec::new();
+        if let Ok(value_names) = key.keys() {
             for value_name in value_names {
                 if let Ok(val) = key.get_string(&value_name) {
-                    old_values.push((value_name, Some(val)));
+                    old_values.push((value_name, val));
                 }
             }
         }
 
-        Ok(TaskList::RegistryCreateInverse(CreateInverse {
+        Ok(TaskList::RegistryCreate(Create {
             key_path: self.key_path,
-            old_values,
-            key_existed_before,
+            value: old_values,
         }))
     }
 
@@ -243,38 +175,6 @@ impl Handle for RemoveHandle {
             Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
         }
         .unknown()?;
-        Ok(())
-    }
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct RemoveInverse;
-#[async_trait]
-impl Task for RemoveInverse {
-    fn progress_weight(&self) -> TaskProgressWeight {
-        TaskProgressWeight {
-            get_rollback_task: 0.01,
-            prepare: 0.01,
-            execute: 0.01,
-        }
-    }
-
-    async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::operation::task::NoopTask))
-    }
-
-    async fn prepare(self) -> Result<HandleList> {
-        Ok(HandleList::RegistryRemoveInverse(Box::from(
-            RemoveInverseHandle {},
-        )))
-    }
-}
-
-#[derive(Debug)]
-pub(crate) struct RemoveInverseHandle {}
-#[async_trait]
-impl Handle for RemoveInverseHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
         Ok(())
     }
 }

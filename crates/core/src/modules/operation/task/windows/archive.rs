@@ -1,6 +1,9 @@
 use crate::{
     operation::{
-        task::{Handle, HandleList, Task, TaskList},
+        task::{
+            Handle, HandleList, Task, TaskList,
+            windows::dir,
+        },
         transaction::progress::{self, TaskProgressWeight},
     },
     prelude::*,
@@ -30,12 +33,13 @@ impl Task for Extract {
     }
 
     async fn get_rollback_task(self) -> Result<TaskList> {
-        let destination_path = self.destination_path;
-        let existed_before = destination_path.exists();
-        Ok(TaskList::ArchiveExtractInverse(ExtractInverse {
-            destination_path,
-            existed_before,
-        }))
+        if self.destination_path.exists() {
+            Ok(TaskList::Noop(crate::operation::task::NoopTask))
+        } else {
+            Ok(TaskList::DirDelete(dir::Delete {
+                path: self.destination_path,
+            }))
+        }
     }
 
     async fn prepare(self) -> Result<HandleList> {
@@ -60,62 +64,6 @@ pub(crate) struct ExtractHandle {
 impl Handle for ExtractHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         self.handle.commit().await?;
-        Ok(())
-    }
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct ExtractInverse {
-    destination_path: PathBuf,
-    existed_before: bool,
-}
-#[async_trait]
-impl Task for ExtractInverse {
-    fn progress_weight(&self) -> TaskProgressWeight {
-        TaskProgressWeight {
-            get_rollback_task: 0.01,
-            prepare: 0.01,
-            execute: if self.existed_before {
-                0.01
-            } else {
-                path_io_weight(&self.destination_path)
-            },
-        }
-    }
-
-    async fn get_rollback_task(self) -> Result<TaskList> {
-        Ok(TaskList::Noop(crate::operation::task::NoopTask))
-    }
-
-    async fn prepare(self) -> Result<HandleList> {
-        Ok(HandleList::ArchiveExtractInverse(Box::from(
-            ExtractInverseHandle {
-                existed_before: self.existed_before,
-                destination_path: self.destination_path,
-            },
-        )))
-    }
-}
-
-#[derive(Debug)]
-pub(crate) struct ExtractInverseHandle {
-    destination_path: PathBuf,
-    existed_before: bool,
-}
-#[async_trait]
-impl Handle for ExtractInverseHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        if !self.existed_before && self.destination_path.exists() {
-            let path = self.destination_path.clone();
-            tokio::task::spawn_blocking(move || {
-                if path.is_dir() {
-                    std::fs::remove_dir_all(&path)
-                } else {
-                    std::fs::remove_file(&path)
-                }
-            })
-            .await??;
-        }
         Ok(())
     }
 }
