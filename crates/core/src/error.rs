@@ -17,6 +17,7 @@ pub enum Error {
     ShortcutPathUnavailable,
     ConfigFnUnavailable,
     MissingInstanceDefination,
+    ResourceContentPathUnavailable,
 }
 
 impl_error_code!(Error);
