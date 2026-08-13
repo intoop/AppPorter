@@ -176,7 +176,6 @@ dependencies = [
  "tokio",
  "tracing",
  "url",
- "windows-registry",
 ]
 
 [[package]]

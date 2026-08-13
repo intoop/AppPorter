@@ -30,7 +30,6 @@
     image = { workspace = true }
     mslnk = { workspace = true }
     systemicons = { workspace = true }
-    windows-registry = { workspace = true }
 
 [lints]
     workspace = true
