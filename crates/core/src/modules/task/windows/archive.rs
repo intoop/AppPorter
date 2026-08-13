@@ -1,6 +1,9 @@
 use crate::{
     prelude::*,
-    task::{Handle, HandleKind, Kind, Task, windows::dir},
+    task::{
+        Handle, HandleKind, Kind, Task,
+        windows::fs::{self},
+    },
     transaction::progress::{self, TaskProgressWeight},
 };
 use appporter_utils::windows::archive;
@@ -31,7 +34,7 @@ impl Kind for Extract {
         if self.destination_path.exists() {
             Ok(Task::Noop(crate::task::NoopTask))
         } else {
-            Ok(Task::DirDelete(dir::Delete {
+            Ok(Task::FsDirDelete(fs::dir::Delete {
                 path: self.destination_path,
             }))
         }

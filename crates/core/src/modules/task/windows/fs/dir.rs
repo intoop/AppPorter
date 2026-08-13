@@ -28,17 +28,20 @@ impl Kind for Copy {
     async fn get_rollback_task(self) -> Result<Task> {
         if self.to.exists() {
             let backup = take_backup(&self.to)?;
-            Ok(Task::DirMove(Move {
+            Ok(Task::FsDirMove(Move {
                 from: backup,
                 to: self.to,
             }))
         } else {
-            Ok(Task::DirDelete(Delete { path: self.to }))
+            Ok(Task::FsDirDelete(Delete { path: self.to }))
         }
     }
 
     async fn prepare(self) -> Result<Handle> {
-        let parent_path = self.to.parent().ok_code(Error::ParentDirectoryUnavailable)?;
+        let parent_path = self
+            .to
+            .parent()
+            .ok_code(Error::ParentDirectoryUnavailable)?;
         tokio::fs::create_dir_all(parent_path).await?;
         let temp_dir = tempfile::TempDir::new_in(parent_path)?;
         let src_c = self.from.clone();
@@ -67,7 +70,7 @@ impl Kind for Copy {
         })
         .await??;
 
-        Ok(Handle::DirCopy(Box::from(CopyHandle {
+        Ok(Handle::FsDirCopy(Box::from(CopyHandle {
             temp_dir,
             dest: self.to,
         })))
@@ -130,7 +133,7 @@ impl Kind for Move {
     }
 
     async fn get_rollback_task(self) -> Result<Task> {
-        Ok(Task::DirMove(Self {
+        Ok(Task::FsDirMove(Self {
             from: self.to,
             to: self.from,
         }))
@@ -178,7 +181,7 @@ impl Kind for Move {
             }
         };
 
-        Ok(Handle::DirMove(Box::from(handle)))
+        Ok(Handle::FsDirMove(Box::from(handle)))
     }
 }
 
@@ -242,7 +245,7 @@ impl Kind for Delete {
     async fn get_rollback_task(self) -> Result<Task> {
         if self.path.exists() {
             let backup = take_backup(&self.path)?;
-            Ok(Task::DirMove(Move {
+            Ok(Task::FsDirMove(Move {
                 from: backup,
                 to: self.path,
             }))
@@ -257,7 +260,10 @@ impl Kind for Delete {
                 return Ok(DeleteHandle { temp_dir: None });
             }
 
-            let parent_path = self.path.parent().ok_code(Error::ParentDirectoryUnavailable)?;
+            let parent_path = self
+                .path
+                .parent()
+                .ok_code(Error::ParentDirectoryUnavailable)?;
             let file_name = self.path.file_name().ok_code(Error::FileNameUnavailable)?;
 
             let temp_dir = tempfile::Builder::new()
@@ -271,7 +277,7 @@ impl Kind for Delete {
             })
         })
         .await??;
-        Ok(Handle::DirDelete(Box::from(handle)))
+        Ok(Handle::FsDirDelete(Box::from(handle)))
     }
 }
 
@@ -283,8 +289,7 @@ pub(crate) struct DeleteHandle {
 impl HandleKind for DeleteHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(temp_dir) = self.temp_dir {
-            tokio::task::spawn_blocking(move || std::fs::remove_dir_all(temp_dir.path()))
-                .await??;
+            tokio::task::spawn_blocking(move || std::fs::remove_dir_all(temp_dir.path())).await??;
         }
         Ok(())
     }

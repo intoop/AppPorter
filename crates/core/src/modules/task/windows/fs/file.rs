@@ -1,6 +1,6 @@
 use crate::{
     prelude::*,
-    task::{Handle, HandleKind, Kind, Task, windows::dir},
+    task::{Handle, HandleKind, Kind, Task, windows::fs::dir},
     transaction::progress::{self, TaskProgressWeight},
 };
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -25,17 +25,20 @@ impl Kind for Copy {
     async fn get_rollback_task(self) -> Result<Task> {
         if self.to.exists() {
             let backup = dir::take_backup(&self.to)?;
-            Ok(Task::FileCopy(Self {
+            Ok(Task::FsFileCopy(Self {
                 from: backup,
                 to: self.to,
             }))
         } else {
-            Ok(Task::DirDelete(dir::Delete { path: self.to }))
+            Ok(Task::FsDirDelete(dir::Delete { path: self.to }))
         }
     }
 
     async fn prepare(self) -> Result<Handle> {
-        let parent_path = self.to.parent().ok_code(Error::ParentDirectoryUnavailable)?;
+        let parent_path = self
+            .to
+            .parent()
+            .ok_code(Error::ParentDirectoryUnavailable)?;
         tokio::fs::create_dir_all(parent_path).await?;
 
         let named_temp = tempfile::NamedTempFile::new_in(parent_path)?;
@@ -75,7 +78,7 @@ impl Kind for Copy {
 
         dst.sync_all().await?;
 
-        Ok(Handle::FileCopy(Box::from(CopyHandle {
+        Ok(Handle::FsFileCopy(Box::from(CopyHandle {
             temp_path,
             dest: self.to,
         })))

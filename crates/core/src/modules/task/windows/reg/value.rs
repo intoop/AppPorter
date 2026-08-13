@@ -72,7 +72,7 @@ impl Kind for Create {
 
     async fn get_rollback_task(self) -> Result<Task> {
         let Some(key) = self.key_path.open() else {
-            return Ok(Task::RegistryRemove(Remove {
+            return Ok(Task::RegValueRemove(Remove {
                 key_path: self.key_path,
             }));
         };
@@ -84,14 +84,14 @@ impl Kind for Create {
             }
         }
 
-        Ok(Task::RegistryCreate(Self {
+        Ok(Task::RegValueCreate(Self {
             key_path: self.key_path,
             value: old_values,
         }))
     }
 
     async fn prepare(self) -> Result<Handle> {
-        Ok(Handle::RegistryCreate(Box::from(CreateHandle {
+        Ok(Handle::RegValueCreate(Box::from(CreateHandle {
             task: self,
         })))
     }
@@ -145,14 +145,14 @@ impl Kind for Remove {
             }
         }
 
-        Ok(Task::RegistryCreate(Create {
+        Ok(Task::RegValueCreate(Create {
             key_path: self.key_path,
             value: old_values,
         }))
     }
 
     async fn prepare(self) -> Result<Handle> {
-        Ok(Handle::RegistryRemove(Box::from(RemoveHandle {
+        Ok(Handle::RegValueRemove(Box::from(RemoveHandle {
             task: self,
         })))
     }

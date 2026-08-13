@@ -1,8 +1,7 @@
 pub(crate) mod archive;
-pub(crate) mod dir;
-pub(crate) mod file;
+pub(crate) mod fs;
 pub(crate) mod path_shim;
-pub(crate) mod registry;
+pub(crate) mod reg;
 pub(crate) mod shortcut;
 
 use crate::{
@@ -19,21 +18,21 @@ pub(crate) enum Task {
     #[serde(rename = "archive.extract")]
     ArchiveExtract(archive::Extract),
     #[serde(rename = "dir.copy")]
-    DirCopy(dir::Copy),
+    FsDirCopy(fs::dir::Copy),
     #[serde(rename = "dir.move")]
-    DirMove(dir::Move),
+    FsDirMove(fs::dir::Move),
     #[serde(rename = "dir.delete")]
-    DirDelete(dir::Delete),
+    FsDirDelete(fs::dir::Delete),
     #[serde(rename = "file.copy")]
-    FileCopy(file::Copy),
+    FsFileCopy(fs::file::Copy),
     #[serde(rename = "pathShim.add")]
     PathShimAdd(path_shim::Add),
     #[serde(rename = "pathShim.delete")]
     PathShimDelete(path_shim::Delete),
     #[serde(rename = "registry.create")]
-    RegistryCreate(registry::Create),
+    RegValueCreate(reg::value::Create),
     #[serde(rename = "registry.remove")]
-    RegistryRemove(registry::Remove),
+    RegValueRemove(reg::value::Remove),
     #[serde(rename = "shortcut.create")]
     ShortcutCreate(shortcut::Create),
     #[serde(rename = "shortcut.delete")]
@@ -43,14 +42,14 @@ pub(crate) enum Task {
 impl_enum!(Task {
     Noop,
     ArchiveExtract,
-    DirCopy,
-    DirMove,
-    DirDelete,
-    FileCopy,
+    FsDirCopy,
+    FsDirMove,
+    FsDirDelete,
+    FsFileCopy,
     PathShimAdd,
     PathShimDelete,
-    RegistryCreate,
-    RegistryRemove,
+    RegValueCreate,
+    RegValueRemove,
     ShortcutCreate,
     ShortcutDelete,
 });
@@ -59,14 +58,14 @@ impl_enum!(Task {
 pub(crate) enum Handle {
     Noop(Box<NoopHandle>),
     ArchiveExtract(Box<archive::ExtractHandle>),
-    DirCopy(Box<dir::CopyHandle>),
-    DirMove(Box<dir::MoveHandle>),
-    DirDelete(Box<dir::DeleteHandle>),
-    FileCopy(Box<file::CopyHandle>),
+    FsDirCopy(Box<fs::dir::CopyHandle>),
+    FsDirMove(Box<fs::dir::MoveHandle>),
+    FsDirDelete(Box<fs::dir::DeleteHandle>),
+    FsFileCopy(Box<fs::file::CopyHandle>),
     PathShimAdd(Box<path_shim::AddHandle>),
     PathShimDelete(Box<path_shim::DeleteHandle>),
-    RegistryCreate(Box<registry::CreateHandle>),
-    RegistryRemove(Box<registry::RemoveHandle>),
+    RegValueCreate(Box<reg::value::CreateHandle>),
+    RegValueRemove(Box<reg::value::RemoveHandle>),
     ShortcutCreate(Box<shortcut::CreateHandle>),
     ShortcutDelete(Box<shortcut::DeleteHandle>),
 }
@@ -74,14 +73,14 @@ pub(crate) enum Handle {
 impl_handle_enum!(Handle {
     Noop,
     ArchiveExtract,
-    DirCopy,
-    DirMove,
-    DirDelete,
-    FileCopy,
+    FsDirCopy,
+    FsDirMove,
+    FsDirDelete,
+    FsFileCopy,
     PathShimAdd,
     PathShimDelete,
-    RegistryCreate,
-    RegistryRemove,
+    RegValueCreate,
+    RegValueRemove,
     ShortcutCreate,
     ShortcutDelete,
 });

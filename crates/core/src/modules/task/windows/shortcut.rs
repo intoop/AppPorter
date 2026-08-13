@@ -2,7 +2,7 @@ use crate::{
     prelude::*,
     task::{
         Handle, HandleKind, Kind, Task,
-        windows::{dir, file},
+        windows::fs::{self, dir},
     },
     transaction::progress::TaskProgressWeight,
 };
@@ -72,7 +72,7 @@ impl Kind for Create {
 
         if path.exists() {
             let backup = dir::take_backup(&path)?;
-            Ok(Task::FileCopy(file::Copy {
+            Ok(Task::FsFileCopy(fs::file::Copy {
                 from: backup,
                 to: path,
             }))
@@ -168,7 +168,7 @@ impl Kind for Delete {
 
         if path.exists() {
             let backup = dir::take_backup(&path)?;
-            Ok(Task::FileCopy(file::Copy {
+            Ok(Task::FsFileCopy(fs::file::Copy {
                 from: backup,
                 to: path,
             }))
