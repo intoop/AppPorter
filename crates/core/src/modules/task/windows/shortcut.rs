@@ -1,12 +1,10 @@
 use crate::{
-    operation::{
-        task::{
-            Handle, HandleKind, Kind, Task,
-            windows::{dir, file},
-        },
-        transaction::progress::TaskProgressWeight,
-    },
     prelude::*,
+    task::{
+        Handle, HandleKind, Kind, Task,
+        windows::{dir, file},
+    },
+    transaction::progress::TaskProgressWeight,
 };
 use appporter_utils::windows::shortcut;
 
@@ -145,7 +143,7 @@ impl Kind for Delete {
                 to: path,
             }))
         } else {
-            Ok(Task::Noop(crate::operation::task::NoopTask))
+            Ok(Task::Noop(crate::task::NoopTask))
         }
     }
 

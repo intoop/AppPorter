@@ -1,9 +1,7 @@
 use crate::{
-    operation::{
-        task::{Handle, HandleKind, Kind, Task},
-        transaction::progress::{self, TaskProgressWeight},
-    },
     prelude::*,
+    task::{Handle, HandleKind, Kind, Task},
+    transaction::progress::{self, TaskProgressWeight},
 };
 use appporter_utils::dir;
 
@@ -144,7 +142,7 @@ impl Kind for Delete {
                 to: self.path,
             }))
         } else {
-            Ok(Task::Noop(crate::operation::task::NoopTask))
+            Ok(Task::Noop(crate::task::NoopTask))
         }
     }
 

@@ -1,9 +1,7 @@
 use crate::{
-    operation::{
-        task::{Handle, HandleKind, Kind, Task, windows::dir},
-        transaction::progress::{self, TaskProgressWeight},
-    },
     prelude::*,
+    task::{Handle, HandleKind, Kind, Task, windows::dir},
+    transaction::progress::{self, TaskProgressWeight},
 };
 use appporter_utils::windows::archive;
 
@@ -31,7 +29,7 @@ impl Kind for Extract {
 
     async fn get_rollback_task(self) -> Result<Task> {
         if self.destination_path.exists() {
-            Ok(Task::Noop(crate::operation::task::NoopTask))
+            Ok(Task::Noop(crate::task::NoopTask))
         } else {
             Ok(Task::DirDelete(dir::Delete {
                 path: self.destination_path,

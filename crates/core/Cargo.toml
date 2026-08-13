@@ -28,7 +28,6 @@
     uuid = { workspace = true }
 
 [target."cfg(windows)".dependencies]
-    same-file = { workspace = true }
     windows-registry = { workspace = true }
 
 [lints]

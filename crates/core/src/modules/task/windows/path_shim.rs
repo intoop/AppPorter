@@ -1,9 +1,7 @@
 use crate::{
-    operation::{
-        task::{Handle, HandleKind, Kind, Task},
-        transaction::progress::TaskProgressWeight,
-    },
     prelude::*,
+    task::{Handle, HandleKind, Kind, Task},
+    transaction::progress::TaskProgressWeight,
 };
 use appporter_utils::windows::path_shim;
 
@@ -115,7 +113,7 @@ impl Kind for Delete {
                 is_gui: false,
             }))
         } else {
-            Ok(Task::Noop(crate::operation::task::NoopTask))
+            Ok(Task::Noop(crate::task::NoopTask))
         }
     }
 

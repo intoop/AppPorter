@@ -1,22 +1,17 @@
-pub(crate) mod task;
-pub(crate) mod transaction;
-
 use crate::{
     config::{ConfigPageRequest, config_page_bridge},
     input::InputValue,
     instance::{Instance, InstanceDatabase, SimpleInstance},
-    operation::{
-        task::Task,
-        transaction::{
-            PlannedTransaction,
-            progress::{StageProgress, TaskProgress, TotalProgress},
-        },
-    },
     plugin::{
         Plugin as _, Porter,
         runtime::{JsCtxExt as _, with_runtime},
     },
     prelude::*,
+    task::Task,
+    transaction::{
+        PlannedTransaction,
+        progress::{StageProgress, TaskProgress, TotalProgress},
+    },
 };
 use rquickjs::function::This;
 use tokio::sync::{mpsc, watch};
@@ -52,8 +47,7 @@ pub async fn declare(
             let fn_promise: rquickjs::Promise = ctx.e(plan_fn.call((This(operation), args)))?;
             let value = ctx.e(fn_promise.into_future().await)?;
 
-            let output: (Option<SimpleInstance>, Vec<Task>) =
-                rquickjs_serde::from_value(value)?;
+            let output: (Option<SimpleInstance>, Vec<Task>) = rquickjs_serde::from_value(value)?;
 
             let simple_instance = match operation_kind {
                 Kind::Install => {

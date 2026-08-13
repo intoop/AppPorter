@@ -1,10 +1,10 @@
 use crate::{
-    operation::task::Task,
     prelude::*,
     resource::{
         ExistingStates, ExpectedStates, Kind,
         windows::fs::{ResPath, file::File},
     },
+    task::Task,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

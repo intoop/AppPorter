@@ -1,9 +1,7 @@
 use crate::{
-    operation::{
-        task::{Handle, HandleKind, Kind, Task},
-        transaction::progress::TaskProgressWeight,
-    },
     prelude::*,
+    task::{Handle, HandleKind, Kind, Task},
+    transaction::progress::TaskProgressWeight,
 };
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
@@ -135,7 +133,7 @@ impl Kind for Remove {
 
     async fn get_rollback_task(self) -> Result<Task> {
         let Some(key) = self.key_path.open() else {
-            return Ok(Task::Noop(crate::operation::task::NoopTask));
+            return Ok(Task::Noop(crate::task::NoopTask));
         };
 
         let mut old_values = Vec::new();

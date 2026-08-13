@@ -8,6 +8,8 @@ mod modules {
     pub mod plugin;
     pub mod preferences;
     pub mod resource;
+    pub(crate) mod task;
+    pub(crate) mod transaction;
 }
 pub mod error;
 pub(crate) mod prelude;

@@ -11,7 +11,7 @@ pub(crate) mod other;
 #[cfg(windows)]
 pub(crate) mod windows;
 
-use crate::{operation::task::Task, prelude::*};
+use crate::{prelude::*, task::Task};
 use std::fmt::Debug;
 
 #[async_trait]
@@ -81,7 +81,7 @@ macro_rules! impl_enum {
                  self,
                  existing_states: crate::resource::ExistingStates,
                  expected_states: crate::resource::ExpectedStates,
-             ) -> crate::prelude::Result<crate::operation::task::Task>
+             ) -> crate::prelude::Result<crate::task::Task>
              {
                  match self {
                      $(Self::$variant(category) => category.to_expected(existing_states, expected_states).await,)+

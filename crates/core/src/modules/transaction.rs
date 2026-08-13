@@ -1,13 +1,9 @@
 pub(crate) mod progress;
 
 use crate::{
-    operation::{
-        task::{Enum as _, Handle, HandleEnum as _, Task},
-        transaction::progress::{
-            PROGRESS, StageProgress, TaskProgress, TotalProgress, UnitProgress,
-        },
-    },
     prelude::*,
+    task::{Enum as _, Handle, HandleEnum as _, Task},
+    transaction::progress::{PROGRESS, StageProgress, TaskProgress, TotalProgress, UnitProgress},
 };
 use tokio::sync::watch;
 

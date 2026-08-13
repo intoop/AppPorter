@@ -1,7 +1,7 @@
 use crate::{
-    operation::task::Task,
     prelude::*,
     resource::{ExistingStates, ExpectedStates, Kind, windows::reg::ResPath},
+    task::Task,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
