@@ -8,6 +8,7 @@ use crate::{
 #[serde(rename_all = "camelCase")]
 pub(crate) struct File {
     path: ResPath,
+    source: Option<PathBuf>,
     tracked: Tracked,
 }
 
