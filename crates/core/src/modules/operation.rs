@@ -14,6 +14,7 @@ use tokio::sync::watch;
 #[serde(rename_all = "camelCase")]
 pub struct Operation {
     pub(crate) simple_instance: SimpleInstanceType,
+    pub(crate) porter_identifier: String,
     pub(crate) porter_manifest: porter::Manifest,
     pub(crate) instance_id: Uuid,
     pub(crate) tasks: Vec<Task>,
@@ -42,7 +43,7 @@ impl Operation {
                 let instance = Instance::from(
                     self.instance_id,
                     simple_instance,
-                    self.porter_manifest.identifier,
+                    self.porter_identifier,
                     self.porter_manifest.version,
                 );
                 InstanceDatabase::global().await?.upsert(&instance).await?;

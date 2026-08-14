@@ -7,7 +7,6 @@ use std::fmt::Debug;
 #[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
-    pub(crate) identifier: String,
     pub(crate) name: String,
     pub(crate) icon: Option<String>,
     pub(crate) version: String,
@@ -17,6 +16,7 @@ pub struct Manifest {
 }
 
 pub(crate) trait Source: Sized + Send + Sync + Debug {
-    fn manifest(&self) -> Manifest;
+    fn identifier(&self) -> &str;
+    fn manifest(&self) -> &Manifest;
     fn get(&self, input_value: InputValue) -> InputValue;
 }
