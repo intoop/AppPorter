@@ -56,8 +56,7 @@ pub(super) fn export_bindings(builder: &tauri_specta::Builder<tauri::Wry>) {
     if let Err(e) = {
         builder.export(
             specta_typescript::Typescript::default()
-                .header("/* eslint-disable */\n// @ts-nocheck\n")
-                .bigint(specta_typescript::BigIntExportBehavior::BigInt),
+                .header("/* eslint-disable */\n// @ts-nocheck\n"),
             bindings_path,
         )
     } {

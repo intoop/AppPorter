@@ -48,11 +48,8 @@ impl fmt::Display for CommandError {
 impl std::error::Error for CommandError {}
 
 impl specta::Type for CommandError {
-    fn inline(
-        _type_map: &mut specta::TypeMap,
-        _generics: specta::Generics,
-    ) -> specta::datatype::DataType {
-        specta::datatype::DataType::Primitive(specta::datatype::PrimitiveType::String)
+    fn definition(_types: &mut specta::Types) -> specta::datatype::DataType {
+        specta::datatype::DataType::Primitive(specta::datatype::Primitive::str)
     }
 }
 

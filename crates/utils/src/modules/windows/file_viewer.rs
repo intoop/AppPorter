@@ -61,7 +61,8 @@ pub struct FileTreeNode {
     pub name: String,
     pub path: String,
     pub node_type: String,
-    pub children: Option<Vec<Self>>,
+    #[allow(clippy::use_self)]
+    pub children: Option<Vec<FileTreeNode>>,
     pub expanded: bool,
     pub level: usize,
     pub has_children: bool,
