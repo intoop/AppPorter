@@ -46,42 +46,34 @@ impl Kind for Link {
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
     ) -> Result<Option<Task>> {
+        let path = self.path.resolve()?;
+        let target = self.target.resolve()?;
+
+        let create = Task::FsLinkCreate(fs::link::Create {
+            r#type: self.r#type,
+            path: path.clone(),
+            target,
+        });
+        let delete = Task::FsLinkDelete(fs::link::Delete { path });
+
         match existing_states {
             ExistingStates::Exact => match expected_states {
-                ExpectedStates::Deleted => Ok(Some(Task::FsLinkDelete(fs::link::Delete {
-                    path: self.path.resolve()?,
-                }))),
+                ExpectedStates::Deleted => Ok(Some(delete)),
                 _ => Ok(None),
             },
             ExistingStates::Modified => match expected_states {
-                ExpectedStates::Deleted => Ok(Some(Task::FsLinkDelete(fs::link::Delete {
-                    path: self.path.resolve()?,
-                }))),
-                ExpectedStates::Exact => Ok(Some(Task::FsLinkCreate(fs::link::Create {
-                    r#type: self.r#type,
-                    path: self.path.resolve()?,
-                    target: self.target.resolve()?,
-                }))),
+                ExpectedStates::Deleted => Ok(Some(delete)),
+                ExpectedStates::Exact => Ok(Some(create)),
                 _ => Ok(None),
             },
             ExistingStates::Broken => match expected_states {
                 ExpectedStates::Exist => Ok(None),
-                ExpectedStates::Deleted => Ok(Some(Task::FsLinkDelete(fs::link::Delete {
-                    path: self.path.resolve()?,
-                }))),
-                _ => Ok(Some(Task::FsLinkCreate(fs::link::Create {
-                    r#type: self.r#type,
-                    path: self.path.resolve()?,
-                    target: self.target.resolve()?,
-                }))),
+                ExpectedStates::Deleted => Ok(Some(delete)),
+                _ => Ok(Some(create)),
             },
             ExistingStates::Missing => match expected_states {
                 ExpectedStates::Deleted => Ok(None),
-                _ => Ok(Some(Task::FsLinkCreate(fs::link::Create {
-                    r#type: self.r#type,
-                    path: self.path.resolve()?,
-                    target: self.target.resolve()?,
-                }))),
+                _ => Ok(Some(create)),
             },
         }
     }

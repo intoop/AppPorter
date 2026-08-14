@@ -2,15 +2,9 @@ use crate::{
     prelude::*,
     resource::{
         ExistingStates, ExpectedStates, Kind,
-        windows::{
-            self,
-            fs::{ResPath, file::File},
-        },
+        windows::fs::{ResPath, file::File},
     },
-    task::{
-        Task,
-        windows::fs::{self, dir::Delete},
-    },
+    task::{Task, windows::fs},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -54,48 +48,37 @@ impl Kind for Dir {
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
     ) -> Result<Option<Task>> {
+        let path = self.path.resolve()?;
+
+        let copy = self
+            .content_path
+            .map(|content_path| {
+                Task::FsDirCopy(fs::dir::Copy {
+                    from: content_path,
+                    to: path.clone(),
+                })
+            })
+            .ok_or(Error::ResourceContentPathUnavailable);
+        let delete = Task::FsDirDelete(fs::dir::Delete { path });
+
         match existing_states {
             ExistingStates::Exact => match expected_states {
-                ExpectedStates::Deleted => Ok(Some(Task::FsDirDelete(fs::dir::Delete {
-                    path: self.path.resolve()?,
-                }))),
+                ExpectedStates::Deleted => Ok(Some(delete)),
                 _ => Ok(None),
             },
             ExistingStates::Modified => match expected_states {
-                ExpectedStates::Deleted => Ok(Some(Task::FsDirDelete(fs::dir::Delete {
-                    path: self.path.resolve()?,
-                }))),
-                ExpectedStates::Exact => match self.content_path {
-                    Some(content_path) => Ok(Some(Task::FsDirCopy(fs::dir::Copy {
-                        from: content_path,
-                        to: self.path.resolve()?,
-                    }))),
-                    _ => Err(Error::ResourceContentPathUnavailable),
-                },
+                ExpectedStates::Deleted => Ok(Some(delete)),
+                ExpectedStates::Exact => Ok(Some(copy?)),
                 _ => Ok(None),
             },
             ExistingStates::Broken => match expected_states {
                 ExpectedStates::Exist => Ok(None),
-                ExpectedStates::Deleted => Ok(Some(Task::FsDirDelete(fs::dir::Delete {
-                    path: self.path.resolve()?,
-                }))),
-                _ => match self.content_path {
-                    Some(content_path) => Ok(Some(Task::FsDirCopy(fs::dir::Copy {
-                        from: content_path,
-                        to: self.path.resolve()?,
-                    }))),
-                    _ => Err(Error::ResourceContentPathUnavailable),
-                },
+                ExpectedStates::Deleted => Ok(Some(delete)),
+                _ => Ok(Some(copy?)),
             },
             ExistingStates::Missing => match expected_states {
                 ExpectedStates::Deleted => Ok(None),
-                _ => match self.content_path {
-                    Some(content_path) => Ok(Some(Task::FsDirCopy(fs::dir::Copy {
-                        from: content_path,
-                        to: self.path.resolve()?,
-                    }))),
-                    _ => Err(Error::ResourceContentPathUnavailable),
-                },
+                _ => Ok(Some(copy?)),
             },
         }
     }
