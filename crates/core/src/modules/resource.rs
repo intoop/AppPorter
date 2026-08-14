@@ -1,6 +1,3 @@
-#![allow(warnings)]
-
-pub(crate) use implementations::Resource;
 #[cfg(not(windows))]
 pub(crate) use other as implementations;
 #[cfg(windows)]
@@ -22,6 +19,13 @@ pub(crate) trait Kind: Send + Sync + Debug {
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
     ) -> Result<Option<Task>>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Resource {
+    ownership: Ownership,
+    kind: implementations::List,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

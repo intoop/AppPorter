@@ -39,7 +39,7 @@ impl Kind for PathShim {
             return Ok(ExistingStates::Broken);
         }
 
-        if PathBuf::from(target_path_str) == self.path.resolve()? {
+        if target_path_str == self.path.resolve()? {
             Ok(ExistingStates::Exact)
         } else {
             Ok(ExistingStates::Modified)

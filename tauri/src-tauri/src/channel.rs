@@ -35,6 +35,7 @@ pub(crate) mod optional_watch {
     use crate::prelude::*;
     use appporter_shared::channel::optional_watch;
 
+    #[allow(dead_code)]
     pub(crate) fn forward<
         T1: 'static + Clone + Default + Send + AsRef<str> + Sync,
         T2: 'static + Clone + Default + Send + serde::Serialize + Sync,

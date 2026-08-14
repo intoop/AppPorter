@@ -2,7 +2,7 @@ use crate::{
     input::{InputValue, Inputs},
     instance::Instance,
     prelude::*,
-    task::Task,
+    resource::Resource,
 };
 use std::fmt::Debug;
 
@@ -20,5 +20,5 @@ pub struct Manifest {
 
 pub(crate) trait Porter: Sized + Send + Sync + Debug {
     fn manifest(&self) -> Manifest;
-    fn declare(&self, input_value: InputValue, instance_id: &str) -> (Instance, Task);
+    fn declare(&self, input_value: InputValue, instance_id: &str) -> (Instance, Resource);
 }

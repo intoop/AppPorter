@@ -174,17 +174,6 @@ impl InstanceDatabase {
             .unknown()
     }
 
-    #[tracing::instrument(skip(self), err)]
-    pub(crate) async fn list_by_porter(&self, porter_identifier: &str) -> Result<Vec<Instance>> {
-        query_as::<_, Instance>(
-            "SELECT id, created_at, updated_at, last_checked_at, name, icon, publisher, version, porter_identifier, porter_version, entry_points_json, forward_tasks_json, inverse_tasks_json FROM instances WHERE porter_identifier = ?",
-        )
-            .bind(porter_identifier)
-            .fetch_all(&self.pool)
-            .await
-            .unknown()
-    }
-
     #[tracing::instrument(skip(self, simple_instance), err)]
     pub(crate) async fn apply_simple_instance(
         &self,
