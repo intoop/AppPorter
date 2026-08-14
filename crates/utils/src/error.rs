@@ -11,24 +11,18 @@ pub enum Error {
     ArchiveExtractionFailed,
     ArchiveListingFailed,
     ArchiveNotFound,
-    CompilationFailed,
     ContentLengthUnavailable,
     ExternalCommandFailed,
     ExecutableDirectoryUnavailable,
-    ExecutableNotFound,
     FileNotFound,
     FileExtensionUnavailable,
     FileNameUnavailable,
     IconExtractionFailed,
     InvalidArchivePath,
-    InvalidBase64DataUrl,
-    NoDisksDetected,
     ParentDirectoryUnavailable,
     PeOptionalHeaderUnavailable,
     ProcessStderrUnavailable,
     ProcessStdoutUnavailable,
-    RenameFailed,
-    SidOutputInvalid,
     UnsafeArchivePath,
     UnsupportedArchive,
     UnsupportedIconFormat,
@@ -41,23 +35,17 @@ impl_error_code_helpers!(pub Error);
 impl_from_unknown!(
     Error;
 
-    rand::distr::uniform::Error,
     reqwest::Error,
     serde_json::Error,
-    std::env::VarError,
     std::io::Error,
     std::path::StripPrefixError,
     tokio::task::JoinError,
-    url::ParseError,
 );
 #[cfg(windows)]
 impl_from_unknown!(
     Error;
 
-    base64::DecodeError,
     goblin::error::Error,
-    image::ImageError,
-    systemicons::Error,
 );
 
 pub type Result<T> = result::Result<T, Error>;

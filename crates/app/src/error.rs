@@ -9,7 +9,6 @@ pub enum Error {
 
     ExecutableDirectoryNotFound,
     InvalidUtf8Path,
-    PowerShellCommandFailed,
     TracingAlreadyInitialized,
 }
 
@@ -20,7 +19,6 @@ impl_from_unknown!(
 
     appporter_utils::error::Error,
     std::io::Error,
-    tokio::task::JoinError,
 );
 
 pub(crate) type Result<T> = std::result::Result<T, Error>;
