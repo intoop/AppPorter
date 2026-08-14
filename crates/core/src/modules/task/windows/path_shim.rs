@@ -11,11 +11,11 @@ const SHIM_GUI_BIN: &[u8] = include_bytes!("../../../../resources/appporter-shim
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Add {
-    scope: Scope,
-    main_library_path: PathBuf,
-    name: String,
-    target_path: PathBuf,
-    is_gui: bool,
+    pub(crate) scope: Scope,
+    pub(crate) main_library_path: PathBuf,
+    pub(crate) name: String,
+    pub(crate) target_path: PathBuf,
+    pub(crate) is_gui: bool,
 }
 #[async_trait]
 impl Kind for Add {
@@ -156,9 +156,9 @@ impl HandleKind for AddHandle {
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Delete {
-    scope: Scope,
-    main_library_path: PathBuf,
-    name: String,
+    pub(crate) scope: Scope,
+    pub(crate) main_library_path: PathBuf,
+    pub(crate) name: String,
 }
 #[async_trait]
 impl Kind for Delete {
