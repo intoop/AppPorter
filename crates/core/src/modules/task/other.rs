@@ -1,13 +1,13 @@
 use crate::{
     prelude::*,
-    task::{impl_handle_list, impl_task_list},
+    task::{impl_handle_enum, impl_enum},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Task {}
-impl_task_list!(Task {});
+impl_enum!(Task {});
 
 #[derive(Debug)]
 pub(crate) enum Handle {}
-impl_handle_list!(Handle {});
+impl_handle_enum!(Handle {});
