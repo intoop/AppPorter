@@ -6,29 +6,37 @@ use crate::prelude::*;
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ResPath {
-    pub hive: Hive,
-    pub rel: RelPath,
+    root: PathRoot,
+    rel: RelPath,
 }
 
 impl ResPath {
     pub(crate) fn open(&self) -> Option<windows_registry::Key> {
-        self.hive.resolve().open(self.rel.0.join(r"\")).ok()
+        let (scope, path) = self.resolve();
+        crate::task::windows::reg::key::open(scope, &path)
+    }
+
+    pub(crate) fn resolve(&self) -> (Scope, String) {
+        let (scope, base) = match self.root {
+            PathRoot::Uninstall { scope } => (
+                scope,
+                r"Software\Microsoft\Windows\CurrentVersion\Uninstall",
+            ),
+        };
+
+        let path = std::iter::once(base.to_owned())
+            .chain(self.rel.0.iter().cloned())
+            .collect::<Vec<_>>()
+            .join(r"\");
+
+        (scope, path)
     }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) enum Hive {
-    Hkcu,
-    Hklm,
-}
-impl Hive {
-    fn resolve(&self) -> &windows_registry::Key {
-        match self {
-            Self::Hkcu => windows_registry::CURRENT_USER,
-            Self::Hklm => windows_registry::LOCAL_MACHINE,
-        }
-    }
+pub(crate) enum PathRoot {
+    Uninstall { scope: Scope },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

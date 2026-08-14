@@ -4,7 +4,7 @@ use crate::{
         ExistingStates, ExpectedStates, Kind,
         windows::reg::{ResPath, value::Value},
     },
-    task::Task,
+    task::{Task, windows::reg},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -43,6 +43,38 @@ impl Kind for Key {
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
     ) -> Result<Option<Task>> {
-        Ok(todo!())
+        let (scope, path) = self.path.resolve();
+
+        let create = Task::RegKeyCreate(reg::key::Create {
+            scope,
+            path: path.clone(),
+            values: self
+                .tracked
+                .into_iter()
+                .map(|value| (value.name.unwrap_or_default(), value.r#type))
+                .collect(),
+        });
+        let delete = Task::RegKeyDelete(reg::key::Delete { scope, path });
+
+        match existing_states {
+            ExistingStates::Exact => match expected_states {
+                ExpectedStates::Deleted => Ok(Some(delete)),
+                _ => Ok(None),
+            },
+            ExistingStates::Modified => match expected_states {
+                ExpectedStates::Deleted => Ok(Some(delete)),
+                ExpectedStates::Exact => Ok(Some(create)),
+                _ => Ok(None),
+            },
+            ExistingStates::Broken => match expected_states {
+                ExpectedStates::Exist => Ok(None),
+                ExpectedStates::Deleted => Ok(Some(delete)),
+                _ => Ok(Some(create)),
+            },
+            ExistingStates::Missing => match expected_states {
+                ExpectedStates::Deleted => Ok(None),
+                _ => Ok(Some(create)),
+            },
+        }
     }
 }

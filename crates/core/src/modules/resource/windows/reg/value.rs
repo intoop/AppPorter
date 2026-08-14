@@ -1,16 +1,16 @@
 use crate::{
     prelude::*,
     resource::{ExistingStates, ExpectedStates, Kind, windows::reg::ResPath},
-    task::Task,
+    task::{Task, windows::reg},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Value {
-    path: ResPath,
-    r#type: Type,
-    name: Option<String>,
-    tracked: Tracked,
+    pub(crate) path: ResPath,
+    pub(crate) r#type: Type,
+    pub(crate) name: Option<String>,
+    pub(crate) tracked: Tracked,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -68,6 +68,36 @@ impl Kind for Value {
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
     ) -> Result<Option<Task>> {
-        Ok(todo!())
+        let (scope, path) = self.path.resolve();
+        let name = self.name.unwrap_or_default();
+
+        let set = Task::RegValueSet(reg::value::Set {
+            scope,
+            path: path.clone(),
+            name: name.clone(),
+            data: self.r#type,
+        });
+        let remove = Task::RegValueRemove(reg::value::Remove { scope, path, name });
+
+        match existing_states {
+            ExistingStates::Exact => match expected_states {
+                ExpectedStates::Deleted => Ok(Some(remove)),
+                _ => Ok(None),
+            },
+            ExistingStates::Modified => match expected_states {
+                ExpectedStates::Deleted => Ok(Some(remove)),
+                ExpectedStates::Exact => Ok(Some(set)),
+                _ => Ok(None),
+            },
+            ExistingStates::Broken => match expected_states {
+                ExpectedStates::Exist => Ok(None),
+                ExpectedStates::Deleted => Ok(Some(remove)),
+                _ => Ok(Some(set)),
+            },
+            ExistingStates::Missing => match expected_states {
+                ExpectedStates::Deleted => Ok(None),
+                _ => Ok(Some(set)),
+            },
+        }
     }
 }

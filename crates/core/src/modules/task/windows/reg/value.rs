@@ -1,151 +1,93 @@
 use crate::{
     prelude::*,
-    task::{Handle, HandleKind, Kind, Task},
+    resource::windows::reg::value::Type,
+    task::{Handle, HandleKind, Kind, Task, windows::reg::key},
     transaction::progress::TaskProgressWeight,
 };
-use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
+use windows_registry::Key;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) enum KeyPath {
-    Uninstall { scope: Scope, name: String },
-    Custom { scope: Scope, path: String },
-}
-
-impl KeyPath {
-    fn open(&self) -> Option<Key> {
-        let path = self.path();
-        let scope = self.scope();
-
-        let result = match scope {
-            Scope::CurrentUser => CURRENT_USER.open(&path),
-            Scope::AllUsers => LOCAL_MACHINE.open(&path),
-        };
-
-        result.ok()
-    }
-
-    fn path(&self) -> String {
-        match self {
-            Self::Uninstall { name, .. } => {
-                format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{name}")
-            }
-            Self::Custom { path, .. } => path.clone(),
-        }
-    }
-
-    fn scope(&self) -> Scope {
-        match self {
-            Self::Uninstall { scope, .. } | Self::Custom { scope, .. } => *scope,
-        }
-    }
-
-    fn create(&self) -> Result<Key> {
-        let path = self.path();
-        let scope = self.scope();
-
-        match scope {
-            Scope::CurrentUser => CURRENT_USER.create(&path).unknown(),
-            Scope::AllUsers => LOCAL_MACHINE.create(&path).unknown(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct Create {
-    key_path: KeyPath,
-    value: Vec<(String, String)>,
+pub(crate) struct Set {
+    pub(crate) scope: Scope,
+    pub(crate) path: String,
+    pub(crate) name: String,
+    pub(crate) data: Type,
 }
 #[async_trait]
-impl Kind for Create {
+impl Kind for Set {
     fn progress_weight(&self) -> TaskProgressWeight {
-        let value_weight = registry_value_weight(self.value.len());
-
         TaskProgressWeight {
-            get_rollback_task: value_weight,
+            get_rollback_task: 0.04,
             prepare: 0.01,
-            execute: value_weight,
+            execute: 0.04,
         }
     }
 
     async fn get_rollback_task(self) -> Result<Option<Task>> {
-        let Some(key) = self.key_path.open() else {
-            return Ok(Some(Task::RegValueRemove(Remove {
-                key_path: self.key_path,
-            })));
-        };
+        let old = key::open(self.scope, &self.path).and_then(|key| get(&key, &self.name));
 
-        let mut old_values = Vec::new();
-        for (k, _) in &self.value {
-            if let Ok(old_val) = key.get_string(k) {
-                old_values.push((k.clone(), old_val));
-            }
-        }
-
-        Ok(Some(Task::RegValueCreate(Self {
-            key_path: self.key_path,
-            value: old_values,
-        })))
+        Ok(Some(match old {
+            Some(data) => Task::RegValueSet(Self { data, ..self }),
+            None => Task::RegValueRemove(Remove {
+                scope: self.scope,
+                path: self.path,
+                name: self.name,
+            }),
+        }))
     }
 
     async fn prepare(self) -> Result<Handle> {
-        Ok(Handle::RegValueCreate(Box::from(CreateHandle {
-            task: self,
-        })))
+        Ok(Handle::RegValueSet(Box::from(SetHandle { task: self })))
     }
 }
 
 #[derive(Debug)]
-pub(crate) struct CreateHandle {
-    task: Create,
+pub(crate) struct SetHandle {
+    task: Set,
 }
 #[async_trait]
-impl HandleKind for CreateHandle {
+impl HandleKind for SetHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        let Create { key_path, value } = self.task;
+        let Set {
+            scope,
+            path,
+            name,
+            data,
+        } = self.task;
 
-        let key = key_path.create()?;
-
-        for (k, v) in value {
-            key.set_string(&k, &v).unknown()?;
-        }
-        Ok(())
+        set(&key::create(scope, &path)?, &name, &data)
     }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Remove {
-    key_path: KeyPath,
+    pub(crate) scope: Scope,
+    pub(crate) path: String,
+    pub(crate) name: String,
 }
 #[async_trait]
 impl Kind for Remove {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
-            get_rollback_task: 0.15,
+            get_rollback_task: 0.04,
             prepare: 0.01,
-            execute: 0.12,
+            execute: 0.04,
         }
     }
 
     async fn get_rollback_task(self) -> Result<Option<Task>> {
-        let Some(key) = self.key_path.open() else {
+        let Some(data) = key::open(self.scope, &self.path).and_then(|key| get(&key, &self.name))
+        else {
             return Ok(None);
         };
 
-        let mut old_values = Vec::new();
-        if let Ok(value_names) = key.keys() {
-            for value_name in value_names {
-                if let Ok(val) = key.get_string(&value_name) {
-                    old_values.push((value_name, val));
-                }
-            }
-        }
-
-        Ok(Some(Task::RegValueCreate(Create {
-            key_path: self.key_path,
-            value: old_values,
+        Ok(Some(Task::RegValueSet(Set {
+            scope: self.scope,
+            path: self.path,
+            name: self.name,
+            data,
         })))
     }
 
@@ -163,20 +105,40 @@ pub(crate) struct RemoveHandle {
 #[async_trait]
 impl HandleKind for RemoveHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
-        let Remove { key_path } = self.task;
+        let Remove { scope, path, name } = self.task;
 
-        let path = key_path.path();
-        match key_path.scope() {
-            Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
-            Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
-        }
-        .unknown()?;
+        let Some(key) = key::open(scope, &path) else {
+            return Ok(());
+        };
+        key.remove_value(&name).unknown()?;
         Ok(())
     }
 }
 
-fn registry_value_weight(value_count: usize) -> f64 {
-    let capped_value_count = u32::try_from(value_count.min(32)).unwrap_or(32);
+pub(crate) fn get(key: &Key, name: &str) -> Option<Type> {
+    let value = key.get_value(name).ok()?;
 
-    0.03 + f64::from(capped_value_count) * 0.01
+    Some(match value.ty() {
+        windows_registry::Type::String => Type::Sz(String::try_from(value).ok()?),
+        windows_registry::Type::ExpandString => Type::ExpandSz(String::try_from(value).ok()?),
+        windows_registry::Type::MultiString => Type::MultiSz(Vec::try_from(value).ok()?),
+        windows_registry::Type::U32 => Type::Dword(u32::try_from(value).ok()?),
+        windows_registry::Type::U64 => Type::Qword(u64::try_from(value).ok()?),
+        _ => Type::Binary(value.to_vec()),
+    })
+}
+
+pub(crate) fn set(key: &Key, name: &str, data: &Type) -> Result<()> {
+    match data {
+        Type::Sz(data) => key.set_string(name, data),
+        Type::ExpandSz(data) => key.set_expand_string(name, data),
+        Type::MultiSz(data) => {
+            key.set_multi_string(name, &data.iter().map(String::as_str).collect::<Vec<_>>())
+        }
+        Type::Dword(data) => key.set_u32(name, *data),
+        Type::Qword(data) => key.set_u64(name, *data),
+        Type::Binary(data) => key.set_bytes(name, windows_registry::Type::Bytes, data),
+    }
+    .unknown()?;
+    Ok(())
 }
