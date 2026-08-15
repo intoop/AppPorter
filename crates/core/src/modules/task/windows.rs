@@ -1,4 +1,3 @@
-pub(crate) mod archive;
 pub(crate) mod fs;
 pub(crate) mod path_shim;
 pub(crate) mod reg;
@@ -11,7 +10,6 @@ use crate::{
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Task {
-    ArchiveExtract(archive::Extract),
     FsDirCopy(fs::dir::Copy),
     FsDirMove(fs::dir::Move),
     FsDirDelete(fs::dir::Delete),
@@ -28,7 +26,6 @@ pub(crate) enum Task {
 }
 
 impl_enum!(Task {
-    ArchiveExtract,
     FsDirCopy,
     FsDirMove,
     FsDirDelete,
@@ -46,7 +43,6 @@ impl_enum!(Task {
 
 #[derive(Debug)]
 pub(crate) enum Handle {
-    ArchiveExtract(Box<archive::ExtractHandle>),
     FsDirCopy(Box<fs::dir::CopyHandle>),
     FsDirMove(Box<fs::dir::MoveHandle>),
     FsDirDelete(Box<fs::dir::DeleteHandle>),
@@ -63,7 +59,6 @@ pub(crate) enum Handle {
 }
 
 impl_handle_enum!(Handle {
-    ArchiveExtract,
     FsDirCopy,
     FsDirMove,
     FsDirDelete,

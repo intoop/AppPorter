@@ -40,12 +40,7 @@ pub(super) fn build() -> tauri_specta::Builder<tauri::Wry> {
         app::windows::get_accent_color,
         app::windows::register_context_menu,
         app::windows::unregister_context_menu,
-        utils::windows::build_file_tree,
-        utils::windows::flatten_tree,
-        utils::windows::get_file_metadata,
         utils::windows::icon_to_base64,
-        utils::windows::open_program_from_archive,
-        utils::windows::toggle_node_expansion,
     )
 }
 

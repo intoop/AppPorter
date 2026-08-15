@@ -144,7 +144,6 @@ dependencies = [
  "appporter-shared",
  "async-trait",
  "base64 0.23.1",
- "chrono",
  "futures-util",
  "goblin",
  "reqwest",
@@ -152,7 +151,6 @@ dependencies = [
  "serde_json",
  "specta",
  "systemicons",
- "tempfile",
  "tokio",
  "tracing",
 ]

@@ -8,26 +8,15 @@ use std::result;
 pub enum Error {
     Unknown,
 
-    ArchiveExtractionFailed,
-    ArchiveListingFailed,
-    ArchiveNotFound,
     ContentLengthUnavailable,
     ExternalCommandFailed,
     ExecutableDirectoryUnavailable,
     FileNotFound,
     FileExtensionUnavailable,
-    FileNameUnavailable,
     IconExtractionFailed,
-    InvalidArchivePath,
-    ParentDirectoryUnavailable,
     PeOptionalHeaderUnavailable,
-    ProcessStderrUnavailable,
-    ProcessStdoutUnavailable,
-    UnsafeArchivePath,
-    UnsupportedArchive,
     UnsupportedIconFormat,
     UrlFileNameUnavailable,
-    WrongArchivePassword,
 }
 
 impl_error_code!(Error);
@@ -38,8 +27,6 @@ impl_from_unknown!(
     reqwest::Error,
     serde_json::Error,
     std::io::Error,
-    std::path::StripPrefixError,
-    tokio::task::JoinError,
 );
 #[cfg(windows)]
 impl_from_unknown!(

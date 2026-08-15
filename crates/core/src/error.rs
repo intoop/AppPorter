@@ -12,8 +12,6 @@ pub enum Error {
     FileNameUnavailable,
     ParentDirectoryUnavailable,
     ProgressStateUnavailable,
-    ConfigFnUnavailable,
-    MissingInstanceDefination,
     ResourceContentPathUnavailable,
 }
 
@@ -22,7 +20,6 @@ impl_error_code_helpers!(pub(crate) Error);
 impl_from_unknown!(
     Error;
 
-    appporter_utils::error::Error,
     fs_extra::error::Error,
     serde_json::Error,
     sqlx::Error,
