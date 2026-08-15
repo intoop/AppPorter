@@ -43,11 +43,13 @@ impl Default for Preferences {
                 #[cfg(windows)]
                 current_user: InstallOptions {
                     install_path: {
-                        dirs::config_local_dir()
-                            .map(|config_local_dir| {
-                                config_local_dir.join("Programs").join("AppPorter-Library")
-                            })
-                            .unwrap_or_default()
+                        known_folders::get_known_folder_path(
+                            known_folders::KnownFolder::LocalAppData,
+                        )
+                        .map(|local_app_data| {
+                            local_app_data.join("Programs").join("AppPorter-Library")
+                        })
+                        .unwrap_or_default()
                     },
                     desktop_shortcut: false,
                     registry_key: true,

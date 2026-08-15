@@ -15,8 +15,8 @@
     async-trait = { workspace = true }
     blake3 = { workspace = true }
     chrono = { workspace = true }
-    dirs = { workspace = true }
     fs_extra = { workspace = true }
+    known-folders = { workspace = true }
     reqwest = { workspace = true }
     serde = { workspace = true }
     serde_json = { workspace = true }

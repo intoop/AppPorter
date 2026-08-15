@@ -6,6 +6,7 @@ use crate::{
     },
     transaction::progress::TaskProgressWeight,
 };
+use known_folders::{KnownFolder, get_known_folder_path};
 use mslnk::ShellLink;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -20,28 +21,20 @@ pub(crate) enum ShortcutPath {
 impl ShortcutPath {
     fn resolve(&self) -> Option<PathBuf> {
         match self {
-            Self::Desktop => dirs::desktop_dir(),
-            Self::StartMenu { scope, id } => start_menu_base_path(*scope)
-                .map(|path| path.join("AppPorter-Library").join(id.to_string())),
-            Self::StartUp { scope, id } => start_menu_base_path(*scope).map(|path| {
-                path.join("Startup")
-                    .join("AppPorter-Library")
-                    .join(id.to_string())
-            }),
+            Self::Desktop => get_known_folder_path(KnownFolder::Desktop),
+            Self::StartMenu { scope, id } => get_known_folder_path(match scope {
+                Scope::CurrentUser => KnownFolder::Programs,
+                Scope::AllUsers => KnownFolder::CommonPrograms,
+            })
+            .map(|path| path.join("AppPorter-Library").join(id.to_string())),
+            Self::StartUp { scope, id } => get_known_folder_path(match scope {
+                Scope::CurrentUser => KnownFolder::Startup,
+                Scope::AllUsers => KnownFolder::CommonStartup,
+            })
+            .map(|path| path.join("AppPorter-Library").join(id.to_string())),
             Self::Custom(path) => Some(path.clone()),
         }
     }
-}
-
-fn start_menu_base_path(scope: Scope) -> Option<PathBuf> {
-    let env_var = match scope {
-        Scope::CurrentUser => "APPDATA",
-        Scope::AllUsers => "ProgramData",
-    };
-
-    std::env::var_os(env_var)
-        .map(PathBuf::from)
-        .map(|path| path.join(r"Microsoft\Windows\Start Menu\Programs"))
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

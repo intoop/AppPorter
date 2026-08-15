@@ -3,6 +3,7 @@ pub(crate) mod file;
 pub(crate) mod link;
 
 use crate::prelude::*;
+use known_folders::{KnownFolder, get_known_folder_path};
 use std::{fmt::Debug, path::PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -15,21 +16,30 @@ pub(crate) struct ResPath {
 impl ResPath {
     pub(crate) fn resolve(&self) -> Result<PathBuf> {
         let base = match self.root {
-            PathRoot::Home => dirs::home_dir(),
-            PathRoot::Config => dirs::config_dir(),
-            PathRoot::LocalData => dirs::data_local_dir(),
-            PathRoot::RoamingData => dirs::data_dir(),
-            PathRoot::Cache => dirs::cache_dir(),
-            PathRoot::Temp => Some(std::env::temp_dir()),
-            PathRoot::Programs => dirs::data_local_dir().map(|base| base.join("Programs")),
-            PathRoot::UserBin => dirs::data_local_dir().map(|base| base.join("bin")),
-            PathRoot::Desktop => dirs::desktop_dir(),
-            PathRoot::StartMenu => {
-                dirs::data_dir().map(|base| base.join(r"Microsoft\Windows\Start Menu\Programs"))
+            PathRoot::Home => get_known_folder_path(KnownFolder::Profile),
+            PathRoot::Config | PathRoot::RoamingData => {
+                get_known_folder_path(KnownFolder::RoamingAppData)
             }
-            PathRoot::Autostart => dirs::data_dir().map(|base| {
-                base.join(r"Microsoft\Windows\Start Menu\Programs")
-                    .join("Startup")
+            PathRoot::LocalData | PathRoot::Cache => {
+                get_known_folder_path(KnownFolder::LocalAppData)
+            }
+            PathRoot::Temp => Some(std::env::temp_dir()),
+            PathRoot::Programs { scope } => match scope {
+                Scope::CurrentUser => get_known_folder_path(KnownFolder::LocalAppData)
+                    .map(|base| base.join("Programs")),
+                Scope::AllUsers => get_known_folder_path(KnownFolder::ProgramFiles),
+            },
+            PathRoot::UserBin => {
+                get_known_folder_path(KnownFolder::LocalAppData).map(|base| base.join("bin"))
+            }
+            PathRoot::Desktop => get_known_folder_path(KnownFolder::Desktop),
+            PathRoot::StartMenu { scope } => get_known_folder_path(match scope {
+                Scope::CurrentUser => KnownFolder::Programs,
+                Scope::AllUsers => KnownFolder::CommonPrograms,
+            }),
+            PathRoot::Autostart { scope } => get_known_folder_path(match scope {
+                Scope::CurrentUser => KnownFolder::Startup,
+                Scope::AllUsers => KnownFolder::CommonStartup,
             }),
         }
         .ok_or_else(|| std::io::Error::other("failed to locate base directory"))?;
@@ -51,11 +61,11 @@ pub(crate) enum PathRoot {
     RoamingData,
     Cache,
     Temp,
-    Programs,
+    Programs { scope: Scope },
     UserBin,
     Desktop,
-    StartMenu,
-    Autostart,
+    StartMenu { scope: Scope },
+    Autostart { scope: Scope },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
