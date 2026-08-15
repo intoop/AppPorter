@@ -10,10 +10,8 @@ pub enum Error {
 
     ExecutableDirectoryUnavailable,
     FileNameUnavailable,
-    InvalidUtf8Path,
     ParentDirectoryUnavailable,
     ProgressStateUnavailable,
-    ShortcutPathUnavailable,
     ConfigFnUnavailable,
     MissingInstanceDefination,
     ResourceContentPathUnavailable,
@@ -36,7 +34,7 @@ impl_from_unknown!(
 impl_from_unknown!(
     Error;
 
-    mslnk::MSLinkError,
+    lnks::Error,
 );
 
 pub(crate) type Result<T> = result::Result<T, Error>;

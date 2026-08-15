@@ -2,7 +2,6 @@ pub(crate) mod archive;
 pub(crate) mod fs;
 pub(crate) mod path_shim;
 pub(crate) mod reg;
-pub(crate) mod shortcut;
 
 use crate::{
     prelude::*,
@@ -26,8 +25,6 @@ pub(crate) enum Task {
     RegKeyDelete(reg::key::Delete),
     RegValueSet(reg::value::Set),
     RegValueRemove(reg::value::Remove),
-    ShortcutCreate(shortcut::Create),
-    ShortcutDelete(shortcut::Delete),
 }
 
 impl_enum!(Task {
@@ -45,8 +42,6 @@ impl_enum!(Task {
     RegKeyDelete,
     RegValueSet,
     RegValueRemove,
-    ShortcutCreate,
-    ShortcutDelete,
 });
 
 #[derive(Debug)]
@@ -65,8 +60,6 @@ pub(crate) enum Handle {
     RegKeyDelete(Box<reg::key::DeleteHandle>),
     RegValueSet(Box<reg::value::SetHandle>),
     RegValueRemove(Box<reg::value::RemoveHandle>),
-    ShortcutCreate(Box<shortcut::CreateHandle>),
-    ShortcutDelete(Box<shortcut::DeleteHandle>),
 }
 
 impl_handle_enum!(Handle {
@@ -84,6 +77,4 @@ impl_handle_enum!(Handle {
     RegKeyDelete,
     RegValueSet,
     RegValueRemove,
-    ShortcutCreate,
-    ShortcutDelete,
 });

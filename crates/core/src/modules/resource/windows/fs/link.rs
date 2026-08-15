@@ -15,6 +15,7 @@ pub(crate) struct Link {
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Type {
+    Shortcut,
     SymlinkFile,
     SymlinkDir,
 }
@@ -27,12 +28,24 @@ impl Kind for Link {
         let Ok(metadata) = tokio::fs::symlink_metadata(&path).await else {
             return Ok(ExistingStates::Missing);
         };
-        if !metadata.is_symlink() {
-            return Ok(ExistingStates::Broken);
-        }
 
-        let Ok(resolved) = tokio::fs::canonicalize(&path).await else {
-            return Ok(ExistingStates::Exact);
+        let resolved = if matches!(self.r#type, Type::Shortcut) {
+            let Ok(target_path) = lnks::Shortcut::load(&path).map(|shortcut| shortcut.target_path)
+            else {
+                return Ok(ExistingStates::Broken);
+            };
+            let Some(Ok(resolved)) = target_path.map(std::fs::canonicalize) else {
+                return Ok(ExistingStates::Broken);
+            };
+            resolved
+        } else {
+            if !metadata.is_symlink() {
+                return Ok(ExistingStates::Broken);
+            }
+            let Ok(resolved) = tokio::fs::canonicalize(&path).await else {
+                return Ok(ExistingStates::Exact);
+            };
+            resolved
         };
         if tokio::fs::canonicalize(&target).await.ok() == Some(resolved) {
             Ok(ExistingStates::Exact)

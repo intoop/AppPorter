@@ -47,6 +47,7 @@ impl Kind for Create {
             let temp_link = temp_dir.path().join(file_name);
 
             match self.r#type {
+                Type::Shortcut => lnks::Shortcut::new(&self.target).save(&temp_link)?,
                 Type::SymlinkFile => std::os::windows::fs::symlink_file(&self.target, &temp_link)?,
                 Type::SymlinkDir => std::os::windows::fs::symlink_dir(&self.target, &temp_link)?,
             }
