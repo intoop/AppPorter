@@ -1,8 +1,10 @@
 use crate::{
     prelude::*,
+    resource::windows::fs::{Vfs, file::Content},
     task::{Handle, HandleKind, Kind, Task, windows::fs::dir},
     transaction::progress::{self, TaskProgressWeight},
 };
+use std::sync::Arc;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -91,6 +93,84 @@ pub(crate) struct CopyHandle {
 }
 #[async_trait]
 impl HandleKind for CopyHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        tokio::task::spawn_blocking(move || -> Result<()> {
+            self.temp_path.persist(&self.dest)?;
+            Ok(())
+        })
+        .await??;
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Produce {
+    pub(crate) content: Option<Content>,
+    pub(crate) path: PathBuf,
+}
+#[async_trait]
+impl Kind for Produce {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        TaskProgressWeight {
+            get_rollback_task: 0.02,
+            prepare: 0.1,
+            execute: 0.03,
+        }
+    }
+
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
+        if self.path.exists() {
+            let backup = dir::take_backup(&self.path)?;
+            Ok(Some(Task::FsFileCopy(Copy {
+                from: backup,
+                to: self.path,
+            })))
+        } else {
+            Ok(Some(Task::FsFileDelete(Delete { path: self.path })))
+        }
+    }
+
+    async fn prepare(self) -> Result<Handle> {
+        let parent_path = self
+            .path
+            .parent()
+            .ok_code(Error::ParentDirectoryUnavailable)?;
+        tokio::fs::create_dir_all(parent_path).await?;
+
+        let temp_path = tempfile::NamedTempFile::new_in(parent_path)?.into_temp_path();
+
+        if let Some(content) = self.content {
+            let target = temp_path.to_path_buf();
+            tokio::task::spawn_blocking(move || -> Result<()> {
+                let vfs = get_vfs(&content.vfs_id)?;
+                let mut src = vfs.open(&content.path)?;
+                let mut dst = std::fs::OpenOptions::new().write(true).open(target)?;
+                std::io::copy(&mut src, &mut dst)?;
+                dst.sync_all()?;
+                Ok(())
+            })
+            .await??;
+        }
+
+        Ok(Handle::FsFileProduce(Box::from(ProduceHandle {
+            temp_path,
+            dest: self.path,
+        })))
+    }
+}
+
+fn get_vfs(_vfs_id: &str) -> Result<Arc<dyn Vfs>> {
+    todo!()
+}
+
+#[derive(Debug)]
+pub(crate) struct ProduceHandle {
+    temp_path: tempfile::TempPath,
+    dest: PathBuf,
+}
+#[async_trait]
+impl HandleKind for ProduceHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         tokio::task::spawn_blocking(move || -> Result<()> {
             self.temp_path.persist(&self.dest)?;

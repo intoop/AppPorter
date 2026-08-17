@@ -1,6 +1,6 @@
 use crate::{
     prelude::*,
-    resource::{ExistingStates, ExpectedStates, Kind, windows::fs::ResPath},
+    resource::{ExistingStates, ExpectedStates, Kind, windows::fs::RelPath, windows::fs::ResPath},
     task::{Task, windows::fs},
 };
 
@@ -15,8 +15,8 @@ pub(crate) struct File {
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Content {
-    vfs_id: String,
-    path: ResPath,
+    pub(crate) vfs_id: String,
+    pub(crate) path: RelPath,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

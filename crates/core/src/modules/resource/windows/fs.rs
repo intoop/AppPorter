@@ -9,7 +9,7 @@ use std::{fmt::Debug, path::PathBuf};
 pub(crate) trait ReadSeek: std::io::Read + std::io::Seek {}
 impl<T: std::io::Read + std::io::Seek> ReadSeek for T {}
 
-trait Vfs: Send + Sync {
+pub(crate) trait Vfs: Send + Sync {
     fn list(&self) -> Result<Vec<Entry>>;
     fn open(&self, path: &RelPath) -> Result<Box<dyn std::io::Read>>;
     fn open_seek(&self, path: &RelPath) -> Result<Box<dyn ReadSeek>>;
