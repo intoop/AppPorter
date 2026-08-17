@@ -7,6 +7,7 @@ mod modules {
     pub mod operation;
     pub mod porter;
     pub mod preferences;
+    pub(crate) mod provider;
     pub mod resource;
     pub mod source;
     pub(crate) mod task;

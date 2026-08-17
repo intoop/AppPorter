@@ -1,6 +1,6 @@
 use crate::{
     prelude::*,
-    resource::windows::fs::{Vfs, file::Content},
+    resource::windows::fs::file::Content,
     task::{Handle, HandleKind, Kind, Task, windows::fs::dir},
     transaction::progress::{self, TaskProgressWeight},
 };
@@ -160,7 +160,7 @@ impl Kind for Produce {
     }
 }
 
-fn get_vfs(_vfs_id: &str) -> Result<Arc<dyn Vfs>> {
+fn get_vfs(_vfs_id: &str) -> Result<Arc<dyn crate::provider::vfs::Vfs>> {
     todo!()
 }
 
