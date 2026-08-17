@@ -6,6 +6,48 @@ use crate::{
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+pub(crate) struct Create {
+    pub(crate) path: PathBuf,
+}
+#[async_trait]
+impl Kind for Create {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        TaskProgressWeight {
+            get_rollback_task: 0.02,
+            prepare: 0.02,
+            execute: 0.02,
+        }
+    }
+
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
+        if self.path.exists() {
+            Ok(None)
+        } else {
+            Ok(Some(Task::FsDirDelete(Delete { path: self.path })))
+        }
+    }
+
+    async fn prepare(self) -> Result<Handle> {
+        Ok(Handle::FsDirCreate(Box::from(CreateHandle {
+            path: self.path,
+        })))
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct CreateHandle {
+    path: PathBuf,
+}
+#[async_trait]
+impl HandleKind for CreateHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        tokio::fs::create_dir_all(&self.path).await?;
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct Copy {
     pub(crate) from: PathBuf,
     pub(crate) to: PathBuf,

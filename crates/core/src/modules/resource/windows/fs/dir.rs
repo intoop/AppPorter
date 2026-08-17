@@ -11,7 +11,6 @@ use crate::{
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Dir {
     path: ResPath,
-    content_path: Option<PathBuf>,
     tracked: Vec<File>,
 }
 
@@ -26,21 +25,7 @@ impl Kind for Dir {
             return Ok(ExistingStates::Broken);
         }
 
-        let mut modified = false;
-        for file in self.tracked {
-            match file.detect().await? {
-                ExistingStates::Exact => {}
-                ExistingStates::Broken | ExistingStates::Missing | ExistingStates::Modified => {
-                    modified = true;
-                }
-            }
-        }
-
-        Ok(if modified {
-            ExistingStates::Modified
-        } else {
-            ExistingStates::Exact
-        })
+        Ok(ExistingStates::Exact)
     }
 
     async fn to_expected(
@@ -50,15 +35,7 @@ impl Kind for Dir {
     ) -> Result<Option<Task>> {
         let path = self.path.resolve()?;
 
-        let copy = self
-            .content_path
-            .map(|content_path| {
-                Task::FsDirCopy(fs::dir::Copy {
-                    from: content_path,
-                    to: path.clone(),
-                })
-            })
-            .ok_or(Error::ResourceContentPathUnavailable);
+        let create = Task::FsDirCreate(fs::dir::Create { path: path.clone() });
         let delete = Task::FsDirDelete(fs::dir::Delete { path });
 
         match existing_states {
@@ -68,17 +45,17 @@ impl Kind for Dir {
             },
             ExistingStates::Modified => match expected_states {
                 ExpectedStates::Deleted => Ok(Some(delete)),
-                ExpectedStates::Exact => Ok(Some(copy?)),
+                ExpectedStates::Exact => Ok(Some(create)),
                 _ => Ok(None),
             },
             ExistingStates::Broken => match expected_states {
                 ExpectedStates::Exist => Ok(None),
                 ExpectedStates::Deleted => Ok(Some(delete)),
-                _ => Ok(Some(copy?)),
+                _ => Ok(Some(create)),
             },
             ExistingStates::Missing => match expected_states {
                 ExpectedStates::Deleted => Ok(None),
-                _ => Ok(Some(copy?)),
+                _ => Ok(Some(create)),
             },
         }
     }

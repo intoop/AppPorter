@@ -8,8 +8,15 @@ use crate::{
 #[serde(rename_all = "camelCase")]
 pub(crate) struct File {
     path: ResPath,
-    content_path: Option<PathBuf>,
     tracked: Tracked,
+    content: Option<Content>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Content {
+    vfs_id: String,
+    path: ResPath,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -48,15 +55,10 @@ impl Kind for File {
     ) -> Result<Option<Task>> {
         let path = self.path.resolve()?;
 
-        let copy = self
-            .content_path
-            .map(|content_path| {
-                Task::FsFileCopy(fs::file::Copy {
-                    from: content_path,
-                    to: path.clone(),
-                })
-            })
-            .ok_or(Error::ResourceContentPathUnavailable);
+        let produce = Task::FsFileProduce(fs::file::Produce {
+            content: self.content,
+            path: path.clone(),
+        });
         let delete = Task::FsFileDelete(fs::file::Delete { path });
 
         match existing_states {
@@ -66,17 +68,17 @@ impl Kind for File {
             },
             ExistingStates::Modified => match expected_states {
                 ExpectedStates::Deleted => Ok(Some(delete)),
-                ExpectedStates::Exact => Ok(Some(copy?)),
+                ExpectedStates::Exact => Ok(Some(produce)),
                 _ => Ok(None),
             },
             ExistingStates::Broken => match expected_states {
                 ExpectedStates::Exist => Ok(None),
                 ExpectedStates::Deleted => Ok(Some(delete)),
-                _ => Ok(Some(copy?)),
+                _ => Ok(Some(produce)),
             },
             ExistingStates::Missing => match expected_states {
                 ExpectedStates::Deleted => Ok(None),
-                _ => Ok(Some(copy?)),
+                _ => Ok(Some(produce)),
             },
         }
     }
