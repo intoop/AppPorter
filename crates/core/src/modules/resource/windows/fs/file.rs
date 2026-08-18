@@ -3,6 +3,7 @@ use crate::{
     resource::{ExistingStates, ExpectedStates, Kind, windows::fs::RelPath, windows::fs::ResPath},
     task::{Task, windows::fs},
 };
+use sha2::{Digest, Sha256};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -39,7 +40,12 @@ impl Kind for File {
         match self.tracked {
             Tracked::Hash(hash) => {
                 let content = tokio::fs::read(&path).await?;
-                if blake3::hash(&content).to_hex().as_str() == hash {
+                if Sha256::digest(&content)
+                    .iter()
+                    .map(|byte| format!("{byte:02x}"))
+                    .collect::<String>()
+                    == hash
+                {
                     Ok(ExistingStates::Exact)
                 } else {
                     Ok(ExistingStates::Modified)

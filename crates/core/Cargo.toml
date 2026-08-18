@@ -13,16 +13,15 @@
     appporter-utils = { workspace = true }
 
     async-trait = { workspace = true }
-    blake3 = { workspace = true }
     chrono = { workspace = true }
     fs_extra = { workspace = true }
     known-folders = { workspace = true }
     reqwest = { workspace = true }
     serde = { workspace = true }
     serde_json = { workspace = true }
+    sha2 = { workspace = true }
     specta = { workspace = true }
     specta-typescript = { workspace = true }
-    sqlx = { workspace = true }
     tempfile = { workspace = true }
     tokio = { workspace = true }
     tracing = { workspace = true }

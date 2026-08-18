@@ -1,5 +1,5 @@
 use crate::{
-    instance::{Instance, InstanceDatabase, SimpleInstance},
+    instance::{Instance, SimpleInstance},
     porter,
     prelude::*,
     task::Task,
@@ -46,27 +46,12 @@ impl Operation {
                     self.porter_identifier,
                     self.porter_manifest.version,
                 );
-                InstanceDatabase::global().await?.upsert(&instance).await?;
                 self.tasks
             }
-            SimpleInstanceType::Uninstall => {
-                InstanceDatabase::global()
-                    .await?
-                    .remove(self.instance_id)
-                    .await?;
-                self.tasks
-            }
+            SimpleInstanceType::Uninstall => self.tasks,
             SimpleInstanceType::Repair(simple_instance)
             | SimpleInstanceType::Modify(simple_instance)
-            | SimpleInstanceType::Update(simple_instance) => {
-                if let Some(simple_instance) = simple_instance {
-                    InstanceDatabase::global()
-                        .await?
-                        .apply_simple_instance(self.instance_id, simple_instance)
-                        .await?;
-                }
-                self.tasks
-            }
+            | SimpleInstanceType::Update(simple_instance) => self.tasks,
         };
 
         let transaction = PlannedTransaction::new(

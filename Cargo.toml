@@ -19,16 +19,18 @@
 
         async-trait = "0.1"
         base64 = "0.23"
-        blake3 = "1"
         chrono = "0.4"
         fs_extra = "1"
         futures-util = "0.3"
         goblin = "0.10"
         known-folders = "1"
         lnks = "0.2"
+        md-5 = "0.11"
         reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "system-proxy"] }
         serde = { version = "1", features = ["derive"] }
         serde_json = "1"
+        sha1 = "0.11"
+        sha2 = "0.11"
         specta = {
             version = "2.0.0-rc.25",
             features = [
@@ -39,14 +41,6 @@
             ]
         }
         specta-typescript = "0.0.12"
-        sqlx = {
-            version = "0.9",
-            features = [
-                "runtime-tokio",
-                "sqlite",
-                "uuid",
-            ]
-        }
         systemicons = "0.9"
         tempfile = "3"
         tokio = {

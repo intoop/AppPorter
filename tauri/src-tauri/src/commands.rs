@@ -16,7 +16,6 @@ macro_rules! universal_commands {
             .error_handling(tauri_specta::ErrorHandlingMode::Throw)
             .commands(tauri_specta::collect_commands!(
                 export_types,
-                core::instance::init_instance_database,
                 core::input::get_input_value,
                 core::operation::execute_operation,
                 core::preferences::read_preferences,

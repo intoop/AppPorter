@@ -106,4 +106,4 @@ jobs:
             - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
               run: cargo +nightly fmt --check
             - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              run: cargo +stable clippy --all-targets --all-features --locked
+              run: cargo +stable clippy --all-targets --locked

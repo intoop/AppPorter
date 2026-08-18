@@ -22,7 +22,6 @@ impl_from_unknown!(
 
     fs_extra::error::Error,
     serde_json::Error,
-    sqlx::Error,
     std::io::Error,
     tempfile::PathPersistError,
     tokio::task::JoinError,
