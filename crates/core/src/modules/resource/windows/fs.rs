@@ -70,3 +70,17 @@ pub(crate) enum PathRoot {
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub(crate) struct RelPath(Vec<String>);
+
+impl RelPath {
+    pub(crate) fn new<I, S>(segments: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        Self(segments.into_iter().map(Into::into).collect())
+    }
+
+    pub(crate) fn segments(&self) -> &[String] {
+        &self.0
+    }
+}

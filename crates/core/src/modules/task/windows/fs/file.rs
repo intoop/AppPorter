@@ -4,7 +4,7 @@ use crate::{
     task::{Handle, HandleKind, Kind, Task, windows::fs::dir},
     transaction::progress::{self, TaskProgressWeight},
 };
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -144,6 +144,7 @@ impl Kind for Produce {
             let target = temp_path.to_path_buf();
             tokio::task::spawn_blocking(move || -> Result<()> {
                 let vfs = get_vfs(&content.vfs_id)?;
+                let mut vfs = vfs.lock().unknown()?;
                 let mut src = vfs.open(&content.path)?;
                 let mut dst = std::fs::OpenOptions::new().write(true).open(target)?;
                 std::io::copy(&mut src, &mut dst)?;
@@ -160,7 +161,7 @@ impl Kind for Produce {
     }
 }
 
-fn get_vfs(_vfs_id: &str) -> Result<Arc<dyn crate::provider::vfs::Vfs>> {
+fn get_vfs(_vfs_id: &str) -> Result<Arc<Mutex<dyn crate::provider::vfs::Vfs>>> {
     todo!()
 }
 
