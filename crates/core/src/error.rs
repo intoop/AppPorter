@@ -30,6 +30,7 @@ impl_from_unknown!(
     std::io::Error,
     tempfile::PathPersistError,
     tokio::task::JoinError,
+    appporter_utils::error::Error
 );
 #[cfg(windows)]
 impl_from_unknown!(

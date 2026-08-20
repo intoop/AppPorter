@@ -18,6 +18,7 @@ macro_rules! universal_commands {
                 export_types,
                 core::input::get_input_value,
                 core::operation::execute_operation,
+                core::porter::get_matching_porters,
                 core::preferences::read_preferences,
                 core::preferences::save_preferences,
                 app::exit,

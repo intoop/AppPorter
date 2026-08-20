@@ -1,97 +1,68 @@
+pub mod matcher;
+
 use crate::prelude::*;
-use reqwest::StatusCode;
 use url::Url;
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Default, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-#[serde(default)]
-pub struct Inputs {
-    pub(crate) file: Option<FileInput>,
-    pub(crate) dir: Option<DirInput>,
-    pub(crate) archive: Option<ArchiveInput>,
+pub struct Input {
+    pub(crate) raw: String,
+    pub(crate) normalized: String,
+
+    pub(crate) fs: Option<FsInput>,
     pub(crate) url: Option<UrlInput>,
-
-    pub(crate) string: Option<StringInput>,
+    pub(crate) name: Option<NameInput>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct FileInput {
-    pub(crate) extensions: Vec<String>,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct DirInput {}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct ArchiveInput {}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct UrlInput {}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct StringInput {}
-
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[serde(tag = "type")]
-pub enum InputValue {
-    File(FileInputValue),
-    Dir(DirInputValue),
-    Archive(ArchiveInputValue),
-    Url(UrlInputValue),
-
-    String(StringInputValue),
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct FileInputValue {
-    pub(crate) path: String,
-    pub(crate) parent_path: String,
-    pub(crate) name: String,
+pub(crate) struct FsInput {
+    pub(crate) path: PathBuf,
+    pub(crate) file_name: String,
+    pub(crate) file_stem: String,
     pub(crate) extension: String,
+    pub(crate) is_dir: bool,
+    pub(crate) size: u64,
+    pub(crate) mime: String,
+    pub(crate) inferred_extension: String,
+    pub(crate) is_archive: bool,
+    pub(crate) is_executable: bool,
+    pub(crate) entries: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub struct ArchiveInputValue {
-    pub(crate) path: String,
-    pub(crate) parent_path: String,
-    pub(crate) name: String,
-    pub(crate) password: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct DirInputValue {
-    pub(crate) path: String,
-    pub(crate) parent_path: String,
-    pub(crate) name: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct UrlInputValue {
+pub(crate) struct UrlInput {
     pub(crate) url: String,
+    pub(crate) scheme: String,
+    pub(crate) host: String,
+    pub(crate) path: String,
+    pub(crate) segments: Vec<String>,
+    pub(crate) query: String,
+    pub(crate) fragment: String,
+    pub(crate) file_name: String,
+    pub(crate) extension: String,
+    pub(crate) status_code: u16,
+    pub(crate) content_type: String,
+    pub(crate) content_length: u64,
+    pub(crate) attachment_file_name: String,
+    pub(crate) downloadable: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub struct StringInputValue {
-    pub(crate) value: String,
+pub(crate) struct NameInput {
+    pub(crate) name: String,
+    pub(crate) version: String,
+    pub(crate) segments: Vec<String>,
+    pub(crate) is_identifier: bool,
 }
 
-pub async fn get_input_value(input: &str) -> Option<InputValue> {
-    fn is_archive_extension(extension: &str) -> bool {
-        matches!(
-            extension.to_ascii_lowercase().as_str(),
-            "zip" | "7z" | "rar" | "tar" | "gz" | "bz2" | "xz" | "tgz" | "tbz2" | "txz"
-        )
+#[tracing::instrument]
+pub async fn get_input_value(input: &str) -> Option<Input> {
+    let trimmed = input.trim();
+    if trimmed.lines().count() > 1 || trimmed.matches(['"', '\'']).count() > 2 {
+        return None;
     }
 
     let normalized = normalize_input(input);
@@ -99,100 +70,146 @@ pub async fn get_input_value(input: &str) -> Option<InputValue> {
         return None;
     }
 
-    if let Some(path) = {
-        let input: &str = &normalized;
-        let normalized = normalize_input(input);
-        let input = Path::new(&normalized);
-        if input.is_file() {
-            Some(input.components().collect::<PathBuf>())
-        } else {
+    let mut result = Input {
+        raw: input.to_owned(),
+        normalized: normalized.clone(),
+        ..Default::default()
+    };
+
+    if let Ok(metadata) = tokio::fs::metadata(&normalized).await {
+        let path = Path::new(&normalized).components().collect::<PathBuf>();
+        let is_dir = metadata.is_dir();
+
+        let mut entries = Vec::new();
+        if is_dir && let Ok(mut read_dir) = tokio::fs::read_dir(&path).await {
+            while let Ok(Some(entry)) = read_dir.next_entry().await {
+                entries.push(entry.file_name().to_string_lossy().into_owned());
+                if entries.len() >= 1024 {
+                    break;
+                }
+            }
+        }
+
+        let inferred = if is_dir {
             None
-        }
-    } {
-        let path_text = {
-            let path: &Path = &path;
-            path.to_string_lossy().into_owned()
-        };
-        let parent_path = {
-            let path: &Path = &path;
-            path.parent()
-                .map(|path| path.to_string_lossy().into_owned())
-        }?;
-        let name = {
-            let path: &Path = &path;
-            path.file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-        }?;
-        let extension = {
-            let path: &Path = &path;
-            path.extension()
-                .map(|ext| ext.to_string_lossy().into_owned())
-        }?;
-
-        if is_archive_extension(&extension) {
-            return Some(InputValue::Archive(ArchiveInputValue {
-                path: path_text,
-                parent_path,
-                name,
-                password: None,
-            }));
-        }
-
-        return Some(InputValue::File(FileInputValue {
-            path: path_text,
-            parent_path,
-            name,
-            extension,
-        }));
-    }
-
-    if let Some(path) = {
-        let input: &str = &normalized;
-        let normalized = normalize_input(input);
-        let input = Path::new(&normalized);
-        if input.is_dir() {
-            Some(input.components().collect::<PathBuf>())
         } else {
-            None
+            infer::get_from_path(&path).ok().flatten()
+        };
+
+        result.fs = Some(FsInput {
+            file_name: path
+                .file_name()
+                .map(|value| value.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            file_stem: path
+                .file_stem()
+                .map(|value| value.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            extension: path
+                .extension()
+                .map(|value| value.to_string_lossy().to_lowercase())
+                .unwrap_or_default(),
+            is_dir,
+            size: if is_dir { 0 } else { metadata.len() },
+            mime: inferred
+                .map(|kind| kind.mime_type().to_owned())
+                .unwrap_or_default(),
+            inferred_extension: inferred
+                .map(|kind| kind.extension().to_owned())
+                .unwrap_or_default(),
+            is_archive: inferred
+                .is_some_and(|kind| matches!(kind.matcher_type(), infer::MatcherType::Archive)),
+            is_executable: inferred
+                .is_some_and(|kind| matches!(kind.matcher_type(), infer::MatcherType::App)),
+            entries,
+            path,
+        });
+    }
+
+    if let Ok(parsed) = Url::parse(&normalized)
+        && matches!(parsed.scheme(), "http" | "https")
+    {
+        let mut url = parsed;
+        let mut status_code = 0;
+        let mut content_type = String::new();
+        let mut content_length = 0;
+        let mut attachment_file_name = String::new();
+
+        if let Ok(response) = reqwest::Client::new().head(url.clone()).send().await {
+            status_code = response.status().as_u16();
+            url = response.url().clone();
+            content_length = response.content_length().unwrap_or_default();
+            response
+                .headers()
+                .get(reqwest::header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or_default()
+                .clone_into(&mut content_type);
+            attachment_file_name = response
+                .headers()
+                .get(reqwest::header::CONTENT_DISPOSITION)
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.split("filename=").nth(1))
+                .map(|value| {
+                    value
+                        .split(';')
+                        .next()
+                        .unwrap_or_default()
+                        .trim()
+                        .trim_matches('"')
+                        .to_owned()
+                })
+                .unwrap_or_default();
         }
-    } {
-        let path_text = {
-            let path: &Path = &path;
-            path.to_string_lossy().into_owned()
-        };
-        let parent_path = {
-            let path: &Path = &path;
-            path.parent()
-                .map(|path| path.to_string_lossy().into_owned())
-        }?;
-        let name = {
-            let path: &Path = &path;
-            path.file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-        }?;
 
-        return Some(InputValue::Dir(DirInputValue {
-            path: path_text,
-            parent_path,
-            name,
-        }));
-    }
+        let segments = url
+            .path_segments()
+            .map(|segments| {
+                segments
+                    .filter(|segment| !segment.is_empty())
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
 
-    if looks_like_web_url(&normalized) {
-        let url_status = check_url(&normalized).await.ok()?;
-        let url = if let UrlStatus::Valid(valid_url) = url_status {
-            valid_url
+        let file_name = if attachment_file_name.is_empty() {
+            segments.last().cloned().unwrap_or_default()
         } else {
-            normalized.clone()
+            attachment_file_name.clone()
         };
-        return Some(InputValue::Url(UrlInputValue { url }));
+
+        result.url = Some(UrlInput {
+            scheme: url.scheme().to_owned(),
+            host: url.host_str().unwrap_or_default().to_owned(),
+            path: url.path().to_owned(),
+            query: url.query().unwrap_or_default().to_owned(),
+            fragment: url.fragment().unwrap_or_default().to_owned(),
+            extension: file_name
+                .rsplit_once('.')
+                .map(|(_, extension)| extension.to_lowercase())
+                .unwrap_or_default(),
+            downloadable: !attachment_file_name.is_empty()
+                || ((200..300).contains(&status_code)
+                    && !["text/html", "text/plain", "application/json"]
+                        .iter()
+                        .any(|kind| content_type.starts_with(kind))),
+            url: url.to_string(),
+            file_name,
+            segments,
+            status_code,
+            content_type,
+            content_length,
+            attachment_file_name,
+        });
     }
 
-    None
+    result.name = parse_name(&normalized);
+
+    Some(result)
 }
 
 #[must_use]
-pub fn normalize_input(input: &str) -> String {
+pub(crate) fn normalize_input(input: &str) -> String {
     let trimmed = input.trim();
     if trimmed.len() >= 2 {
         let bytes = trimmed.as_bytes();
@@ -206,7 +223,7 @@ pub fn normalize_input(input: &str) -> String {
 }
 
 #[must_use]
-pub fn looks_like_web_url(input: &str) -> bool {
+pub(crate) fn looks_like_web_url(input: &str) -> bool {
     let normalized = normalize_input(input);
     if normalized.is_empty() {
         return false;
@@ -219,13 +236,10 @@ pub fn looks_like_web_url(input: &str) -> bool {
 }
 
 #[must_use]
-pub fn parse_name(input: &str) -> Option<(String, Option<String>)> {
+pub(crate) fn parse_name(input: &str) -> Option<NameInput> {
     let normalized = normalize_input(input);
-    if normalized.is_empty() || looks_like_web_url(&normalized) {
-        return None;
-    }
-
-    if normalized.contains(['\\', '/']) {
+    if normalized.is_empty() || looks_like_web_url(&normalized) || normalized.contains(['\\', '/'])
+    {
         return None;
     }
 
@@ -236,98 +250,25 @@ pub fn parse_name(input: &str) -> Option<(String, Option<String>)> {
         return None;
     }
 
-    if let Some((name, version)) = normalized.rsplit_once('@') {
-        let name = name.trim();
-        let version = version.trim();
-        if !name.is_empty() && !version.is_empty() {
-            return Some((name.to_owned(), Some(version.to_owned())));
+    let (rest, version) = match normalized.rsplit_once('@') {
+        Some((name, version)) if !name.trim().is_empty() && !version.trim().is_empty() => {
+            (name.trim().to_owned(), version.trim().to_owned())
         }
-    }
-
-    if normalized.chars().any(char::is_alphanumeric) {
-        return Some((normalized, None));
-    }
-
-    None
-}
-
-#[derive(Debug, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub enum UrlStatus {
-    Valid(String),
-    NotDownloadable,
-    NotFound,
-    Forbidden,
-    Redirected,
-    ServerError,
-    RequestError(String),
-    InvalidUrl(String),
-}
-
-#[tracing::instrument(err)]
-pub async fn check_url(url_str: &str) -> Result<UrlStatus> {
-    let normalized = normalize_input(url_str);
-    let url = match Url::parse(&normalized) {
-        Ok(url) => url,
-        Err(e) => return Ok(UrlStatus::InvalidUrl(e.to_string())),
+        _ => (normalized, String::new()),
     };
 
-    let client = reqwest::Client::new();
+    let name = rest;
+    if !name.chars().any(char::is_alphanumeric) {
+        return None;
+    }
 
-    Ok(match client.head(url.clone()).send().await {
-        Ok(response) => match response.status() {
-            s if s.is_success() => {
-                let content_type = response
-                    .headers()
-                    .get("content-type")
-                    .and_then(|ct| ct.to_str().ok())
-                    .unwrap_or("");
-
-                let content_disposition = response
-                    .headers()
-                    .get("content-disposition")
-                    .and_then(|cd| cd.to_str().ok())
-                    .unwrap_or("");
-
-                if content_disposition.contains("attachment")
-                    || content_disposition.contains("filename")
-                {
-                    return Ok(UrlStatus::Valid(url.to_string()));
-                }
-
-                let downloadable_types = [
-                    "application/zip",
-                    "application/x-zip-compressed",
-                    "application/octet-stream",
-                    "application/x-msdownload",
-                    "application/x-executable",
-                    "application/vnd.microsoft.portable-executable",
-                ];
-
-                for download_type in &downloadable_types {
-                    if content_type.contains(download_type) {
-                        return Ok(UrlStatus::Valid(url.to_string()));
-                    }
-                }
-
-                if content_type.starts_with("text/html") || content_type.starts_with("text/plain") {
-                    UrlStatus::NotDownloadable
-                } else {
-                    UrlStatus::Valid(url.to_string())
-                }
-            }
-            s if s.is_redirection() => UrlStatus::Redirected,
-            StatusCode::NOT_FOUND => UrlStatus::NotFound,
-            StatusCode::FORBIDDEN => UrlStatus::Forbidden,
-            s if s.is_server_error() => UrlStatus::ServerError,
-            _ => {
-                let err_msg = response
-                    .error_for_status()
-                    .err()
-                    .map_or_else(|| "Request error".to_string(), |e| e.to_string());
-                UrlStatus::RequestError(err_msg)
-            }
-        },
-        Err(e) => UrlStatus::RequestError(e.to_string()),
+    Some(NameInput {
+        is_identifier: version.is_empty()
+            && name
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'),
+        segments: name.split('.').map(str::to_owned).collect(),
+        name,
+        version,
     })
 }

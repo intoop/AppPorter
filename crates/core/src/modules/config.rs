@@ -1,68 +1,97 @@
 pub(crate) mod icon;
 
 use crate::prelude::*;
-use serde_json::Value as JsonValue;
+use appporter_shared::types::ExecutableType;
 use tokio::sync::oneshot;
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub struct Config(Vec<Section>);
+pub(crate) struct Config(pub(crate) Vec<Section>);
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-struct Section {
-    label_key: Option<String>,
-    config: Vec<Field>,
+pub(crate) struct Section {
+    pub(crate) id: Option<String>,
+    pub(crate) fields: Vec<Field>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-struct Field {
-    name: String,
-    label_key: Option<String>,
-    r#type: FieldType,
-    default: Option<JsonValue>,
+pub(crate) struct Field {
+    pub(crate) id: String,
+    pub(crate) r#type: FieldType,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-enum FieldType {
-    String,
-    Number,
-    Bool,
-    Select(SelectField),
-
-    Subdirectory(SubdirectoryField),
-    ExecutableType,
-    Scope,
-    Path,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-struct SelectField {
-    r#type: SelectType,
-    options: Vec<String>,
-    expended_by_default: bool,
+pub(crate) enum FieldType {
+    String {
+        default: Option<String>,
+    },
+    Number {
+        default: Option<i32>,
+    },
+    Bool {
+        default: Option<bool>,
+    },
+    Select {
+        r#type: SelectType,
+        options: Vec<String>,
+        expended: bool,
+        default: Option<String>,
+    },
+    Icon {
+        default: Option<String>,
+    },
+    ChildPath {
+        extensions: Vec<String>,
+        default: Option<String>,
+    },
+    ExecutableType {
+        default: Option<ExecutableType>,
+    },
+    Scope {
+        default: Option<Scope>,
+    },
+    Path {
+        default: Option<PathBuf>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-enum SelectType {
+pub(crate) enum SelectType {
     Single,
     Multiple,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-struct SubdirectoryField {
-    extensions: Vec<String>,
-    expended_by_default: bool,
+pub enum ConfigValue {
+    String(String),
+    Number(i32),
+    Bool(bool),
+    Select(Vec<String>),
+    Icon(String),
+    ChildPath(String),
+    ExecutableType(ExecutableType),
+    Scope(Scope),
+    Path(PathBuf),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct ConfigValue(pub JsonValue);
+impl appporter_utils::conv::Conv<SelectType> for SelectType {
+    fn conv(self) -> SelectType {
+        self
+    }
+}
+
+macro_rules! config {
+    ([$($body:tt)*]) => {
+        $crate::config::Config(appporter_utils::lit!([$($body)*]))
+    };
+}
+
+pub(crate) use config;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
