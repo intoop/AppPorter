@@ -3,7 +3,7 @@ pub mod matcher;
 use crate::prelude::*;
 use url::Url;
 
-#[derive(Debug, Clone, Serialize, Default, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Input {
     pub(crate) raw: String,

@@ -1,6 +1,6 @@
 use crate::{
     prelude::*,
-    task::{impl_handle_enum, impl_enum},
+    task::{impl_enum, impl_handle_enum},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

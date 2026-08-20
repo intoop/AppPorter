@@ -40,9 +40,7 @@ impl Kind for Create {
     }
 
     async fn prepare(self) -> Result<Handle> {
-        Ok(Handle::RegKeyCreate(Box::from(CreateHandle {
-            task: self,
-        })))
+        Ok(Handle::RegKeyCreate(Box::from(CreateHandle { task: self })))
     }
 }
 
@@ -96,9 +94,7 @@ impl Kind for Delete {
     }
 
     async fn prepare(self) -> Result<Handle> {
-        Ok(Handle::RegKeyDelete(Box::from(DeleteHandle {
-            task: self,
-        })))
+        Ok(Handle::RegKeyDelete(Box::from(DeleteHandle { task: self })))
     }
 }
 

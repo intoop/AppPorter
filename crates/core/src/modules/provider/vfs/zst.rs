@@ -34,9 +34,7 @@ impl Vfs for Zst {
             return Error::ResourceContentPathUnavailable.log();
         }
         self.source.rewind()?;
-        Ok(Box::new(
-            StreamingDecoder::new(&mut self.source).unknown()?,
-        ))
+        Ok(Box::new(StreamingDecoder::new(&mut self.source).unknown()?))
     }
 
     fn open_seek(&mut self, path: &RelPath) -> Result<Box<dyn ReadSeek>> {

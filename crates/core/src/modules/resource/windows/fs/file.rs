@@ -1,6 +1,9 @@
 use crate::{
     prelude::*,
-    resource::{ExistingStates, ExpectedStates, Kind, windows::fs::RelPath, windows::fs::ResPath},
+    resource::{
+        ExistingStates, ExpectedStates, Kind,
+        windows::fs::{RelPath, ResPath},
+    },
     task::{Task, windows::fs},
 };
 use sha2::{Digest, Sha256};
