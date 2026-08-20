@@ -21,6 +21,7 @@ impl_from_unknown!(
 
     appporter_utils::error::Error,
     std::io::Error,
+    reqwest::Error,
 );
 
 pub(crate) type Result<T> = std::result::Result<T, Error>;

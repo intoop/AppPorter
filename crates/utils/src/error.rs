@@ -16,7 +16,6 @@ impl_error_code_helpers!(pub Error);
 impl_from_unknown!(
     Error;
 
-    reqwest::Error,
     serde_json::Error,
     std::io::Error,
 );
