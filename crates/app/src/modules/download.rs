@@ -12,7 +12,7 @@ pub struct DownloadProgress {
     pub percentage: u64,
 }
 
-#[tracing::instrument(skip(tx), err)]
+#[tracing::instrument(skip(tx))]
 pub async fn from_url(url: &str, tx: &optional_watch::Sender<DownloadProgress>) -> Result<PathBuf> {
     let temp_dir = std::env::temp_dir().join("AppPorter").join("Downloads");
     tokio::fs::create_dir_all(&temp_dir).await?;
@@ -20,15 +20,13 @@ pub async fn from_url(url: &str, tx: &optional_watch::Sender<DownloadProgress>) 
     let url_path = url
         .split('/')
         .next_back()
-        .ok_code(Error::UrlFileNameUnavailable)?;
+        .code(Error::UrlFileNameUnavailable)?;
     let file_path = temp_dir.join(url_path);
 
     let client = reqwest::Client::new();
 
     let res = client.get(url).send().await?;
-    let total_size = res
-        .content_length()
-        .ok_code(Error::ContentLengthUnavailable)?;
+    let total_size = res.content_length().code(Error::ContentLengthUnavailable)?;
 
     let mut file = tokio::fs::File::create(&file_path).await?;
     let mut downloaded: u64 = 0;

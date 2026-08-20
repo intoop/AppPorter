@@ -111,7 +111,7 @@ impl HandleKind for DeleteHandle {
             Scope::CurrentUser => CURRENT_USER.remove_tree(&path),
             Scope::AllUsers => LOCAL_MACHINE.remove_tree(&path),
         }
-        .unknown()?;
+        .code(Error::Unknown)?;
         Ok(())
     }
 }
@@ -125,8 +125,8 @@ pub(crate) fn open(scope: Scope, path: &str) -> Option<Key> {
 
 pub(crate) fn create(scope: Scope, path: &str) -> Result<Key> {
     match scope {
-        Scope::CurrentUser => CURRENT_USER.create(path).unknown(),
-        Scope::AllUsers => LOCAL_MACHINE.create(path).unknown(),
+        Scope::CurrentUser => CURRENT_USER.create(path).code(Error::Unknown),
+        Scope::AllUsers => LOCAL_MACHINE.create(path).code(Error::Unknown),
     }
 }
 

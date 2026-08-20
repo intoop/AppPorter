@@ -1,8 +1,5 @@
 use crate::prelude::*;
-use appporter_utils::{
-    config_file::ConfigFile,
-    error::{Error, OptionError},
-};
+use appporter_utils::{config_file::ConfigFile, error::Error};
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -13,9 +10,10 @@ pub struct Preferences {
 #[async_trait]
 impl ConfigFile for Preferences {
     fn get_file_path() -> appporter_utils::error::Result<PathBuf> {
-        let exe_path = appporter_utils::error::MapError::unknown(std::env::current_exe())?;
-        let exe_dir =
-            OptionError::ok_code(exe_path.parent(), Error::ExecutableDirectoryUnavailable)?;
+        let exe_path = std::env::current_exe().code(Error::Unknown)?;
+        let exe_dir = exe_path
+            .parent()
+            .code(Error::ExecutableDirectoryUnavailable)?;
 
         Ok(exe_dir.join("preferences.json"))
     }

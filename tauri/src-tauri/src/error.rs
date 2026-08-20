@@ -1,5 +1,5 @@
-use appporter_shared::{impl_error_code, impl_error_code_helpers};
-use serde::Serialize;
+pub(crate) use appporter_shared::error::MapError;
+use appporter_shared::{error::Display, impl_error_code, impl_from_wrapped};
 use std::{
     fmt,
     sync::atomic::{AtomicU64, Ordering},
@@ -65,39 +65,29 @@ impl From<Box<CommandError>> for tauri::ipc::InvokeError {
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+#[derive(Debug, Clone, Copy, Display)]
+#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]
 pub(crate) enum Error {
     Unknown,
 
+    #[strum(to_string = "{0}")]
     Utils(appporter_utils::error::Error),
+    #[strum(to_string = "{0}")]
     Core(appporter_core::error::Error),
+    #[strum(to_string = "{0}")]
     App(appporter_app::error::Error),
 
     MainWindowNotFound,
 }
 
 impl_error_code!(Error);
+impl_from_wrapped!(
+    Error;
 
-impl From<appporter_utils::error::Error> for Error {
-    fn from(error: appporter_utils::error::Error) -> Self {
-        Self::Utils(error)
-    }
-}
-
-impl From<appporter_core::error::Error> for Error {
-    fn from(error: appporter_core::error::Error) -> Self {
-        Self::Core(error)
-    }
-}
-
-impl From<appporter_app::error::Error> for Error {
-    fn from(error: appporter_app::error::Error) -> Self {
-        Self::App(error)
-    }
-}
-
-impl_error_code_helpers!(pub(crate) Error);
+    Utils(appporter_utils::error::Error),
+    Core(appporter_core::error::Error),
+    App(appporter_app::error::Error),
+);
 
 pub(crate) type CommandResult<T> = std::result::Result<T, CommandError>;
 pub(crate) type Result<T> = std::result::Result<T, Error>;

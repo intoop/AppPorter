@@ -38,7 +38,7 @@ macro_rules! impl_enum {
                 }
             }
 
-           #[tracing::instrument(skip(self), err)]
+           #[tracing::instrument(skip(self))]
            async fn get_rollback_task(
                 self,
             ) -> crate::prelude::Result<Option<crate::task::Task>>
@@ -48,7 +48,7 @@ macro_rules! impl_enum {
                 }
             }
 
-           #[tracing::instrument(skip(self), err)]
+           #[tracing::instrument(skip(self))]
            async fn prepare(
                 self,
             ) -> crate::prelude::Result<crate::task::Handle>
@@ -78,7 +78,7 @@ macro_rules! impl_handle_enum {
 
         #[async_trait]
         impl crate::task::HandleEnum for $handle_enum {
-            #[tracing::instrument(skip(self), err)]
+            #[tracing::instrument(skip(self))]
             async fn commit(self) -> crate::prelude::Result<()> {
                 match self {
                     $(Self::$variant(handle) => handle.commit().await,)+

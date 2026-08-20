@@ -69,12 +69,12 @@ impl Kind for Add {
 
         let current_path = {
             let key = match self.scope {
-                Scope::CurrentUser => CURRENT_USER.create("Environment").unknown()?,
+                Scope::CurrentUser => CURRENT_USER.create("Environment").code(Error::Unknown)?,
                 Scope::AllUsers => LOCAL_MACHINE
                     .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
-                    .unknown()?,
+                    .code(Error::Unknown)?,
             };
-            key.get_string(path_name).unknown()?
+            key.get_string(path_name).code(Error::Unknown)?
         };
 
         let mut current_path_vec = current_path.split(';').collect::<Vec<_>>();
@@ -137,13 +137,13 @@ impl HandleKind for AddHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         if let Some(init_handle) = self.init_handle {
             let key = match init_handle.scope {
-                Scope::CurrentUser => CURRENT_USER.create("Environment").unknown()?,
+                Scope::CurrentUser => CURRENT_USER.create("Environment").code(Error::Unknown)?,
                 Scope::AllUsers => LOCAL_MACHINE
                     .create(r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")
-                    .unknown()?,
+                    .code(Error::Unknown)?,
             };
             key.set_expand_string(init_handle.path_name, &init_handle.new_path)
-                .unknown()?;
+                .code(Error::Unknown)?;
         }
 
         tokio::fs::write(&self.bin_path, self.shim_bytes).await?;

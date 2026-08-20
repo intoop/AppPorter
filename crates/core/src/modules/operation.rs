@@ -31,7 +31,7 @@ pub enum SimpleInstanceType {
 }
 
 impl Operation {
-    #[tracing::instrument(skip(tx_total_progress, tx_stage_progress, tx_task_progress), err)]
+    #[tracing::instrument(skip(tx_total_progress, tx_stage_progress, tx_task_progress))]
     pub async fn execute(
         self,
         tx_total_progress: watch::Sender<TotalProgress>,

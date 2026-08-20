@@ -60,7 +60,7 @@ pub(crate) fn open_archive(path: &Path) -> Result<Box<dyn Vfs>> {
         let entry = inner
             .list()?
             .pop()
-            .ok_code(Error::ResourceContentPathUnavailable)?;
+            .code(Error::ResourceContentPathUnavailable)?;
         return Ok(Box::new(tar::Tar::from_reader(inner.open(&entry.path)?)?));
     }
 
@@ -82,7 +82,7 @@ pub(crate) fn open_archive(path: &Path) -> Result<Box<dyn Vfs>> {
             .flatten()
             .map(|kind| kind.extension().to_owned())
     })
-    .ok_code(Error::ResourceContentPathUnavailable)?;
+    .code(Error::ResourceContentPathUnavailable)?;
 
     Ok(match format.as_str() {
         "zip" => Box::new(zip::Zip::new(path)?),

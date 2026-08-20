@@ -70,7 +70,7 @@ macro_rules! impl_enum {
 
         #[async_trait]
         impl crate::resource::Enum for $category_list {
-            #[tracing::instrument(skip(self), err)]
+            #[tracing::instrument(skip(self))]
             async fn detect(
                 self,
             ) -> crate::prelude::Result<crate::resource::ExistingStates>
@@ -80,7 +80,7 @@ macro_rules! impl_enum {
                 }
             }
 
-            #[tracing::instrument(skip(self), err)]
+            #[tracing::instrument(skip(self))]
             async fn to_expected(
                  self,
                  existing_states: crate::resource::ExistingStates,

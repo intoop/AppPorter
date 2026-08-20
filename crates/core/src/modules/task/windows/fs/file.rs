@@ -36,10 +36,7 @@ impl Kind for Copy {
     }
 
     async fn prepare(self) -> Result<Handle> {
-        let parent_path = self
-            .to
-            .parent()
-            .ok_code(Error::ParentDirectoryUnavailable)?;
+        let parent_path = self.to.parent().code(Error::ParentDirectoryUnavailable)?;
         tokio::fs::create_dir_all(parent_path).await?;
 
         let named_temp = tempfile::NamedTempFile::new_in(parent_path)?;
@@ -132,10 +129,7 @@ impl Kind for Produce {
     }
 
     async fn prepare(self) -> Result<Handle> {
-        let parent_path = self
-            .path
-            .parent()
-            .ok_code(Error::ParentDirectoryUnavailable)?;
+        let parent_path = self.path.parent().code(Error::ParentDirectoryUnavailable)?;
         tokio::fs::create_dir_all(parent_path).await?;
 
         let temp_path = tempfile::NamedTempFile::new_in(parent_path)?.into_temp_path();
@@ -144,7 +138,7 @@ impl Kind for Produce {
             let target = temp_path.to_path_buf();
             tokio::task::spawn_blocking(move || -> Result<()> {
                 let vfs = get_vfs(&content.vfs_id)?;
-                let mut vfs = vfs.lock().unknown()?;
+                let mut vfs = vfs.lock().code(Error::Unknown)?;
                 let mut src = vfs.open(&content.path)?;
                 let mut dst = std::fs::OpenOptions::new().write(true).open(target)?;
                 std::io::copy(&mut src, &mut dst)?;
@@ -215,11 +209,8 @@ impl Kind for Delete {
                 return Ok(DeleteHandle { temp_dir: None });
             }
 
-            let parent_path = self
-                .path
-                .parent()
-                .ok_code(Error::ParentDirectoryUnavailable)?;
-            let file_name = self.path.file_name().ok_code(Error::FileNameUnavailable)?;
+            let parent_path = self.path.parent().code(Error::ParentDirectoryUnavailable)?;
+            let file_name = self.path.file_name().code(Error::FileNameUnavailable)?;
 
             let temp_dir = tempfile::Builder::new()
                 .prefix(".delete_")

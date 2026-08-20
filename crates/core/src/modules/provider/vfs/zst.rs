@@ -14,7 +14,7 @@ impl Zst {
             name: path
                 .file_stem()
                 .and_then(|stem| stem.to_str())
-                .ok_code(Error::FileNameUnavailable)?
+                .code(Error::FileNameUnavailable)?
                 .to_owned(),
             source: Box::new(std::fs::File::open(path)?),
         })
@@ -34,7 +34,9 @@ impl Vfs for Zst {
             return Error::ResourceContentPathUnavailable.log();
         }
         self.source.rewind()?;
-        Ok(Box::new(StreamingDecoder::new(&mut self.source).unknown()?))
+        Ok(Box::new(
+            StreamingDecoder::new(&mut self.source).code(Error::Unknown)?,
+        ))
     }
 
     fn open_seek(&mut self, path: &RelPath) -> Result<Box<dyn ReadSeek>> {

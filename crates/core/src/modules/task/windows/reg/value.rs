@@ -110,7 +110,7 @@ impl HandleKind for RemoveHandle {
         let Some(key) = key::open(scope, &path) else {
             return Ok(());
         };
-        key.remove_value(&name).unknown()?;
+        key.remove_value(&name).code(Error::Unknown)?;
         Ok(())
     }
 }
@@ -139,6 +139,6 @@ pub(crate) fn set(key: &Key, name: &str, data: &Type) -> Result<()> {
         Type::Qword(data) => key.set_u64(name, *data),
         Type::Binary(data) => key.set_bytes(name, windows_registry::Type::Bytes, data),
     }
-    .unknown()?;
+    .code(Error::Unknown)?;
     Ok(())
 }

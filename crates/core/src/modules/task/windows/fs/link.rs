@@ -36,12 +36,9 @@ impl Kind for Create {
 
     async fn prepare(self) -> Result<Handle> {
         let handle = tokio::task::spawn_blocking(move || -> Result<CreateHandle> {
-            let parent_path = self
-                .path
-                .parent()
-                .ok_code(Error::ParentDirectoryUnavailable)?;
+            let parent_path = self.path.parent().code(Error::ParentDirectoryUnavailable)?;
             std::fs::create_dir_all(parent_path)?;
-            let file_name = self.path.file_name().ok_code(Error::FileNameUnavailable)?;
+            let file_name = self.path.file_name().code(Error::FileNameUnavailable)?;
 
             let temp_dir = tempfile::TempDir::new_in(parent_path)?;
             let temp_link = temp_dir.path().join(file_name);
@@ -74,11 +71,8 @@ impl HandleKind for CreateHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         tokio::task::spawn_blocking(move || -> Result<()> {
             if std::fs::symlink_metadata(&self.dest).is_ok() {
-                let parent_path = self
-                    .dest
-                    .parent()
-                    .ok_code(Error::ParentDirectoryUnavailable)?;
-                let file_name = self.dest.file_name().ok_code(Error::FileNameUnavailable)?;
+                let parent_path = self.dest.parent().code(Error::ParentDirectoryUnavailable)?;
+                let file_name = self.dest.file_name().code(Error::FileNameUnavailable)?;
                 let old_temp_dir = tempfile::Builder::new()
                     .prefix(".delete_")
                     .tempdir_in(parent_path)?;
@@ -126,11 +120,8 @@ impl Kind for Delete {
                 return Ok(DeleteHandle { temp_dir: None });
             }
 
-            let parent_path = self
-                .path
-                .parent()
-                .ok_code(Error::ParentDirectoryUnavailable)?;
-            let file_name = self.path.file_name().ok_code(Error::FileNameUnavailable)?;
+            let parent_path = self.path.parent().code(Error::ParentDirectoryUnavailable)?;
+            let file_name = self.path.file_name().code(Error::FileNameUnavailable)?;
 
             let temp_dir = tempfile::Builder::new()
                 .prefix(".delete_")

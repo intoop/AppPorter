@@ -9,7 +9,7 @@ impl SevenZ {
     pub(crate) fn new(path: &Path) -> Result<Self> {
         let source: Source = Box::new(std::fs::File::open(path)?);
         Ok(Self(
-            ArchiveReader::new(source, Password::empty()).unknown()?,
+            ArchiveReader::new(source, Password::empty()).code(Error::Unknown)?,
         ))
     }
 
@@ -18,7 +18,7 @@ impl SevenZ {
         reader.read_to_end(&mut buffer)?;
         let source: Source = Box::new(Cursor::new(buffer));
         Ok(Self(
-            ArchiveReader::new(source, Password::empty()).unknown()?,
+            ArchiveReader::new(source, Password::empty()).code(Error::Unknown)?,
         ))
     }
 }
@@ -49,13 +49,17 @@ impl Vfs for SevenZ {
 
     fn open(&mut self, path: &RelPath) -> Result<Box<dyn std::io::Read + '_>> {
         Ok(Box::new(Cursor::new(
-            self.0.read_file(&path.segments().join("/")).unknown()?,
+            self.0
+                .read_file(&path.segments().join("/"))
+                .code(Error::Unknown)?,
         )))
     }
 
     fn open_seek(&mut self, path: &RelPath) -> Result<Box<dyn ReadSeek>> {
         Ok(Box::new(Cursor::new(
-            self.0.read_file(&path.segments().join("/")).unknown()?,
+            self.0
+                .read_file(&path.segments().join("/"))
+                .code(Error::Unknown)?,
         )))
     }
 }

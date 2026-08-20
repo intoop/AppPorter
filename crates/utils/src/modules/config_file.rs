@@ -5,7 +5,7 @@ use serde::de::DeserializeOwned;
 pub trait ConfigFile: DeserializeOwned + Serialize + Default + Send + 'static {
     fn get_file_path() -> Result<PathBuf>;
 
-    #[tracing::instrument(skip_all, err)]
+    #[tracing::instrument(skip_all)]
     async fn create_default() -> Result<Self> {
         let default_config = Self::default();
         let config_path = Self::get_file_path()?;
@@ -18,7 +18,7 @@ pub trait ConfigFile: DeserializeOwned + Serialize + Default + Send + 'static {
         Ok(default_config)
     }
 
-    #[tracing::instrument(skip_all, err)]
+    #[tracing::instrument(skip_all)]
     async fn try_read() -> Result<Self> {
         let config_path = Self::get_file_path()?;
 
@@ -30,7 +30,7 @@ pub trait ConfigFile: DeserializeOwned + Serialize + Default + Send + 'static {
         Ok(serde_json::from_str(&content)?)
     }
 
-    #[tracing::instrument(skip_all, err)]
+    #[tracing::instrument(skip_all)]
     async fn read() -> Result<Self> {
         match Self::try_read().await {
             Ok(config) => Ok(config),
@@ -38,7 +38,7 @@ pub trait ConfigFile: DeserializeOwned + Serialize + Default + Send + 'static {
         }
     }
 
-    #[tracing::instrument(skip_all, err)]
+    #[tracing::instrument(skip_all)]
     async fn save(&self) -> Result<()> {
         let config_path = Self::get_file_path()?;
         tokio::fs::write(&config_path, serde_json::to_string_pretty(self)?).await?;

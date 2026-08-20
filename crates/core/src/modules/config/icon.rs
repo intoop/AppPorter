@@ -2,7 +2,7 @@ use crate::prelude::*;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use pelite::{FileMap, PeFile};
 
-#[tracing::instrument(err)]
+#[tracing::instrument]
 pub async fn from_path(path: &str) -> Result<String> {
     let path = Path::new(&path);
 
@@ -14,7 +14,7 @@ pub async fn from_path(path: &str) -> Result<String> {
         .extension()
         .and_then(|ext| ext.to_str())
         .map(str::to_lowercase)
-        .ok_code(Error::FileExtensionUnavailable)?;
+        .code(Error::FileExtensionUnavailable)?;
 
     match extension.as_str() {
         "exe" => {
@@ -32,7 +32,7 @@ pub async fn from_path(path: &str) -> Result<String> {
                         group.write(&mut buffer).ok()?;
                         Some(buffer)
                     })
-                    .ok_code(Error::IconExtractionFailed)?;
+                    .code(Error::IconExtractionFailed)?;
 
                 Ok(format!(
                     "data:image/x-icon;base64,{}",
@@ -40,7 +40,7 @@ pub async fn from_path(path: &str) -> Result<String> {
                 ))
             })
             .await
-            .unknown()?
+            .code(Error::Unknown)?
         }
         "ico" => {
             let icon_data = tokio::fs::read(&path).await?;

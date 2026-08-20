@@ -7,7 +7,7 @@ pub(crate) mod prelude;
 
 use crate::{
     commands::app,
-    error::{Error, MapError as _, OptionError as _, Result},
+    error::{Error, MapError as _, Result},
 };
 use appporter_app::settings;
 use appporter_utils::config_file::ConfigFile as _;
@@ -70,7 +70,7 @@ async fn run() -> Result<()> {
 
             let window = app
                 .get_webview_window("main")
-                .ok_code(Error::MainWindowNotFound)?;
+                .code(Error::MainWindowNotFound)?;
 
             #[cfg(windows)]
             {
@@ -120,6 +120,6 @@ async fn run() -> Result<()> {
         ))
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .run(tauri::generate_context!())
-        .unknown()?;
+        .code(Error::Unknown)?;
     Ok(())
 }

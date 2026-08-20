@@ -16,7 +16,7 @@ pub struct Details {
     pub executable_type: ExecutableType,
 }
 
-#[tracing::instrument(err)]
+#[tracing::instrument]
 pub async fn get_details(path: &Path) -> Result<Details> {
     if !path.exists() {
         return Error::FileNotFound.log();
@@ -50,7 +50,7 @@ pub async fn get_details(path: &Path) -> Result<Details> {
                     STANDARD.encode(&buffer)
                 ))
             })
-            .ok_code(Error::IconExtractionFailed)?;
+            .code(Error::IconExtractionFailed)?;
 
         let Some(version_info) = resources.and_then(|resources| resources.version_info().ok())
         else {
@@ -81,7 +81,7 @@ pub async fn get_details(path: &Path) -> Result<Details> {
         Ok((name, version, publisher, executable_type, icon))
     })
     .await
-    .unknown()??;
+    .code(Error::Unknown)??;
 
     let fallback_name = path
         .file_stem()

@@ -4,14 +4,11 @@ use windows_registry::CURRENT_USER;
 const SUPPORTED_EXTENSIONS: [&str; 8] = ["zip", "7z", "rar", "tar", "gz", "bz2", "xz", "cab"];
 
 fn get_app_path() -> Result<String> {
-    let app_path = std::env::current_exe().unknown()?;
-    Ok(app_path
-        .to_str()
-        .ok_code(Error::InvalidUtf8Path)?
-        .to_owned())
+    let app_path = std::env::current_exe().code(Error::Unknown)?;
+    Ok(app_path.to_str().code(Error::InvalidUtf8Path)?.to_owned())
 }
 
-#[tracing::instrument(err)]
+#[tracing::instrument]
 pub fn register() -> Result<()> {
     let app_path = get_app_path()?;
 
@@ -19,34 +16,36 @@ pub fn register() -> Result<()> {
         let base_path =
             format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
 
-        let shell_key = CURRENT_USER.create(&base_path).unknown()?;
+        let shell_key = CURRENT_USER.create(&base_path).code(Error::Unknown)?;
         shell_key
             .set_string("", "Install using AppPorter")
-            .unknown()?;
-        shell_key.set_string("Icon", &app_path).unknown()?;
+            .code(Error::Unknown)?;
+        shell_key
+            .set_string("Icon", &app_path)
+            .code(Error::Unknown)?;
 
         let command_path = format!("{base_path}\\command");
         CURRENT_USER
             .create(&command_path)
-            .unknown()?
+            .code(Error::Unknown)?
             .set_string("", format!(r#""{app_path}" preview "%1""#))
-            .unknown()?;
+            .code(Error::Unknown)?;
     }
 
     Ok(())
 }
 
-#[tracing::instrument(err)]
+#[tracing::instrument]
 pub fn unregister() -> Result<()> {
     for ext in SUPPORTED_EXTENSIONS {
         let base_path =
             format!("Software\\Classes\\SystemFileAssociations\\.{ext}\\shell\\AppPorter");
-        CURRENT_USER.remove_tree(&base_path).unknown()?;
+        CURRENT_USER.remove_tree(&base_path).code(Error::Unknown)?;
     }
     Ok(())
 }
 
-#[tracing::instrument(err)]
+#[tracing::instrument]
 pub fn check_and_fix() -> Result<bool> {
     let app_path = get_app_path()?;
     let expected_command = format!(r#""{app_path}" preview "%1""#);

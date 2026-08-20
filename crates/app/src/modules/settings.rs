@@ -1,8 +1,5 @@
 use crate::prelude::*;
-use appporter_utils::{
-    config_file::ConfigFile,
-    error::{Error, OptionError},
-};
+use appporter_utils::{config_file::ConfigFile, error::Error};
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -18,11 +15,12 @@ pub struct Settings {
 
 #[async_trait::async_trait]
 impl ConfigFile for Settings {
-    #[tracing::instrument(err)]
+    #[tracing::instrument]
     fn get_file_path() -> appporter_utils::error::Result<PathBuf> {
-        let exe_path = appporter_utils::error::MapError::unknown(std::env::current_exe())?;
-        let exe_dir =
-            OptionError::ok_code(exe_path.parent(), Error::ExecutableDirectoryUnavailable)?;
+        let exe_path = std::env::current_exe().code(Error::Unknown)?;
+        let exe_dir = exe_path
+            .parent()
+            .code(Error::ExecutableDirectoryUnavailable)?;
         Ok(exe_dir.join("settings.json"))
     }
 }
@@ -42,7 +40,7 @@ impl Default for Settings {
 }
 
 impl Settings {
-    #[tracing::instrument(err)]
+    #[tracing::instrument]
     pub async fn initialize() -> Result<()> {
         let mut settings = Self::read().await?;
 

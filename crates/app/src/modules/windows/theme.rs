@@ -24,12 +24,12 @@ pub fn init_theme(tx: watch::Sender<String>) {
     });
 }
 
-#[tracing::instrument(err)]
+#[tracing::instrument]
 pub fn get_accent_color() -> Result<String> {
     let key = CURRENT_USER
         .open(r"Software\Microsoft\Windows\DWM")
-        .unknown()?;
-    let color = key.get_u32("AccentColor").unknown()?;
+        .code(Error::Unknown)?;
+    let color = key.get_u32("AccentColor").code(Error::Unknown)?;
 
     let b = (color >> 16) & 0xFF;
     let g = (color >> 8) & 0xFF;

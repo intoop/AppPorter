@@ -79,10 +79,7 @@ impl Kind for Copy {
     }
 
     async fn prepare(self) -> Result<Handle> {
-        let parent_path = self
-            .to
-            .parent()
-            .ok_code(Error::ParentDirectoryUnavailable)?;
+        let parent_path = self.to.parent().code(Error::ParentDirectoryUnavailable)?;
         tokio::fs::create_dir_all(parent_path).await?;
         let temp_dir = tempfile::TempDir::new_in(parent_path)?;
         let src_c = self.from.clone();
@@ -128,11 +125,8 @@ impl HandleKind for CopyHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         tokio::task::spawn_blocking(move || -> Result<()> {
             if self.dest.exists() {
-                let parent_path = self
-                    .dest
-                    .parent()
-                    .ok_code(Error::ParentDirectoryUnavailable)?;
-                let file_name = self.dest.file_name().ok_code(Error::FileNameUnavailable)?;
+                let parent_path = self.dest.parent().code(Error::ParentDirectoryUnavailable)?;
+                let file_name = self.dest.file_name().code(Error::FileNameUnavailable)?;
                 let old_temp_dir = tempfile::Builder::new()
                     .prefix(".delete_")
                     .tempdir_in(parent_path)?;
@@ -185,7 +179,7 @@ impl Kind for Move {
         let handle = if same_volume(&from, &to) {
             MoveHandle::Rename { src: from, dst: to }
         } else {
-            let dst_parent_path = to.parent().ok_code(Error::ParentDirectoryUnavailable)?;
+            let dst_parent_path = to.parent().code(Error::ParentDirectoryUnavailable)?;
             std::fs::create_dir_all(dst_parent_path)?;
             let temp_dir = tempfile::TempDir::new_in(dst_parent_path)?;
             let src_c = from.clone();
@@ -249,9 +243,8 @@ impl HandleKind for MoveHandle {
                 Self::CopyRename { temp_dir, src, dst } => {
                     std::fs::rename(temp_dir.path(), dst)?;
                     if src.exists() {
-                        let parent_path =
-                            src.parent().ok_code(Error::ParentDirectoryUnavailable)?;
-                        let file_name = src.file_name().ok_code(Error::FileNameUnavailable)?;
+                        let parent_path = src.parent().code(Error::ParentDirectoryUnavailable)?;
+                        let file_name = src.file_name().code(Error::FileNameUnavailable)?;
                         let old_temp_dir = tempfile::Builder::new()
                             .prefix(".delete_")
                             .tempdir_in(parent_path)?;
@@ -299,11 +292,8 @@ impl Kind for Delete {
                 return Ok(DeleteHandle { temp_dir: None });
             }
 
-            let parent_path = self
-                .path
-                .parent()
-                .ok_code(Error::ParentDirectoryUnavailable)?;
-            let file_name = self.path.file_name().ok_code(Error::FileNameUnavailable)?;
+            let parent_path = self.path.parent().code(Error::ParentDirectoryUnavailable)?;
+            let file_name = self.path.file_name().code(Error::FileNameUnavailable)?;
 
             let temp_dir = tempfile::Builder::new()
                 .prefix(".delete_")

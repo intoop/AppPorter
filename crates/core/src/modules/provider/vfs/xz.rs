@@ -14,7 +14,7 @@ impl Xz {
             name: path
                 .file_stem()
                 .and_then(|stem| stem.to_str())
-                .ok_code(Error::FileNameUnavailable)?
+                .code(Error::FileNameUnavailable)?
                 .to_owned(),
             source: Box::new(std::fs::File::open(path)?),
         })
