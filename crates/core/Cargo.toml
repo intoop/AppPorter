@@ -14,6 +14,7 @@
 
     async-trait = { workspace = true }
     bzip2 = { workspace = true }
+    cel = { workspace = true }
     chrono = { workspace = true }
     flate2 = { workspace = true }
     fs_extra = { workspace = true }

@@ -1,0 +1,8 @@
+{
+    "identifier": "portable-app",
+    "name": "Portable App",
+    "version": "0.2.0",
+    "author": "intoop",
+    "description": "Managing portable apps",
+    "matches": "fs != null"
+}

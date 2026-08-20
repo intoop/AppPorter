@@ -79,20 +79,6 @@ pub enum ConfigValue {
     Path(PathBuf),
 }
 
-impl appporter_utils::conv::Conv<SelectType> for SelectType {
-    fn conv(self) -> SelectType {
-        self
-    }
-}
-
-macro_rules! config {
-    ([$($body:tt)*]) => {
-        $crate::config::Config(appporter_utils::lit!([$($body)*]))
-    };
-}
-
-pub(crate) use config;
-
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfigPagePayload {

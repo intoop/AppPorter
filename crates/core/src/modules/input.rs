@@ -1,5 +1,3 @@
-pub mod matcher;
-
 use crate::prelude::*;
 use url::Url;
 

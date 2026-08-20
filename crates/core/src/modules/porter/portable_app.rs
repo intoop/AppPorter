@@ -1,11 +1,8 @@
 use crate::{
-    config::{Field, FieldType, Section, config},
-    input::{
-        Input,
-        matcher::{FsMatch, Match},
-    },
+    config::{Config, Field, FieldType, Section},
+    input::Input,
     instance::{EntryPointTarget, Instance},
-    porter::{Manifest, Porter, manifest},
+    porter::Porter,
     prelude::*,
     resource::Resource,
 };
@@ -17,18 +14,6 @@ pub struct PortableApp;
 
 #[async_trait]
 impl Porter for PortableApp {
-    fn manifest(&self) -> Manifest {
-        manifest!({
-            identifier: "portable-app",
-            name: "Portable App",
-            icon: None,
-            version: "0.2.0",
-            author: "intoop",
-            description: "Managing portable apps",
-            matches: Match::HasFs,
-        })
-    }
-
     async fn declare(
         &self,
         input_value: Input,
@@ -39,12 +24,12 @@ impl Porter for PortableApp {
         if let Some(fs) = &input_value.fs
             && fs.is_dir
         {
-            let config = config!([Section {
+            let config = Config(vec![Section {
                 id: None,
-                fields: [Field {
-                    id: "exe_path",
+                fields: vec![Field {
+                    id: "exe_path".into(),
                     r#type: FieldType::ChildPath {
-                        extensions: ["exe", "ps1", "bat", "cmd"],
+                        extensions: ["exe", "ps1", "bat", "cmd"].map(String::from).into(),
                         default: None,
                     },
                 }],

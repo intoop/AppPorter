@@ -20,6 +20,7 @@
         async-trait = "0.1"
         base64 = "0.23"
         bzip2 = "0.6"
+        cel = "0.14"
         chrono = "0.4"
         flate2 = "1"
         fs_extra = "1"
