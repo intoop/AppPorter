@@ -1,3 +1,8 @@
+pub(crate) mod portable_app;
+pub(crate) mod utils {
+    pub(crate) mod exe;
+}
+
 use crate::{
     input::{InputValue, Inputs},
     instance::Instance,

@@ -13,6 +13,7 @@
     appporter-utils = { workspace = true }
 
     async-trait = { workspace = true }
+    futures-util = { workspace = true }
     serde = { workspace = true }
     specta = { workspace = true }
     tokio = { workspace = true }

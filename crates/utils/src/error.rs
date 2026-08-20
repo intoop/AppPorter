@@ -8,15 +8,7 @@ use std::result;
 pub enum Error {
     Unknown,
 
-    ContentLengthUnavailable,
-    ExternalCommandFailed,
     ExecutableDirectoryUnavailable,
-    FileNotFound,
-    FileExtensionUnavailable,
-    IconExtractionFailed,
-    PeOptionalHeaderUnavailable,
-    UnsupportedIconFormat,
-    UrlFileNameUnavailable,
 }
 
 impl_error_code!(Error);
@@ -31,8 +23,6 @@ impl_from_unknown!(
 #[cfg(windows)]
 impl_from_unknown!(
     Error;
-
-    goblin::error::Error,
 );
 
 pub type Result<T> = result::Result<T, Error>;

@@ -1,4 +1,5 @@
 pub mod modules {
+    pub mod download;
     pub mod exit;
     pub mod settings;
     pub mod tracing;

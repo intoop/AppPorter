@@ -10,6 +10,8 @@ pub enum Error {
     ExecutableDirectoryNotFound,
     InvalidUtf8Path,
     TracingAlreadyInitialized,
+    ContentLengthUnavailable,
+    UrlFileNameUnavailable,
 }
 
 impl_error_code!(Error);

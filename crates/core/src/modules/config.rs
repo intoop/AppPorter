@@ -1,3 +1,5 @@
+pub(crate) mod icon;
+
 use crate::prelude::*;
 use serde_json::Value as JsonValue;
 use tokio::sync::oneshot;

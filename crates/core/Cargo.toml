@@ -40,7 +40,9 @@
     zip = { workspace = true }
 
 [target."cfg(windows)".dependencies]
+    base64 = { workspace = true }
     lnks = { workspace = true }
+    pelite = { workspace = true }
     windows-registry = { workspace = true }
 
 [lints]

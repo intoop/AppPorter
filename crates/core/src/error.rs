@@ -13,6 +13,11 @@ pub enum Error {
     ParentDirectoryUnavailable,
     ProgressStateUnavailable,
     ResourceContentPathUnavailable,
+    UnsupportedInputValue,
+    FileNotFound,
+    IconExtractionFailed,
+    FileExtensionUnavailable,
+    UnsupportedIconFormat,
 }
 
 impl_error_code!(Error);
@@ -31,6 +36,7 @@ impl_from_unknown!(
     Error;
 
     lnks::Error,
+    pelite::Error,
 );
 
 pub(crate) type Result<T> = result::Result<T, Error>;

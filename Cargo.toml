@@ -24,13 +24,13 @@
         flate2 = "1"
         fs_extra = "1"
         futures-util = "0.3"
-        goblin = "0.10"
         infer = "0.22"
         known-folders = "1"
         lnks = "0.2"
         lz4_flex = "0.14"
         lzma-rust2 = "0.19"
         md-5 = "0.11"
+        pelite = "0.10"
         reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "system-proxy"] }
         ruzstd = "0.9"
         serde = { version = "1", features = ["derive"] }
@@ -59,7 +59,6 @@
             ]
         }
         specta-typescript = "0.0.12"
-        systemicons = "0.9"
         tar = "0.4"
         tempfile = "3"
         tokio = {
