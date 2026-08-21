@@ -1,5 +1,7 @@
 #![allow(unused)]
 
+extern crate self as appporter_core;
+
 mod modules {
     pub mod config;
     pub mod input;

@@ -1,9 +1,10 @@
 use crate::{
-    config::{Config, Field, FieldType, Section},
+    config::config,
     input::Input,
     instance::{EntryPointTarget, Instance},
-    porter::Porter,
+    porter::{Porter, utils::exe},
     prelude::*,
+    provider::vfs::Vfs,
     resource::Resource,
 };
 use appporter_shared::config_file::ConfigFile as _;
@@ -25,18 +26,15 @@ impl Porter for PortableApp {
             return Err(Error::UnsupportedInputValue);
         };
 
+        let vfs = Vfs::from_path(&fs.path)?;
+
         // todo: exe detection logic
 
-        let (exe_path) = Config(vec![Section {
-            id: None,
-            fields: vec![Field {
-                id: "exe_path".into(),
-                r#type: FieldType::ChildPath {
-                    extensions: ["exe", "ps1", "bat", "cmd"].map(String::from).into(),
-                    default: None,
-                },
-            }],
-        }]);
+        config! {
+            exe_path: ChildPath { extensions: ["exe", "ps1", "bat", "cmd"] },
+        };
+
+        //let exe_details = exe::get_details(Path::new(&exe_path)).await?;
 
         todo!()
     }

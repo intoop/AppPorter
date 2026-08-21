@@ -9,6 +9,7 @@
     publish = { workspace = true }
 
 [dependencies]
+    appporter-macros = { workspace = true }
     appporter-shared = { workspace = true }
 
     async-trait = { workspace = true }

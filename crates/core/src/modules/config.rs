@@ -1,7 +1,13 @@
 pub mod icon;
 
+pub use appporter_macros::config;
+
 use crate::{instance::ExecutableType, prelude::*};
 use tokio::sync::oneshot;
+
+pub(crate) async fn request(config: Config) -> Result<Vec<ConfigValue>> {
+    todo!()
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -36,7 +42,7 @@ pub(crate) enum FieldType {
     Select {
         r#type: SelectType,
         options: Vec<String>,
-        expended: bool,
+        expanded: bool,
         default: Option<String>,
     },
     Icon {
@@ -88,12 +94,12 @@ pub struct ConfigPagePayload {
 #[derive(Debug)]
 pub struct ConfigPageRequest {
     pub payload: ConfigPagePayload,
-    pub response: oneshot::Sender<ConfigValue>,
+    pub response: oneshot::Sender<Vec<ConfigValue>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfigValuePayload {
     pub id: Uuid,
-    pub config_value: ConfigValue,
+    pub config_values: Vec<ConfigValue>,
 }

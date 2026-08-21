@@ -8,6 +8,7 @@ pub enum Error {
     Unknown,
 
     ExecutableDirectoryUnavailable,
+    InvalidConfigValue,
     FileNameUnavailable,
     ParentDirectoryUnavailable,
     ProgressStateUnavailable,

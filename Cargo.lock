@@ -103,6 +103,7 @@ dependencies = [
 name = "appporter-core"
 version = "0.4.0"
 dependencies = [
+ "appporter-macros",
  "appporter-shared",
  "async-trait",
  "base64 0.23.1",
@@ -136,6 +137,15 @@ dependencies = [
  "uuid",
  "windows-registry",
  "zip",
+]
+
+[[package]]
+name = "appporter-macros"
+version = "0.4.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.3",
 ]
 
 [[package]]
