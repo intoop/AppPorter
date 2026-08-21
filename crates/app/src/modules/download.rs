@@ -1,8 +1,7 @@
 use crate::prelude::*;
-use appporter_shared::channel::optional_watch;
 use futures_util::StreamExt as _;
 use std::cmp::min;
-use tokio::io::AsyncWriteExt as _;
+use tokio::{io::AsyncWriteExt as _, sync::watch};
 
 #[derive(Debug, Clone, Copy, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,7 +12,7 @@ pub struct DownloadProgress {
 }
 
 #[tracing::instrument(skip(tx))]
-pub async fn from_url(url: &str, tx: &optional_watch::Sender<DownloadProgress>) -> Result<PathBuf> {
+pub async fn from_url(url: &str, tx: &watch::Sender<DownloadProgress>) -> Result<PathBuf> {
     let temp_dir = std::env::temp_dir().join("AppPorter").join("Downloads");
     tokio::fs::create_dir_all(&temp_dir).await?;
 
@@ -45,7 +44,7 @@ pub async fn from_url(url: &str, tx: &optional_watch::Sender<DownloadProgress>) 
             percentage,
         };
 
-        tx.send(progress);
+        let _ = tx.send(progress);
     }
 
     Ok(file_path)

@@ -50,7 +50,7 @@ impl Kind for Copy {
             .open(&temp_path)
             .await?;
 
-        let tx = optional_watch::Sender::from(progress::PROGRESS.get_sender()?);
+        let tx = progress::PROGRESS.get_sender()?;
         let mut buf = vec![0u8; 64 * 1024];
         let mut copied = 0u64;
         let mut last_ratio = u16::MAX;
@@ -69,7 +69,7 @@ impl Kind for Copy {
                 1000_u16
             };
             if ratio != last_ratio {
-                tx.send(f64::from(ratio) / 10.0);
+                let _ = tx.send(f64::from(ratio) / 10.0);
                 last_ratio = ratio;
             }
         }

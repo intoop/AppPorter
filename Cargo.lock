@@ -145,7 +145,6 @@ dependencies = [
  "serde",
  "specta",
  "strum",
- "tokio",
  "tracing",
 ]
 

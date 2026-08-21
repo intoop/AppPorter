@@ -84,7 +84,7 @@ impl Kind for Copy {
         let temp_dir = tempfile::TempDir::new_in(parent_path)?;
         let src_c = self.from.clone();
         let temp_path = temp_dir.path().to_path_buf();
-        let tx = optional_watch::Sender::from(progress::PROGRESS.get_sender()?);
+        let tx = progress::PROGRESS.get_sender()?;
         tokio::task::spawn_blocking(move || {
             fs_extra::dir::copy_with_progress(
                 &src_c,
@@ -101,7 +101,7 @@ impl Kind for Copy {
                     } else {
                         100.0_f64
                     };
-                    tx.send(pct);
+                    let _ = tx.send(pct);
                     fs_extra::dir::TransitProcessResult::ContinueOrAbort
                 },
             )
@@ -184,7 +184,7 @@ impl Kind for Move {
             let temp_dir = tempfile::TempDir::new_in(dst_parent_path)?;
             let src_c = from.clone();
             let temp_path = temp_dir.path().to_path_buf();
-            let tx = optional_watch::Sender::from(progress::PROGRESS.get_sender()?);
+            let tx = progress::PROGRESS.get_sender()?;
             tokio::task::spawn_blocking(move || {
                 fs_extra::dir::copy_with_progress(
                     &src_c,
@@ -201,7 +201,7 @@ impl Kind for Move {
                         } else {
                             100.0_f64
                         };
-                        tx.send(pct);
+                        let _ = tx.send(pct);
                         fs_extra::dir::TransitProcessResult::ContinueOrAbort
                     },
                 )
