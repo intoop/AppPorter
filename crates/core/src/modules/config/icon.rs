@@ -3,7 +3,7 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 use pelite::{FileMap, PeFile};
 
 #[tracing::instrument]
-pub(crate) async fn from_path(path: &str) -> Result<String> {
+pub async fn from_path(path: &str) -> Result<String> {
     let path = Path::new(&path);
 
     if !path.exists() {

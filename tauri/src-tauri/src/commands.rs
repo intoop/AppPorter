@@ -1,7 +1,6 @@
 #![allow(clippy::needless_pass_by_value)]
 pub(crate) mod app;
 pub(crate) mod core;
-pub(crate) mod utils;
 
 use crate::prelude::*;
 
@@ -16,6 +15,7 @@ macro_rules! universal_commands {
             .error_handling(tauri_specta::ErrorHandlingMode::Throw)
             .commands(tauri_specta::collect_commands!(
                 export_types,
+                core::config::icon_to_base64,
                 core::input::get_input_value,
                 core::operation::execute_operation,
                 core::porter::get_matching_porters,
@@ -40,7 +40,6 @@ pub(super) fn build() -> tauri_specta::Builder<tauri::Wry> {
         app::windows::get_accent_color,
         app::windows::register_context_menu,
         app::windows::unregister_context_menu,
-        utils::windows::icon_to_base64,
     )
 }
 

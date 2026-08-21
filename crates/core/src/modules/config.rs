@@ -1,4 +1,4 @@
-pub(crate) mod icon;
+pub mod icon;
 
 use crate::{instance::ExecutableType, prelude::*};
 use tokio::sync::oneshot;
