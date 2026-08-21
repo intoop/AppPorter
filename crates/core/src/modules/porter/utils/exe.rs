@@ -1,5 +1,4 @@
-use crate::prelude::*;
-use appporter_shared::types::ExecutableType;
+use crate::{instance::ExecutableType, prelude::*};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use pelite::{
     FileMap, PeFile, Wrap,
@@ -8,7 +7,7 @@ use pelite::{
 
 #[derive(Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub struct Details {
+pub(crate) struct Details {
     pub name: String,
     pub version: String,
     pub publisher: String,
@@ -17,7 +16,7 @@ pub struct Details {
 }
 
 #[tracing::instrument]
-pub async fn get_details(path: &Path) -> Result<Details> {
+pub(crate) async fn get_details(path: &Path) -> Result<Details> {
     if !path.exists() {
         return Error::FileNotFound.log();
     }

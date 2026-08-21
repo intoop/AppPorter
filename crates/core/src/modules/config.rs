@@ -1,7 +1,6 @@
 pub(crate) mod icon;
 
-use crate::prelude::*;
-use appporter_shared::types::ExecutableType;
+use crate::{instance::ExecutableType, prelude::*};
 use tokio::sync::oneshot;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

@@ -54,6 +54,13 @@ pub(crate) enum ExpectedStates {
     Deleted,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Scope {
+    CurrentUser,
+    AllUsers,
+}
+
 #[async_trait]
 pub(crate) trait Enum: Send + Sync + Debug {
     async fn detect(self) -> Result<ExistingStates>;

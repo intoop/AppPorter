@@ -142,8 +142,6 @@ dependencies = [
 name = "appporter-shared"
 version = "0.4.0"
 dependencies = [
- "serde",
- "specta",
  "strum",
  "tracing",
 ]
@@ -180,7 +178,6 @@ dependencies = [
  "async-trait",
  "serde",
  "serde_json",
- "specta",
  "tokio",
  "tracing",
 ]

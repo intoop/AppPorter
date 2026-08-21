@@ -10,7 +10,7 @@ use appporter_utils::config_file::ConfigFile as _;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub struct PortableApp;
+pub(crate) struct PortableApp;
 
 #[async_trait]
 impl Porter for PortableApp {

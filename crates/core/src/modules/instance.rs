@@ -1,5 +1,4 @@
 use crate::{prelude::*, task::Task};
-use appporter_shared::types::ExecutableType;
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -75,6 +74,14 @@ pub(crate) enum EntryPointTarget {
     },
     #[serde(rename_all = "camelCase")]
     Url { url: String },
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum ExecutableType {
+    #[default]
+    Gui,
+    Cli,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize, specta::Type)]
