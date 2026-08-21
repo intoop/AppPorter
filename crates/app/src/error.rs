@@ -1,26 +1,25 @@
-pub use appporter_shared::error::ErrorCode;
-use appporter_shared::{impl_error_code, impl_error_code_helpers, impl_from_unknown};
-use serde::Serialize;
+pub use appporter_shared::error::{ErrorCode, MapError};
+use appporter_shared::{error::Display, impl_error_code, impl_from_unknown};
 
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum AppError {
+#[derive(Debug, Clone, Copy, Display)]
+#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]
+pub enum Error {
     Unknown,
 
     ExecutableDirectoryNotFound,
     InvalidUtf8Path,
-    PowerShellCommandFailed,
     TracingAlreadyInitialized,
+    ContentLengthUnavailable,
+    UrlFileNameUnavailable,
 }
 
-impl_error_code!(AppError);
-impl_error_code_helpers!(pub(crate) AppError, MapAppError, OptionAppError);
+impl_error_code!(Error);
 impl_from_unknown!(
-    AppError;
+    Error;
 
-    appporter_utils::error::UtilsError,
+    serde_json::Error,
     std::io::Error,
-    tokio::task::JoinError,
+    reqwest::Error,
 );
 
-pub(crate) type Result<T> = std::result::Result<T, AppError>;
+pub(crate) type Result<T> = std::result::Result<T, Error>;

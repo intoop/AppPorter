@@ -1,68 +1,57 @@
-use tokio::sync::watch;
-
 use crate::{
-    app::{App, AppDatabase, NewApp},
-    porter::Porter,
+    instance::{Instance, SimpleInstance},
+    porter,
     prelude::*,
+    task::Task,
     transaction::{
         PlannedTransaction,
         progress::{StageProgress, TaskProgress, TotalProgress},
-        tasks::TaskList,
     },
 };
+use tokio::sync::watch;
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub enum Operation {
-    Install(Box<InstallOperation>),
-    Uninstall(Box<UninstallOperation>),
-    Repair(Box<RepairOperation>),
-    Modify(Box<ModifyOperation>),
-    Update(Box<UpdateOperation>),
+pub struct Operation {
+    pub(crate) simple_instance: SimpleInstanceType,
+    pub(crate) porter_identifier: String,
+    pub(crate) porter_manifest: porter::Manifest,
+    pub(crate) instance_id: Uuid,
+    pub(crate) tasks: Vec<Task>,
+}
+
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum SimpleInstanceType {
+    Install(SimpleInstance),
+    Uninstall,
+    Repair(Option<SimpleInstance>),
+    Modify(Option<SimpleInstance>),
+    Update(Option<SimpleInstance>),
 }
 
 impl Operation {
-    #[tracing::instrument(
-        skip(self, tx_total_progress, tx_stage_progress, tx_task_progress),
-        err
-    )]
+    #[tracing::instrument(skip(tx_total_progress, tx_stage_progress, tx_task_progress))]
     pub async fn execute(
         self,
         tx_total_progress: watch::Sender<TotalProgress>,
         tx_stage_progress: watch::Sender<StageProgress>,
         tx_task_progress: watch::Sender<TaskProgress>,
     ) -> Result<()> {
-        let tasks: Vec<TaskList> = match self {
-            Operation::Install(operation) => {
-                let InstallOperation {
-                    porter,
-                    new_app,
-                    tasks,
-                } = *operation;
-
-                let app = App::from(
-                    new_app,
-                    porter.manifest.identifier,
-                    porter.manifest.version,
-                    tasks.clone(),
-                    Vec::new(), // todo
+        let tasks: Vec<Task> = match self.simple_instance {
+            SimpleInstanceType::Install(simple_instance) => {
+                let instance = Instance::from(
+                    self.instance_id,
+                    simple_instance,
+                    self.porter_identifier,
+                    self.porter_manifest.version,
                 );
-                AppDatabase::global().await?.upsert_app(&app).await?;
-                tasks
+                self.tasks
             }
-            Operation::Uninstall(operation) => {
-                let UninstallOperation {
-                    porter: _,
-                    app_id,
-                    derived: _,
-                    tasks,
-                } = *operation;
-                AppDatabase::global().await?.delete_app(app_id).await?;
-                tasks
-            }
-            Operation::Repair(operation) => operation.tasks,
-            Operation::Modify(operation) => operation.tasks,
-            Operation::Update(operation) => operation.tasks,
+            SimpleInstanceType::Uninstall => self.tasks,
+            SimpleInstanceType::Repair(simple_instance)
+            | SimpleInstanceType::Modify(simple_instance)
+            | SimpleInstanceType::Update(simple_instance) => self.tasks,
         };
 
         let transaction = PlannedTransaction::new(
@@ -75,53 +64,4 @@ impl Operation {
 
         Ok(())
     }
-}
-
-#[derive(Debug, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct InstallOperation {
-    #[serde(skip)]
-    pub(crate) porter: Porter,
-    pub(crate) new_app: NewApp,
-    pub(crate) tasks: Vec<TaskList>,
-}
-
-#[derive(Debug, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct UninstallOperation {
-    #[serde(skip)]
-    pub(crate) porter: Porter,
-    pub(crate) app_id: Uuid,
-    #[serde(skip)]
-    pub(crate) derived: bool,
-    pub(crate) tasks: Vec<TaskList>,
-}
-
-#[derive(Debug, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct RepairOperation {
-    #[serde(skip)]
-    pub(crate) porter: Porter,
-    pub(crate) app_id: Uuid,
-    #[serde(skip)]
-    pub(crate) derived: bool,
-    pub(crate) tasks: Vec<TaskList>,
-}
-
-#[derive(Debug, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct ModifyOperation {
-    #[serde(skip)]
-    pub(crate) porter: Porter,
-    pub(crate) app_id: Uuid,
-    pub(crate) tasks: Vec<TaskList>,
-}
-
-#[derive(Debug, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct UpdateOperation {
-    #[serde(skip)]
-    pub(crate) porter: Porter,
-    pub(crate) app_id: Uuid,
-    pub(crate) tasks: Vec<TaskList>,
 }

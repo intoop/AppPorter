@@ -1,10 +1,10 @@
 {
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "eslint.validate": ["javascript", "typescript", "svelte"],
     "editor.formatOnSave": true,
-    "files.associations": {
-        "*.css": "tailwindcss"
-    },
-    "files.eol": "\n",
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "[rust]": { "editor.defaultFormatter": "rust-lang.rust-analyzer" },
+    "[toml]": { "editor.defaultFormatter": "tombi-toml.tombi" },
+    "[just]": { "editor.defaultFormatter": "nefrob.vscode-just-syntax" },
     "files.exclude": {
         "**/.svelte-kit": true,
         "**/build": true,
@@ -12,39 +12,11 @@
         "**/src-tauri/gen": true,
         "**/target": true
     },
-    "js/ts.updateImportsOnFileMove.enabled": "always",
-    "npm.packageManager": "pnpm",
-    "svelte.enable-ts-plugin": true,
-    "[rust]": {
-        "editor.defaultFormatter": "rust-lang.rust-analyzer"
+    "files.watcherExclude": {
+        "**/target/**": true,
+        "**/node_modules/**": true
     },
-    "[toml]": {
-        "editor.defaultFormatter": "tamasfe.even-better-toml"
-    },
-    "[just]": {
-        "editor.defaultFormatter": "nefrob.vscode-just-syntax"
-    },
-    "eslint.useFlatConfig": true,
-    "eslint.validate": ["javascript", "typescript", "svelte"],
-    "evenBetterToml.formatter.alignComments": true,
-    "evenBetterToml.formatter.alignEntries": false,
-    "evenBetterToml.formatter.allowedBlankLines": 1,
-    "evenBetterToml.formatter.arrayAutoCollapse": true,
-    "evenBetterToml.formatter.arrayAutoExpand": true,
-    "evenBetterToml.formatter.arrayTrailingComma": true,
-    "evenBetterToml.formatter.columnWidth": 0,
-    "evenBetterToml.formatter.compactArrays": false,
-    "evenBetterToml.formatter.compactEntries": false,
-    "evenBetterToml.formatter.compactInlineTables": false,
-    "evenBetterToml.formatter.crlf": false,
-    "evenBetterToml.formatter.indentEntries": true,
-    "evenBetterToml.formatter.indentTables": true,
-    "evenBetterToml.formatter.inlineTableExpand": true,
-    "evenBetterToml.formatter.reorderArrays": true,
-    "evenBetterToml.formatter.reorderInlineTables": true,
-    "evenBetterToml.formatter.reorderKeys": true,
-    "evenBetterToml.formatter.trailingNewline": true,
-    "knip.configFilePath": "./tauri/knip.json",
+    "files.associations": { "*.css": "tailwindcss" },
     "rust-analyzer.check.command": "clippy",
     "rust-analyzer.rustfmt.extraArgs": ["+nightly"],
     "emeraldwalk.runonsave": {
@@ -54,5 +26,9 @@
                 "cmd": "just fmt-rust-derives"
             }
         ]
-    }
+    },
+    "rust-analyzer.imports.granularity.group": "crate",
+    "rust-analyzer.imports.granularity.enforce": true,
+    "rust-analyzer.imports.group.enable": false,
+    "svelte.enable-ts-plugin": true
 }

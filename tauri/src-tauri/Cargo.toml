@@ -1,44 +1,43 @@
 [package]
-    authors = { workspace = true }
-    description = { workspace = true }
-    edition = { workspace = true }
-    license = { workspace = true }
-    name = "appporter"
-    publish = { workspace = true }
-    repository = { workspace = true }
+    name = "appporter-tauri"
     version = { workspace = true }
-
-[build-dependencies]
-    tauri-build = { version = "2.6.3", features = [
-    ] }
+    authors = { workspace = true }
+    edition = { workspace = true }
+    description = { workspace = true }
+    repository = { workspace = true }
+    license = { workspace = true }
+    publish = { workspace = true }
 
 [dependencies]
     appporter-app = { workspace = true }
     appporter-core = { workspace = true }
     appporter-shared = { workspace = true }
-    appporter-utils = { workspace = true }
 
     serde = { workspace = true }
-    serde_json = { workspace = true }
     specta = { workspace = true }
     specta-typescript = { workspace = true }
     tokio = { workspace = true }
     tracing = { workspace = true }
 
-    tauri = { version = "2.11.3", features = [
-    ] }
-    tauri-plugin-clipboard-manager = "2.3.2"
-    tauri-plugin-dialog = "2.7.1"
-    tauri-plugin-prevent-default = "5.0.1"
-    tauri-plugin-window-state = "2.4.1"
-    tauri-specta = { version = "=2.0.0-rc.21", features = [
-        "derive",
-        "typescript",
-    ] }
+    tauri = { version = "2", features = [] }
+    tauri-plugin-clipboard-manager = "2"
+    tauri-plugin-dialog = "2"
+    tauri-plugin-prevent-default = "5"
+    tauri-plugin-window-state = "2"
+    tauri-specta = {
+        version = "2.0.0-rc.25",
+        features = [
+            "derive",
+            "typescript",
+        ]
+    }
+
+[build-dependencies]
+    tauri-build = { version = "2.6.3", features = [] }
 
 [target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
     tauri-plugin-autostart = "2.5.1"
-    tauri-plugin-single-instance = "2.4.2"
+    tauri-plugin-single-instance = "2.4.3"
 
 [lints]
     workspace = true

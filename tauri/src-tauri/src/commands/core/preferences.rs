@@ -1,7 +1,6 @@
-use appporter_core::preferences::Preferences;
-use appporter_utils::config_file::ConfigFile as _;
-
 use crate::prelude::*;
+use appporter_core::preferences::Preferences;
+use appporter_shared::config_file::ConfigFile as _;
 
 #[command(async)]
 #[specta]

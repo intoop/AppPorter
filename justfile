@@ -19,24 +19,15 @@ build-tauri:
 check:
     just check-rust
     just check-tauri
-    just check-porters
 
-check-rust:
-    cargo deny check
-    cargo sort-derives --check --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
-    cargo +nightly fmt --check
-    cargo clippy --all-targets --all-features --locked
+check-rust *args:
+    cargo clippy --locked {{ args }}
 
 check-tauri:
     pnpm install --frozen-lockfile --ignore-scripts
-    pnpm audit --audit-level high
     pnpm --filter appporter check
     pnpm --filter appporter knip
     pnpm lint
-
-check-porters:
-    pnpm tsc --noEmit -p porters/tsconfig.json
-    pnpm eslint porters
 
 fmt:
     just fmt-rust
@@ -63,11 +54,8 @@ update-cargo:
 
 update-pnpm:
     pnpm self-update
-    pnpm update --recursive --latest
+    pnpm update --recursive
     just check-tauri
-
-gen-porter-sdk:
-    cargo run -p appporter-porter-sdk
 
 build-windows-path-shim:
     cargo +nightly build --manifest-path tools/windows-path-shim/Cargo.toml --release

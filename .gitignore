@@ -11,6 +11,7 @@
 !.vscode/launch.json
 !.vscode/tasks.json
 !.vscode/settings.json
+*.code-workspace
 .windsurf
 .idea
 CLAUDE.md

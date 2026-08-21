@@ -5,19 +5,18 @@ mod commands;
 pub(crate) mod error;
 pub(crate) mod prelude;
 
+use crate::{
+    commands::app,
+    error::{Error, MapError as _, Result},
+};
 use appporter_app::settings;
-use appporter_utils::config_file::ConfigFile as _;
+use appporter_shared::config_file::ConfigFile as _;
 use prelude::*;
 use tauri::Manager as _;
 use tauri_plugin_autostart::ManagerExt as _;
 
-use crate::{
-    commands::app,
-    error::{MapTauriAppError as _, OptionTauriAppError as _, TauriAppError, TauriAppResult},
-};
-
 #[tokio::main]
-async fn main() -> TauriAppResult<()> {
+async fn main() -> Result<()> {
     appporter_app::tracing::init()?;
 
     if let Err(e) = run().await {
@@ -31,7 +30,7 @@ async fn main() -> TauriAppResult<()> {
     Ok(())
 }
 
-async fn run() -> TauriAppResult<()> {
+async fn run() -> Result<()> {
     if let Err(err) = settings::Settings::initialize().await {
         tracing::error!(error = %err, "failed to initialize settings");
     }
@@ -41,10 +40,6 @@ async fn run() -> TauriAppResult<()> {
     #[cfg(debug_assertions)]
     {
         commands::export_bindings(&builder);
-        appporter_core::porter::sdk::export(
-            "../../porters/types/types.d.ts",
-            "../../porters/types/helpers.d.ts",
-        );
     }
 
     tauri::Builder::default()
@@ -75,26 +70,23 @@ async fn run() -> TauriAppResult<()> {
 
             let window = app
                 .get_webview_window("main")
-                .ok_code(TauriAppError::MainWindowNotFound)?;
+                .code(Error::MainWindowNotFound)?;
 
             #[cfg(windows)]
             {
-                if let Ok(native) = window.hwnd() {
-                    let (tx, mut rx) = tokio::sync::watch::channel("#0078D7".to_owned());
+                let (tx, mut rx) = tokio::sync::watch::channel("#0078D7".to_owned());
+                let app_handle = app_handle.clone();
 
-                    let app_handle = app_handle.clone();
-
-                    tokio::spawn(async move {
-                        while rx.changed().await.is_ok() {
-                            let color = rx.borrow().clone();
-                            if let Err(err) = app_handle.emit("theme-color-changed", color) {
-                                tracing::error!(error = %err, "failed to emit theme color change");
-                            }
+                tokio::spawn(async move {
+                    while rx.changed().await.is_ok() {
+                        let color = rx.borrow().clone();
+                        if let Err(err) = app_handle.emit("theme-color-changed", color) {
+                            tracing::error!(error = %err, "failed to emit theme color change");
                         }
-                    });
+                    }
+                });
 
-                    appporter_app::windows::theme::init_theme(native.0, tx);
-                }
+                appporter_app::windows::theme::init_theme(tx);
             }
 
             let args: Vec<String> = std::env::args().collect();
@@ -128,6 +120,6 @@ async fn run() -> TauriAppResult<()> {
         ))
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .run(tauri::generate_context!())
-        .unknown()?;
+        .code(Error::Unknown)?;
     Ok(())
 }

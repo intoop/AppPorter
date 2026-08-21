@@ -1,6 +1,5 @@
-use appporter_app::windows::{context_menu, elevate, theme};
-
 use crate::prelude::*;
+use appporter_app::windows::{context_menu, theme};
 
 #[command(async)]
 #[specta]
@@ -14,13 +13,6 @@ pub(crate) fn register_context_menu() -> CommandResult<()> {
 #[tracing::instrument(err, fields(trace_id = next_trace_id()))]
 pub(crate) fn unregister_context_menu() -> CommandResult<()> {
     Ok(context_menu::unregister()?)
-}
-
-#[command(async)]
-#[specta]
-#[tracing::instrument(err, fields(trace_id = next_trace_id()))]
-pub(crate) async fn elevate(revert: bool) -> CommandResult<()> {
-    Ok(elevate::elevate(revert).await?)
 }
 
 #[command(async)]

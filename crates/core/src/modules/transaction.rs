@@ -1,37 +1,33 @@
 pub(crate) mod progress;
-pub(crate) mod tasks;
-
-use tokio::sync::watch;
 
 use crate::{
     prelude::*,
-    transaction::{
-        progress::{PROGRESS, StageProgress, TaskProgress, TotalProgress, UnitProgress},
-        tasks::{HandleEnum as _, HandleList, TaskEnum as _, TaskList},
-    },
+    task::{Enum as _, Handle, HandleEnum as _, Task},
+    transaction::progress::{PROGRESS, StageProgress, TaskProgress, TotalProgress, UnitProgress},
 };
+use tokio::sync::watch;
 
 #[derive(Debug)]
 pub(crate) struct PlannedTransaction {
-    tasks: Vec<TaskList>,
+    tasks: Vec<Task>,
 }
 
 #[derive(Debug)]
 pub(crate) struct PreparedTransaction {
     handles: Vec<PreparedHandle>,
-    rollback_tasks: Vec<TaskList>,
+    rollback_tasks: Vec<Task>,
     last_finished_index: Option<usize>,
 }
 
 #[derive(Debug)]
 pub(crate) struct PreparedHandle {
-    handle: HandleList,
+    handle: Handle,
     execute_weight: f64,
 }
 
 impl PlannedTransaction {
     pub(crate) fn new(
-        tasks: Vec<TaskList>,
+        tasks: Vec<Task>,
         tx_total_progress: watch::Sender<TotalProgress>,
         tx_stage_progress: watch::Sender<StageProgress>,
         tx_task_progress: watch::Sender<TaskProgress>,
@@ -40,7 +36,7 @@ impl PlannedTransaction {
         Self { tasks }
     }
 
-    #[tracing::instrument(skip(self), err)]
+    #[tracing::instrument(skip(self))]
     pub(crate) async fn prepare(self) -> Result<PreparedTransaction> {
         let task_count = self.tasks.len();
 
@@ -65,7 +61,9 @@ impl PlannedTransaction {
         }));
         for (index, task) in self.tasks.clone().into_iter().enumerate() {
             PROGRESS.set_index(index, 0.0, task.progress_weight().get_rollback_task);
-            rollback_tasks.push(task.clone().get_rollback_task().await?);
+            if let Some(task) = task.clone().get_rollback_task().await? {
+                rollback_tasks.push(task);
+            }
             PROGRESS.set_index(index, 100.0, task.progress_weight().get_rollback_task);
         }
 
@@ -92,7 +90,7 @@ impl PlannedTransaction {
 }
 
 impl PreparedTransaction {
-    #[tracing::instrument(skip(self), err)]
+    #[tracing::instrument(skip(self))]
     pub(crate) async fn execute(mut self) -> Result<()> {
         let handles = std::mem::take(&mut self.handles);
 
@@ -114,13 +112,13 @@ impl PreparedTransaction {
         Ok(())
     }
 
-    #[tracing::instrument(skip(self), err)]
+    #[tracing::instrument(skip(self))]
     async fn abort(mut self) -> Result<()> {
         let Some(last_finished_index) = self.last_finished_index else {
             return Ok(());
         };
 
-        let mut rollback_handles: Vec<HandleList> = Vec::with_capacity(last_finished_index + 1);
+        let mut rollback_handles: Vec<Handle> = Vec::with_capacity(last_finished_index + 1);
         for i in (0..=last_finished_index).rev() {
             let rollback_handle = self.rollback_tasks.remove(i).prepare().await?;
             rollback_handles.push(rollback_handle);

@@ -1,0 +1,9 @@
+[format.rules]
+    indent-sub-tables = true
+    indent-table-key-value-pairs = true
+    indent-width = 4
+
+[[schemas]]
+    path = "tombi://www.schemastore.org/cargo.json"
+    include = ["**/Cargo.toml"]
+    lint.rules.deprecated = "off"

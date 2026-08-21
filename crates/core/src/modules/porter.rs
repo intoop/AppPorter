@@ -1,169 +1,75 @@
-pub use database::PorterDatabase;
-
-mod database;
-pub(crate) mod helpers;
-pub(crate) mod runtime;
-#[cfg(debug_assertions)]
-pub mod sdk;
-
-use std::{
-    fmt::Debug,
-    path::{Path, PathBuf},
-};
-
-use serde_json::Value as JsonValue;
-
-use crate::{
-    input::Inputs,
-    porter::runtime::{JsCtxExt as _, load_porter_module, with_runtime},
-    prelude::*,
-};
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct Porter {
-    pub(crate) manifest: Manifest,
-    pub(crate) script: String,
+pub(crate) mod portable_app;
+pub(crate) mod utils {
+    pub(crate) mod exe;
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
+use crate::{input::Input, instance::Instance, prelude::*, resource::Resource};
+use std::{fmt::Debug, sync::LazyLock};
+
+const REGISTRY: &[(&str, &dyn Porter)] = &[(
+    include_str!("porter/portable_app.json"),
+    &portable_app::PortableApp,
+)];
+
+pub(crate) static ALL: LazyLock<Vec<(Manifest, &'static dyn Porter)>> = LazyLock::new(|| {
+    REGISTRY
+        .iter()
+        .filter_map(|(source, porter)| Some((serde_json::from_str(source).ok()?, *porter)))
+        .collect()
+});
+
+#[must_use]
+pub fn get_matching_porters(input: &Input) -> Vec<Manifest> {
+    let mut context = cel::Context::default();
+    if let Ok(cel::Value::Map(map)) = cel::to_value(input) {
+        for (key, value) in map.map.iter() {
+            context.add_variable_from_value(key.to_string(), value.clone());
+        }
+    }
+
+    ALL.iter()
+        .filter(|(manifest, _)| {
+            matches!(
+                cel::Program::compile(&manifest.matches)
+                    .ok()
+                    .and_then(|program| program.execute(&context).ok()),
+                Some(cel::Value::Bool(true))
+            )
+        })
+        .map(|(manifest, _)| manifest.clone())
+        .collect()
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
     pub(crate) identifier: String,
     pub(crate) name: String,
+    #[serde(default)]
     pub(crate) icon: Option<String>,
     pub(crate) version: String,
     pub(crate) author: String,
     pub(crate) description: String,
-    pub(crate) install: InstallManifest,
+    pub(crate) matches: String,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct InstallManifest {
-    pub(crate) inputs: Inputs,
+#[async_trait]
+pub(crate) trait Porter: Send + Sync + Debug {
+    async fn declare(
+        &self,
+        input_value: Input,
+        instance_id: &str,
+    ) -> Result<(Instance, Vec<Resource>)>;
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct Config(Vec<Section>);
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct Section {
-    label_key: Option<String>,
-    config: Vec<Field>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct Field {
-    name: String,
-    label_key: Option<String>,
-    r#type: FieldType,
-    default: Option<JsonValue>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum FieldType {
-    String,
-    Number,
-    Bool,
-    Select(SelectField),
-
-    Subdirectory(SubdirectoryField),
-    ExecutableType,
-    Scope,
-    Path,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct SelectField {
-    r#type: SelectType,
-    options: Vec<String>,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum SelectType {
-    Single,
-    Multiple,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct SubdirectoryField {
-    extensions: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct ConfigValue(pub JsonValue);
-
-impl Porter {
-    #[tracing::instrument(err)]
-    pub async fn from_identifier(identifier: &str) -> Result<Self> {
-        let porter_path = Self::resolve_porters_dir()?.join(format!("{identifier}.ts"));
-        Self::from_path(&porter_path).await
-    }
-
-    #[tracing::instrument(err)]
-    pub async fn from_path(path: &Path) -> Result<Self> {
-        let source = tokio::fs::read_to_string(path).await?;
-        let script = utils::compile::to_js(&source)?;
-        let manifest = Self::get_manifest(&script).await?;
-
-        Ok(Self {
-            manifest,
-            script: script.clone(),
-        })
-    }
-
-    #[tracing::instrument(err)]
-    pub(crate) fn resolve_porters_dir() -> Result<PathBuf> {
-        let exe_parent = std::env::current_exe()?
-            .parent()
-            .map(Path::to_path_buf)
-            .ok_code(CoreError::ExecutableDirectoryUnavailable)?;
-
-        let mut candidates = vec![exe_parent.join("porters")];
-
-        if let Ok(cwd) = std::env::current_dir() {
-            candidates.push(cwd.join("porters"));
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn manifests_are_valid() {
+        assert_eq!(super::ALL.len(), super::REGISTRY.len());
+        for (manifest, _) in super::ALL.iter() {
+            assert!(!manifest.identifier.is_empty());
+            assert!(cel::Program::compile(&manifest.matches).is_ok());
         }
-
-        candidates.push(
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("..")
-                .join("..")
-                .join("porters"),
-        );
-
-        for path in &candidates {
-            if path.exists() {
-                return Ok(path.clone());
-            }
-        }
-
-        Ok(candidates.remove(0))
-    }
-
-    #[tracing::instrument(skip(script), err)]
-    pub async fn get_manifest(script: &str) -> Result<Manifest> {
-        let script = script.to_owned();
-
-        let manifest = with_runtime(|ctx| {
-            Box::pin(async move {
-                let ns = load_porter_module(ctx.clone(), script).await?;
-                let manifest_value = ctx.e(ns.get("default"))?;
-                let manifest: Manifest = rquickjs_serde::from_value(manifest_value)?;
-                Ok::<Manifest, CoreError>(manifest)
-            })
-        })
-        .await?;
-
-        Ok(manifest)
     }
 }

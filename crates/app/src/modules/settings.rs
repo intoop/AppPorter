@@ -1,13 +1,7 @@
-#[cfg(windows)]
-use utils::windows::system_info::get_user_sid;
-use utils::{
-    config_file::ConfigFile,
-    error::{OptionUtilsError, UtilsError},
-};
-
 use crate::prelude::*;
+use appporter_shared::config_file::ConfigFile;
 
-#[derive(Debug, Serialize, Deserialize, Type)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub first_run: bool,
@@ -17,18 +11,16 @@ pub struct Settings {
     pub context_menu: bool,
     pub auto_startup: bool,
     pub color: String,
-    pub run_as_admin: bool,
 }
 
 #[async_trait::async_trait]
 impl ConfigFile for Settings {
-    #[tracing::instrument(err)]
-    fn get_file_path() -> utils::error::Result<PathBuf> {
-        let exe_path = utils::error::MapUtilsError::unknown(std::env::current_exe())?;
-        let exe_dir = OptionUtilsError::ok_code(
-            exe_path.parent(),
-            UtilsError::ExecutableDirectoryUnavailable,
-        )?;
+    type Error = Error;
+
+    #[tracing::instrument]
+    fn get_file_path() -> Result<PathBuf> {
+        let exe_path = std::env::current_exe()?;
+        let exe_dir = exe_path.parent().code(Error::ExecutableDirectoryNotFound)?;
         Ok(exe_dir.join("settings.json"))
     }
 }
@@ -43,20 +35,17 @@ impl Default for Settings {
             auto_startup: false,
             color: String::new(),
             minimize_to_tray_on_close: false,
-            run_as_admin: false,
         }
     }
 }
 
 impl Settings {
-    #[tracing::instrument(err)]
+    #[tracing::instrument]
     pub async fn initialize() -> Result<()> {
-        let mut settings = Settings::read().await?;
+        let mut settings = Self::read().await?;
 
         #[cfg(windows)]
         {
-            settings.run_as_admin =
-                crate::windows::elevate::check_run_as_admin(&get_user_sid().await?)?;
             settings.context_menu = crate::windows::context_menu::check_and_fix()?;
         }
 
@@ -65,7 +54,7 @@ impl Settings {
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum LanguageType {
     En,
@@ -79,7 +68,7 @@ pub enum LanguageType {
     Ru,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum ThemeType {
     System,

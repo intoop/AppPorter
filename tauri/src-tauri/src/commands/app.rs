@@ -1,10 +1,9 @@
 #[cfg(windows)]
 pub(crate) mod windows;
 
-use appporter_app::{exit, settings};
-use appporter_utils::config_file::ConfigFile as _;
-
 use crate::prelude::*;
+use appporter_app::{exit, settings};
+use appporter_shared::config_file::ConfigFile as _;
 
 #[command(async)]
 #[specta]

@@ -1,10 +1,9 @@
+pub(crate) use appporter_shared::error::MapError;
+use appporter_shared::{error::Display, impl_error_code, impl_from_wrapped};
 use std::{
     fmt,
     sync::atomic::{AtomicU64, Ordering},
 };
-
-use appporter_shared::{impl_error_code, impl_error_code_helpers};
-use serde::Serialize;
 
 pub(crate) fn next_trace_id() -> u64 {
     static NEXT_TRACE_ID: AtomicU64 = AtomicU64::new(1);
@@ -34,11 +33,7 @@ macro_rules! impl_from_command_error {
     };
 }
 
-impl_from_command_error!(
-    appporter_app::error::AppError,
-    appporter_core::error::CoreError,
-    appporter_utils::error::UtilsError,
-);
+impl_from_command_error!(appporter_app::error::Error, appporter_core::error::Error,);
 
 impl fmt::Display for CommandError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -49,59 +44,43 @@ impl fmt::Display for CommandError {
 impl std::error::Error for CommandError {}
 
 impl specta::Type for CommandError {
-    fn inline(
-        _type_map: &mut specta::TypeMap,
-        _generics: specta::Generics,
-    ) -> specta::datatype::DataType {
-        specta::datatype::DataType::Primitive(specta::datatype::PrimitiveType::String)
+    fn definition(_types: &mut specta::Types) -> specta::datatype::DataType {
+        specta::datatype::DataType::Primitive(specta::datatype::Primitive::str)
     }
 }
 
 impl From<CommandError> for tauri::ipc::InvokeError {
     fn from(err: CommandError) -> Self {
-        tauri::ipc::InvokeError::from(err.to_string())
+        Self::from(err.to_string())
     }
 }
 
 impl From<Box<CommandError>> for tauri::ipc::InvokeError {
     fn from(err: Box<CommandError>) -> Self {
-        tauri::ipc::InvokeError::from(err.to_string())
+        Self::from(err.to_string())
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub(crate) enum TauriAppError {
+#[derive(Debug, Clone, Copy, Display)]
+#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]
+pub(crate) enum Error {
     Unknown,
 
-    Utils(appporter_utils::error::UtilsError),
-    Core(appporter_core::error::CoreError),
-    App(appporter_app::error::AppError),
+    #[strum(to_string = "{0}")]
+    Core(appporter_core::error::Error),
+    #[strum(to_string = "{0}")]
+    App(appporter_app::error::Error),
 
     MainWindowNotFound,
 }
 
-impl_error_code!(TauriAppError);
+impl_error_code!(Error);
+impl_from_wrapped!(
+    Error;
 
-impl From<appporter_utils::error::UtilsError> for TauriAppError {
-    fn from(error: appporter_utils::error::UtilsError) -> Self {
-        Self::Utils(error)
-    }
-}
+    Core(appporter_core::error::Error),
+    App(appporter_app::error::Error),
+);
 
-impl From<appporter_core::error::CoreError> for TauriAppError {
-    fn from(error: appporter_core::error::CoreError) -> Self {
-        Self::Core(error)
-    }
-}
-
-impl From<appporter_app::error::AppError> for TauriAppError {
-    fn from(error: appporter_app::error::AppError) -> Self {
-        Self::App(error)
-    }
-}
-
-impl_error_code_helpers!(pub(crate) TauriAppError, MapTauriAppError, OptionTauriAppError);
-
-pub(crate) type CommandResult<T> = Result<T, CommandError>;
-pub(crate) type TauriAppResult<T> = Result<T, TauriAppError>;
+pub(crate) type CommandResult<T> = std::result::Result<T, CommandError>;
+pub(crate) type Result<T> = std::result::Result<T, Error>;

@@ -1,37 +1,41 @@
+pub use appporter_shared::error::{ErrorCode, MapError};
+use appporter_shared::{error::Display, impl_error_code, impl_from_unknown};
 use std::result;
 
-pub use appporter_shared::error::ErrorCode;
-use appporter_shared::{impl_error_code, impl_error_code_helpers, impl_from_unknown};
-use serde::Serialize;
-
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum CoreError {
+#[derive(Debug, Clone, Copy, Display)]
+#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]
+pub enum Error {
     Unknown,
 
     ExecutableDirectoryUnavailable,
-    InvalidUtf8Path,
-    JavaScriptException,
+    InvalidConfigValue,
+    FileNameUnavailable,
+    ParentDirectoryUnavailable,
     ProgressStateUnavailable,
-    ShortcutPathUnavailable,
-    ConfigFnUnavailable,
+    ResourceContentPathUnavailable,
+    UnsupportedInputValue,
+    FileNotFound,
+    IconExtractionFailed,
+    FileExtensionUnavailable,
+    UnsupportedIconFormat,
 }
 
-impl_error_code!(CoreError);
-impl_error_code_helpers!(pub(crate) CoreError, MapCoreError, OptionCoreError);
+impl_error_code!(Error);
 impl_from_unknown!(
-    CoreError;
+    Error;
 
-    appporter_utils::error::UtilsError,
-    rquickjs::Error,
-    rquickjs_serde::Error,
+    fs_extra::error::Error,
     serde_json::Error,
-    sqlx::Error,
-    std::env::VarError,
     std::io::Error,
-    std::num::TryFromIntError,
-    std::time::SystemTimeError,
+    tempfile::PathPersistError,
     tokio::task::JoinError,
 );
+#[cfg(windows)]
+impl_from_unknown!(
+    Error;
 
-pub(crate) type Result<T> = result::Result<T, CoreError>;
+    lnks::Error,
+    pelite::Error,
+);
+
+pub(crate) type Result<T> = result::Result<T, Error>;

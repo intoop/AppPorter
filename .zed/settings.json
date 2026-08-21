@@ -1,0 +1,26 @@
+{
+    "format_on_save": "on",
+    "lsp": {
+        "rust-analyzer": {
+            "initialization_options": {
+                "check": { "command": "clippy" },
+                "rustfmt": { "extraArgs": ["+nightly"] },
+                "imports": {
+                    "granularity": {
+                        "group": "crate",
+                        "enforce": true
+                    },
+                    "group": {
+                        "enable": false
+                    }
+                }
+            }
+        }
+    },
+    "languages": {
+        "TOML": {
+            "formatter": { "language_server": { "name": "tombi" } },
+            "show_edit_predictions": false
+        }
+    }
+}

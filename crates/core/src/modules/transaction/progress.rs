@@ -1,15 +1,13 @@
-use std::sync::RwLock;
-
-use tokio::sync::watch;
-
 use crate::prelude::*;
+use std::sync::RwLock;
+use tokio::sync::watch;
 
 pub(crate) struct TransactionProgress {
     reporter: RwLock<ProgressReporter>,
     state: RwLock<ProgressState>,
 }
 
-pub(super) static PROGRESS: TransactionProgress = TransactionProgress {
+pub(crate) static PROGRESS: TransactionProgress = TransactionProgress {
     reporter: RwLock::new(ProgressReporter::Uninitialized),
     state: RwLock::new(ProgressState(Status::Running(StageUnitProgress {
         stage: Stage::GettingRollbackTask(UnitProgress {
@@ -23,7 +21,7 @@ pub(super) static PROGRESS: TransactionProgress = TransactionProgress {
 };
 
 impl TransactionProgress {
-    pub(super) fn set_sender(
+    pub(crate) fn set_sender(
         &self,
         tx_total_progress: watch::Sender<TotalProgress>,
         tx_stage_progress: watch::Sender<StageProgress>,
@@ -38,7 +36,7 @@ impl TransactionProgress {
         }
     }
 
-    pub(super) fn set_total(
+    pub(crate) fn set_total(
         &self,
         total_get_rollback_task: f64,
         total_prepare: f64,
@@ -57,7 +55,7 @@ impl TransactionProgress {
         progress_state.execute = total_execute;
     }
 
-    pub(super) fn set_stage(&self, stage: Stage<UnitProgress>) {
+    pub(crate) fn set_stage(&self, stage: Stage<UnitProgress>) {
         let Ok(mut progress_state) = self.state.write() else {
             return;
         };
@@ -70,7 +68,7 @@ impl TransactionProgress {
         }
     }
 
-    pub(super) fn set_index(&self, index: usize, progress: f64, weight: f64) {
+    pub(crate) fn set_index(&self, index: usize, progress: f64, weight: f64) {
         let index_progress = IndexProgress { index, progress };
         let task_progress = {
             let Ok(mut binding) = self.state.write() else {
@@ -124,7 +122,7 @@ impl TransactionProgress {
         self.send_progress();
     }
 
-    pub(super) fn get_sender(&'static self) -> Result<watch::Sender<f64>> {
+    pub(crate) fn get_sender(&'static self) -> Result<watch::Sender<f64>> {
         let sender_task_progress =
             self.reporter
                 .read()
@@ -134,11 +132,7 @@ impl TransactionProgress {
                     ProgressReporter::Ready(senders) => Some(senders.task.clone()),
                 });
 
-        let status = self
-            .state
-            .read()
-            .code(CoreError::ProgressStateUnavailable)?
-            .0;
+        let status = self.state.read().code(Error::ProgressStateUnavailable)?.0;
 
         let (tx, mut rx) = watch::channel(100.0);
 

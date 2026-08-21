@@ -1,7 +1,6 @@
 mod modules {
-    pub mod channel;
+    pub mod config_file;
     pub mod error;
-    pub mod types;
 }
 
 pub use modules::*;

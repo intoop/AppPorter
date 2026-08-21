@@ -4,7 +4,6 @@ on:
     push:
         branches:
             - main
-            - dev
     pull_request:
         branches:
             - main
@@ -30,7 +29,6 @@ jobs:
         outputs:
             web: ${{ steps.filter.outputs.web }}
             rust: ${{ steps.filter.outputs.rust }}
-            porters: ${{ steps.filter.outputs.porters }}
             ci: ${{ steps.filter.outputs.ci }}
         steps:
             - uses: actions/checkout@v7
@@ -50,20 +48,16 @@ jobs:
                           - 'Cargo.toml'
                           - 'Cargo.lock'
                           - 'clippy.toml'
-                      porters:
-                          - 'porters/**'
-                          - 'pnpm-lock.yaml'
-                          - 'pnpm-workspace.yaml'
                       ci:
                           - '.github/workflows/ci.yml'
 
     web:
         needs: changes
-        if: needs.changes.outputs.web == 'true' || needs.changes.outputs.porters == 'true' || needs.changes.outputs.ci == 'true'
+        if: needs.changes.outputs.web == 'true' || needs.changes.outputs.ci == 'true'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
-            - uses: actions/setup-node@v6
+            - uses: actions/setup-node@v7
               with:
                   node-version: 26
             - uses: pnpm/action-setup@v6
@@ -83,9 +77,6 @@ jobs:
               run: pnpm --filter appporter knip
             - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
               run: pnpm lint
-
-            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              run: pnpm tsc --noEmit -p porters/tsconfig.json
 
     rust:
         needs: changes
@@ -110,10 +101,9 @@ jobs:
                   tool: cargo-deny
 
             - run: cargo deny check
-
             - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
               run: cargo +stable sort-derives --check --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
             - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
               run: cargo +nightly fmt --check
             - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              run: cargo +stable clippy --all-targets --all-features --locked
+              run: cargo +stable clippy --all-targets --locked
