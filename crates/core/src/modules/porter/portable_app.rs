@@ -4,8 +4,8 @@ use crate::{
     instance::{EntryPointTarget, Instance},
     porter::{Porter, utils::exe},
     prelude::*,
-    provider::vfs::Vfs,
-    resource::Resource,
+    provider::vfs::{Enum as _, Vfs},
+    resource::{Resource, windows::fs::RelPath},
 };
 use appporter_shared::config_file::ConfigFile as _;
 
@@ -26,7 +26,7 @@ impl Porter for PortableApp {
             return Err(Error::UnsupportedInputValue);
         };
 
-        let vfs = Vfs::from_path(&fs.path)?;
+        let mut vfs = Vfs::from_path(&fs.path)?;
 
         // todo: exe detection logic
 
@@ -34,7 +34,8 @@ impl Porter for PortableApp {
             exe_path: ChildPath { extensions: ["exe", "ps1", "bat", "cmd"] },
         };
 
-        //let exe_details = exe::get_details(Path::new(&exe_path)).await?;
+        let exe_path = RelPath::new(exe_path.split('/').filter(|segment| !segment.is_empty())); // todo
+        let exe_details = exe::get_details(vfs.open(&exe_path)?, &exe_path)?;
 
         todo!()
     }
