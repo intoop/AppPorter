@@ -112,6 +112,7 @@ dependencies = [
  "chrono",
  "flate2",
  "fs_extra",
+ "hex",
  "infer 0.22.0",
  "known-folders",
  "lnks",

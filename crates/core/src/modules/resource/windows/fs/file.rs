@@ -6,7 +6,7 @@ use crate::{
     },
     task::{Task, windows::fs},
 };
-use sha2::{Digest, Sha256};
+use sha2::{Digest as _, Sha256};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -43,12 +43,7 @@ impl Kind for File {
         match self.tracked {
             Tracked::Hash(hash) => {
                 let content = tokio::fs::read(&path).await?;
-                if Sha256::digest(&content)
-                    .iter()
-                    .map(|byte| format!("{byte:02x}"))
-                    .collect::<String>()
-                    == hash
-                {
+                if hex::encode(Sha256::digest(&content)) == hash {
                     Ok(ExistingStates::Exact)
                 } else {
                     Ok(ExistingStates::Modified)

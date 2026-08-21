@@ -1,3 +1,5 @@
+#![allow(unused)]
+
 mod modules {
     pub mod config;
     pub mod input;

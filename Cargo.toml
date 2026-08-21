@@ -25,6 +25,7 @@
         flate2 = "1"
         fs_extra = "1"
         futures-util = "0.3"
+        hex = "0.4"
         infer = "0.22"
         known-folders = "1"
         lnks = "0.2"

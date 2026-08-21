@@ -3,7 +3,7 @@ use crate::{
     resource::{ExistingStates, ExpectedStates, Kind, windows::reg::ResPath},
     task::{Task, windows::reg},
 };
-use sha2::{Digest, Sha256};
+use sha2::{Digest as _, Sha256};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -55,12 +55,7 @@ impl Kind for Value {
 
         match self.tracked {
             Tracked::Hash(hash) => {
-                if Sha256::digest(&value)
-                    .iter()
-                    .map(|byte| format!("{byte:02x}"))
-                    .collect::<String>()
-                    == hash
-                {
+                if hex::encode(Sha256::digest(&value)) == hash {
                     Ok(ExistingStates::Exact)
                 } else {
                     Ok(ExistingStates::Modified)
