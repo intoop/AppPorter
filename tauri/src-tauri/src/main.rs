@@ -10,7 +10,7 @@ use crate::{
     error::{Error, MapError as _, Result},
 };
 use appporter_app::settings;
-use appporter_utils::config_file::ConfigFile as _;
+use appporter_shared::config_file::ConfigFile as _;
 use prelude::*;
 use tauri::Manager as _;
 use tauri_plugin_autostart::ManagerExt as _;

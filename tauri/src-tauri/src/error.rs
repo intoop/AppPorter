@@ -36,7 +36,6 @@ macro_rules! impl_from_command_error {
 impl_from_command_error!(
     appporter_app::error::Error,
     appporter_core::error::Error,
-    appporter_utils::error::Error,
 );
 
 impl fmt::Display for CommandError {
@@ -71,8 +70,6 @@ pub(crate) enum Error {
     Unknown,
 
     #[strum(to_string = "{0}")]
-    Utils(appporter_utils::error::Error),
-    #[strum(to_string = "{0}")]
     Core(appporter_core::error::Error),
     #[strum(to_string = "{0}")]
     App(appporter_app::error::Error),
@@ -84,7 +81,6 @@ impl_error_code!(Error);
 impl_from_wrapped!(
     Error;
 
-    Utils(appporter_utils::error::Error),
     Core(appporter_core::error::Error),
     App(appporter_app::error::Error),
 );

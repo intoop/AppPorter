@@ -86,11 +86,11 @@ name = "appporter-app"
 version = "0.4.0"
 dependencies = [
  "appporter-shared",
- "appporter-utils",
  "async-trait",
  "futures-util",
  "reqwest",
  "serde",
+ "serde_json",
  "specta",
  "tokio",
  "tracing",
@@ -104,7 +104,6 @@ name = "appporter-core"
 version = "0.4.0"
 dependencies = [
  "appporter-shared",
- "appporter-utils",
  "async-trait",
  "base64 0.23.1",
  "bzip2",
@@ -143,7 +142,11 @@ dependencies = [
 name = "appporter-shared"
 version = "0.4.0"
 dependencies = [
+ "async-trait",
+ "serde",
+ "serde_json",
  "strum",
+ "tokio",
  "tracing",
 ]
 
@@ -154,7 +157,6 @@ dependencies = [
  "appporter-app",
  "appporter-core",
  "appporter-shared",
- "appporter-utils",
  "serde",
  "specta",
  "specta-typescript",
@@ -167,18 +169,6 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-window-state",
  "tauri-specta",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "appporter-utils"
-version = "0.4.0"
-dependencies = [
- "appporter-shared",
- "async-trait",
- "serde",
- "serde_json",
  "tokio",
  "tracing",
 ]

@@ -1,5 +1,5 @@
 use crate::prelude::*;
-use appporter_utils::{config_file::ConfigFile, error::Error};
+use appporter_shared::config_file::ConfigFile;
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -15,12 +15,12 @@ pub struct Settings {
 
 #[async_trait::async_trait]
 impl ConfigFile for Settings {
+    type Error = Error;
+
     #[tracing::instrument]
-    fn get_file_path() -> appporter_utils::error::Result<PathBuf> {
-        let exe_path = std::env::current_exe().code(Error::Unknown)?;
-        let exe_dir = exe_path
-            .parent()
-            .code(Error::ExecutableDirectoryUnavailable)?;
+    fn get_file_path() -> Result<PathBuf> {
+        let exe_path = std::env::current_exe()?;
+        let exe_dir = exe_path.parent().code(Error::ExecutableDirectoryNotFound)?;
         Ok(exe_dir.join("settings.json"))
     }
 }

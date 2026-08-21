@@ -23,7 +23,7 @@ pub fn init() -> Result<()> {
     let filter = match EnvFilter::try_from_default_env() {
         Ok(filter) => filter,
         Err(_) => EnvFilter::try_new(
-            "info,appporter=debug,appporter_app=debug,appporter_core=debug,appporter_utils=debug,appporter_shared=debug",
+            "info,appporter=debug,appporter_app=debug,appporter_core=debug,appporter_shared=debug",
         )
         .code(Error::Unknown)?,
     };

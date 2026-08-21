@@ -6,7 +6,7 @@ use crate::{
     prelude::*,
     resource::Resource,
 };
-use appporter_utils::config_file::ConfigFile as _;
+use appporter_shared::config_file::ConfigFile as _;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]

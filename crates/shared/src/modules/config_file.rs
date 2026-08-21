@@ -1,12 +1,14 @@
-use crate::prelude::*;
-use serde::de::DeserializeOwned;
+use serde::{Serialize, de::DeserializeOwned};
+use std::{path::PathBuf, result::Result};
 
-#[async_trait]
+#[async_trait::async_trait]
 pub trait ConfigFile: DeserializeOwned + Serialize + Default + Send + 'static {
-    fn get_file_path() -> Result<PathBuf>;
+    type Error: From<std::io::Error> + From<serde_json::Error> + Send;
+
+    fn get_file_path() -> Result<PathBuf, Self::Error>;
 
     #[tracing::instrument(skip_all)]
-    async fn create_default() -> Result<Self> {
+    async fn create_default() -> Result<Self, Self::Error> {
         let default_config = Self::default();
         let config_path = Self::get_file_path()?;
 
@@ -19,7 +21,7 @@ pub trait ConfigFile: DeserializeOwned + Serialize + Default + Send + 'static {
     }
 
     #[tracing::instrument(skip_all)]
-    async fn try_read() -> Result<Self> {
+    async fn try_read() -> Result<Self, Self::Error> {
         let config_path = Self::get_file_path()?;
 
         if !tokio::fs::try_exists(&config_path).await? {
@@ -31,7 +33,7 @@ pub trait ConfigFile: DeserializeOwned + Serialize + Default + Send + 'static {
     }
 
     #[tracing::instrument(skip_all)]
-    async fn read() -> Result<Self> {
+    async fn read() -> Result<Self, Self::Error> {
         match Self::try_read().await {
             Ok(config) => Ok(config),
             Err(_) => Self::create_default().await,
@@ -39,7 +41,7 @@ pub trait ConfigFile: DeserializeOwned + Serialize + Default + Send + 'static {
     }
 
     #[tracing::instrument(skip_all)]
-    async fn save(&self) -> Result<()> {
+    async fn save(&self) -> Result<(), Self::Error> {
         let config_path = Self::get_file_path()?;
         tokio::fs::write(&config_path, serde_json::to_string_pretty(self)?).await?;
         Ok(())

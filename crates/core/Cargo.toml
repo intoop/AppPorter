@@ -10,7 +10,6 @@
 
 [dependencies]
     appporter-shared = { workspace = true }
-    appporter-utils = { workspace = true }
 
     async-trait = { workspace = true }
     bzip2 = { workspace = true }
