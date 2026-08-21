@@ -21,22 +21,22 @@ impl Porter for PortableApp {
     ) -> Result<(Instance, Vec<Resource>)> {
         let preferences = crate::preferences::Preferences::read().await?;
 
-        if let Some(fs) = &input_value.fs
-            && fs.is_dir
-        {
-            let config = Config(vec![Section {
-                id: None,
-                fields: vec![Field {
-                    id: "exe_path".into(),
-                    r#type: FieldType::ChildPath {
-                        extensions: ["exe", "ps1", "bat", "cmd"].map(String::from).into(),
-                        default: None,
-                    },
-                }],
-            }]);
-        } else {
+        let Some(fs) = &input_value.fs else {
             return Err(Error::UnsupportedInputValue);
-        }
+        };
+
+        // todo: exe detection logic
+
+        let (exe_path) = Config(vec![Section {
+            id: None,
+            fields: vec![Field {
+                id: "exe_path".into(),
+                r#type: FieldType::ChildPath {
+                    extensions: ["exe", "ps1", "bat", "cmd"].map(String::from).into(),
+                    default: None,
+                },
+            }],
+        }]);
 
         todo!()
     }

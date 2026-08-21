@@ -33,10 +33,7 @@ macro_rules! impl_from_command_error {
     };
 }
 
-impl_from_command_error!(
-    appporter_app::error::Error,
-    appporter_core::error::Error,
-);
+impl_from_command_error!(appporter_app::error::Error, appporter_core::error::Error,);
 
 impl fmt::Display for CommandError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

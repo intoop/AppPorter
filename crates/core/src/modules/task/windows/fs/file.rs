@@ -1,10 +1,10 @@
 use crate::{
     prelude::*,
+    provider::vfs::Enum as _,
     resource::windows::fs::file::Content,
     task::{Handle, HandleKind, Kind, Task, windows::fs::dir},
     transaction::progress::{self, TaskProgressWeight},
 };
-use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -137,9 +137,8 @@ impl Kind for Produce {
         if let Some(content) = self.content {
             let target = temp_path.to_path_buf();
             tokio::task::spawn_blocking(move || -> Result<()> {
-                let vfs = get_vfs(&content.vfs_id)?;
-                let mut vfs = vfs.lock().code(Error::Unknown)?;
-                let mut src = vfs.open(&content.path)?;
+                let mut vfs = crate::provider::vfs::Vfs::from_path(&content.source_path)?;
+                let mut src = vfs.open(&content.rel_path)?;
                 let mut dst = std::fs::OpenOptions::new().write(true).open(target)?;
                 std::io::copy(&mut src, &mut dst)?;
                 dst.sync_all()?;
@@ -153,10 +152,6 @@ impl Kind for Produce {
             dest: self.path,
         })))
     }
-}
-
-fn get_vfs(_vfs_id: &str) -> Result<Arc<Mutex<dyn crate::provider::vfs::Vfs>>> {
-    todo!()
 }
 
 #[derive(Debug)]

@@ -1,4 +1,4 @@
-use super::{Entry, Kind, ReadSeek, Source, Vfs};
+use super::{Entry, EntryKind, Kind, Source};
 use crate::{prelude::*, resource::windows::fs::RelPath};
 use std::io::{Cursor, Read as _, Seek as _};
 use tar::{Archive, EntryType};
@@ -6,18 +6,12 @@ use tar::{Archive, EntryType};
 pub(crate) struct Tar(Source);
 
 impl Tar {
-    pub(crate) fn new(path: &Path) -> Result<Self> {
-        Ok(Self(Box::new(std::fs::File::open(path)?)))
-    }
-
-    pub(crate) fn from_reader(mut reader: impl std::io::Read) -> Result<Self> {
-        let mut buffer = Vec::new();
-        reader.read_to_end(&mut buffer)?;
-        Ok(Self(Box::new(Cursor::new(buffer))))
+    pub(crate) fn new(source: Source) -> Self {
+        Self(source)
     }
 }
 
-impl Vfs for Tar {
+impl Kind for Tar {
     fn list(&mut self) -> Result<Vec<Entry>> {
         self.0.rewind()?;
         let mut archive = Archive::new(&mut self.0);
@@ -27,14 +21,14 @@ impl Vfs for Tar {
                 let entry = entry?;
                 Ok(Entry {
                     kind: match entry.header().entry_type() {
-                        EntryType::Directory => Kind::Dir,
-                        EntryType::Symlink | EntryType::Link => Kind::Symlink {
+                        EntryType::Directory => EntryKind::Dir,
+                        EntryType::Symlink | EntryType::Link => EntryKind::Symlink {
                             target: entry
                                 .link_name()?
                                 .map(|target| target.to_string_lossy().into_owned())
                                 .unwrap_or_default(),
                         },
-                        _ => Kind::File,
+                        _ => EntryKind::File,
                     },
                     path: RelPath::new(
                         entry
@@ -70,7 +64,7 @@ impl Vfs for Tar {
         Error::ResourceContentPathUnavailable.log()
     }
 
-    fn open_seek(&mut self, path: &RelPath) -> Result<Box<dyn ReadSeek>> {
+    fn open_seek(&mut self, path: &RelPath) -> Result<Source> {
         let mut buffer = Vec::new();
         self.open(path)?.read_to_end(&mut buffer)?;
         Ok(Box::new(Cursor::new(buffer)))

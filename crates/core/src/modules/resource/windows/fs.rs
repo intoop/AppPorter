@@ -44,6 +44,12 @@ impl ResPath {
         }
         .ok_or_else(|| std::io::Error::other("failed to locate base directory"))?;
 
+        if self.rel.0.iter().any(|segment| {
+            segment.is_empty() || segment == ".." || segment.contains(['/', '\\', ':'])
+        }) {
+            return Error::UnsupportedInputValue.log();
+        }
+
         Ok(self
             .rel
             .0

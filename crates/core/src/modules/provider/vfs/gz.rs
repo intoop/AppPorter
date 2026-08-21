@@ -1,4 +1,4 @@
-use super::{Entry, Kind, ReadSeek, Source, Vfs};
+use super::{Entry, EntryKind, Kind, Source};
 use crate::{prelude::*, resource::windows::fs::RelPath};
 use flate2::read::GzDecoder;
 use std::io::{Cursor, Read as _, Seek as _};
@@ -9,22 +9,15 @@ pub(crate) struct Gz {
 }
 
 impl Gz {
-    pub(crate) fn new(path: &Path) -> Result<Self> {
-        Ok(Self {
-            name: path
-                .file_stem()
-                .and_then(|stem| stem.to_str())
-                .code(Error::FileNameUnavailable)?
-                .to_owned(),
-            source: Box::new(std::fs::File::open(path)?),
-        })
+    pub(crate) fn new(name: String, source: Source) -> Self {
+        Self { name, source }
     }
 }
 
-impl Vfs for Gz {
+impl Kind for Gz {
     fn list(&mut self) -> Result<Vec<Entry>> {
         Ok(vec![Entry {
-            kind: Kind::File,
+            kind: EntryKind::File,
             path: RelPath::new([self.name.clone()]),
         }])
     }
@@ -37,7 +30,7 @@ impl Vfs for Gz {
         Ok(Box::new(GzDecoder::new(&mut self.source)))
     }
 
-    fn open_seek(&mut self, path: &RelPath) -> Result<Box<dyn ReadSeek>> {
+    fn open_seek(&mut self, path: &RelPath) -> Result<Source> {
         let mut buffer = Vec::new();
         self.open(path)?.read_to_end(&mut buffer)?;
         Ok(Box::new(Cursor::new(buffer)))

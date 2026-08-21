@@ -1,4 +1,4 @@
-use super::{Entry, Kind, ReadSeek, Source, Vfs};
+use super::{Entry, EntryKind, Kind, Source};
 use crate::{prelude::*, resource::windows::fs::RelPath};
 use std::io::{Cursor, Read as _};
 use zip::ZipArchive;
@@ -6,20 +6,12 @@ use zip::ZipArchive;
 pub(crate) struct Zip(ZipArchive<Source>);
 
 impl Zip {
-    pub(crate) fn new(path: &Path) -> Result<Self> {
-        let source: Source = Box::new(std::fs::File::open(path)?);
-        Ok(Self(ZipArchive::new(source).code(Error::Unknown)?))
-    }
-
-    pub(crate) fn from_reader(mut reader: impl std::io::Read) -> Result<Self> {
-        let mut buffer = Vec::new();
-        reader.read_to_end(&mut buffer)?;
-        let source: Source = Box::new(Cursor::new(buffer));
+    pub(crate) fn new(source: Source) -> Result<Self> {
         Ok(Self(ZipArchive::new(source).code(Error::Unknown)?))
     }
 }
 
-impl Vfs for Zip {
+impl Kind for Zip {
     fn list(&mut self) -> Result<Vec<Entry>> {
         (0..self.0.len())
             .map(|index| {
@@ -35,11 +27,11 @@ impl Vfs for Zip {
                 let kind = if entry.is_symlink() {
                     let mut target = String::new();
                     entry.read_to_string(&mut target)?;
-                    Kind::Symlink { target }
+                    EntryKind::Symlink { target }
                 } else if entry.is_dir() {
-                    Kind::Dir
+                    EntryKind::Dir
                 } else {
-                    Kind::File
+                    EntryKind::File
                 };
                 Ok(Entry { kind, path })
             })
@@ -54,7 +46,7 @@ impl Vfs for Zip {
         ))
     }
 
-    fn open_seek(&mut self, path: &RelPath) -> Result<Box<dyn ReadSeek>> {
+    fn open_seek(&mut self, path: &RelPath) -> Result<Source> {
         let mut buffer = Vec::new();
         self.open(path)?.read_to_end(&mut buffer)?;
         Ok(Box::new(Cursor::new(buffer)))

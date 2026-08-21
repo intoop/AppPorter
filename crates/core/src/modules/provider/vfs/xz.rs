@@ -1,4 +1,4 @@
-use super::{Entry, Kind, ReadSeek, Source, Vfs};
+use super::{Entry, EntryKind, Kind, Source};
 use crate::{prelude::*, resource::windows::fs::RelPath};
 use lzma_rust2::XzReader;
 use std::io::{Cursor, Read as _, Seek as _};
@@ -9,22 +9,15 @@ pub(crate) struct Xz {
 }
 
 impl Xz {
-    pub(crate) fn new(path: &Path) -> Result<Self> {
-        Ok(Self {
-            name: path
-                .file_stem()
-                .and_then(|stem| stem.to_str())
-                .code(Error::FileNameUnavailable)?
-                .to_owned(),
-            source: Box::new(std::fs::File::open(path)?),
-        })
+    pub(crate) fn new(name: String, source: Source) -> Self {
+        Self { name, source }
     }
 }
 
-impl Vfs for Xz {
+impl Kind for Xz {
     fn list(&mut self) -> Result<Vec<Entry>> {
         Ok(vec![Entry {
-            kind: Kind::File,
+            kind: EntryKind::File,
             path: RelPath::new([self.name.clone()]),
         }])
     }
@@ -37,7 +30,7 @@ impl Vfs for Xz {
         Ok(Box::new(XzReader::new(&mut self.source, true)))
     }
 
-    fn open_seek(&mut self, path: &RelPath) -> Result<Box<dyn ReadSeek>> {
+    fn open_seek(&mut self, path: &RelPath) -> Result<Source> {
         let mut buffer = Vec::new();
         self.open(path)?.read_to_end(&mut buffer)?;
         Ok(Box::new(Cursor::new(buffer)))

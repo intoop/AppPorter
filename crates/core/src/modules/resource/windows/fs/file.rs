@@ -19,8 +19,8 @@ pub(crate) struct File {
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Content {
-    pub(crate) vfs_id: String,
-    pub(crate) path: RelPath,
+    pub(crate) source_path: PathBuf,
+    pub(crate) rel_path: RelPath,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
