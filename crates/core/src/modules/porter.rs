@@ -48,7 +48,7 @@ pub fn get_matching_porters(input: &Input) -> Vec<Manifest> {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
-    pub(crate) identifier: Uuid,
+    pub(crate) identifier: String,
     pub(crate) name: String,
     #[serde(default)]
     pub(crate) icon: Option<String>,
@@ -59,10 +59,6 @@ pub struct Manifest {
 }
 
 #[async_trait]
-pub(crate) trait Porter: Send + Sync + Debug {
-    async fn declare(
-        &self,
-        input_value: Input,
-        instance_id: &Uuid,
-    ) -> Result<(SimpleInstance, Vec<Resource>)>;
+pub(crate) trait Porter: Send + Sync {
+    async fn declare(&self, input_value: Input, instance_id: &Uuid) -> Result<SimpleInstance>;
 }

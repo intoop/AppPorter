@@ -7,7 +7,7 @@ use crate::{
     task::{impl_enum, impl_handle_enum},
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Task {
     FsDirCreate(fs::dir::Create),

@@ -6,7 +6,7 @@ use crate::{
 };
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE};
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Create {
     pub(crate) scope: Scope,
@@ -65,7 +65,7 @@ impl HandleKind for CreateHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Delete {
     pub(crate) scope: Scope,

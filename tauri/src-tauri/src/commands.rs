@@ -18,7 +18,7 @@ macro_rules! universal_commands {
                 core::config::icon_to_base64,
                 core::config::resolve_path,
                 core::input::get_input_value,
-                core::operation::execute_operation,
+                //core::operation::execute_operation,
                 core::porter::get_matching_porters,
                 core::preferences::read_preferences,
                 core::preferences::save_preferences,

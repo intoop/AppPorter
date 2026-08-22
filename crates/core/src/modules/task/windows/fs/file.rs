@@ -7,7 +7,7 @@ use crate::{
 };
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Copy {
     pub(crate) from: PathBuf,
@@ -100,7 +100,7 @@ impl HandleKind for CopyHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Produce {
     pub(crate) content: Option<Content>,
@@ -171,7 +171,7 @@ impl HandleKind for ProduceHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Delete {
     pub(crate) path: PathBuf,

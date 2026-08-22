@@ -5,7 +5,7 @@ use crate::{
     transaction::progress::TaskProgressWeight,
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Create {
     pub(crate) r#type: Type,
@@ -87,7 +87,7 @@ impl HandleKind for CreateHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Delete {
     pub(crate) path: PathBuf,

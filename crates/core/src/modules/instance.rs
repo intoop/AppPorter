@@ -1,4 +1,4 @@
-use crate::{prelude::*, task::Task};
+use crate::{prelude::*, resource::Resource, task::Task};
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -19,14 +19,13 @@ pub struct Instance {
 
     pub(crate) entry_points: Vec<EntryPoint>,
 
-    pub(crate) forward_tasks: Vec<Task>,
-    pub(crate) inverse_tasks: Vec<Task>,
+    pub(crate) resources: Vec<Resource>,
 }
 
 impl Instance {
     pub(crate) fn from(
         instance_id: Uuid,
-        new_instance: SimpleInstance,
+        simple_instance: SimpleInstance,
         porter_identifier: String,
         porter_version: String,
     ) -> Self {
@@ -35,15 +34,14 @@ impl Instance {
             created_at: chrono::Utc::now().to_rfc3339(),
             updated_at: chrono::Utc::now().to_rfc3339(),
             last_checked_at: String::new(),
-            name: new_instance.name,
-            icon: new_instance.icon,
-            author: new_instance.author,
-            version: new_instance.version,
+            name: simple_instance.name,
+            icon: simple_instance.icon,
+            author: simple_instance.author,
+            version: simple_instance.version,
             porter_identifier,
             porter_version,
-            entry_points: new_instance.entry_points,
-            forward_tasks: Vec::new(),
-            inverse_tasks: Vec::new(),
+            entry_points: simple_instance.entry_points,
+            resources: simple_instance.resources,
         };
         instance.refresh();
         instance
@@ -93,4 +91,6 @@ pub struct SimpleInstance {
     pub(crate) version: Option<String>,
 
     pub(crate) entry_points: Vec<EntryPoint>,
+
+    pub(crate) resources: Vec<Resource>,
 }

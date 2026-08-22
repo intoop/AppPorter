@@ -9,7 +9,7 @@ use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 const SHIM_CLI_BIN: &[u8] = include_bytes!("../../../../resources/appporter-shim-cli.exe");
 const SHIM_GUI_BIN: &[u8] = include_bytes!("../../../../resources/appporter-shim-gui.exe");
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Add {
     pub(crate) scope: Scope,
@@ -153,7 +153,7 @@ impl HandleKind for AddHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Delete {
     pub(crate) scope: Scope,

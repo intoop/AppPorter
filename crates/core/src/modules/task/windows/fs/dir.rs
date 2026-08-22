@@ -6,7 +6,7 @@ use crate::{
     transaction::progress::{self, TaskProgressWeight},
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Create {
     pub(crate) path: PathBuf,
@@ -48,7 +48,7 @@ impl HandleKind for CreateHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Produce {
     pub(crate) content: Option<Content>,
@@ -121,7 +121,7 @@ impl HandleKind for ProduceHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Copy {
     pub(crate) from: PathBuf,
@@ -215,7 +215,7 @@ impl HandleKind for CopyHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Move {
     pub(crate) from: PathBuf,
@@ -334,7 +334,7 @@ impl HandleKind for MoveHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Delete {
     pub(crate) path: PathBuf,

@@ -3,7 +3,7 @@ use futures_util::StreamExt as _;
 use std::cmp::min;
 use tokio::{io::AsyncWriteExt as _, sync::watch};
 
-#[derive(Debug, Clone, Copy, Default, Serialize)]
+#[derive(Debug, Clone, Copy, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DownloadProgress {
     pub downloaded: u64,
