@@ -211,7 +211,7 @@ impl Field {
         let kind = &self.kind;
         let default = self.default.as_ref().map_or_else(
             || quote!(::core::option::Option::None),
-            |default| quote!(::core::option::Option::Some(::core::convert::Into::into(#default))),
+            |default| quote!(::core::convert::Into::into(#default)),
         );
 
         let field_type = match kind.to_string().as_str() {

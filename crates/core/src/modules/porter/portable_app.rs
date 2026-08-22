@@ -1,7 +1,7 @@
 use crate::{
     config::config,
     input::Input,
-    instance::{EntryPoint, EntryPointTarget, Instance, SimpleInstance},
+    instance::{EntryPoint, EntryPointTarget, ExecutableType, Instance, SimpleInstance},
     porter::{Porter, utils::exe},
     prelude::*,
     provider::vfs::{Enum as _, Vfs},
@@ -59,15 +59,80 @@ impl Porter for PortableApp {
                 }
             };
 
-        // todo: exe detection logic
+        let entries = vfs.list()?;
+
+        let mut root = Vec::new();
+        loop {
+            let mut names = entries
+                .iter()
+                .filter_map(|entry| entry.path.segments().get(root.len()));
+            let Some(name) = names.next().cloned() else {
+                break;
+            };
+            if !names.all(|other| *other == name)
+                || !entries
+                    .iter()
+                    .any(|entry| entry.path.segments().len() > root.len() + 1)
+            {
+                break;
+            }
+            root.push(name);
+        }
+        let root = fs::RelPath::new(root)?;
+
+        let reference = root
+            .segments()
+            .last()
+            .unwrap_or(&fs.file_stem)
+            .to_ascii_lowercase();
+
+        let detected = entries
+            .iter()
+            .filter(|entry| matches!(entry.kind, dir::EntryKind::File))
+            .filter_map(|entry| {
+                let name = entry.path.segments().last()?.to_ascii_lowercase();
+                let (stem, extension) = name.rsplit_once('.')?;
+                let rank = match extension {
+                    "exe" => 1,
+                    "ps1" | "bat" | "cmd" => 0,
+                    _ => return None,
+                };
+
+                Some((
+                    rank,
+                    reference.contains(stem),
+                    std::cmp::Reverse(entry.path.segments().len()),
+                    entry.size.unwrap_or_default(),
+                    &entry.path,
+                ))
+            })
+            .max_by_key(|&(rank, matched, depth, size, _)| (rank, matched, depth, size))
+            .map(|(.., path)| path.clone());
 
         config! {
-            exe_path: ChildPath { extensions: ["exe", "ps1", "bat", "cmd"] },
+            exe_path: ChildPath { extensions: ["exe", "ps1", "bat", "cmd"] } = detected,
         };
 
-        let exe_details = exe::get_details(vfs.open(&exe_path)?, &exe_path)?;
+        let exe_details =
+            exe::get_details(vfs.open(&exe_path)?, &exe_path).unwrap_or_else(|_| exe::Details {
+                name: exe_path
+                    .segments()
+                    .last()
+                    .and_then(|name| Path::new(name).file_stem())
+                    .map(|stem| stem.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+                version: String::new(),
+                publisher: String::new(),
+                icon: String::new(),
+                executable_type: ExecutableType::Gui,
+            });
         let install_path = install_path.join(&fs::RelPath::new([&exe_details.name])?);
-        let exe_path = install_path.join(&exe_path);
+        let exe_path = install_path.join(&fs::RelPath::new(
+            exe_path
+                .segments()
+                .strip_prefix(root.segments())
+                .code(Error::UnsupportedInputValue)?,
+        )?);
 
         config! {
             "details" {
@@ -86,16 +151,25 @@ impl Porter for PortableApp {
             },
         };
 
+        let entries = entries
+            .into_iter()
+            .filter_map(|entry| {
+                let path =
+                    fs::RelPath::new(entry.path.segments().strip_prefix(root.segments())?).ok()?;
+                (!path.segments().is_empty()).then_some(dir::Entry { path, ..entry })
+            })
+            .collect();
+
         let mut resources = Vec::new();
 
         resources.push(Resource {
             ownership: Ownership::Full,
             kind: List::FsDir(dir::Dir {
                 path: install_path.clone(),
-                entries: vfs.list()?,
+                entries,
                 content: Some(file::Content {
                     source_path: fs.path.clone(),
-                    rel_path: fs::RelPath::default(),
+                    rel_path: root,
                 }),
             }),
         });
