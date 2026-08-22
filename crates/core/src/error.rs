@@ -18,6 +18,7 @@ pub enum Error {
     IconExtractionFailed,
     FileExtensionUnavailable,
     UnsupportedIconFormat,
+    GetKnownFolderPathFailed,
 }
 
 impl_error_code!(Error);

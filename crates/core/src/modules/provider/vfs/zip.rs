@@ -23,7 +23,7 @@ impl Kind for Zip {
                         .filter(|segment| !segment.is_empty())
                         .map(str::to_owned)
                         .collect::<Vec<_>>(),
-                );
+                )?;
                 let kind = if entry.is_symlink() {
                     let mut target = String::new();
                     entry.read_to_string(&mut target)?;

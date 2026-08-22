@@ -1,8 +1,11 @@
 pub mod icon;
 
+use crate::{
+    instance::ExecutableType,
+    prelude::*,
+    resource::windows::fs::{RelPath, ResPath},
+};
 pub use appporter_macros::config;
-
-use crate::{instance::ExecutableType, prelude::*};
 use tokio::sync::oneshot;
 
 pub(crate) async fn request(config: Config) -> Result<Vec<ConfigValue>> {
@@ -50,7 +53,7 @@ pub(crate) enum FieldType {
     },
     ChildPath {
         extensions: Vec<String>,
-        default: Option<String>,
+        default: Option<RelPath>,
     },
     ExecutableType {
         default: Option<ExecutableType>,
@@ -78,7 +81,7 @@ pub enum ConfigValue {
     Bool(bool),
     Select(Vec<String>),
     Icon(String),
-    ChildPath(String),
+    ChildPath(RelPath),
     ExecutableType(ExecutableType),
     Scope(Scope),
     Path(PathBuf),

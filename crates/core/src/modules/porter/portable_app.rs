@@ -5,7 +5,7 @@ use crate::{
     porter::{Porter, utils::exe},
     prelude::*,
     provider::vfs::{Enum as _, Vfs},
-    resource::{Resource, windows::fs::RelPath},
+    resource::Resource,
 };
 use appporter_shared::config_file::ConfigFile as _;
 
@@ -20,13 +20,37 @@ impl Porter for PortableApp {
         input_value: Input,
         instance_id: &str,
     ) -> Result<(Instance, Vec<Resource>)> {
-        let preferences = crate::preferences::Preferences::read().await?;
-
         let Some(fs) = &input_value.fs else {
             return Err(Error::UnsupportedInputValue);
         };
 
         let mut vfs = Vfs::from_path(&fs.path)?;
+
+        let preferences = crate::preferences::Preferences::read().await?;
+        let scope = preferences.install_preferences.scope;
+        let (install_path, desktop_shortcut, start_menu_shortcut, registry_key, path_entries) =
+            match scope {
+                Scope::CurrentUser => {
+                    let pref = preferences.install_preferences.current_user;
+                    (
+                        pref.install_path,
+                        pref.desktop_shortcut,
+                        pref.start_menu_shortcut,
+                        pref.registry_key,
+                        pref.path_entries,
+                    )
+                }
+                Scope::AllUsers => {
+                    let pref = preferences.install_preferences.all_users;
+                    (
+                        pref.install_path,
+                        pref.desktop_shortcut,
+                        pref.start_menu_shortcut,
+                        pref.registry_key,
+                        pref.path_entries,
+                    )
+                }
+            };
 
         // todo: exe detection logic
 
@@ -34,8 +58,25 @@ impl Porter for PortableApp {
             exe_path: ChildPath { extensions: ["exe", "ps1", "bat", "cmd"] },
         };
 
-        let exe_path = RelPath::new(exe_path.split('/').filter(|segment| !segment.is_empty())); // todo
         let exe_details = exe::get_details(vfs.open(&exe_path)?, &exe_path)?;
+        let install_path = install_path.join(&exe_details.name);
+
+        config! {
+            "details" {
+                name: String = exe_details.name,
+                version: String = exe_details.version,
+                author: String = exe_details.publisher,
+                executable_type: ExecutableType = exe_details.executable_type,
+            },
+            "config" {
+                scope: Scope = scope,
+                install_path: Path = install_path,
+                desktop_shortcut: Bool = desktop_shortcut,
+                start_menu_shortcut: Bool = start_menu_shortcut,
+                arp_registry: Bool = registry_key,
+                path_entries: Bool = path_entries
+            },
+        };
 
         todo!()
     }

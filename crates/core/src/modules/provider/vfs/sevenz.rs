@@ -15,26 +15,27 @@ impl SevenZ {
 
 impl Kind for SevenZ {
     fn list(&mut self) -> Result<Vec<Entry>> {
-        Ok(self
-            .0
+        self.0
             .archive()
             .files
             .iter()
-            .map(|file| Entry {
-                kind: if file.is_directory {
-                    EntryKind::Dir
-                } else {
-                    EntryKind::File
-                },
-                path: RelPath::new(
-                    file.name
-                        .split(['/', '\\'])
-                        .filter(|segment| !segment.is_empty())
-                        .map(str::to_owned)
-                        .collect::<Vec<_>>(),
-                ),
+            .map(|file| {
+                Ok(Entry {
+                    kind: if file.is_directory {
+                        EntryKind::Dir
+                    } else {
+                        EntryKind::File
+                    },
+                    path: RelPath::new(
+                        file.name
+                            .split(['/', '\\'])
+                            .filter(|segment| !segment.is_empty())
+                            .map(str::to_owned)
+                            .collect::<Vec<_>>(),
+                    )?,
+                })
             })
-            .collect())
+            .collect()
     }
 
     fn open(&mut self, path: &RelPath) -> Result<Box<dyn std::io::Read + '_>> {

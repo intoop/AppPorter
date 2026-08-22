@@ -18,7 +18,7 @@ impl Kind for Bz2 {
     fn list(&mut self) -> Result<Vec<Entry>> {
         Ok(vec![Entry {
             kind: EntryKind::File,
-            path: RelPath::new([self.name.clone()]),
+            path: RelPath::new([self.name.clone()])?,
         }])
     }
 

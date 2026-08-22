@@ -38,7 +38,7 @@ impl Kind for Tar {
                             .filter(|segment| !segment.is_empty() && *segment != ".")
                             .map(str::to_owned)
                             .collect::<Vec<_>>(),
-                    ),
+                    )?,
                 })
             })
             .collect()

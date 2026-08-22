@@ -1,4 +1,5 @@
 #![allow(unused)]
+use specta_typescript as _;
 
 extern crate self as appporter_core;
 

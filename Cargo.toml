@@ -120,6 +120,7 @@
         panic = "warn"
         pathbuf_init_then_push = "warn"
         rc_mutex = "warn"
+        str_to_string = "warn"
         todo = "warn"
         unimplemented = "warn"
         unnecessary_self_imports = "warn"

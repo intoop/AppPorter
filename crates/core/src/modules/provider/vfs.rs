@@ -141,7 +141,7 @@ impl Vfs {
                 _ => return Ok(Self::Raw(raw::Raw::new(name, source))),
             };
 
-            source = peeled.open_seek(&RelPath::new([stem.clone()]))?;
+            source = peeled.open_seek(&RelPath::new([stem.clone()])?)?;
             name = stem;
         }
     }

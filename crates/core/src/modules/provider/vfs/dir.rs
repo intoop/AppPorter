@@ -38,7 +38,7 @@ impl Kind for Dir {
 
                 entries.push(Entry {
                     kind,
-                    path: RelPath::new(segments),
+                    path: RelPath::new(segments)?,
                 });
             }
         }
