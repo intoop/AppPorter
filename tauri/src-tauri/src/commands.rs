@@ -16,6 +16,7 @@ macro_rules! universal_commands {
             .commands(tauri_specta::collect_commands!(
                 export_types,
                 core::config::icon_to_base64,
+                core::config::resolve_path,
                 core::input::get_input_value,
                 core::operation::execute_operation,
                 core::porter::get_matching_porters,

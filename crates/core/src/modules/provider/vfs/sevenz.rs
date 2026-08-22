@@ -26,6 +26,7 @@ impl Kind for SevenZ {
                     } else {
                         EntryKind::File
                     },
+                    size: (!file.is_directory).then_some(file.size),
                     path: RelPath::new(
                         file.name
                             .split(['/', '\\'])

@@ -11,6 +11,7 @@ use crate::{
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Task {
     FsDirCreate(fs::dir::Create),
+    FsDirProduce(fs::dir::Produce),
     FsDirCopy(fs::dir::Copy),
     FsDirMove(fs::dir::Move),
     FsDirDelete(fs::dir::Delete),
@@ -29,6 +30,7 @@ pub(crate) enum Task {
 
 impl_enum!(Task {
     FsDirCreate,
+    FsDirProduce,
     FsDirCopy,
     FsDirMove,
     FsDirDelete,
@@ -48,6 +50,7 @@ impl_enum!(Task {
 #[derive(Debug)]
 pub(crate) enum Handle {
     FsDirCreate(Box<fs::dir::CreateHandle>),
+    FsDirProduce(Box<fs::dir::ProduceHandle>),
     FsDirCopy(Box<fs::dir::CopyHandle>),
     FsDirMove(Box<fs::dir::MoveHandle>),
     FsDirDelete(Box<fs::dir::DeleteHandle>),
@@ -66,6 +69,7 @@ pub(crate) enum Handle {
 
 impl_handle_enum!(Handle {
     FsDirCreate,
+    FsDirProduce,
     FsDirCopy,
     FsDirMove,
     FsDirDelete,

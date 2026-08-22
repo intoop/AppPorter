@@ -9,7 +9,13 @@ pub(crate) mod xz;
 pub(crate) mod zip;
 pub(crate) mod zst;
 
-use crate::{prelude::*, resource::windows::fs::RelPath};
+use crate::{
+    prelude::*,
+    resource::windows::fs::{
+        RelPath,
+        dir::{Entry, EntryKind},
+    },
+};
 use std::io::{Read as _, Seek as _};
 
 pub(crate) trait ReadSeek: std::io::Read + std::io::Seek {}
@@ -21,12 +27,38 @@ pub(crate) trait Kind: Send + Sync {
     fn list(&mut self) -> Result<Vec<Entry>>;
     fn open(&mut self, path: &RelPath) -> Result<Box<dyn std::io::Read + '_>>;
     fn open_seek(&mut self, path: &RelPath) -> Result<Source>;
+
+    fn extract(&mut self, root: &RelPath, dest: &Path) -> Result<()> {
+        for entry in self.list()? {
+            let Some(rel) = entry.path.segments().strip_prefix(root.segments()) else {
+                continue;
+            };
+            let Some((name, parents)) = rel.split_last() else {
+                continue;
+            };
+
+            let parent_path = parents
+                .iter()
+                .fold(dest.to_owned(), |base, segment| base.join(segment));
+            std::fs::create_dir_all(&parent_path)?;
+
+            if matches!(entry.kind, EntryKind::Dir) {
+                std::fs::create_dir_all(parent_path.join(name))?;
+            } else {
+                let mut source = self.open(&entry.path)?;
+                let mut dest_file = std::fs::File::create(parent_path.join(name))?;
+                std::io::copy(&mut source, &mut dest_file)?;
+            }
+        }
+        Ok(())
+    }
 }
 
 pub(crate) trait Enum: Send + Sync {
     fn list(&mut self) -> Result<Vec<Entry>>;
     fn open(&mut self, path: &RelPath) -> Result<Box<dyn std::io::Read + '_>>;
     fn open_seek(&mut self, path: &RelPath) -> Result<Source>;
+    fn extract(&mut self, root: &RelPath, dest: &Path) -> Result<()>;
 }
 
 macro_rules! impl_enum {
@@ -55,6 +87,16 @@ macro_rules! impl_enum {
             ) -> crate::prelude::Result<crate::provider::vfs::Source> {
                 match self {
                     $(Self::$variant(vfs) => vfs.open_seek(path),)+
+                }
+            }
+
+            fn extract(
+                &mut self,
+                root: &crate::resource::windows::fs::RelPath,
+                dest: &std::path::Path,
+            ) -> crate::prelude::Result<()> {
+                match self {
+                    $(Self::$variant(vfs) => vfs.extract(root, dest),)+
                 }
             }
         }
@@ -145,19 +187,4 @@ impl Vfs {
             name = stem;
         }
     }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct Entry {
-    kind: EntryKind,
-    path: RelPath,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum EntryKind {
-    File,
-    Dir,
-    Symlink { target: String },
 }

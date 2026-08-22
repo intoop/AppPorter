@@ -20,6 +20,10 @@ impl Kind for Tar {
             .map(|entry| {
                 let entry = entry?;
                 Ok(Entry {
+                    size: match entry.header().entry_type() {
+                        EntryType::Directory | EntryType::Symlink | EntryType::Link => None,
+                        _ => entry.header().size().ok(),
+                    },
                     kind: match entry.header().entry_type() {
                         EntryType::Directory => EntryKind::Dir,
                         EntryType::Symlink | EntryType::Link => EntryKind::Symlink {
@@ -68,5 +72,34 @@ impl Kind for Tar {
         let mut buffer = Vec::new();
         self.open(path)?.read_to_end(&mut buffer)?;
         Ok(Box::new(Cursor::new(buffer)))
+    }
+
+    fn extract(&mut self, root: &RelPath, dest: &Path) -> Result<()> {
+        self.0.rewind()?;
+        let mut archive = Archive::new(&mut self.0);
+        for entry in archive.entries()? {
+            let mut entry = entry?;
+            let segments = entry
+                .path()?
+                .components()
+                .filter_map(|component| component.as_os_str().to_str())
+                .filter(|segment| !segment.is_empty() && *segment != ".")
+                .map(str::to_owned)
+                .collect::<Vec<_>>();
+
+            let Some(rel) = segments.strip_prefix(root.segments()) else {
+                continue;
+            };
+            let Some((name, parents)) = rel.split_last() else {
+                continue;
+            };
+
+            let parent_path = parents
+                .iter()
+                .fold(dest.to_owned(), |base, segment| base.join(segment));
+            std::fs::create_dir_all(&parent_path)?;
+            entry.unpack(parent_path.join(name))?;
+        }
+        Ok(())
     }
 }

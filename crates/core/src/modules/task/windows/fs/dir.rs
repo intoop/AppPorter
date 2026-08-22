@@ -1,5 +1,7 @@
 use crate::{
     prelude::*,
+    provider::vfs::{Enum as _, Vfs},
+    resource::windows::fs::file::Content,
     task::{Handle, HandleKind, Kind, Task},
     transaction::progress::{self, TaskProgressWeight},
 };
@@ -42,6 +44,79 @@ pub(crate) struct CreateHandle {
 impl HandleKind for CreateHandle {
     async fn commit(self: Box<Self>) -> Result<()> {
         tokio::fs::create_dir_all(&self.path).await?;
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Produce {
+    pub(crate) content: Option<Content>,
+    pub(crate) path: PathBuf,
+}
+#[async_trait]
+impl Kind for Produce {
+    fn progress_weight(&self) -> TaskProgressWeight {
+        TaskProgressWeight {
+            get_rollback_task: 0.02,
+            prepare: 1.0,
+            execute: 0.03,
+        }
+    }
+
+    async fn get_rollback_task(self) -> Result<Option<Task>> {
+        if self.path.exists() {
+            let backup = take_backup(&self.path)?;
+            Ok(Some(Task::FsDirMove(Move {
+                from: backup,
+                to: self.path,
+            })))
+        } else {
+            Ok(Some(Task::FsDirDelete(Delete { path: self.path })))
+        }
+    }
+
+    async fn prepare(self) -> Result<Handle> {
+        let parent_path = self.path.parent().code(Error::ParentDirectoryUnavailable)?;
+        tokio::fs::create_dir_all(parent_path).await?;
+        let temp_dir = tempfile::TempDir::new_in(parent_path)?;
+
+        if let Some(content) = self.content {
+            let target = temp_dir.path().to_owned();
+            tokio::task::spawn_blocking(move || -> Result<()> {
+                Vfs::from_path(&content.source_path)?.extract(&content.rel_path, &target)
+            })
+            .await??;
+        }
+
+        Ok(Handle::FsDirProduce(Box::from(ProduceHandle {
+            temp_dir,
+            dest: self.path,
+        })))
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct ProduceHandle {
+    temp_dir: tempfile::TempDir,
+    dest: PathBuf,
+}
+#[async_trait]
+impl HandleKind for ProduceHandle {
+    async fn commit(self: Box<Self>) -> Result<()> {
+        tokio::task::spawn_blocking(move || -> Result<()> {
+            if self.dest.exists() {
+                let parent_path = self.dest.parent().code(Error::ParentDirectoryUnavailable)?;
+                let file_name = self.dest.file_name().code(Error::FileNameUnavailable)?;
+                let old_temp_dir = tempfile::Builder::new()
+                    .prefix(".delete_")
+                    .tempdir_in(parent_path)?;
+                std::fs::rename(&self.dest, old_temp_dir.path().join(file_name))?;
+            }
+            std::fs::rename(self.temp_dir.path(), &self.dest)?;
+            Ok(())
+        })
+        .await??;
         Ok(())
     }
 }

@@ -19,6 +19,7 @@ impl Kind for Bz2 {
         Ok(vec![Entry {
             kind: EntryKind::File,
             path: RelPath::new([self.name.clone()])?,
+            size: None,
         }])
     }
 

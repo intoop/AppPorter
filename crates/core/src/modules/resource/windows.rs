@@ -1,4 +1,4 @@
-pub(crate) mod fs;
+pub mod fs;
 pub(crate) mod path_shim;
 pub(crate) mod reg;
 

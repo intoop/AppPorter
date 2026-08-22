@@ -15,9 +15,12 @@ impl Raw {
 
 impl Kind for Raw {
     fn list(&mut self) -> Result<Vec<Entry>> {
+        let size = self.source.seek(std::io::SeekFrom::End(0))?;
+        self.source.rewind()?;
         Ok(vec![Entry {
             kind: EntryKind::File,
             path: RelPath::new([self.name.clone()])?,
+            size: Some(size),
         }])
     }
 

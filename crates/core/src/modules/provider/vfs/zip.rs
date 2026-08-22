@@ -16,6 +16,7 @@ impl Kind for Zip {
         (0..self.0.len())
             .map(|index| {
                 let mut entry = self.0.by_index(index).code(Error::Unknown)?;
+                let size = entry.size();
                 let path = RelPath::new(
                     entry
                         .name()
@@ -33,7 +34,11 @@ impl Kind for Zip {
                 } else {
                     EntryKind::File
                 };
-                Ok(Entry { kind, path })
+                Ok(Entry {
+                    size: matches!(kind, EntryKind::File).then_some(size),
+                    kind,
+                    path,
+                })
             })
             .collect()
     }

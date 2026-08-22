@@ -5,7 +5,11 @@ use crate::{
     porter::{Porter, utils::exe},
     prelude::*,
     provider::vfs::{Enum as _, Vfs},
-    resource::Resource,
+    resource::{
+        Ownership, Resource,
+        implementations::List,
+        windows::fs::{RelPath, dir::Dir, file::Content},
+    },
 };
 use appporter_shared::config_file::ConfigFile as _;
 
@@ -59,7 +63,7 @@ impl Porter for PortableApp {
         };
 
         let exe_details = exe::get_details(vfs.open(&exe_path)?, &exe_path)?;
-        let install_path = install_path.join(&exe_details.name);
+        let install_path = install_path.join(&RelPath::new([&exe_details.name])?);
 
         config! {
             "details" {
@@ -77,6 +81,18 @@ impl Porter for PortableApp {
                 path_entries: Bool = path_entries
             },
         };
+
+        let resources = vec![Resource {
+            ownership: Ownership::Full,
+            kind: List::FsDir(Dir {
+                path: install_path,
+                tracked: vfs.list()?,
+                content: Some(Content {
+                    source_path: fs.path.clone(),
+                    rel_path: RelPath::default(),
+                }),
+            }),
+        }];
 
         todo!()
     }

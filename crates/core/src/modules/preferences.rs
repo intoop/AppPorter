@@ -1,4 +1,7 @@
-use crate::prelude::*;
+use crate::{
+    prelude::*,
+    resource::windows::fs::{PathRoot, RelPath, ResPath},
+};
 use appporter_shared::config_file::ConfigFile;
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
@@ -29,12 +32,13 @@ impl Default for Preferences {
                 scope: Scope::CurrentUser,
                 #[cfg(windows)]
                 all_users: InstallOptions {
-                    install_path: {
-                        PathBuf::from(
-                            std::env::var("windir").map_or("C".to_owned(), |s| s[..1].to_owned()),
-                        )
-                        .join("AppPorter-Library")
-                    },
+                    install_path: ResPath::new(
+                        PathRoot::Custom(PathBuf::from(
+                            std::env::var("windir")
+                                .map_or("C:\\".to_owned(), |windir| format!("{}\\", &windir[..2])),
+                        )),
+                        RelPath::new(["AppPorter-Library"]).unwrap_or_default(),
+                    ),
                     desktop_shortcut: false,
                     registry_key: true,
                     start_menu_shortcut: true,
@@ -42,15 +46,12 @@ impl Default for Preferences {
                 },
                 #[cfg(windows)]
                 current_user: InstallOptions {
-                    install_path: {
-                        known_folders::get_known_folder_path(
-                            known_folders::KnownFolder::LocalAppData,
-                        )
-                        .map(|local_app_data| {
-                            local_app_data.join("Programs").join("AppPorter-Library")
-                        })
-                        .unwrap_or_default()
-                    },
+                    install_path: ResPath::new(
+                        PathRoot::Programs {
+                            scope: Scope::CurrentUser,
+                        },
+                        RelPath::new(["AppPorter-Library"]).unwrap_or_default(),
+                    ),
                     desktop_shortcut: false,
                     registry_key: true,
                     start_menu_shortcut: true,
@@ -76,7 +77,7 @@ pub(crate) struct InstallPreferences {
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct InstallOptions {
-    pub(crate) install_path: PathBuf,
+    pub(crate) install_path: ResPath,
     pub(crate) desktop_shortcut: bool,
     pub(crate) registry_key: bool,
     pub(crate) start_menu_shortcut: bool,

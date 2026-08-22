@@ -4,9 +4,9 @@ pub(crate) use other as implementations;
 pub(crate) use windows as implementations;
 
 #[cfg(not(windows))]
-pub(crate) mod other;
+pub mod other;
 #[cfg(windows)]
-pub(crate) mod windows;
+pub mod windows;
 
 use crate::{prelude::*, task::Task};
 use std::fmt::Debug;
@@ -24,8 +24,8 @@ pub(crate) trait Kind: Send + Sync + Debug {
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Resource {
-    ownership: Ownership,
-    kind: implementations::List,
+    pub(crate) ownership: Ownership,
+    pub(crate) kind: implementations::List,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

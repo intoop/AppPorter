@@ -37,6 +37,10 @@ impl Kind for Dir {
                 };
 
                 entries.push(Entry {
+                    size: file_type
+                        .is_file()
+                        .then(|| entry.metadata().ok().map(|metadata| metadata.len()))
+                        .flatten(),
                     kind,
                     path: RelPath::new(segments)?,
                 });

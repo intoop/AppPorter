@@ -11,20 +11,31 @@ use std::{
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ResPath {
+pub struct ResPath {
     root: PathRoot,
     rel: RelPath,
 }
 
 impl ResPath {
-    pub(crate) fn new(root: PathRoot, rel: RelPath) -> Self {
+    #[must_use]
+    pub fn new(root: PathRoot, rel: RelPath) -> Self {
         Self { root, rel }
     }
 
-    pub(crate) fn resolve(&self) -> Result<PathBuf> {
+    pub fn resolve(&self) -> Result<PathBuf> {
         let mut path = self.root.resolve()?;
         path.extend(&self.rel.0);
         Ok(path)
+    }
+
+    #[must_use]
+    pub fn join(&self, rel: &RelPath) -> Self {
+        let mut segments = self.rel.0.clone();
+        segments.extend_from_slice(&rel.0);
+        Self {
+            root: self.root.clone(),
+            rel: RelPath(segments),
+        }
     }
 }
 
@@ -35,9 +46,10 @@ impl Display for ResPath {
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub(crate) enum PathRoot {
+pub enum PathRoot {
+    Custom(PathBuf),
     Home,
     Config,
     LocalData,
@@ -52,8 +64,9 @@ pub(crate) enum PathRoot {
 }
 
 impl PathRoot {
-    pub(crate) fn resolve(self) -> Result<PathBuf> {
+    pub fn resolve(&self) -> Result<PathBuf> {
         match self {
+            Self::Custom(path) => Some(path.clone()),
             Self::Home => get_known_folder_path(KnownFolder::Profile),
             Self::Config | Self::RoamingData => get_known_folder_path(KnownFolder::RoamingAppData),
             Self::LocalData | Self::Cache => get_known_folder_path(KnownFolder::LocalAppData),
@@ -81,10 +94,10 @@ impl PathRoot {
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
-pub(crate) struct RelPath(Vec<String>);
+pub struct RelPath(Vec<String>);
 
 impl RelPath {
-    pub(crate) fn new<S: AsRef<str>>(segments: impl IntoIterator<Item = S>) -> Result<Self> {
+    pub fn new<S: AsRef<str>>(segments: impl IntoIterator<Item = S>) -> Result<Self> {
         segments
             .into_iter()
             .map(|segment| {
@@ -117,7 +130,8 @@ impl RelPath {
             .map(Self)
     }
 
-    pub(crate) fn segments(&self) -> &[String] {
+    #[must_use]
+    pub fn segments(&self) -> &[String] {
         &self.0
     }
 }

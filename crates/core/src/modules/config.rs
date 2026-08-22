@@ -62,7 +62,7 @@ pub(crate) enum FieldType {
         default: Option<Scope>,
     },
     Path {
-        default: Option<PathBuf>,
+        default: Option<ResPath>,
     },
 }
 
@@ -84,7 +84,7 @@ pub enum ConfigValue {
     ChildPath(RelPath),
     ExecutableType(ExecutableType),
     Scope(Scope),
-    Path(PathBuf),
+    Path(ResPath),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

@@ -2,7 +2,7 @@ use crate::{
     prelude::*,
     resource::{
         ExistingStates, ExpectedStates, Kind,
-        windows::fs::{ResPath, file::File},
+        windows::fs::{RelPath, ResPath, file::Content},
     },
     task::{Task, windows::fs},
 };
@@ -10,8 +10,25 @@ use crate::{
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Dir {
-    path: ResPath,
-    tracked: Vec<File>,
+    pub(crate) path: ResPath,
+    pub(crate) tracked: Vec<Entry>,
+    pub(crate) content: Option<Content>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Entry {
+    pub(crate) kind: EntryKind,
+    pub(crate) path: RelPath,
+    pub(crate) size: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum EntryKind {
+    File,
+    Dir,
+    Symlink { target: String },
 }
 
 #[async_trait]
@@ -25,6 +42,20 @@ impl Kind for Dir {
             return Ok(ExistingStates::Broken);
         }
 
+        for entry in self.tracked {
+            let entry_path = entry
+                .path
+                .segments()
+                .iter()
+                .fold(path.clone(), |base, segment| base.join(segment));
+            let Ok(metadata) = tokio::fs::metadata(&entry_path).await else {
+                return Ok(ExistingStates::Modified);
+            };
+            if entry.size.is_some_and(|size| metadata.len() != size) {
+                return Ok(ExistingStates::Modified);
+            }
+        }
+
         Ok(ExistingStates::Exact)
     }
 
@@ -35,7 +66,14 @@ impl Kind for Dir {
     ) -> Result<Option<Task>> {
         let path = self.path.resolve()?;
 
-        let create = Task::FsDirCreate(fs::dir::Create { path: path.clone() });
+        let produce = if self.content.is_some() {
+            Task::FsDirProduce(fs::dir::Produce {
+                content: self.content,
+                path: path.clone(),
+            })
+        } else {
+            Task::FsDirCreate(fs::dir::Create { path: path.clone() })
+        };
         let delete = Task::FsDirDelete(fs::dir::Delete { path });
 
         match existing_states {
@@ -45,17 +83,17 @@ impl Kind for Dir {
             },
             ExistingStates::Modified => match expected_states {
                 ExpectedStates::Deleted => Ok(Some(delete)),
-                ExpectedStates::Exact => Ok(Some(create)),
+                ExpectedStates::Exact => Ok(Some(produce)),
                 _ => Ok(None),
             },
             ExistingStates::Broken => match expected_states {
                 ExpectedStates::Exist => Ok(None),
                 ExpectedStates::Deleted => Ok(Some(delete)),
-                _ => Ok(Some(create)),
+                _ => Ok(Some(produce)),
             },
             ExistingStates::Missing => match expected_states {
                 ExpectedStates::Deleted => Ok(None),
-                _ => Ok(Some(create)),
+                _ => Ok(Some(produce)),
             },
         }
     }

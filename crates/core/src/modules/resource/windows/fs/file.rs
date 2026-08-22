@@ -11,9 +11,9 @@ use sha2::{Digest as _, Sha256};
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct File {
-    path: ResPath,
-    tracked: Tracked,
-    content: Option<Content>,
+    pub(crate) path: ResPath,
+    pub(crate) tracked: Tracked,
+    pub(crate) content: Option<Content>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
