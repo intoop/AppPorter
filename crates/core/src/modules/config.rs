@@ -87,22 +87,22 @@ pub enum ConfigValue {
     Path(ResPath),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct ConfigPagePayload {
-    pub id: Uuid,
-    pub config: Config,
-}
-
 #[derive(Debug)]
-pub struct ConfigPageRequest {
-    pub payload: ConfigPagePayload,
-    pub response: oneshot::Sender<Vec<ConfigValue>>,
+pub struct ConfigRequest {
+    pub(crate) payload: ConfigPayload,
+    pub(crate) response: oneshot::Sender<ConfigValuePayload>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub struct ConfigValuePayload {
-    pub id: Uuid,
-    pub config_values: Vec<ConfigValue>,
+pub(crate) struct ConfigPayload {
+    pub(crate) id: Uuid,
+    pub(crate) config: Config,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ConfigValuePayload {
+    pub(crate) id: Uuid,
+    pub(crate) config_values: Vec<ConfigValue>,
 }
