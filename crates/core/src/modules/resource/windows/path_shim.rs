@@ -1,4 +1,5 @@
 use crate::{
+    instance::ExecutableType,
     prelude::*,
     resource::{ExistingStates, ExpectedStates, Kind, windows::fs::ResPath},
     task::{Task, windows::path_shim},
@@ -7,10 +8,10 @@ use crate::{
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PathShim {
-    scope: Scope,
-    is_gui: bool,
-    name: String,
-    path: ResPath,
+    pub(crate) scope: Scope,
+    pub(crate) executable_type: ExecutableType,
+    pub(crate) name: String,
+    pub(crate) path: ResPath,
 }
 
 #[async_trait]
@@ -58,7 +59,7 @@ impl Kind for PathShim {
             main_library_path: main_library_path.clone(),
             name: self.name.clone(),
             target_path: self.path.resolve()?,
-            is_gui: self.is_gui,
+            executable_type: self.executable_type,
         });
         let delete = Task::PathShimDelete(path_shim::Delete {
             scope: self.scope,

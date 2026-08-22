@@ -11,7 +11,7 @@ use crate::{
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Dir {
     pub(crate) path: ResPath,
-    pub(crate) tracked: Vec<Entry>,
+    pub(crate) entries: Vec<Entry>,
     pub(crate) content: Option<Content>,
 }
 
@@ -42,7 +42,7 @@ impl Kind for Dir {
             return Ok(ExistingStates::Broken);
         }
 
-        for entry in self.tracked {
+        for entry in self.entries {
             let entry_path = entry
                 .path
                 .segments()

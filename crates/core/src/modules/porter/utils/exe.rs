@@ -87,7 +87,7 @@ pub(crate) fn get_details(mut source: impl std::io::Read, path: &RelPath) -> Res
     let executable_type = match subsystem {
         IMAGE_SUBSYSTEM_WINDOWS_GUI => ExecutableType::Gui,
         IMAGE_SUBSYSTEM_WINDOWS_CUI => ExecutableType::Cli,
-        _ => ExecutableType::default(),
+        _ => Error::InvalidExeSubsystem.log()?,
     };
 
     let resources = pe.resources().ok();

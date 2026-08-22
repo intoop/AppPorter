@@ -8,7 +8,10 @@ use crate::{
     resource::{
         Ownership, Resource,
         implementations::List,
-        windows::fs::{RelPath, dir::Dir, file::Content},
+        windows::{
+            fs::{self, dir, file},
+            reg::{self, key, value},
+        },
     },
 };
 use appporter_shared::config_file::ConfigFile as _;
@@ -63,7 +66,8 @@ impl Porter for PortableApp {
         };
 
         let exe_details = exe::get_details(vfs.open(&exe_path)?, &exe_path)?;
-        let install_path = install_path.join(&RelPath::new([&exe_details.name])?);
+        let install_path = install_path.join(&fs::RelPath::new([&exe_details.name])?);
+        let exe_path = install_path.join(&exe_path);
 
         config! {
             "details" {
@@ -82,17 +86,91 @@ impl Porter for PortableApp {
             },
         };
 
-        let resources = vec![Resource {
+        let mut resources = Vec::new();
+
+        resources.push(Resource {
             ownership: Ownership::Full,
-            kind: List::FsDir(Dir {
-                path: install_path,
-                tracked: vfs.list()?,
-                content: Some(Content {
+            kind: List::FsDir(dir::Dir {
+                path: install_path.clone(),
+                entries: vfs.list()?,
+                content: Some(file::Content {
                     source_path: fs.path.clone(),
-                    rel_path: RelPath::default(),
+                    rel_path: fs::RelPath::default(),
                 }),
             }),
-        }];
+        });
+
+        if desktop_shortcut {
+            resources.push(Resource {
+                ownership: Ownership::Full,
+                kind: List::FsLink(fs::link::Link {
+                    r#type: fs::link::Type::Shortcut,
+                    path: exe_path.clone(),
+                    target: fs::ResPath::new(fs::PathRoot::Desktop, fs::RelPath::default()),
+                }),
+            });
+        }
+
+        if start_menu_shortcut {
+            resources.push(Resource {
+                ownership: Ownership::Full,
+                kind: List::FsLink(fs::link::Link {
+                    r#type: fs::link::Type::Shortcut,
+                    path: exe_path.clone(),
+                    target: fs::ResPath::new(
+                        fs::PathRoot::StartMenu { scope },
+                        fs::RelPath::new(["AppPorter", instance_id])?,
+                    ),
+                }),
+            });
+        }
+
+        if registry_key {
+            resources.push(Resource {
+                ownership: Ownership::Full,
+                kind: List::RegKey(key::Key {
+                    path: reg::ResPath::new(reg::PathRoot::Arp { scope }, reg::RelPath::default()),
+                    entries: vec![
+                        key::Entry {
+                            name: Some(String::from("DisplayIcon")),
+                            r#type: value::Type::Sz(exe_path.to_string()),
+                        },
+                        key::Entry {
+                            name: Some(String::from("DisplayName")),
+                            r#type: value::Type::Sz(name.clone()),
+                        },
+                        key::Entry {
+                            name: Some(String::from("InstallLocation")),
+                            r#type: value::Type::Sz(install_path.to_string()),
+                        },
+                        key::Entry {
+                            name: Some(String::from("NoModify")),
+                            r#type: value::Type::Dword(0),
+                        },
+                        key::Entry {
+                            name: Some(String::from("NoRemove")),
+                            r#type: value::Type::Dword(0),
+                        },
+                        key::Entry {
+                            name: Some(String::from("NoRepair")),
+                            r#type: value::Type::Dword(0),
+                        },
+                    ],
+                }),
+            });
+        }
+
+        if path_entries {
+            resources.push(Resource {
+                ownership: Ownership::Full,
+                kind: List::PathShim(crate::resource::windows::path_shim::PathShim {
+                    scope,
+                    executable_type,
+                    name,
+                    path: exe_path,
+                }),
+            });
+        }
 
         todo!()
     }

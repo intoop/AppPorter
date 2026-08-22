@@ -19,6 +19,7 @@ pub enum Error {
     FileExtensionUnavailable,
     UnsupportedIconFormat,
     GetKnownFolderPathFailed,
+    InvalidExeSubsystem,
 }
 
 impl_error_code!(Error);

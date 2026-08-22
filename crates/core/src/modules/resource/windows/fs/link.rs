@@ -7,9 +7,9 @@ use crate::{
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Link {
-    r#type: Type,
-    path: ResPath,
-    target: ResPath,
+    pub(crate) r#type: Type,
+    pub(crate) path: ResPath,
+    pub(crate) target: ResPath,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

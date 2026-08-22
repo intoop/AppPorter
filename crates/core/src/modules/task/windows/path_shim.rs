@@ -1,4 +1,5 @@
 use crate::{
+    instance::ExecutableType,
     prelude::*,
     task::{Handle, HandleKind, Kind, Task},
     transaction::progress::TaskProgressWeight,
@@ -15,7 +16,7 @@ pub(crate) struct Add {
     pub(crate) main_library_path: PathBuf,
     pub(crate) name: String,
     pub(crate) target_path: PathBuf,
-    pub(crate) is_gui: bool,
+    pub(crate) executable_type: ExecutableType,
 }
 #[async_trait]
 impl Kind for Add {
@@ -44,7 +45,7 @@ impl Kind for Add {
                 main_library_path: self.main_library_path,
                 name: self.name,
                 target_path: PathBuf::from(target_path_str),
-                is_gui: false,
+                executable_type: ExecutableType::Cli,
             })))
         } else {
             Ok(Some(Task::PathShimDelete(Delete {
@@ -95,10 +96,9 @@ impl Kind for Add {
             })
         };
 
-        let shim_bytes = if self.is_gui {
-            SHIM_GUI_BIN
-        } else {
-            SHIM_CLI_BIN
+        let shim_bytes = match self.executable_type {
+            ExecutableType::Gui => SHIM_GUI_BIN,
+            ExecutableType::Cli => SHIM_CLI_BIN,
         };
 
         let path_shim_config_path = path_shim_path.join("config");
@@ -187,7 +187,7 @@ impl Kind for Delete {
                 main_library_path: self.main_library_path,
                 name: self.name,
                 target_path: PathBuf::from(target_path_str),
-                is_gui: false,
+                executable_type: ExecutableType::Cli,
             })))
         } else {
             Ok(None)

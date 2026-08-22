@@ -76,10 +76,9 @@ pub(crate) enum EntryPointTarget {
     Url { url: String },
 }
 
-#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum ExecutableType {
-    #[default]
     Gui,
     Cli,
 }

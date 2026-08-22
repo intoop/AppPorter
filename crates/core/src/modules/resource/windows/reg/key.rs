@@ -2,7 +2,7 @@ use crate::{
     prelude::*,
     resource::{
         ExistingStates, ExpectedStates, Kind,
-        windows::reg::{ResPath, value::Value},
+        windows::reg::{ResPath, value::Type},
     },
     task::{Task, windows::reg},
 };
@@ -10,32 +10,31 @@ use crate::{
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Key {
-    path: ResPath,
-    tracked: Vec<Value>,
+    pub(crate) path: ResPath,
+    pub(crate) entries: Vec<Entry>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Entry {
+    pub(crate) name: Option<String>,
+    pub(crate) r#type: Type,
 }
 
 #[async_trait]
 impl Kind for Key {
     async fn detect(self) -> Result<ExistingStates> {
-        if self.path.open().is_none() {
+        let Some(key) = self.path.open() else {
             return Ok(ExistingStates::Missing);
-        }
+        };
 
-        let mut modified = false;
-        for value in self.tracked {
-            match value.detect().await? {
-                ExistingStates::Exact => {}
-                ExistingStates::Broken | ExistingStates::Missing | ExistingStates::Modified => {
-                    modified = true;
-                }
+        for entry in self.entries {
+            if reg::value::get(&key, &entry.name.unwrap_or_default()) != Some(entry.r#type) {
+                return Ok(ExistingStates::Modified);
             }
         }
 
-        Ok(if modified {
-            ExistingStates::Modified
-        } else {
-            ExistingStates::Exact
-        })
+        Ok(ExistingStates::Exact)
     }
 
     async fn to_expected(
@@ -49,9 +48,9 @@ impl Kind for Key {
             scope,
             path: path.clone(),
             values: self
-                .tracked
+                .entries
                 .into_iter()
-                .map(|value| (value.name.unwrap_or_default(), value.r#type))
+                .map(|entry| (entry.name.unwrap_or_default(), entry.r#type))
                 .collect(),
         });
         let delete = Task::RegKeyDelete(reg::key::Delete { scope, path });

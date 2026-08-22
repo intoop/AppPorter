@@ -3,7 +3,7 @@ use crate::{
     resource::{ExistingStates, ExpectedStates, Kind, windows::reg::ResPath},
     task::{Task, windows::reg},
 };
-use sha2::{Digest as _, Sha256};
+use std::mem::discriminant;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -11,10 +11,9 @@ pub(crate) struct Value {
     pub(crate) path: ResPath,
     pub(crate) r#type: Type,
     pub(crate) name: Option<String>,
-    pub(crate) tracked: Tracked,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Type {
     Sz(String),
@@ -25,43 +24,25 @@ pub(crate) enum Type {
     Binary(Vec<u8>),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum Tracked {
-    Hash(String),
-}
-
 #[async_trait]
 impl Kind for Value {
     async fn detect(self) -> Result<ExistingStates> {
-        let Some(key) = self.path.open() else {
+        let name = self.name.unwrap_or_default();
+        let Some(existing) = self
+            .path
+            .open()
+            .and_then(|key| reg::value::get(&key, &name))
+        else {
             return Ok(ExistingStates::Missing);
         };
-        let Ok(value) = key.get_value(self.name.unwrap_or_default()) else {
-            return Ok(ExistingStates::Missing);
-        };
-        if value.ty()
-            != match self.r#type {
-                Type::Sz(_) => windows_registry::Type::String,
-                Type::ExpandSz(_) => windows_registry::Type::ExpandString,
-                Type::MultiSz(_) => windows_registry::Type::MultiString,
-                Type::Dword(_) => windows_registry::Type::U32,
-                Type::Qword(_) => windows_registry::Type::U64,
-                Type::Binary(_) => windows_registry::Type::Bytes,
-            }
-        {
-            return Ok(ExistingStates::Broken);
-        }
 
-        match self.tracked {
-            Tracked::Hash(hash) => {
-                if hex::encode(Sha256::digest(&value)) == hash {
-                    Ok(ExistingStates::Exact)
-                } else {
-                    Ok(ExistingStates::Modified)
-                }
-            }
-        }
+        Ok(if existing == self.r#type {
+            ExistingStates::Exact
+        } else if discriminant(&existing) == discriminant(&self.r#type) {
+            ExistingStates::Modified
+        } else {
+            ExistingStates::Broken
+        })
     }
 
     async fn to_expected(
