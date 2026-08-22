@@ -1,8 +1,7 @@
 use crate::prelude::*;
 use url::Url;
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct Input {
     pub(crate) raw: String,
     pub(crate) normalized: String,
@@ -12,8 +11,7 @@ pub struct Input {
     pub(crate) name: Option<NameInput>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize)]
 pub(crate) struct FsInput {
     pub(crate) path: PathBuf,
     pub(crate) file_name: String,
@@ -28,8 +26,7 @@ pub(crate) struct FsInput {
     pub(crate) entries: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize)]
 pub(crate) struct UrlInput {
     pub(crate) url: String,
     pub(crate) scheme: String,
@@ -47,8 +44,7 @@ pub(crate) struct UrlInput {
     pub(crate) downloadable: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize)]
 pub(crate) struct NameInput {
     pub(crate) name: String,
     pub(crate) version: String,

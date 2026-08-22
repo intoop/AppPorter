@@ -8,6 +8,7 @@ use crate::{
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "FsDirCreate")]
 pub(crate) struct Create {
     pub(crate) path: PathBuf,
 }
@@ -50,6 +51,7 @@ impl HandleKind for CreateHandle {
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "FsDirProduce")]
 pub(crate) struct Produce {
     pub(crate) content: Option<Content>,
     pub(crate) path: PathBuf,
@@ -123,6 +125,7 @@ impl HandleKind for ProduceHandle {
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "FsDirCopy")]
 pub(crate) struct Copy {
     pub(crate) from: PathBuf,
     pub(crate) to: PathBuf,
@@ -217,6 +220,7 @@ impl HandleKind for CopyHandle {
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "FsDirMove")]
 pub(crate) struct Move {
     pub(crate) from: PathBuf,
     pub(crate) to: PathBuf,
@@ -336,6 +340,7 @@ impl HandleKind for MoveHandle {
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "FsDirDelete")]
 pub(crate) struct Delete {
     pub(crate) path: PathBuf,
 }

@@ -8,6 +8,7 @@ use windows_registry::Key;
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "RegValueSet")]
 pub(crate) struct Set {
     pub(crate) scope: Scope,
     pub(crate) path: String,
@@ -62,6 +63,7 @@ impl HandleKind for SetHandle {
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "RegValueRemove")]
 pub(crate) struct Remove {
     pub(crate) scope: Scope,
     pub(crate) path: String,

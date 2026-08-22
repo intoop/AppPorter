@@ -9,6 +9,7 @@ use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "FsFileCopy")]
 pub(crate) struct Copy {
     pub(crate) from: PathBuf,
     pub(crate) to: PathBuf,
@@ -102,6 +103,7 @@ impl HandleKind for CopyHandle {
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "FsFileProduce")]
 pub(crate) struct Produce {
     pub(crate) content: Option<Content>,
     pub(crate) path: PathBuf,
@@ -173,6 +175,7 @@ impl HandleKind for ProduceHandle {
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+#[serde(rename = "FsFileDelete")]
 pub(crate) struct Delete {
     pub(crate) path: PathBuf,
 }
