@@ -249,9 +249,7 @@ impl Field {
     }
 
     fn argument(&self, name: &str) -> Option<&Argument> {
-        self.arguments
-            .iter()
-            .find(|argument| argument.name == name)
+        self.arguments.iter().find(|argument| argument.name == name)
     }
 
     fn list(&self, name: &str) -> TokenStream2 {

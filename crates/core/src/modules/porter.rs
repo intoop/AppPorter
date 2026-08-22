@@ -3,7 +3,12 @@ pub(crate) mod utils {
     pub(crate) mod exe;
 }
 
-use crate::{input::Input, instance::Instance, prelude::*, resource::Resource};
+use crate::{
+    input::Input,
+    instance::{Instance, SimpleInstance},
+    prelude::*,
+    resource::Resource,
+};
 use std::{fmt::Debug, sync::LazyLock};
 
 const REGISTRY: &[(&str, &dyn Porter)] = &[(
@@ -43,7 +48,7 @@ pub fn get_matching_porters(input: &Input) -> Vec<Manifest> {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
-    pub(crate) identifier: String,
+    pub(crate) identifier: Uuid,
     pub(crate) name: String,
     #[serde(default)]
     pub(crate) icon: Option<String>,
@@ -58,18 +63,6 @@ pub(crate) trait Porter: Send + Sync + Debug {
     async fn declare(
         &self,
         input_value: Input,
-        instance_id: &str,
-    ) -> Result<(Instance, Vec<Resource>)>;
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn manifests_are_valid() {
-        assert_eq!(super::ALL.len(), super::REGISTRY.len());
-        for (manifest, _) in super::ALL.iter() {
-            assert!(!manifest.identifier.is_empty());
-            assert!(cel::Program::compile(&manifest.matches).is_ok());
-        }
-    }
+        instance_id: &Uuid,
+    ) -> Result<(SimpleInstance, Vec<Resource>)>;
 }

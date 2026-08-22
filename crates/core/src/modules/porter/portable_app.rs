@@ -1,7 +1,7 @@
 use crate::{
     config::config,
     input::Input,
-    instance::{EntryPointTarget, Instance},
+    instance::{EntryPoint, EntryPointTarget, Instance, SimpleInstance},
     porter::{Porter, utils::exe},
     prelude::*,
     provider::vfs::{Enum as _, Vfs},
@@ -25,8 +25,8 @@ impl Porter for PortableApp {
     async fn declare(
         &self,
         input_value: Input,
-        instance_id: &str,
-    ) -> Result<(Instance, Vec<Resource>)> {
+        instance_id: &Uuid,
+    ) -> Result<(SimpleInstance, Vec<Resource>)> {
         let Some(fs) = &input_value.fs else {
             return Err(Error::UnsupportedInputValue);
         };
@@ -119,7 +119,7 @@ impl Porter for PortableApp {
                     path: exe_path.clone(),
                     target: fs::ResPath::new(
                         fs::PathRoot::StartMenu { scope },
-                        fs::RelPath::new(["AppPorter", instance_id])?,
+                        fs::RelPath::new(["AppPorter", &instance_id.to_string()])?,
                     ),
                 }),
             });
@@ -166,12 +166,39 @@ impl Porter for PortableApp {
                 kind: List::PathShim(crate::resource::windows::path_shim::PathShim {
                     scope,
                     executable_type,
-                    name,
-                    path: exe_path,
+                    name: name.clone(),
+                    path: exe_path.clone(),
                 }),
             });
         }
 
-        todo!()
+        Ok((
+            SimpleInstance {
+                id: *instance_id,
+                name: name.clone(),
+                icon: None,
+                author: if author.is_empty() {
+                    None
+                } else {
+                    Some(author)
+                },
+                version: if version.is_empty() {
+                    None
+                } else {
+                    Some(version)
+                },
+                entry_points: vec![EntryPoint {
+                    name,
+                    target: EntryPointTarget::Command {
+                        command: exe_path.to_string(),
+                        arguments: Vec::new(),
+                        executable_type,
+                        working_directory: None,
+                    },
+                    is_primary: true,
+                }],
+            },
+            resources,
+        ))
     }
 }
