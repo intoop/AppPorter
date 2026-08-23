@@ -23,6 +23,7 @@
         bzip2 = "0.6"
         cel = "0.14"
         chrono = "0.4"
+        eframe = "0.36"
         flate2 = "1"
         fs_extra = "1"
         futures-util = "0.3"

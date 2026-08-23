@@ -8,6 +8,9 @@ setup:
     cargo binstall just
     cargo binstall just-lsp
 
+run:
+    cargo run
+
 check *args:
     cargo clippy --locked {{ args }}
 
@@ -21,7 +24,7 @@ fmt-derives:
 update:
     rustup toolchain update
     cargo upgrade --incompatible
-    just check-rust
+    just check
 
 build-windows-path-shim:
     cargo +nightly build --manifest-path crates/windows_path_shim/Cargo.toml --release
