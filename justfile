@@ -24,4 +24,4 @@ update:
     just check-rust
 
 build-windows-path-shim:
-    cargo +nightly build --manifest-path tools/windows_path_shim/Cargo.toml --release
+    cargo +nightly build --manifest-path crates/windows_path_shim/Cargo.toml --release

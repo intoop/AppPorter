@@ -3,7 +3,7 @@ updates:
     - package-ecosystem: "cargo"
       directories:
           - "/"
-          - "/tools/windows_path_shim"
+          - "/crates/windows_path_shim"
       schedule:
           interval: "weekly"
       groups:
