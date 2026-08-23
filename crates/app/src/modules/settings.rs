@@ -1,8 +1,7 @@
 use crate::prelude::*;
 use appporter_shared::config_file::ConfigFile;
 
-#[derive(Debug, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Settings {
     pub first_run: bool,
     pub language: LanguageType,
@@ -54,8 +53,7 @@ impl Settings {
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub enum LanguageType {
     En,
     ZhHans,
@@ -68,8 +66,7 @@ pub enum LanguageType {
     Ru,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub enum ThemeType {
     System,
     Light,

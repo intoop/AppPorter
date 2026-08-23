@@ -43,6 +43,6 @@ jobs:
                   tool: cargo-deny
 
             - run: cargo deny check
-            - run: cargo +stable sort-derives --check --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
+            - run: cargo +stable sort-derives --check --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize"
             - run: cargo +nightly fmt --check
             - run: cargo +stable clippy --all-targets --locked

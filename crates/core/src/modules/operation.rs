@@ -10,8 +10,7 @@ use crate::{
 };
 use tokio::sync::watch;
 
-#[derive(Debug, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug)]
 pub struct Operation {
     pub(crate) simple_instance: SimpleInstanceType,
     pub(crate) porter: porter::Manifest,
@@ -19,8 +18,7 @@ pub struct Operation {
     pub(crate) tasks: Vec<Task>,
 }
 
-#[derive(Debug, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug)]
 pub enum SimpleInstanceType {
     Install(SimpleInstance),
     Uninstall,

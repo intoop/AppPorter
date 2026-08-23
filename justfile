@@ -16,7 +16,7 @@ fmt:
     cargo +nightly fmt
 
 fmt-derives:
-    cargo sort-derives --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
+    cargo sort-derives --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize"
 
 update:
     rustup toolchain update

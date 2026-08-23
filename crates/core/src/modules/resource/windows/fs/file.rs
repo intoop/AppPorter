@@ -8,23 +8,20 @@ use crate::{
 };
 use sha2::{Digest as _, Sha256};
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct File {
     pub(crate) path: ResPath,
     pub(crate) tracked: Tracked,
     pub(crate) content: Option<Content>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct Content {
     pub(crate) source_path: PathBuf,
     pub(crate) rel_path: RelPath,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) enum Tracked {
     Hash(String),
 }

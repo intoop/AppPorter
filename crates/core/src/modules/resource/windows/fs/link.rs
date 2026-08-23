@@ -4,16 +4,14 @@ use crate::{
     task::{Task, windows::fs},
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct Link {
     pub(crate) r#type: Type,
     pub(crate) path: ResPath,
     pub(crate) target: ResPath,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) enum Type {
     Shortcut,
     SymlinkFile,

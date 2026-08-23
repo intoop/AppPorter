@@ -9,8 +9,7 @@ use pelite::{
 };
 use std::{io::Read as _, mem::offset_of};
 
-#[derive(Debug, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug)]
 pub(crate) struct Details {
     pub name: String,
     pub version: String,

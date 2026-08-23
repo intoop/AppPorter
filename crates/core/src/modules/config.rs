@@ -12,26 +12,22 @@ pub(crate) async fn request(config: Config) -> Result<Vec<ConfigValue>> {
     todo!()
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 pub(crate) struct Config(pub(crate) Vec<Section>);
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 pub(crate) struct Section {
     pub(crate) id: Option<String>,
     pub(crate) fields: Vec<Field>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 pub(crate) struct Field {
     pub(crate) id: String,
     pub(crate) r#type: FieldType,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 pub(crate) enum FieldType {
     String {
         default: Option<String>,
@@ -66,15 +62,13 @@ pub(crate) enum FieldType {
     },
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy)]
 pub(crate) enum SelectType {
     Single,
     Multiple,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 pub enum ConfigValue {
     String(String),
     Number(i32),
@@ -93,15 +87,13 @@ pub struct ConfigRequest {
     pub(crate) response: oneshot::Sender<ConfigValuePayload>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 pub(crate) struct ConfigPayload {
     pub(crate) id: Uuid,
     pub(crate) config: Config,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 pub(crate) struct ConfigValuePayload {
     pub(crate) id: Uuid,
     pub(crate) config_values: Vec<ConfigValue>,

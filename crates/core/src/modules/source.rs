@@ -10,8 +10,7 @@ pub(crate) static ALL: LazyLock<Vec<(Manifest, &'static dyn Source)>> = LazyLock
         .collect()
 });
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Manifest {
     pub(crate) identifier: Uuid,
     pub(crate) name: String,

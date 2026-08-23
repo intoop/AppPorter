@@ -5,9 +5,7 @@ use crate::{
     transaction::progress::TaskProgressWeight,
 };
 
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[serde(rename = "FsLinkCreate")]
+#[derive(Debug, Clone)]
 pub(crate) struct Create {
     pub(crate) r#type: Type,
     pub(crate) path: PathBuf,
@@ -88,9 +86,7 @@ impl HandleKind for CreateHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[serde(rename = "FsLinkDelete")]
+#[derive(Debug, Clone)]
 pub(crate) struct Delete {
     pub(crate) path: PathBuf,
 }

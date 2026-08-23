@@ -5,8 +5,7 @@ use crate::{
     task::{Task, windows::path_shim},
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct PathShim {
     pub(crate) scope: Scope,
     pub(crate) executable_type: ExecutableType,

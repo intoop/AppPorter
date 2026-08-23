@@ -53,16 +53,6 @@
         }
         sha1 = "0.11"
         sha2 = "0.11"
-        specta = {
-            version = "2.0.0-rc.25",
-            features = [
-                "derive",
-                "function",
-                "serde_json",
-                "uuid",
-            ]
-        }
-        specta-typescript = "0.0.12"
         strum = { version = "0.28", features = ["derive"] }
         syn = "3"
         tar = "0.4"

@@ -4,8 +4,7 @@ use crate::{
 };
 use appporter_shared::config_file::ConfigFile;
 
-#[derive(Debug, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Preferences {
     pub(crate) install_preferences: InstallPreferences,
 }
@@ -62,8 +61,7 @@ impl Default for Preferences {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Serialize, Deserialize)]
 pub(crate) struct InstallPreferences {
     #[cfg(windows)]
     pub(crate) scope: Scope,
@@ -74,8 +72,7 @@ pub(crate) struct InstallPreferences {
 }
 
 #[cfg(windows)]
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct InstallOptions {
     pub(crate) install_path: ResPath,
     pub(crate) desktop_shortcut: bool,

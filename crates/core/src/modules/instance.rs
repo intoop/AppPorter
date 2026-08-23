@@ -1,7 +1,6 @@
 use crate::{prelude::*, resource::Resource, task::Task};
 
-#[derive(Debug, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Instance {
     pub(crate) id: Uuid,
 
@@ -52,37 +51,33 @@ impl Instance {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Serialize, Deserialize)]
 pub(crate) struct EntryPoint {
     pub(crate) name: String,
     pub(crate) target: EntryPointTarget,
     pub(crate) is_primary: bool,
 }
 
-#[derive(Debug, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase", tag = "kind")]
+#[derive(Debug, Serialize, Deserialize)]
 pub(crate) enum EntryPointTarget {
-    #[serde(rename_all = "camelCase")]
     Command {
         command: String,
         arguments: Vec<String>,
         working_directory: Option<PathBuf>,
         executable_type: ExecutableType,
     },
-    #[serde(rename_all = "camelCase")]
-    Url { url: String },
+    Url {
+        url: String,
+    },
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub enum ExecutableType {
     Gui,
     Cli,
 }
 
-#[derive(Debug, Default, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Default)]
 pub struct SimpleInstance {
     pub(crate) id: Uuid,
     pub(crate) name: String,

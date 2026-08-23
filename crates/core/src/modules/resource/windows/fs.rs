@@ -9,8 +9,7 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ResPath {
     root: PathRoot,
     rel: RelPath,
@@ -46,8 +45,7 @@ impl Display for ResPath {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum PathRoot {
     Custom(PathBuf),
     Home,
@@ -93,7 +91,7 @@ impl PathRoot {
     }
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct RelPath(Vec<String>);
 
 impl RelPath {

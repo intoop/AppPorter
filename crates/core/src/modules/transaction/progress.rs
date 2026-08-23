@@ -264,19 +264,16 @@ pub(crate) type TotalProgress = Status<f64>;
 pub(crate) type StageProgress = Status<Stage<f64>>;
 pub(crate) type TaskProgress = Status<Stage<IndexProgress>>;
 
-#[derive(Debug, Clone, Copy, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy)]
 pub struct IndexProgress {
     pub(crate) index: usize,
     pub(crate) progress: f64,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy)]
 pub(crate) struct ProgressState(Status<StageUnitProgress>);
 
-#[derive(Debug, Clone, Copy, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy)]
 pub(crate) struct StageUnitProgress {
     pub(crate) stage: Stage<UnitProgress>,
 
@@ -285,15 +282,13 @@ pub(crate) struct StageUnitProgress {
     pub(crate) execute: f64,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy)]
 pub(crate) struct UnitProgress {
     pub(crate) current: f64,
     pub(crate) index: usize,
 }
 
-#[derive(Debug, Clone, Copy, Default, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy, Default)]
 pub enum Status<T> {
     #[default]
     Uninitialized,
@@ -301,16 +296,14 @@ pub enum Status<T> {
     RollingBack(T),
 }
 
-#[derive(Debug, Clone, Copy, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy)]
 pub enum Stage<T> {
     GettingRollbackTask(T),
     Preparing(T),
     Executing(T),
 }
 
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 pub(crate) struct TaskProgressWeight {
     pub(crate) get_rollback_task: f64,
     pub(crate) prepare: f64,

@@ -7,9 +7,7 @@ use crate::{
 };
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[serde(rename = "FsFileCopy")]
+#[derive(Debug, Clone)]
 pub(crate) struct Copy {
     pub(crate) from: PathBuf,
     pub(crate) to: PathBuf,
@@ -101,9 +99,7 @@ impl HandleKind for CopyHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[serde(rename = "FsFileProduce")]
+#[derive(Debug, Clone)]
 pub(crate) struct Produce {
     pub(crate) content: Option<Content>,
     pub(crate) path: PathBuf,
@@ -173,9 +169,7 @@ impl HandleKind for ProduceHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[serde(rename = "FsFileDelete")]
+#[derive(Debug, Clone)]
 pub(crate) struct Delete {
     pub(crate) path: PathBuf,
 }

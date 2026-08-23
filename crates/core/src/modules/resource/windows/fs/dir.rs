@@ -7,24 +7,21 @@ use crate::{
     task::{Task, windows::fs},
 };
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct Dir {
     pub(crate) path: ResPath,
     pub(crate) entries: Vec<Entry>,
     pub(crate) content: Option<Content>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct Entry {
     pub(crate) kind: EntryKind,
     pub(crate) path: RelPath,
     pub(crate) size: Option<u64>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) enum EntryKind {
     File,
     Dir,

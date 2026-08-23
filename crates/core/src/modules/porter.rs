@@ -45,8 +45,7 @@ pub fn get_matching_porters(input: &Input) -> Vec<Manifest> {
         .collect()
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Manifest {
     pub(crate) identifier: String,
     pub(crate) name: String,

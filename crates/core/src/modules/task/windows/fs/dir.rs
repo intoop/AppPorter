@@ -6,9 +6,7 @@ use crate::{
     transaction::progress::{self, TaskProgressWeight},
 };
 
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[serde(rename = "FsDirCreate")]
+#[derive(Debug, Clone)]
 pub(crate) struct Create {
     pub(crate) path: PathBuf,
 }
@@ -49,9 +47,7 @@ impl HandleKind for CreateHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[serde(rename = "FsDirProduce")]
+#[derive(Debug, Clone)]
 pub(crate) struct Produce {
     pub(crate) content: Option<Content>,
     pub(crate) path: PathBuf,
@@ -123,9 +119,7 @@ impl HandleKind for ProduceHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[serde(rename = "FsDirCopy")]
+#[derive(Debug, Clone)]
 pub(crate) struct Copy {
     pub(crate) from: PathBuf,
     pub(crate) to: PathBuf,
@@ -218,9 +212,7 @@ impl HandleKind for CopyHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[serde(rename = "FsDirMove")]
+#[derive(Debug, Clone)]
 pub(crate) struct Move {
     pub(crate) from: PathBuf,
     pub(crate) to: PathBuf,
@@ -338,9 +330,7 @@ impl HandleKind for MoveHandle {
     }
 }
 
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[serde(rename = "FsDirDelete")]
+#[derive(Debug, Clone)]
 pub(crate) struct Delete {
     pub(crate) path: PathBuf,
 }

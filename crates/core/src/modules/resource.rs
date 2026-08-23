@@ -21,23 +21,20 @@ pub(crate) trait Kind: Send + Sync + Debug {
     ) -> Result<Option<Task>>;
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct Resource {
     pub(crate) ownership: Ownership,
     pub(crate) kind: implementations::List,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) enum Ownership {
     Full,
     External,
     Dependency,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) enum ExistingStates {
     Exact,
     Modified,
@@ -45,8 +42,7 @@ pub(crate) enum ExistingStates {
     Missing,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) enum ExpectedStates {
     Exact,
     Functional,
@@ -54,8 +50,7 @@ pub(crate) enum ExpectedStates {
     Deleted,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub enum Scope {
     CurrentUser,
     AllUsers,
