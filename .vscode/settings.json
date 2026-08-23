@@ -1,22 +1,14 @@
 {
-    "eslint.validate": ["javascript", "typescript", "svelte"],
     "editor.formatOnSave": true,
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
     "[rust]": { "editor.defaultFormatter": "rust-lang.rust-analyzer" },
     "[toml]": { "editor.defaultFormatter": "tombi-toml.tombi" },
     "[just]": { "editor.defaultFormatter": "nefrob.vscode-just-syntax" },
     "files.exclude": {
-        "**/.svelte-kit": true,
-        "**/build": true,
-        "**/node_modules": true,
-        "**/src-tauri/gen": true,
         "**/target": true
     },
     "files.watcherExclude": {
-        "**/target/**": true,
-        "**/node_modules/**": true
+        "**/target/**": true
     },
-    "files.associations": { "*.css": "tailwindcss" },
     "rust-analyzer.check.command": "clippy",
     "rust-analyzer.rustfmt.extraArgs": ["+nightly"],
     "emeraldwalk.runonsave": {
@@ -29,6 +21,5 @@
     },
     "rust-analyzer.imports.granularity.group": "crate",
     "rust-analyzer.imports.granularity.enforce": true,
-    "rust-analyzer.imports.group.enable": false,
-    "svelte.enable-ts-plugin": true
+    "rust-analyzer.imports.group.enable": false
 }

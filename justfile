@@ -7,55 +7,21 @@ setup:
     cargo binstall cargo-sort-derives
     cargo binstall just
     cargo binstall just-lsp
-    cargo binstall tauri-cli
-    pnpm install --frozen-lockfile --ignore-scripts
 
-dev-tauri:
-    cargo tauri dev
-
-build-tauri:
-    cargo tauri build
-
-check:
-    just check-rust
-    just check-tauri
-
-check-rust *args:
+check *args:
     cargo clippy --locked {{ args }}
 
-check-tauri:
-    pnpm install --frozen-lockfile --ignore-scripts
-    pnpm --filter appporter check
-    pnpm --filter appporter knip
-    pnpm lint
-
 fmt:
-    just fmt-rust
-    just fmt-prettier
-
-fmt-rust:
     just fmt-rust-derives
     cargo +nightly fmt
 
-fmt-rust-derives:
+fmt-derives:
     cargo sort-derives --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
 
-fmt-prettier:
-    pnpm fmt
-
 update:
-    just update-cargo
-    just update-pnpm
-
-update-cargo:
     rustup toolchain update
     cargo upgrade --incompatible
     just check-rust
 
-update-pnpm:
-    pnpm self-update
-    pnpm update --recursive
-    just check-tauri
-
 build-windows-path-shim:
-    cargo +nightly build --manifest-path tools/windows-path-shim/Cargo.toml --release
+    cargo +nightly build --manifest-path tools/windows_path_shim/Cargo.toml --release

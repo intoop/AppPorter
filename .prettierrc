@@ -1,9 +1,0 @@
-{
-    "plugins": ["prettier-plugin-svelte", "prettier-plugin-tailwindcss"],
-    "overrides": [
-        {
-            "files": ["*.json"],
-            "options": { "trailingComma": "none" }
-        }
-    ]
-}

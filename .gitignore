@@ -18,8 +18,3 @@ CLAUDE.md
 AGENTS.md
 
 **/target/
-**/src-tauri/gen
-**/node_modules
-**/.svelte-kit
-**/build/
-components.d.ts

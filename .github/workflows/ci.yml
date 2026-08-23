@@ -24,76 +24,18 @@ jobs:
               with:
                   extra_args: --results=verified,unknown
 
-    changes:
-        runs-on: ubuntu-latest
-        outputs:
-            web: ${{ steps.filter.outputs.web }}
-            rust: ${{ steps.filter.outputs.rust }}
-            ci: ${{ steps.filter.outputs.ci }}
-        steps:
-            - uses: actions/checkout@v7
-            - uses: dorny/paths-filter@v4
-              id: filter
-              with:
-                  filters: |
-                      web:
-                          - 'tauri/src/**'
-                          - 'tauri/package.json'
-                          - 'package.json'
-                          - 'pnpm-lock.yaml'
-                          - 'pnpm-workspace.yaml'
-                      rust:
-                          - 'crates/**'
-                          - 'tauri/src-tauri/**'
-                          - 'Cargo.toml'
-                          - 'Cargo.lock'
-                          - 'clippy.toml'
-                      ci:
-                          - '.github/workflows/ci.yml'
-
-    web:
-        needs: changes
-        if: needs.changes.outputs.web == 'true' || needs.changes.outputs.ci == 'true'
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v7
-            - uses: actions/setup-node@v7
-              with:
-                  node-version: 26
-            - uses: pnpm/action-setup@v6
-              with:
-                  version: 11
-            - run: pnpm install --frozen-lockfile --ignore-scripts
-
-            - run: pnpm audit --audit-level high
-
-            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              run: pnpm prettier --check .
-            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              run: pnpm --filter appporter build
-            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              run: pnpm --filter appporter check
-            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              run: pnpm --filter appporter knip
-            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              run: pnpm lint
-
     rust:
-        needs: changes
-        if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.ci == 'true'
         runs-on: windows-latest
         steps:
             - uses: actions/checkout@v7
             - uses: dtolnay/rust-toolchain@stable
-            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              uses: dtolnay/rust-toolchain@nightly
+            - uses: dtolnay/rust-toolchain@nightly
               with:
                   components: rustfmt
             - uses: Swatinem/rust-cache@v2
               with:
                   cache-on-failure: true
-            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              uses: taiki-e/install-action@v2
+            - uses: taiki-e/install-action@v2
               with:
                   tool: cargo-sort-derives
             - uses: taiki-e/install-action@v2
@@ -101,9 +43,6 @@ jobs:
                   tool: cargo-deny
 
             - run: cargo deny check
-            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              run: cargo +stable sort-derives --check --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
-            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              run: cargo +nightly fmt --check
-            - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-              run: cargo +stable clippy --all-targets --locked
+            - run: cargo +stable sort-derives --check --order "Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize, Type"
+            - run: cargo +nightly fmt --check
+            - run: cargo +stable clippy --all-targets --locked

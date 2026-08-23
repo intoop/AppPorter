@@ -1,32 +1,9 @@
 version: 2
 updates:
-    - package-ecosystem: "npm"
-      directory: "/"
-      schedule:
-          interval: "weekly"
-      groups:
-          pnpm-minor-and-patch:
-              applies-to: "version-updates"
-              patterns:
-                  - "*"
-              update-types:
-                  - "minor"
-                  - "patch"
-          pnpm-security:
-              applies-to: "security-updates"
-              patterns:
-                  - "*"
-      commit-message:
-          prefix: "deps(pnpm)"
-          include: "scope"
-      labels:
-          - "dependencies"
-          - "pnpm"
-
     - package-ecosystem: "cargo"
       directories:
           - "/"
-          - "/tauri/src-tauri"
+          - "/tools/windows_path_shim"
       schedule:
           interval: "weekly"
       groups:
