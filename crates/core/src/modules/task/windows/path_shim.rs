@@ -6,8 +6,10 @@ use crate::{
 };
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
-const SHIM_CLI_BIN: &[u8] = include_bytes!("../../../../resources/appporter-shim-cli.exe");
-const SHIM_GUI_BIN: &[u8] = include_bytes!("../../../../resources/appporter-shim-gui.exe");
+const SHIM_CLI_BIN: &[u8] =
+    include_bytes!("../../../../resources/appporter-windows_path_shim-cli.exe");
+const SHIM_GUI_BIN: &[u8] =
+    include_bytes!("../../../../resources/appporter-windows_path_shim-gui.exe");
 
 #[derive(Debug, Clone)]
 pub(crate) struct Add {
