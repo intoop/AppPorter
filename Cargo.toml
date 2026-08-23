@@ -1,9 +1,10 @@
 [workspace]
     resolver = "3"
     members = ["crates/*"]
+    exclude = ["crates/windows_path_shim"]
 
     [workspace.package]
-        version = "0.4.0"
+        version = "0.5.0"
         authors = ["intoop"]
         edition = "2024"
         description = "AppPorter"
