@@ -1,12 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 pub(crate) mod app;
-pub(crate) mod pages {
-    pub(crate) mod home;
-    pub(crate) mod library;
-    pub(crate) mod settings;
-}
+pub(crate) mod pages;
 pub(crate) mod prelude;
+pub(crate) mod states;
 
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
@@ -15,6 +12,6 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "AppPorter",
         options,
-        Box::new(|cc| Ok(Box::<app::App>::default())),
+        Box::new(|cc| Ok(Box::new(app::App::new(cc)))),
     )
 }

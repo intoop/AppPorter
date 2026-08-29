@@ -4,5 +4,5 @@ use crate::prelude::*;
 pub(crate) struct Home {}
 
 impl View for Home {
-    fn ui(&mut self, ui: &mut egui::Ui) {}
+    fn ui(&mut self, ui: &mut egui::Ui, state: &mut State) {}
 }

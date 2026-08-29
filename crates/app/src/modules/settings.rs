@@ -53,7 +53,7 @@ impl Settings {
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum LanguageType {
     En,
     ZhHans,
@@ -66,7 +66,7 @@ pub enum LanguageType {
     Ru,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum ThemeType {
     System,
     Light,

@@ -24,7 +24,7 @@ fmt-derives:
 update:
     rustup toolchain update
     cargo upgrade --incompatible
-    just check
+    cargo update
 
 build-windows-path-shim:
     cargo +nightly build --manifest-path crates/windows_path_shim/Cargo.toml --release
