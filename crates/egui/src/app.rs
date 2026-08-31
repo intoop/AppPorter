@@ -3,6 +3,7 @@ use crate::{
     prelude::*,
 };
 use appporter_shared::config_file::ConfigFile as _;
+use eframe::egui::Align2;
 
 pub(super) struct App {
     pub(crate) state: State,
@@ -64,9 +65,12 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        egui::Window::new("Settings").show(ui, |ui| {
-            ui.clone().settings_ui(ui);
-        });
+        egui::Window::new("Settings")
+            .default_open(false)
+            .anchor(Align2::LEFT_BOTTOM, [0.0, 0.0])
+            .show(ui, |ui| {
+                ui.clone().settings_ui(ui);
+            });
 
         if self.state.accent.has_changed().unwrap_or(false) {
             self.state.accent.mark_unchanged();
