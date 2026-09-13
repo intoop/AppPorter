@@ -22,14 +22,17 @@ impl App {
                 let spacing = &mut style.spacing;
                 spacing.item_spacing = [6.0, 4.0].into();
                 spacing.window_margin = 4.into();
+                spacing.scroll.content_margin = 4.into();
                 spacing.menu_margin = 4.into();
-                spacing.button_padding = [8.0, 2.0].into();
-                spacing.interact_size = [40.0, 20.0].into();
+                spacing.button_padding = [12.0, 0.0].into();
+                spacing.interact_size = [60.0, 24.0].into();
             }
             {
                 let visuals = &mut style.visuals;
                 visuals.indent_has_left_vline = false;
                 visuals.slider_trailing_fill = true;
+                visuals.window_stroke.width = 0.8;
+                visuals.window_stroke.color = Color32::from_rgb(230, 230, 230);
                 visuals.window_corner_radius = 4.into();
                 visuals.menu_corner_radius = 4.into();
                 visuals.window_fill = Color32::from_rgb(255, 255, 255);

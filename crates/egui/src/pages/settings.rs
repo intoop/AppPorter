@@ -24,7 +24,7 @@ impl View for Settings {
                     (LanguageType::Ru, "Русский"),
                 ];
 
-                ui.label("Language");
+                ui.label(format!("{} Language", ICON_LANGUAGE.codepoint));
                 egui::ComboBox::from_id_salt("language")
                     .selected_text(
                         languages
@@ -45,12 +45,21 @@ impl View for Settings {
                     });
                 ui.end_row();
 
-                ui.label("Theme");
+                ui.label(format!("{} Theme", ICON_CONTRAST.codepoint));
                 ui.horizontal(|ui| {
                     for (theme, label) in [
-                        (ThemeType::System, "System"),
-                        (ThemeType::Light, "Light"),
-                        (ThemeType::Dark, "Dark"),
+                        (
+                            ThemeType::System,
+                            format!("{} System", ICON_SYNC_DESKTOP.codepoint),
+                        ),
+                        (
+                            ThemeType::Light,
+                            format!("{} Light", ICON_LIGHT_MODE.codepoint),
+                        ),
+                        (
+                            ThemeType::Dark,
+                            format!("{} Dark", ICON_DARK_MODE.codepoint),
+                        ),
                     ] {
                         if ui
                             .selectable_value(&mut state.settings.theme, theme, label)
@@ -63,7 +72,7 @@ impl View for Settings {
                 });
                 ui.end_row();
 
-                ui.label("Accent color");
+                ui.label(format!("{} Accent color", ICON_PALETTE.codepoint));
                 ui.horizontal(|ui| {
                     let mut color = egui::Color32::from_hex(&state.settings.color)
                         .unwrap_or(ui.visuals().selection.bg_fill);
@@ -97,19 +106,25 @@ impl View for Settings {
                 });
                 ui.end_row();
 
-                ui.label("Minimize to tray on close");
+                ui.label(format!(
+                    "{} Minimize to tray on close",
+                    ICON_BOTTOM_DRAWER.codepoint
+                ));
                 changed |= ui
                     .checkbox(&mut state.settings.minimize_to_tray_on_close, "")
                     .changed();
                 ui.end_row();
 
-                ui.label("Start with the system");
+                ui.label(format!(
+                    "{} Start with the system",
+                    ICON_POWER_SETTINGS_NEW.codepoint
+                ));
                 changed |= ui.checkbox(&mut state.settings.auto_startup, "").changed();
                 ui.end_row();
 
                 #[cfg(windows)]
                 {
-                    ui.label("Show in context menu");
+                    ui.label(format!("{} Show in context menu", ICON_MENU_OPEN.codepoint));
                     changed |= ui.checkbox(&mut state.settings.context_menu, "").changed();
                     ui.end_row();
                 }
