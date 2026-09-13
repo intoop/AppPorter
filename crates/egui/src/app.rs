@@ -3,7 +3,7 @@ use crate::{
     prelude::*,
 };
 use appporter_shared::config_file::ConfigFile as _;
-use eframe::egui::Align2;
+use eframe::egui::Color32;
 
 pub(super) struct App {
     pub(crate) state: State,
@@ -13,15 +13,60 @@ pub(super) struct App {
 
 impl App {
     pub(super) fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        cc.egui_ctx.options_mut(|option| {
+            option.zoom_factor = 1.1;
+            option.zoom_with_keyboard = false;
+        });
         cc.egui_ctx.all_styles_mut(|style| {
-            if let Some(value) = style.text_styles.get_mut(&egui::TextStyle::Body) {
-                value.size = 14.0;
+            {
+                let spacing = &mut style.spacing;
+                spacing.item_spacing = [6.0, 4.0].into();
+                spacing.window_margin = 4.into();
+                spacing.menu_margin = 4.into();
+                spacing.button_padding = [8.0, 2.0].into();
+                spacing.interact_size = [40.0, 20.0].into();
             }
-            if let Some(value) = style.text_styles.get_mut(&egui::TextStyle::Monospace) {
-                value.size = 14.0;
-            }
-            if let Some(value) = style.text_styles.get_mut(&egui::TextStyle::Button) {
-                value.size = 14.0;
+            {
+                let visuals = &mut style.visuals;
+                visuals.indent_has_left_vline = false;
+                visuals.slider_trailing_fill = true;
+                visuals.window_corner_radius = 4.into();
+                visuals.menu_corner_radius = 4.into();
+                visuals.window_fill = Color32::from_rgb(255, 255, 255);
+                visuals.panel_fill = Color32::from_rgb(255, 255, 255);
+                {
+                    let widgets = &mut style.visuals.widgets;
+                    widgets.noninteractive.corner_radius = 4.into();
+                    widgets.noninteractive.weak_bg_fill = Color32::from_rgb(255, 255, 255);
+                    widgets.noninteractive.bg_fill = Color32::from_rgb(255, 255, 255);
+                    widgets.noninteractive.bg_stroke.width = 0.8;
+                    widgets.noninteractive.bg_stroke.color = Color32::from_rgb(230, 230, 230);
+                    widgets.noninteractive.fg_stroke.color = Color32::from_rgb(0, 0, 0);
+                    widgets.inactive.corner_radius = 4.into();
+                    widgets.inactive.weak_bg_fill = Color32::from_rgb(255, 255, 255);
+                    widgets.inactive.bg_fill = Color32::from_rgb(255, 255, 255);
+                    widgets.inactive.bg_stroke.width = 0.8;
+                    widgets.inactive.bg_stroke.color = Color32::from_rgb(230, 230, 230);
+                    widgets.inactive.fg_stroke.color = Color32::from_rgb(0, 0, 0);
+                    widgets.hovered.corner_radius = 4.into();
+                    widgets.hovered.weak_bg_fill = Color32::from_rgb(245, 245, 245);
+                    widgets.hovered.bg_fill = Color32::from_rgb(245, 245, 245);
+                    widgets.hovered.bg_stroke.width = 0.8;
+                    widgets.hovered.bg_stroke.color = Color32::from_rgb(230, 230, 230);
+                    widgets.hovered.fg_stroke.color = Color32::from_rgb(0, 0, 0);
+                    widgets.active.corner_radius = 4.into();
+                    widgets.active.weak_bg_fill = Color32::from_rgb(255, 255, 255);
+                    widgets.active.bg_fill = Color32::from_rgb(255, 255, 255);
+                    widgets.active.bg_stroke.width = 0.8;
+                    widgets.active.bg_stroke.color = Color32::from_rgb(230, 230, 230);
+                    widgets.active.fg_stroke.color = Color32::from_rgb(0, 0, 0);
+                    widgets.open.corner_radius = 4.into();
+                    widgets.open.weak_bg_fill = Color32::from_rgb(255, 255, 255);
+                    widgets.open.bg_fill = Color32::from_rgb(255, 255, 255);
+                    widgets.open.bg_stroke.width = 0.8;
+                    widgets.open.bg_stroke.color = Color32::from_rgb(230, 230, 230);
+                    widgets.open.fg_stroke.color = Color32::from_rgb(0, 0, 0);
+                }
             }
         });
 
@@ -67,7 +112,8 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         egui::Window::new("Settings")
             .default_open(false)
-            .anchor(Align2::LEFT_BOTTOM, [0.0, 0.0])
+            .anchor(egui::Align2::LEFT_BOTTOM, [0.0, 0.0])
+            .vscroll(true)
             .show(ui, |ui| {
                 ui.clone().settings_ui(ui);
             });
@@ -81,11 +127,35 @@ impl eframe::App for App {
 
         egui::Panel::top("top_panel").show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut self.current, Current::Home, "Home");
-                ui.selectable_value(&mut self.current, Current::Library, "Library");
+                if ui
+                    .add(
+                        egui::Button::new(format!("{} Home", ICON_HOME.codepoint))
+                            .selected(self.current == Current::Home),
+                    )
+                    .clicked()
+                {
+                    self.current = Current::Home;
+                }
+                if ui
+                    .add(
+                        egui::Button::new(format!("{} Library", ICON_APPS.codepoint))
+                            .selected(self.current == Current::Library),
+                    )
+                    .clicked()
+                {
+                    self.current = Current::Library;
+                }
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.selectable_value(&mut self.current, Current::Settings, "Settings");
+                    if ui
+                        .add(
+                            egui::Button::new(format!("{} Settings", ICON_SETTINGS.codepoint))
+                                .selected(self.current == Current::Settings),
+                        )
+                        .clicked()
+                    {
+                        self.current = Current::Settings;
+                    }
                 })
             });
         });
