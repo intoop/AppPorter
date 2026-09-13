@@ -13,7 +13,9 @@
     appporter-core = { workspace = true }
     appporter-shared = { workspace = true }
 
+    arboard = { workspace = true }
     eframe = { workspace = true }
+    egui_material_icons = { workspace = true }
     egui-system-fonts = { workspace = true }
     tokio = { workspace = true }
     tracing = { workspace = true }

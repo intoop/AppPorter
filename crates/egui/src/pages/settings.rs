@@ -83,7 +83,10 @@ impl View for Settings {
                     if ui
                         .add_enabled(
                             !state.settings.color.is_empty(),
-                            egui::Button::new("Follow system"),
+                            egui::Button::new(format!(
+                                "{} Follow system",
+                                ICON_SYNC_DESKTOP.codepoint
+                            )),
                         )
                         .clicked()
                     {
@@ -94,27 +97,20 @@ impl View for Settings {
                 });
                 ui.end_row();
 
-                ui.label("Window");
+                ui.label("Minimize to tray on close");
                 changed |= ui
-                    .checkbox(
-                        &mut state.settings.minimize_to_tray_on_close,
-                        "Minimize to tray on close",
-                    )
+                    .checkbox(&mut state.settings.minimize_to_tray_on_close, "")
                     .changed();
                 ui.end_row();
 
-                ui.label("Startup");
-                changed |= ui
-                    .checkbox(&mut state.settings.auto_startup, "Start with the system")
-                    .changed();
+                ui.label("Start with the system");
+                changed |= ui.checkbox(&mut state.settings.auto_startup, "").changed();
                 ui.end_row();
 
                 #[cfg(windows)]
                 {
-                    ui.label("Explorer");
-                    changed |= ui
-                        .checkbox(&mut state.settings.context_menu, "Show in context menu")
-                        .changed();
+                    ui.label("Show in context menu");
+                    changed |= ui.checkbox(&mut state.settings.context_menu, "").changed();
                     ui.end_row();
                 }
             });
