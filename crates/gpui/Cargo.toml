@@ -1,5 +1,5 @@
 [package]
-    name = "appporter-egui"
+    name = "appporter-gpui"
     version = { workspace = true }
     authors = { workspace = true }
     edition = { workspace = true }
@@ -13,10 +13,7 @@
     appporter-core = { workspace = true }
     appporter-shared = { workspace = true }
 
-    arboard = { workspace = true }
-    eframe = { workspace = true }
-    egui_material_icons = { workspace = true }
-    egui-system-fonts = { workspace = true }
+    gpui-kit = { workspace = true }
     tokio = { workspace = true }
     tracing = { workspace = true }
 

@@ -18,28 +18,15 @@
         appporter-macros = { path = "./crates/macros" }
         appporter-shared = { path = "./crates/shared" }
 
-        arboard = "3"
         async-trait = "0.1"
         base64 = "0.23"
         bzip2 = "0.6"
         cel = "0.14"
         chrono = "0.4"
-        eframe = {
-            version = "0.36",
-            default-features = false,
-            features = [
-                "accesskit",
-                "links",
-                "wayland",
-                "wgpu",
-                "x11",
-            ]
-        }
-        egui_material_icons = "0.8"
-        egui-system-fonts = "0.36"
         flate2 = "1"
         fs_extra = "1"
         futures-util = "0.3"
+        gpui-kit = "0.6"
         hex = "0.4"
         infer = "0.22"
         known-folders = "1"
@@ -143,6 +130,7 @@
         multiple_crate_versions = "allow"
         struct_excessive_bools = "allow"
         too_many_lines = "allow"
+        wildcard_imports = "allow"
 
     [workspace.lints.rust]
         missing_copy_implementations = "warn"
