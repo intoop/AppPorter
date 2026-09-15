@@ -7,10 +7,10 @@ pub(crate) mod prelude;
 use prelude::*;
 
 fn main() {
-    let app = application().with_assets(assets::Assets);
+    let app = application().with_assets(assets::AllAssets);
 
     app.run(move |cx| {
-        init(cx);
+        gpui_kit::init(cx);
 
         let window_options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
@@ -32,7 +32,7 @@ fn main() {
             #[allow(clippy::expect_used)]
             cx.open_window(window_options, |window, cx| {
                 let view = cx.new(|cx| app::App::new(window, cx));
-                cx.new(|cx| gpui_kit::component::Root::new(view, window, cx))
+                cx.new(|cx| Root::new(view, window, cx))
             })
             .expect("Failed to open window");
         })

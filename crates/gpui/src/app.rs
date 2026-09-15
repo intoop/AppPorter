@@ -1,8 +1,5 @@
 use crate::{component::home::Home, prelude::*};
-use gpui_kit::{
-    assets::IconName,
-    component::{TitleBar, button::*},
-};
+use button::*;
 
 pub(super) struct App {
     home: Entity<Home>,
@@ -19,6 +16,9 @@ impl App {
 impl Render for App {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
+            .size_full()
+            .flex()
+            .flex_col()
             .child(
                 TitleBar::new()
                     .child(div().child("AppPorter"))
