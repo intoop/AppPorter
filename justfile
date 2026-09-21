@@ -25,6 +25,7 @@ update:
     rustup toolchain update
     cargo upgrade --incompatible
     cargo update
+    cargo deny check
 
 build-windows-path-shim:
     cargo +nightly build --manifest-path crates/windows_path_shim/Cargo.toml --release
