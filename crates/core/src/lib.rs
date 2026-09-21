@@ -1,5 +1,3 @@
-#![allow(unused)]
-
 extern crate self as appporter_core;
 
 mod modules {

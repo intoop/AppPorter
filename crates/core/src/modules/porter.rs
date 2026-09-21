@@ -3,12 +3,7 @@ pub(crate) mod utils {
     pub(crate) mod exe;
 }
 
-use crate::{
-    input::Input,
-    instance::{Instance, SimpleInstance},
-    prelude::*,
-    resource::Resource,
-};
+use crate::{input::Input, instance::SimpleInstance, prelude::*};
 use std::{fmt::Debug, sync::LazyLock};
 
 const REGISTRY: &[(&str, &dyn Porter)] = &[(

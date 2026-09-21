@@ -1,4 +1,4 @@
-use crate::{prelude::*, resource::Resource, task::Task};
+use crate::{prelude::*, resource::Resource};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Instance {

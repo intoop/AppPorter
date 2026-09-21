@@ -1,4 +1,5 @@
 use crate::prelude::*;
+use appporter_core::{input::get_input_value, porter::get_matching_porters};
 use button::*;
 use input::*;
 
@@ -33,6 +34,7 @@ impl Render for Home {
                     .suffix(
                         Button::new("paste")
                             .label("Paste")
+                            .icon(IconName::ClipboardPaste)
                             .compact()
                             .on_click(cx.listener(|this, _, window, cx| {
                                 if let Some(text) =
@@ -41,14 +43,24 @@ impl Render for Home {
                                     this.input
                                         .update(cx, |state, cx| state.set_value(text, window, cx));
                                 }
-                            }))
-                            .icon(IconName::ClipboardPaste),
+                            })),
                     ),
             )
             .child(
                 Button::new("continue")
                     .label("Continue")
-                    .icon(IconName::CircleArrowRight),
+                    .icon(IconName::CircleArrowRight)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        let value = this.input.read(cx).value().clone();
+                        cx.spawn(async move |_, _| {
+                            if let Some(input) = get_input_value(&value).await {
+                                let porters = get_matching_porters(&input);
+
+                                if porters.is_empty() || porters.len() > 1 {}
+                            }
+                        })
+                        .detach();
+                    })),
             )
     }
 }

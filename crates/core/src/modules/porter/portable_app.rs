@@ -193,7 +193,7 @@ impl Porter for PortableApp {
             });
         }
 
-        if registry_key {
+        if arp_registry {
             resources.push(Resource {
                 ownership: Ownership::Full,
                 kind: List::RegKey(key::Key {
