@@ -6,9 +6,9 @@ use crate::{
     resource::windows::fs::{RelPath, ResPath},
 };
 pub use appporter_macros::config;
-use tokio::sync::oneshot;
+use std::sync::mpsc;
 
-pub(crate) async fn request(config: Config) -> Result<Vec<ConfigValue>> {
+pub(crate) fn request(config: Config) -> Result<Vec<ConfigValue>> {
     todo!()
 }
 
@@ -84,7 +84,7 @@ pub enum ConfigValue {
 #[derive(Debug)]
 pub struct ConfigRequest {
     pub(crate) payload: ConfigPayload,
-    pub(crate) response: oneshot::Sender<ConfigValuePayload>,
+    pub(crate) response: mpsc::Sender<ConfigValuePayload>,
 }
 
 #[derive(Debug, Clone)]

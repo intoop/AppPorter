@@ -13,7 +13,7 @@ pub(crate) struct Set {
     pub(crate) name: String,
     pub(crate) data: Type,
 }
-#[async_trait]
+
 impl Kind for Set {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
@@ -23,7 +23,7 @@ impl Kind for Set {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         let old = key::open(self.scope, &self.path).and_then(|key| get(&key, &self.name));
 
         Ok(Some(match old {
@@ -36,7 +36,7 @@ impl Kind for Set {
         }))
     }
 
-    async fn prepare(self) -> Result<Handle> {
+    fn prepare(self) -> Result<Handle> {
         Ok(Handle::RegValueSet(Box::from(SetHandle { task: self })))
     }
 }
@@ -45,9 +45,9 @@ impl Kind for Set {
 pub(crate) struct SetHandle {
     task: Set,
 }
-#[async_trait]
+
 impl HandleKind for SetHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
+    fn commit(self: Box<Self>) -> Result<()> {
         let Set {
             scope,
             path,
@@ -65,7 +65,7 @@ pub(crate) struct Remove {
     pub(crate) path: String,
     pub(crate) name: String,
 }
-#[async_trait]
+
 impl Kind for Remove {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
@@ -75,7 +75,7 @@ impl Kind for Remove {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         let Some(data) = key::open(self.scope, &self.path).and_then(|key| get(&key, &self.name))
         else {
             return Ok(None);
@@ -89,7 +89,7 @@ impl Kind for Remove {
         })))
     }
 
-    async fn prepare(self) -> Result<Handle> {
+    fn prepare(self) -> Result<Handle> {
         Ok(Handle::RegValueRemove(Box::from(RemoveHandle {
             task: self,
         })))
@@ -100,9 +100,9 @@ impl Kind for Remove {
 pub(crate) struct RemoveHandle {
     task: Remove,
 }
-#[async_trait]
+
 impl HandleKind for RemoveHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
+    fn commit(self: Box<Self>) -> Result<()> {
         let Remove { scope, path, name } = self.task;
 
         let Some(key) = key::open(scope, &path) else {

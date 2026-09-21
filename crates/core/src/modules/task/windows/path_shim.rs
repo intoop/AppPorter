@@ -19,7 +19,7 @@ pub(crate) struct Add {
     pub(crate) target_path: PathBuf,
     pub(crate) executable_type: ExecutableType,
 }
-#[async_trait]
+
 impl Kind for Add {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
@@ -29,7 +29,7 @@ impl Kind for Add {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         let path_shim_path = self.main_library_path.join("path_shim");
         let path_shim_path = match self.scope {
             Scope::CurrentUser => path_shim_path.join("user"),
@@ -40,7 +40,7 @@ impl Kind for Add {
             .join(format!("{}.shim", self.name));
 
         if shim_config_path.exists() {
-            let target_path_str = tokio::fs::read_to_string(&shim_config_path).await?;
+            let target_path_str = std::fs::read_to_string(&shim_config_path)?;
             Ok(Some(Task::PathShimAdd(Self {
                 scope: self.scope,
                 main_library_path: self.main_library_path,
@@ -57,7 +57,7 @@ impl Kind for Add {
         }
     }
 
-    async fn prepare(self) -> Result<Handle> {
+    fn prepare(self) -> Result<Handle> {
         let path_shim_path = self.main_library_path.join("path_shim");
         let path_shim_path = match self.scope {
             Scope::CurrentUser => path_shim_path.join("user"),
@@ -103,7 +103,7 @@ impl Kind for Add {
         };
 
         let path_shim_config_path = path_shim_path.join("config");
-        tokio::fs::create_dir_all(&path_shim_config_path).await?;
+        std::fs::create_dir_all(&path_shim_config_path)?;
 
         let bin_path = path_shim_path.join(format!("{}.exe", self.name));
         let shim_config_path = path_shim_config_path.join(format!("{}.shim", self.name));
@@ -133,9 +133,9 @@ pub(crate) struct AddHandle {
     shim_config_path: PathBuf,
     target_path_str: String,
 }
-#[async_trait]
+
 impl HandleKind for AddHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
+    fn commit(self: Box<Self>) -> Result<()> {
         if let Some(init_handle) = self.init_handle {
             let key = match init_handle.scope {
                 Scope::CurrentUser => CURRENT_USER.create("Environment").code(Error::Unknown)?,
@@ -147,8 +147,8 @@ impl HandleKind for AddHandle {
                 .code(Error::Unknown)?;
         }
 
-        tokio::fs::write(&self.bin_path, self.shim_bytes).await?;
-        tokio::fs::write(&self.shim_config_path, self.target_path_str.as_bytes()).await?;
+        std::fs::write(&self.bin_path, self.shim_bytes)?;
+        std::fs::write(&self.shim_config_path, self.target_path_str.as_bytes())?;
 
         Ok(())
     }
@@ -160,7 +160,7 @@ pub(crate) struct Delete {
     pub(crate) main_library_path: PathBuf,
     pub(crate) name: String,
 }
-#[async_trait]
+
 impl Kind for Delete {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
@@ -170,7 +170,7 @@ impl Kind for Delete {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         let path_shim_path = self.main_library_path.join("path_shim");
         let path_shim_path = match self.scope {
             Scope::CurrentUser => path_shim_path.join("user"),
@@ -181,7 +181,7 @@ impl Kind for Delete {
             .join(format!("{}.shim", self.name));
 
         if shim_config_path.exists() {
-            let target_path_str = tokio::fs::read_to_string(&shim_config_path).await?;
+            let target_path_str = std::fs::read_to_string(&shim_config_path)?;
             Ok(Some(Task::PathShimAdd(Add {
                 scope: self.scope,
                 main_library_path: self.main_library_path,
@@ -194,7 +194,7 @@ impl Kind for Delete {
         }
     }
 
-    async fn prepare(self) -> Result<Handle> {
+    fn prepare(self) -> Result<Handle> {
         let path_shim_path = self.main_library_path.join("path_shim");
         let path_shim_path = match self.scope {
             Scope::CurrentUser => path_shim_path.join("user"),
@@ -218,15 +218,15 @@ pub(crate) struct DeleteHandle {
     bin_path: PathBuf,
     shim_config_path: PathBuf,
 }
-#[async_trait]
+
 impl HandleKind for DeleteHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
+    fn commit(self: Box<Self>) -> Result<()> {
         if self.bin_path.exists() {
-            tokio::fs::remove_file(&self.bin_path).await?;
+            std::fs::remove_file(&self.bin_path)?;
         }
 
         if self.shim_config_path.exists() {
-            tokio::fs::remove_file(&self.shim_config_path).await?;
+            std::fs::remove_file(&self.shim_config_path)?;
         }
 
         Ok(())

@@ -19,9 +19,8 @@ pub(crate) struct Entry {
     pub(crate) r#type: Type,
 }
 
-#[async_trait]
 impl Kind for Key {
-    async fn detect(self) -> Result<ExistingStates> {
+    fn detect(self) -> Result<ExistingStates> {
         let Some(key) = self.path.open() else {
             return Ok(ExistingStates::Missing);
         };
@@ -35,7 +34,7 @@ impl Kind for Key {
         Ok(ExistingStates::Exact)
     }
 
-    async fn to_expected(
+    fn to_expected(
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,

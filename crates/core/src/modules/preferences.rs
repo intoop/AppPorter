@@ -9,7 +9,6 @@ pub struct Preferences {
     pub(crate) install_preferences: InstallPreferences,
 }
 
-#[async_trait]
 impl ConfigFile for Preferences {
     type Error = Error;
 

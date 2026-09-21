@@ -5,7 +5,6 @@ use crate::{
     task::{Enum as _, Handle, HandleEnum as _, Task},
     transaction::progress::{PROGRESS, StageProgress, TaskProgress, TotalProgress, UnitProgress},
 };
-use tokio::sync::watch;
 
 #[derive(Debug)]
 pub(crate) struct PlannedTransaction {
@@ -28,16 +27,20 @@ pub(crate) struct PreparedHandle {
 impl PlannedTransaction {
     pub(crate) fn new(
         tasks: Vec<Task>,
-        tx_total_progress: watch::Sender<TotalProgress>,
-        tx_stage_progress: watch::Sender<StageProgress>,
-        tx_task_progress: watch::Sender<TaskProgress>,
+        on_total_progress: impl Fn(TotalProgress) + Send + Sync + 'static,
+        on_stage_progress: impl Fn(StageProgress) + Send + Sync + 'static,
+        on_task_progress: impl Fn(TaskProgress) + Send + Sync + 'static,
     ) -> Self {
-        PROGRESS.set_sender(tx_total_progress, tx_stage_progress, tx_task_progress);
+        PROGRESS.set_reporter(
+            Box::new(on_total_progress),
+            Box::new(on_stage_progress),
+            Box::new(on_task_progress),
+        );
         Self { tasks }
     }
 
     #[tracing::instrument(skip(self))]
-    pub(crate) async fn prepare(self) -> Result<PreparedTransaction> {
+    pub(crate) fn prepare(self) -> Result<PreparedTransaction> {
         let task_count = self.tasks.len();
 
         let mut rollback_tasks = Vec::with_capacity(task_count);
@@ -61,7 +64,7 @@ impl PlannedTransaction {
         }));
         for (index, task) in self.tasks.clone().into_iter().enumerate() {
             PROGRESS.set_index(index, 0.0, task.progress_weight().get_rollback_task);
-            if let Some(task) = task.clone().get_rollback_task().await? {
+            if let Some(task) = task.clone().get_rollback_task()? {
                 rollback_tasks.push(task);
             }
             PROGRESS.set_index(index, 100.0, task.progress_weight().get_rollback_task);
@@ -75,7 +78,7 @@ impl PlannedTransaction {
             let progress_weight = task.progress_weight();
             PROGRESS.set_index(index, 0.0, progress_weight.prepare);
             handles.push(PreparedHandle {
-                handle: task.prepare().await?,
+                handle: task.prepare()?,
                 execute_weight: progress_weight.execute,
             });
             PROGRESS.set_index(index, 100.0, progress_weight.prepare);
@@ -91,7 +94,7 @@ impl PlannedTransaction {
 
 impl PreparedTransaction {
     #[tracing::instrument(skip(self))]
-    pub(crate) async fn execute(mut self) -> Result<()> {
+    pub(crate) fn execute(mut self) -> Result<()> {
         let handles = std::mem::take(&mut self.handles);
 
         PROGRESS.set_stage(progress::Stage::Executing(UnitProgress {
@@ -100,9 +103,9 @@ impl PreparedTransaction {
         }));
         for (index, prepared_handle) in handles.into_iter().enumerate() {
             PROGRESS.set_index(index, 0.0, prepared_handle.execute_weight);
-            if let Err(commit_error) = prepared_handle.handle.commit().await {
+            if let Err(commit_error) = prepared_handle.handle.commit() {
                 self.last_finished_index = Some(index);
-                self.abort().await?;
+                self.abort()?;
                 return Err(commit_error);
             }
             self.last_finished_index = Some(index);
@@ -113,18 +116,18 @@ impl PreparedTransaction {
     }
 
     #[tracing::instrument(skip(self))]
-    async fn abort(mut self) -> Result<()> {
+    fn abort(mut self) -> Result<()> {
         let Some(last_finished_index) = self.last_finished_index else {
             return Ok(());
         };
 
         let mut rollback_handles: Vec<Handle> = Vec::with_capacity(last_finished_index + 1);
         for i in (0..=last_finished_index).rev() {
-            let rollback_handle = self.rollback_tasks.remove(i).prepare().await?;
+            let rollback_handle = self.rollback_tasks.remove(i).prepare()?;
             rollback_handles.push(rollback_handle);
         }
         for handle in rollback_handles {
-            handle.commit().await?;
+            handle.commit()?;
         }
 
         Ok(())

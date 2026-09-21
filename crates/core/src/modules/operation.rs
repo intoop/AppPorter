@@ -8,7 +8,6 @@ use crate::{
         progress::{StageProgress, TaskProgress, TotalProgress},
     },
 };
-use tokio::sync::watch;
 
 #[derive(Debug)]
 pub struct Operation {
@@ -28,12 +27,12 @@ pub enum SimpleInstanceType {
 }
 
 impl Operation {
-    #[tracing::instrument(skip(tx_total_progress, tx_stage_progress, tx_task_progress))]
-    pub async fn execute(
+    #[tracing::instrument(skip(on_total_progress, on_stage_progress, on_task_progress))]
+    pub fn execute(
         self,
-        tx_total_progress: watch::Sender<TotalProgress>,
-        tx_stage_progress: watch::Sender<StageProgress>,
-        tx_task_progress: watch::Sender<TaskProgress>,
+        on_total_progress: impl Fn(TotalProgress) + Send + Sync + 'static,
+        on_stage_progress: impl Fn(StageProgress) + Send + Sync + 'static,
+        on_task_progress: impl Fn(TaskProgress) + Send + Sync + 'static,
     ) -> Result<()> {
         let tasks: Vec<Task> = match self.simple_instance {
             SimpleInstanceType::Install(simple_instance) => {
@@ -53,11 +52,11 @@ impl Operation {
 
         let transaction = PlannedTransaction::new(
             tasks,
-            tx_total_progress,
-            tx_stage_progress,
-            tx_task_progress,
+            on_total_progress,
+            on_stage_progress,
+            on_task_progress,
         );
-        transaction.prepare().await?.execute().await?;
+        transaction.prepare()?.execute()?;
 
         Ok(())
     }

@@ -196,8 +196,7 @@ impl Page {
             let (#(#names),*) = {
                 let __config_values = ::appporter_core::config::request(
                     ::appporter_core::config::Config(::std::vec![#(#sections),*]),
-                )
-                .await?;
+                )?;
                 let mut __config_values = ::core::iter::IntoIterator::into_iter(__config_values);
                 #(#bindings)*
                 (#(#names),*)

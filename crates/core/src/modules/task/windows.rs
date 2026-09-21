@@ -2,10 +2,7 @@ pub(crate) mod fs;
 pub(crate) mod path_shim;
 pub(crate) mod reg;
 
-use crate::{
-    prelude::*,
-    task::{impl_enum, impl_handle_enum},
-};
+use crate::task::{impl_enum, impl_handle_enum};
 
 #[derive(Debug, Clone)]
 pub(crate) enum Task {

@@ -11,10 +11,9 @@ pub mod windows;
 use crate::{prelude::*, task::Task};
 use std::fmt::Debug;
 
-#[async_trait]
 pub(crate) trait Kind: Send + Sync + Debug {
-    async fn detect(self) -> Result<ExistingStates>;
-    async fn to_expected(
+    fn detect(self) -> Result<ExistingStates>;
+    fn to_expected(
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
@@ -56,10 +55,9 @@ pub enum Scope {
     AllUsers,
 }
 
-#[async_trait]
 pub(crate) trait Enum: Send + Sync + Debug {
-    async fn detect(self) -> Result<ExistingStates>;
-    async fn to_expected(
+    fn detect(self) -> Result<ExistingStates>;
+    fn to_expected(
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,
@@ -70,27 +68,27 @@ macro_rules! impl_enum {
     ($category_list:ident { $($variant:ident),+ $(,)? }) => {
         use crate::resource::Kind as _;
 
-        #[async_trait]
+
         impl crate::resource::Enum for $category_list {
             #[tracing::instrument(skip(self))]
-            async fn detect(
+            fn detect(
                 self,
             ) -> crate::prelude::Result<crate::resource::ExistingStates>
             {
                 match self {
-                    $(Self::$variant(category) => category.detect().await,)+
+                    $(Self::$variant(category) => category.detect(),)+
                 }
             }
 
             #[tracing::instrument(skip(self))]
-            async fn to_expected(
+            fn to_expected(
                  self,
                  existing_states: crate::resource::ExistingStates,
                  expected_states: crate::resource::ExpectedStates,
              ) -> crate::prelude::Result<Option<crate::task::Task>>
              {
                  match self {
-                     $(Self::$variant(category) => category.to_expected(existing_states, expected_states).await,)+
+                     $(Self::$variant(category) => category.to_expected(existing_states, expected_states),)+
                  }
              }
         }

@@ -12,7 +12,6 @@ pub struct Settings {
     pub color: String,
 }
 
-#[async_trait::async_trait]
 impl ConfigFile for Settings {
     type Error = Error;
 
@@ -40,15 +39,15 @@ impl Default for Settings {
 
 impl Settings {
     #[tracing::instrument]
-    pub async fn initialize() -> Result<()> {
-        let mut settings = Self::read().await?;
+    pub fn initialize() -> Result<()> {
+        let mut settings = Self::read()?;
 
         #[cfg(windows)]
         {
             settings.context_menu = crate::windows::context_menu::check_and_fix()?;
         }
 
-        settings.save().await?;
+        settings.save()?;
         Ok(())
     }
 }

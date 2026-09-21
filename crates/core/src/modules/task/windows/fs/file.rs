@@ -5,14 +5,14 @@ use crate::{
     task::{Handle, HandleKind, Kind, Task, windows::fs::dir},
     transaction::progress::{self, TaskProgressWeight},
 };
-use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+use std::io::{Read as _, Write as _};
 
 #[derive(Debug, Clone)]
 pub(crate) struct Copy {
     pub(crate) from: PathBuf,
     pub(crate) to: PathBuf,
 }
-#[async_trait]
+
 impl Kind for Copy {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
@@ -22,7 +22,7 @@ impl Kind for Copy {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         if self.to.exists() {
             let backup = dir::take_backup(&self.to)?;
             Ok(Some(Task::FsFileCopy(Self {
@@ -34,32 +34,28 @@ impl Kind for Copy {
         }
     }
 
-    async fn prepare(self) -> Result<Handle> {
+    fn prepare(self) -> Result<Handle> {
         let parent_path = self.to.parent().code(Error::ParentDirectoryUnavailable)?;
-        tokio::fs::create_dir_all(parent_path).await?;
+        std::fs::create_dir_all(parent_path)?;
 
         let named_temp = tempfile::NamedTempFile::new_in(parent_path)?;
         let temp_path = named_temp.into_temp_path();
 
-        let total = tokio::fs::metadata(&self.from).await?.len();
+        let total = std::fs::metadata(&self.from)?.len();
 
-        let mut src = tokio::fs::File::open(&self.from).await?;
-        let mut dst = tokio::fs::OpenOptions::new()
-            .write(true)
-            .open(&temp_path)
-            .await?;
+        let mut src = std::fs::File::open(&self.from)?;
+        let mut dst = std::fs::OpenOptions::new().write(true).open(&temp_path)?;
 
-        let tx = progress::PROGRESS.get_sender()?;
         let mut buf = vec![0u8; 64 * 1024];
         let mut copied = 0u64;
         let mut last_ratio = u16::MAX;
 
         loop {
-            let n = src.read(&mut buf).await?;
+            let n = src.read(&mut buf)?;
             if n == 0 {
                 break;
             }
-            dst.write_all(&buf[..n]).await?;
+            dst.write_all(&buf[..n])?;
             copied += n as u64;
             let ratio = if total > 0 {
                 u16::try_from((u128::from(copied.min(total)) * 1000) / u128::from(total))
@@ -68,12 +64,12 @@ impl Kind for Copy {
                 1000_u16
             };
             if ratio != last_ratio {
-                let _ = tx.send(f64::from(ratio) / 10.0);
+                progress::PROGRESS.set_unit(f64::from(ratio) / 10.0);
                 last_ratio = ratio;
             }
         }
 
-        dst.sync_all().await?;
+        dst.sync_all()?;
 
         Ok(Handle::FsFileCopy(Box::from(CopyHandle {
             temp_path,
@@ -87,14 +83,10 @@ pub(crate) struct CopyHandle {
     temp_path: tempfile::TempPath,
     dest: PathBuf,
 }
-#[async_trait]
+
 impl HandleKind for CopyHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        tokio::task::spawn_blocking(move || -> Result<()> {
-            self.temp_path.persist(&self.dest)?;
-            Ok(())
-        })
-        .await??;
+    fn commit(self: Box<Self>) -> Result<()> {
+        self.temp_path.persist(&self.dest)?;
         Ok(())
     }
 }
@@ -104,7 +96,7 @@ pub(crate) struct Produce {
     pub(crate) content: Option<Content>,
     pub(crate) path: PathBuf,
 }
-#[async_trait]
+
 impl Kind for Produce {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
@@ -114,7 +106,7 @@ impl Kind for Produce {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         if self.path.exists() {
             let backup = dir::take_backup(&self.path)?;
             Ok(Some(Task::FsFileCopy(Copy {
@@ -126,23 +118,18 @@ impl Kind for Produce {
         }
     }
 
-    async fn prepare(self) -> Result<Handle> {
+    fn prepare(self) -> Result<Handle> {
         let parent_path = self.path.parent().code(Error::ParentDirectoryUnavailable)?;
-        tokio::fs::create_dir_all(parent_path).await?;
+        std::fs::create_dir_all(parent_path)?;
 
         let temp_path = tempfile::NamedTempFile::new_in(parent_path)?.into_temp_path();
 
         if let Some(content) = self.content {
-            let target = temp_path.to_path_buf();
-            tokio::task::spawn_blocking(move || -> Result<()> {
-                let mut vfs = crate::provider::vfs::Vfs::from_path(&content.source_path)?;
-                let mut src = vfs.open(&content.rel_path)?;
-                let mut dst = std::fs::OpenOptions::new().write(true).open(target)?;
-                std::io::copy(&mut src, &mut dst)?;
-                dst.sync_all()?;
-                Ok(())
-            })
-            .await??;
+            let mut vfs = crate::provider::vfs::Vfs::from_path(&content.source_path)?;
+            let mut src = vfs.open(&content.rel_path)?;
+            let mut dst = std::fs::OpenOptions::new().write(true).open(&temp_path)?;
+            std::io::copy(&mut src, &mut dst)?;
+            dst.sync_all()?;
         }
 
         Ok(Handle::FsFileProduce(Box::from(ProduceHandle {
@@ -157,14 +144,10 @@ pub(crate) struct ProduceHandle {
     temp_path: tempfile::TempPath,
     dest: PathBuf,
 }
-#[async_trait]
+
 impl HandleKind for ProduceHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        tokio::task::spawn_blocking(move || -> Result<()> {
-            self.temp_path.persist(&self.dest)?;
-            Ok(())
-        })
-        .await??;
+    fn commit(self: Box<Self>) -> Result<()> {
+        self.temp_path.persist(&self.dest)?;
         Ok(())
     }
 }
@@ -173,7 +156,7 @@ impl HandleKind for ProduceHandle {
 pub(crate) struct Delete {
     pub(crate) path: PathBuf,
 }
-#[async_trait]
+
 impl Kind for Delete {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
@@ -183,7 +166,7 @@ impl Kind for Delete {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         if self.path.exists() {
             let backup = dir::take_backup(&self.path)?;
             Ok(Some(Task::FsFileCopy(Copy {
@@ -195,27 +178,25 @@ impl Kind for Delete {
         }
     }
 
-    async fn prepare(self) -> Result<Handle> {
-        let handle = tokio::task::spawn_blocking(move || -> Result<DeleteHandle> {
-            if !self.path.exists() {
-                return Ok(DeleteHandle { temp_dir: None });
-            }
+    fn prepare(self) -> Result<Handle> {
+        if !self.path.exists() {
+            return Ok(Handle::FsFileDelete(Box::from(DeleteHandle {
+                temp_dir: None,
+            })));
+        }
 
-            let parent_path = self.path.parent().code(Error::ParentDirectoryUnavailable)?;
-            let file_name = self.path.file_name().code(Error::FileNameUnavailable)?;
+        let parent_path = self.path.parent().code(Error::ParentDirectoryUnavailable)?;
+        let file_name = self.path.file_name().code(Error::FileNameUnavailable)?;
 
-            let temp_dir = tempfile::Builder::new()
-                .prefix(".delete_")
-                .tempdir_in(parent_path)?;
+        let temp_dir = tempfile::Builder::new()
+            .prefix(".delete_")
+            .tempdir_in(parent_path)?;
 
-            std::fs::rename(&self.path, temp_dir.path().join(file_name))?;
+        std::fs::rename(&self.path, temp_dir.path().join(file_name))?;
 
-            Ok(DeleteHandle {
-                temp_dir: Some(temp_dir),
-            })
-        })
-        .await??;
-        Ok(Handle::FsFileDelete(Box::from(handle)))
+        Ok(Handle::FsFileDelete(Box::from(DeleteHandle {
+            temp_dir: Some(temp_dir),
+        })))
     }
 }
 
@@ -223,11 +204,11 @@ impl Kind for Delete {
 pub(crate) struct DeleteHandle {
     temp_dir: Option<tempfile::TempDir>,
 }
-#[async_trait]
+
 impl HandleKind for DeleteHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
+    fn commit(self: Box<Self>) -> Result<()> {
         if let Some(temp_dir) = self.temp_dir {
-            tokio::task::spawn_blocking(move || std::fs::remove_dir_all(temp_dir.path())).await??;
+            std::fs::remove_dir_all(temp_dir.path())?;
         }
         Ok(())
     }

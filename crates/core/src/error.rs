@@ -11,7 +11,6 @@ pub enum Error {
     InvalidConfigValue,
     FileNameUnavailable,
     ParentDirectoryUnavailable,
-    ProgressStateUnavailable,
     ResourceContentPathUnavailable,
     UnsupportedInputValue,
     FileNotFound,
@@ -30,7 +29,6 @@ impl_from_unknown!(
     serde_json::Error,
     std::io::Error,
     tempfile::PathPersistError,
-    tokio::task::JoinError,
 );
 #[cfg(windows)]
 impl_from_unknown!(

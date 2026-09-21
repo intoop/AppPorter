@@ -28,11 +28,10 @@ pub(crate) enum EntryKind {
     Symlink { target: String },
 }
 
-#[async_trait]
 impl Kind for Dir {
-    async fn detect(self) -> Result<ExistingStates> {
+    fn detect(self) -> Result<ExistingStates> {
         let path = self.path.resolve()?;
-        let Ok(metadata) = tokio::fs::metadata(&path).await else {
+        let Ok(metadata) = std::fs::metadata(&path) else {
             return Ok(ExistingStates::Missing);
         };
         if !metadata.is_dir() {
@@ -45,7 +44,7 @@ impl Kind for Dir {
                 .segments()
                 .iter()
                 .fold(path.clone(), |base, segment| base.join(segment));
-            let Ok(metadata) = tokio::fs::metadata(&entry_path).await else {
+            let Ok(metadata) = std::fs::metadata(&entry_path) else {
                 return Ok(ExistingStates::Modified);
             };
             if entry.size.is_some_and(|size| metadata.len() != size) {
@@ -56,7 +55,7 @@ impl Kind for Dir {
         Ok(ExistingStates::Exact)
     }
 
-    async fn to_expected(
+    fn to_expected(
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,

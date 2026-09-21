@@ -13,9 +13,8 @@ pub(crate) struct PathShim {
     pub(crate) path: ResPath,
 }
 
-#[async_trait]
 impl Kind for PathShim {
-    async fn detect(self) -> Result<ExistingStates> {
+    fn detect(self) -> Result<ExistingStates> {
         let main_library_path: PathBuf = todo!();
 
         let path_shim_path = main_library_path.join("path_shim").join(match self.scope {
@@ -27,8 +26,8 @@ impl Kind for PathShim {
             .join("config")
             .join(format!("{}.shim", self.name));
 
-        let bin_exists = tokio::fs::metadata(&bin_path).await.is_ok();
-        let Ok(target_path_str) = tokio::fs::read_to_string(&shim_config_path).await else {
+        let bin_exists = std::fs::metadata(&bin_path).is_ok();
+        let Ok(target_path_str) = std::fs::read_to_string(&shim_config_path) else {
             return Ok(if bin_exists {
                 ExistingStates::Broken
             } else {
@@ -46,7 +45,7 @@ impl Kind for PathShim {
         }
     }
 
-    async fn to_expected(
+    fn to_expected(
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,

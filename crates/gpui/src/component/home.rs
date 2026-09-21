@@ -52,8 +52,8 @@ impl Render for Home {
                     .icon(IconName::CircleArrowRight)
                     .on_click(cx.listener(|this, _, _, cx| {
                         let value = this.input.read(cx).value().clone();
-                        cx.spawn(async move |_, _| {
-                            if let Some(input) = get_input_value(&value).await {
+                        cx.background_spawn(async move {
+                            if let Some(input) = get_input_value(&value) {
                                 let porters = get_matching_porters(&input);
 
                                 if porters.is_empty() || porters.len() > 1 {}

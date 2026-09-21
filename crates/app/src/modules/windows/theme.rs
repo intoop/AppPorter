@@ -1,28 +1,5 @@
 use crate::prelude::*;
-use std::time::Duration;
-use tokio::sync::watch;
 use windows_registry::CURRENT_USER;
-
-pub fn init_theme(tx: watch::Sender<String>) {
-    tokio::spawn(async move {
-        let mut interval = tokio::time::interval(Duration::from_secs(1));
-
-        loop {
-            interval.tick().await;
-
-            if let Ok(color) = get_accent_color() {
-                tx.send_if_modified(|current| {
-                    if *current == color {
-                        false
-                    } else {
-                        *current = color;
-                        true
-                    }
-                });
-            }
-        }
-    });
-}
 
 #[tracing::instrument]
 pub fn get_accent_color() -> Result<String> {

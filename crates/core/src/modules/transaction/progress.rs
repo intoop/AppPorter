@@ -1,6 +1,4 @@
-use crate::prelude::*;
 use std::sync::RwLock;
-use tokio::sync::watch;
 
 pub(crate) struct TransactionProgress {
     reporter: RwLock<ProgressReporter>,
@@ -21,17 +19,17 @@ pub(crate) static PROGRESS: TransactionProgress = TransactionProgress {
 };
 
 impl TransactionProgress {
-    pub(crate) fn set_sender(
+    pub(crate) fn set_reporter(
         &self,
-        tx_total_progress: watch::Sender<TotalProgress>,
-        tx_stage_progress: watch::Sender<StageProgress>,
-        tx_task_progress: watch::Sender<TaskProgress>,
+        on_total_progress: Box<dyn Fn(TotalProgress) + Send + Sync>,
+        on_stage_progress: Box<dyn Fn(StageProgress) + Send + Sync>,
+        on_task_progress: Box<dyn Fn(TaskProgress) + Send + Sync>,
     ) {
         if let Ok(mut reporter) = self.reporter.write() {
-            *reporter = ProgressReporter::Ready(ProgressSenders {
-                total: tx_total_progress,
-                stage: tx_stage_progress,
-                task: tx_task_progress,
+            *reporter = ProgressReporter::Ready(ProgressCallbacks {
+                total: on_total_progress,
+                stage: on_stage_progress,
+                task: on_task_progress,
             });
         }
     }
@@ -122,61 +120,46 @@ impl TransactionProgress {
         self.send_progress();
     }
 
-    pub(crate) fn get_sender(&'static self) -> Result<watch::Sender<f64>> {
-        let sender_task_progress =
-            self.reporter
-                .read()
-                .ok()
-                .and_then(|reporter| match &*reporter {
-                    ProgressReporter::Uninitialized => None,
-                    ProgressReporter::Ready(senders) => Some(senders.task.clone()),
-                });
+    pub(crate) fn set_unit(&self, progress: f64) {
+        let task_progress = {
+            let Ok(binding) = self.state.read() else {
+                return;
+            };
 
-        let status = self.state.read().code(Error::ProgressStateUnavailable)?.0;
-
-        let (tx, mut rx) = watch::channel(100.0);
-
-        tokio::spawn(async move {
-            while rx.changed().await.is_ok() {
-                let progress = *rx.borrow();
-                let task_progress = match status {
-                    Status::Running(progress_state) => {
-                        Status::Running(match progress_state.stage {
-                            Stage::GettingRollbackTask(UnitProgress { current: _, index }) => {
-                                Stage::GettingRollbackTask(IndexProgress { index, progress })
-                            }
-                            Stage::Preparing(UnitProgress { current: _, index }) => {
-                                Stage::Preparing(IndexProgress { index, progress })
-                            }
-                            Stage::Executing(UnitProgress { current: _, index }) => {
-                                Stage::Executing(IndexProgress { index, progress })
-                            }
-                        })
+            match binding.0 {
+                Status::Running(progress_state) => Status::Running(match progress_state.stage {
+                    Stage::GettingRollbackTask(UnitProgress { current: _, index }) => {
+                        Stage::GettingRollbackTask(IndexProgress { index, progress })
                     }
-                    Status::RollingBack(progress_state) => {
-                        Status::RollingBack(match progress_state.stage {
-                            Stage::GettingRollbackTask(UnitProgress { current: _, index }) => {
-                                Stage::GettingRollbackTask(IndexProgress { index, progress })
-                            }
-                            Stage::Preparing(UnitProgress { current: _, index }) => {
-                                Stage::Preparing(IndexProgress { index, progress })
-                            }
-                            Stage::Executing(UnitProgress { current: _, index }) => {
-                                Stage::Executing(IndexProgress { index, progress })
-                            }
-                        })
+                    Stage::Preparing(UnitProgress { current: _, index }) => {
+                        Stage::Preparing(IndexProgress { index, progress })
                     }
-                    Status::Uninitialized => return,
-                };
-
-                if let Some(sender_task_progress) = &sender_task_progress {
-                    let _ = sender_task_progress.send(task_progress);
+                    Stage::Executing(UnitProgress { current: _, index }) => {
+                        Stage::Executing(IndexProgress { index, progress })
+                    }
+                }),
+                Status::RollingBack(progress_state) => {
+                    Status::RollingBack(match progress_state.stage {
+                        Stage::GettingRollbackTask(UnitProgress { current: _, index }) => {
+                            Stage::GettingRollbackTask(IndexProgress { index, progress })
+                        }
+                        Stage::Preparing(UnitProgress { current: _, index }) => {
+                            Stage::Preparing(IndexProgress { index, progress })
+                        }
+                        Stage::Executing(UnitProgress { current: _, index }) => {
+                            Stage::Executing(IndexProgress { index, progress })
+                        }
+                    })
                 }
-                self.send_progress();
+                Status::Uninitialized => return,
             }
-        });
+        };
 
-        Ok(tx)
+        if let Ok(reporter) = self.reporter.read() {
+            reporter.send_task(task_progress);
+        }
+
+        self.send_progress();
     }
 
     fn send_progress(&self) {
@@ -227,37 +210,35 @@ impl TransactionProgress {
     }
 }
 
-#[derive(Debug, Clone)]
 enum ProgressReporter {
     Uninitialized,
-    Ready(ProgressSenders),
+    Ready(ProgressCallbacks),
 }
 
 impl ProgressReporter {
     fn send_total(&self, value: TotalProgress) {
-        if let Self::Ready(senders) = self {
-            let _ = senders.total.send(value);
+        if let Self::Ready(callbacks) = self {
+            (callbacks.total)(value);
         }
     }
 
     fn send_stage(&self, value: StageProgress) {
-        if let Self::Ready(senders) = self {
-            let _ = senders.stage.send(value);
+        if let Self::Ready(callbacks) = self {
+            (callbacks.stage)(value);
         }
     }
 
     fn send_task(&self, value: TaskProgress) {
-        if let Self::Ready(senders) = self {
-            let _ = senders.task.send(value);
+        if let Self::Ready(callbacks) = self {
+            (callbacks.task)(value);
         }
     }
 }
 
-#[derive(Debug, Clone)]
-struct ProgressSenders {
-    total: watch::Sender<TotalProgress>,
-    stage: watch::Sender<StageProgress>,
-    task: watch::Sender<TaskProgress>,
+struct ProgressCallbacks {
+    total: Box<dyn Fn(TotalProgress) + Send + Sync>,
+    stage: Box<dyn Fn(StageProgress) + Send + Sync>,
+    task: Box<dyn Fn(TaskProgress) + Send + Sync>,
 }
 
 pub(crate) type TotalProgress = Status<f64>;

@@ -22,9 +22,8 @@ pub(crate) enum Type {
     Binary(Vec<u8>),
 }
 
-#[async_trait]
 impl Kind for Value {
-    async fn detect(self) -> Result<ExistingStates> {
+    fn detect(self) -> Result<ExistingStates> {
         let name = self.name.unwrap_or_default();
         let Some(existing) = self
             .path
@@ -43,7 +42,7 @@ impl Kind for Value {
         })
     }
 
-    async fn to_expected(
+    fn to_expected(
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,

@@ -18,14 +18,12 @@
         appporter-macros = { path = "./crates/macros" }
         appporter-shared = { path = "./crates/shared" }
 
-        async-trait = "0.1"
         base64 = "0.23"
         bzip2 = "0.6"
         cel = "0.14"
         chrono = "0.4"
         flate2 = "1"
         fs_extra = "1"
-        futures-util = "0.3"
         gpui-kit = "0.6"
         hex = "0.4"
         infer = "0.22"
@@ -40,7 +38,7 @@
         reqwest = {
             version = "0.13",
             default-features = false,
-            features = ["rustls-no-provider", "stream", "system-proxy"]
+            features = ["blocking", "rustls", "system-proxy"]
         }
         ruzstd = "0.9"
         serde = { version = "1", features = ["derive"] }
@@ -63,18 +61,6 @@
         syn = "3"
         tar = "0.4"
         tempfile = "3"
-        tokio = {
-            version = "1",
-            features = [
-                "fs",
-                "io-util",
-                "macros",
-                "process",
-                "rt-multi-thread",
-                "sync",
-                "time",
-            ]
-        }
         tracing = "0.1"
         tracing-appender = "0.2"
         tracing-subscriber = {

@@ -1,5 +1,13 @@
 use crate::prelude::*;
+use std::{sync::LazyLock, time::Duration};
 use url::Url;
+
+static CLIENT: LazyLock<Option<reqwest::blocking::Client>> = LazyLock::new(|| {
+    reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(5))
+        .build()
+        .ok()
+});
 
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Input {
@@ -53,7 +61,7 @@ pub(crate) struct NameInput {
 }
 
 #[tracing::instrument]
-pub async fn get_input_value(input: &str) -> Option<Input> {
+pub fn get_input_value(input: &str) -> Option<Input> {
     let trimmed = input.trim();
     if trimmed.lines().count() > 1 || trimmed.matches(['"', '\'']).count() > 2 {
         return None;
@@ -70,13 +78,13 @@ pub async fn get_input_value(input: &str) -> Option<Input> {
         ..Default::default()
     };
 
-    if let Ok(metadata) = tokio::fs::metadata(&normalized).await {
+    if let Ok(metadata) = std::fs::metadata(&normalized) {
         let path = Path::new(&normalized).components().collect::<PathBuf>();
         let is_dir = metadata.is_dir();
 
         let mut entries = Vec::new();
-        if is_dir && let Ok(mut read_dir) = tokio::fs::read_dir(&path).await {
-            while let Ok(Some(entry)) = read_dir.next_entry().await {
+        if is_dir && let Ok(read_dir) = std::fs::read_dir(&path) {
+            for entry in read_dir.flatten() {
                 entries.push(entry.file_name().to_string_lossy().into_owned());
                 if entries.len() >= 1024 {
                     break;
@@ -129,7 +137,9 @@ pub async fn get_input_value(input: &str) -> Option<Input> {
         let mut content_length = 0;
         let mut attachment_file_name = String::new();
 
-        if let Ok(response) = reqwest::Client::new().head(url.clone()).send().await {
+        if let Some(client) = CLIENT.as_ref()
+            && let Ok(response) = client.head(url.clone()).send()
+        {
             status_code = response.status().as_u16();
             url = response.url().clone();
             content_length = response.content_length().unwrap_or_default();

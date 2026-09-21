@@ -14,7 +14,6 @@
     appporter-shared = { workspace = true }
 
     gpui-kit = { workspace = true }
-    tokio = { workspace = true }
     tracing = { workspace = true }
 
 [lints]

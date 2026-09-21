@@ -52,7 +52,6 @@ pub struct Manifest {
     pub(crate) matches: String,
 }
 
-#[async_trait]
 pub(crate) trait Porter: Send + Sync {
-    async fn declare(&self, input_value: Input, instance_id: &Uuid) -> Result<SimpleInstance>;
+    fn declare(&self, input_value: Input, instance_id: &Uuid) -> Result<SimpleInstance>;
 }

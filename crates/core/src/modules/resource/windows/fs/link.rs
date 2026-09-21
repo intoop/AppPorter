@@ -18,12 +18,11 @@ pub(crate) enum Type {
     SymlinkDir,
 }
 
-#[async_trait]
 impl Kind for Link {
-    async fn detect(self) -> Result<ExistingStates> {
+    fn detect(self) -> Result<ExistingStates> {
         let path = self.path.resolve()?;
         let target = self.target.resolve()?;
-        let Ok(metadata) = tokio::fs::symlink_metadata(&path).await else {
+        let Ok(metadata) = std::fs::symlink_metadata(&path) else {
             return Ok(ExistingStates::Missing);
         };
 
@@ -40,19 +39,19 @@ impl Kind for Link {
             if !metadata.is_symlink() {
                 return Ok(ExistingStates::Broken);
             }
-            let Ok(resolved) = tokio::fs::canonicalize(&path).await else {
+            let Ok(resolved) = std::fs::canonicalize(&path) else {
                 return Ok(ExistingStates::Exact);
             };
             resolved
         };
-        if tokio::fs::canonicalize(&target).await.ok() == Some(resolved) {
+        if std::fs::canonicalize(&target).ok() == Some(resolved) {
             Ok(ExistingStates::Exact)
         } else {
             Ok(ExistingStates::Modified)
         }
     }
 
-    async fn to_expected(
+    fn to_expected(
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,

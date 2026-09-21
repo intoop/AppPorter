@@ -26,11 +26,10 @@ pub(crate) enum Tracked {
     Hash(String),
 }
 
-#[async_trait]
 impl Kind for File {
-    async fn detect(self) -> Result<ExistingStates> {
+    fn detect(self) -> Result<ExistingStates> {
         let path = self.path.resolve()?;
-        let Ok(metadata) = tokio::fs::metadata(&path).await else {
+        let Ok(metadata) = std::fs::metadata(&path) else {
             return Ok(ExistingStates::Missing);
         };
         if !metadata.is_file() {
@@ -39,7 +38,7 @@ impl Kind for File {
 
         match self.tracked {
             Tracked::Hash(hash) => {
-                let content = tokio::fs::read(&path).await?;
+                let content = std::fs::read(&path)?;
                 if hex::encode(Sha256::digest(&content)) == hash {
                     Ok(ExistingStates::Exact)
                 } else {
@@ -49,7 +48,7 @@ impl Kind for File {
         }
     }
 
-    async fn to_expected(
+    fn to_expected(
         self,
         existing_states: ExistingStates,
         expected_states: ExpectedStates,

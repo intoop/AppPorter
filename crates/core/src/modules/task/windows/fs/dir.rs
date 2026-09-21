@@ -10,7 +10,7 @@ use crate::{
 pub(crate) struct Create {
     pub(crate) path: PathBuf,
 }
-#[async_trait]
+
 impl Kind for Create {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
@@ -20,7 +20,7 @@ impl Kind for Create {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         if self.path.exists() {
             Ok(None)
         } else {
@@ -28,7 +28,7 @@ impl Kind for Create {
         }
     }
 
-    async fn prepare(self) -> Result<Handle> {
+    fn prepare(self) -> Result<Handle> {
         Ok(Handle::FsDirCreate(Box::from(CreateHandle {
             path: self.path,
         })))
@@ -39,10 +39,10 @@ impl Kind for Create {
 pub(crate) struct CreateHandle {
     path: PathBuf,
 }
-#[async_trait]
+
 impl HandleKind for CreateHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        tokio::fs::create_dir_all(&self.path).await?;
+    fn commit(self: Box<Self>) -> Result<()> {
+        std::fs::create_dir_all(&self.path)?;
         Ok(())
     }
 }
@@ -52,7 +52,7 @@ pub(crate) struct Produce {
     pub(crate) content: Option<Content>,
     pub(crate) path: PathBuf,
 }
-#[async_trait]
+
 impl Kind for Produce {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
@@ -62,7 +62,7 @@ impl Kind for Produce {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         if self.path.exists() {
             let backup = take_backup(&self.path)?;
             Ok(Some(Task::FsDirMove(Move {
@@ -74,17 +74,13 @@ impl Kind for Produce {
         }
     }
 
-    async fn prepare(self) -> Result<Handle> {
+    fn prepare(self) -> Result<Handle> {
         let parent_path = self.path.parent().code(Error::ParentDirectoryUnavailable)?;
-        tokio::fs::create_dir_all(parent_path).await?;
+        std::fs::create_dir_all(parent_path)?;
         let temp_dir = tempfile::TempDir::new_in(parent_path)?;
 
         if let Some(content) = self.content {
-            let target = temp_dir.path().to_owned();
-            tokio::task::spawn_blocking(move || -> Result<()> {
-                Vfs::from_path(&content.source_path)?.extract(&content.rel_path, &target)
-            })
-            .await??;
+            Vfs::from_path(&content.source_path)?.extract(&content.rel_path, temp_dir.path())?;
         }
 
         Ok(Handle::FsDirProduce(Box::from(ProduceHandle {
@@ -99,22 +95,18 @@ pub(crate) struct ProduceHandle {
     temp_dir: tempfile::TempDir,
     dest: PathBuf,
 }
-#[async_trait]
+
 impl HandleKind for ProduceHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        tokio::task::spawn_blocking(move || -> Result<()> {
-            if self.dest.exists() {
-                let parent_path = self.dest.parent().code(Error::ParentDirectoryUnavailable)?;
-                let file_name = self.dest.file_name().code(Error::FileNameUnavailable)?;
-                let old_temp_dir = tempfile::Builder::new()
-                    .prefix(".delete_")
-                    .tempdir_in(parent_path)?;
-                std::fs::rename(&self.dest, old_temp_dir.path().join(file_name))?;
-            }
-            std::fs::rename(self.temp_dir.path(), &self.dest)?;
-            Ok(())
-        })
-        .await??;
+    fn commit(self: Box<Self>) -> Result<()> {
+        if self.dest.exists() {
+            let parent_path = self.dest.parent().code(Error::ParentDirectoryUnavailable)?;
+            let file_name = self.dest.file_name().code(Error::FileNameUnavailable)?;
+            let old_temp_dir = tempfile::Builder::new()
+                .prefix(".delete_")
+                .tempdir_in(parent_path)?;
+            std::fs::rename(&self.dest, old_temp_dir.path().join(file_name))?;
+        }
+        std::fs::rename(self.temp_dir.path(), &self.dest)?;
         Ok(())
     }
 }
@@ -124,7 +116,7 @@ pub(crate) struct Copy {
     pub(crate) from: PathBuf,
     pub(crate) to: PathBuf,
 }
-#[async_trait]
+
 impl Kind for Copy {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
@@ -138,7 +130,7 @@ impl Kind for Copy {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         if self.to.exists() {
             let backup = take_backup(&self.to)?;
             Ok(Some(Task::FsDirMove(Move {
@@ -150,35 +142,29 @@ impl Kind for Copy {
         }
     }
 
-    async fn prepare(self) -> Result<Handle> {
+    fn prepare(self) -> Result<Handle> {
         let parent_path = self.to.parent().code(Error::ParentDirectoryUnavailable)?;
-        tokio::fs::create_dir_all(parent_path).await?;
+        std::fs::create_dir_all(parent_path)?;
         let temp_dir = tempfile::TempDir::new_in(parent_path)?;
-        let src_c = self.from.clone();
-        let temp_path = temp_dir.path().to_path_buf();
-        let tx = progress::PROGRESS.get_sender()?;
-        tokio::task::spawn_blocking(move || {
-            fs_extra::dir::copy_with_progress(
-                &src_c,
-                &temp_path,
-                &fs_extra::dir::CopyOptions::new().content_only(true),
-                |info| {
-                    let pct = if info.total_bytes > 0 {
-                        let ratio = u16::try_from(
-                            (u128::from(info.copied_bytes.min(info.total_bytes)) * 1000)
-                                / u128::from(info.total_bytes),
-                        )
-                        .unwrap_or(1000);
-                        f64::from(ratio) / 10.0
-                    } else {
-                        100.0_f64
-                    };
-                    let _ = tx.send(pct);
-                    fs_extra::dir::TransitProcessResult::ContinueOrAbort
-                },
-            )
-        })
-        .await??;
+        fs_extra::dir::copy_with_progress(
+            &self.from,
+            temp_dir.path(),
+            &fs_extra::dir::CopyOptions::new().content_only(true),
+            |info| {
+                let pct = if info.total_bytes > 0 {
+                    let ratio = u16::try_from(
+                        (u128::from(info.copied_bytes.min(info.total_bytes)) * 1000)
+                            / u128::from(info.total_bytes),
+                    )
+                    .unwrap_or(1000);
+                    f64::from(ratio) / 10.0
+                } else {
+                    100.0_f64
+                };
+                progress::PROGRESS.set_unit(pct);
+                fs_extra::dir::TransitProcessResult::ContinueOrAbort
+            },
+        )?;
 
         Ok(Handle::FsDirCopy(Box::from(CopyHandle {
             temp_dir,
@@ -192,22 +178,18 @@ pub(crate) struct CopyHandle {
     temp_dir: tempfile::TempDir,
     dest: PathBuf,
 }
-#[async_trait]
+
 impl HandleKind for CopyHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        tokio::task::spawn_blocking(move || -> Result<()> {
-            if self.dest.exists() {
-                let parent_path = self.dest.parent().code(Error::ParentDirectoryUnavailable)?;
-                let file_name = self.dest.file_name().code(Error::FileNameUnavailable)?;
-                let old_temp_dir = tempfile::Builder::new()
-                    .prefix(".delete_")
-                    .tempdir_in(parent_path)?;
-                std::fs::rename(&self.dest, old_temp_dir.path().join(file_name))?;
-            }
-            std::fs::rename(self.temp_dir.path(), &self.dest)?;
-            Ok(())
-        })
-        .await??;
+    fn commit(self: Box<Self>) -> Result<()> {
+        if self.dest.exists() {
+            let parent_path = self.dest.parent().code(Error::ParentDirectoryUnavailable)?;
+            let file_name = self.dest.file_name().code(Error::FileNameUnavailable)?;
+            let old_temp_dir = tempfile::Builder::new()
+                .prefix(".delete_")
+                .tempdir_in(parent_path)?;
+            std::fs::rename(&self.dest, old_temp_dir.path().join(file_name))?;
+        }
+        std::fs::rename(self.temp_dir.path(), &self.dest)?;
         Ok(())
     }
 }
@@ -217,7 +199,7 @@ pub(crate) struct Move {
     pub(crate) from: PathBuf,
     pub(crate) to: PathBuf,
 }
-#[async_trait]
+
 impl Kind for Move {
     fn progress_weight(&self) -> TaskProgressWeight {
         let is_same_volume = same_volume(&self.from, &self.to);
@@ -237,14 +219,14 @@ impl Kind for Move {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         Ok(Some(Task::FsDirMove(Self {
             from: self.to,
             to: self.from,
         })))
     }
 
-    async fn prepare(self) -> Result<Handle> {
+    fn prepare(self) -> Result<Handle> {
         let Self { from, to } = self;
 
         let handle = if same_volume(&from, &to) {
@@ -253,31 +235,25 @@ impl Kind for Move {
             let dst_parent_path = to.parent().code(Error::ParentDirectoryUnavailable)?;
             std::fs::create_dir_all(dst_parent_path)?;
             let temp_dir = tempfile::TempDir::new_in(dst_parent_path)?;
-            let src_c = from.clone();
-            let temp_path = temp_dir.path().to_path_buf();
-            let tx = progress::PROGRESS.get_sender()?;
-            tokio::task::spawn_blocking(move || {
-                fs_extra::dir::copy_with_progress(
-                    &src_c,
-                    &temp_path,
-                    &fs_extra::dir::CopyOptions::new().content_only(true),
-                    |info| {
-                        let pct = if info.total_bytes > 0 {
-                            let ratio = u16::try_from(
-                                (u128::from(info.copied_bytes.min(info.total_bytes)) * 1000)
-                                    / u128::from(info.total_bytes),
-                            )
-                            .unwrap_or(1000);
-                            f64::from(ratio) / 10.0
-                        } else {
-                            100.0_f64
-                        };
-                        let _ = tx.send(pct);
-                        fs_extra::dir::TransitProcessResult::ContinueOrAbort
-                    },
-                )
-            })
-            .await??;
+            fs_extra::dir::copy_with_progress(
+                &from,
+                temp_dir.path(),
+                &fs_extra::dir::CopyOptions::new().content_only(true),
+                |info| {
+                    let pct = if info.total_bytes > 0 {
+                        let ratio = u16::try_from(
+                            (u128::from(info.copied_bytes.min(info.total_bytes)) * 1000)
+                                / u128::from(info.total_bytes),
+                        )
+                        .unwrap_or(1000);
+                        f64::from(ratio) / 10.0
+                    } else {
+                        100.0_f64
+                    };
+                    progress::PROGRESS.set_unit(pct);
+                    fs_extra::dir::TransitProcessResult::ContinueOrAbort
+                },
+            )?;
 
             MoveHandle::CopyRename {
                 temp_dir,
@@ -302,31 +278,27 @@ pub(crate) enum MoveHandle {
         dst: PathBuf,
     },
 }
-#[async_trait]
+
 impl HandleKind for MoveHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
-        tokio::task::spawn_blocking(move || -> Result<()> {
-            match *self {
-                Self::Rename { src, dst } => {
-                    std::fs::rename(src, dst)?;
-                    Ok(())
-                }
-                Self::CopyRename { temp_dir, src, dst } => {
-                    std::fs::rename(temp_dir.path(), dst)?;
-                    if src.exists() {
-                        let parent_path = src.parent().code(Error::ParentDirectoryUnavailable)?;
-                        let file_name = src.file_name().code(Error::FileNameUnavailable)?;
-                        let old_temp_dir = tempfile::Builder::new()
-                            .prefix(".delete_")
-                            .tempdir_in(parent_path)?;
-                        std::fs::rename(&src, old_temp_dir.path().join(file_name))?;
-                    }
-                    Ok(())
-                }
+    fn commit(self: Box<Self>) -> Result<()> {
+        match *self {
+            Self::Rename { src, dst } => {
+                std::fs::rename(src, dst)?;
+                Ok(())
             }
-        })
-        .await??;
-        Ok(())
+            Self::CopyRename { temp_dir, src, dst } => {
+                std::fs::rename(temp_dir.path(), dst)?;
+                if src.exists() {
+                    let parent_path = src.parent().code(Error::ParentDirectoryUnavailable)?;
+                    let file_name = src.file_name().code(Error::FileNameUnavailable)?;
+                    let old_temp_dir = tempfile::Builder::new()
+                        .prefix(".delete_")
+                        .tempdir_in(parent_path)?;
+                    std::fs::rename(&src, old_temp_dir.path().join(file_name))?;
+                }
+                Ok(())
+            }
+        }
     }
 }
 
@@ -334,7 +306,7 @@ impl HandleKind for MoveHandle {
 pub(crate) struct Delete {
     pub(crate) path: PathBuf,
 }
-#[async_trait]
+
 impl Kind for Delete {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
@@ -344,7 +316,7 @@ impl Kind for Delete {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         if self.path.exists() {
             let backup = take_backup(&self.path)?;
             Ok(Some(Task::FsDirMove(Move {
@@ -356,27 +328,25 @@ impl Kind for Delete {
         }
     }
 
-    async fn prepare(self) -> Result<Handle> {
-        let handle = tokio::task::spawn_blocking(move || -> Result<DeleteHandle> {
-            if !self.path.exists() {
-                return Ok(DeleteHandle { temp_dir: None });
-            }
+    fn prepare(self) -> Result<Handle> {
+        if !self.path.exists() {
+            return Ok(Handle::FsDirDelete(Box::from(DeleteHandle {
+                temp_dir: None,
+            })));
+        }
 
-            let parent_path = self.path.parent().code(Error::ParentDirectoryUnavailable)?;
-            let file_name = self.path.file_name().code(Error::FileNameUnavailable)?;
+        let parent_path = self.path.parent().code(Error::ParentDirectoryUnavailable)?;
+        let file_name = self.path.file_name().code(Error::FileNameUnavailable)?;
 
-            let temp_dir = tempfile::Builder::new()
-                .prefix(".delete_")
-                .tempdir_in(parent_path)?;
+        let temp_dir = tempfile::Builder::new()
+            .prefix(".delete_")
+            .tempdir_in(parent_path)?;
 
-            std::fs::rename(&self.path, temp_dir.path().join(file_name))?;
+        std::fs::rename(&self.path, temp_dir.path().join(file_name))?;
 
-            Ok(DeleteHandle {
-                temp_dir: Some(temp_dir),
-            })
-        })
-        .await??;
-        Ok(Handle::FsDirDelete(Box::from(handle)))
+        Ok(Handle::FsDirDelete(Box::from(DeleteHandle {
+            temp_dir: Some(temp_dir),
+        })))
     }
 }
 
@@ -384,11 +354,11 @@ impl Kind for Delete {
 pub(crate) struct DeleteHandle {
     temp_dir: Option<tempfile::TempDir>,
 }
-#[async_trait]
+
 impl HandleKind for DeleteHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
+    fn commit(self: Box<Self>) -> Result<()> {
         if let Some(temp_dir) = self.temp_dir {
-            tokio::task::spawn_blocking(move || std::fs::remove_dir_all(temp_dir.path())).await??;
+            std::fs::remove_dir_all(temp_dir.path())?;
         }
         Ok(())
     }

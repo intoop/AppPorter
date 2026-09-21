@@ -1,7 +1,7 @@
 use crate::{
     config::config,
     input::Input,
-    instance::{EntryPoint, EntryPointTarget, ExecutableType, Instance, SimpleInstance},
+    instance::{EntryPoint, EntryPointTarget, ExecutableType, SimpleInstance},
     porter::{Porter, utils::exe},
     prelude::*,
     provider::vfs::{Enum as _, Vfs},
@@ -18,16 +18,15 @@ use appporter_shared::config_file::ConfigFile as _;
 
 pub(crate) struct PortableApp;
 
-#[async_trait]
 impl Porter for PortableApp {
-    async fn declare(&self, input_value: Input, instance_id: &Uuid) -> Result<SimpleInstance> {
+    fn declare(&self, input_value: Input, instance_id: &Uuid) -> Result<SimpleInstance> {
         let Some(fs) = &input_value.fs else {
             return Err(Error::UnsupportedInputValue);
         };
 
         let mut vfs = Vfs::from_path(&fs.path)?;
 
-        let preferences = crate::preferences::Preferences::read().await?;
+        let preferences = crate::preferences::Preferences::read()?;
         let scope = preferences.install_preferences.scope;
         let (install_path, desktop_shortcut, start_menu_shortcut, registry_key, path_entries) =
             match scope {

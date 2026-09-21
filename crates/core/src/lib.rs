@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 extern crate self as appporter_core;
 
 mod modules {

@@ -12,7 +12,7 @@ pub(crate) struct Create {
     pub(crate) path: String,
     pub(crate) values: Vec<(String, Type)>,
 }
-#[async_trait]
+
 impl Kind for Create {
     fn progress_weight(&self) -> TaskProgressWeight {
         let weight = value_weight(self.values.len());
@@ -24,7 +24,7 @@ impl Kind for Create {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         let Some(key) = open(self.scope, &self.path) else {
             return Ok(Some(Task::RegKeyDelete(Delete {
                 scope: self.scope,
@@ -38,7 +38,7 @@ impl Kind for Create {
         })))
     }
 
-    async fn prepare(self) -> Result<Handle> {
+    fn prepare(self) -> Result<Handle> {
         Ok(Handle::RegKeyCreate(Box::from(CreateHandle { task: self })))
     }
 }
@@ -47,9 +47,9 @@ impl Kind for Create {
 pub(crate) struct CreateHandle {
     task: Create,
 }
-#[async_trait]
+
 impl HandleKind for CreateHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
+    fn commit(self: Box<Self>) -> Result<()> {
         let Create {
             scope,
             path,
@@ -69,7 +69,7 @@ pub(crate) struct Delete {
     pub(crate) scope: Scope,
     pub(crate) path: String,
 }
-#[async_trait]
+
 impl Kind for Delete {
     fn progress_weight(&self) -> TaskProgressWeight {
         TaskProgressWeight {
@@ -79,7 +79,7 @@ impl Kind for Delete {
         }
     }
 
-    async fn get_rollback_task(self) -> Result<Option<Task>> {
+    fn get_rollback_task(self) -> Result<Option<Task>> {
         let Some(key) = open(self.scope, &self.path) else {
             return Ok(None);
         };
@@ -91,7 +91,7 @@ impl Kind for Delete {
         })))
     }
 
-    async fn prepare(self) -> Result<Handle> {
+    fn prepare(self) -> Result<Handle> {
         Ok(Handle::RegKeyDelete(Box::from(DeleteHandle { task: self })))
     }
 }
@@ -100,9 +100,9 @@ impl Kind for Delete {
 pub(crate) struct DeleteHandle {
     task: Delete,
 }
-#[async_trait]
+
 impl HandleKind for DeleteHandle {
-    async fn commit(self: Box<Self>) -> Result<()> {
+    fn commit(self: Box<Self>) -> Result<()> {
         let Delete { scope, path } = self.task;
 
         match scope {

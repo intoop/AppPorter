@@ -63,8 +63,6 @@ pub(crate) trait Enum: Send + Sync {
 
 macro_rules! impl_enum {
     ($vfs_list:ident { $($variant:ident),+ $(,)? }) => {
-        use crate::provider::vfs::Kind as _;
-
         impl crate::provider::vfs::Enum for $vfs_list {
             fn list(&mut self) -> crate::prelude::Result<Vec<crate::provider::vfs::Entry>> {
                 match self {
@@ -102,7 +100,6 @@ macro_rules! impl_enum {
         }
     };
 }
-use impl_enum;
 
 pub(crate) enum Vfs {
     Zip(zip::Zip),
