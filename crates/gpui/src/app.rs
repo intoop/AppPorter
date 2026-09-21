@@ -1,5 +1,4 @@
 use crate::{component::home::Home, prelude::*};
-use button::*;
 
 pub(super) struct App {
     home: Entity<Home>,
@@ -20,9 +19,14 @@ impl Render for App {
             .flex()
             .flex_col()
             .child(
-                TitleBar::new()
+                gpui_kit::component::TitleBar::new()
                     .child(div().child("AppPorter"))
-                    .child(div().child(Button::new("settings").icon(IconName::Settings))),
+                    .child(
+                        div().child(
+                            gpui_kit::component::button::Button::new("settings")
+                                .icon(IconName::Settings),
+                        ),
+                    ),
             )
             .child(self.home.clone())
     }

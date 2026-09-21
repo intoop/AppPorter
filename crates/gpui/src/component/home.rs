@@ -1,7 +1,6 @@
 use crate::prelude::*;
 use appporter_core::{input::get_input_value, porter::get_matching_porters};
-use button::*;
-use input::*;
+use gpui_kit::component::{button::*, input::*};
 
 pub(crate) struct Home {
     input: Entity<InputState>,
