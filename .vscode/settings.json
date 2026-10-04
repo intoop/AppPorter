@@ -1,13 +1,19 @@
 {
     "editor.formatOnSave": true,
-    "[rust]": { "editor.defaultFormatter": "rust-lang.rust-analyzer" },
-    "[toml]": { "editor.defaultFormatter": "tombi-toml.tombi" },
-    "[just]": { "editor.defaultFormatter": "nefrob.vscode-just-syntax" },
+    "[rust]": {
+        "editor.defaultFormatter": "rust-lang.rust-analyzer",
+    },
+    "[toml]": {
+        "editor.defaultFormatter": "tombi-toml.tombi",
+    },
+    "[just]": {
+        "editor.defaultFormatter": "nefrob.vscode-just-syntax",
+    },
     "files.exclude": {
-        "**/target": true
+        "**/target": true,
     },
     "files.watcherExclude": {
-        "**/target/**": true
+        "**/target/**": true,
     },
     "rust-analyzer.check.command": "clippy",
     "rust-analyzer.rustfmt.extraArgs": ["+nightly"],
@@ -15,11 +21,11 @@
         "commands": [
             {
                 "match": "\\.rs$",
-                "cmd": "just fmt-rust-derives"
-            }
-        ]
+                "cmd": "just fmt-derives",
+            },
+        ],
     },
     "rust-analyzer.imports.granularity.group": "crate",
     "rust-analyzer.imports.granularity.enforce": true,
-    "rust-analyzer.imports.group.enable": false
+    "rust-analyzer.imports.group.enable": false,
 }

@@ -8,19 +8,19 @@
                 "imports": {
                     "granularity": {
                         "group": "crate",
-                        "enforce": true
+                        "enforce": true,
                     },
                     "group": {
-                        "enable": false
-                    }
-                }
-            }
-        }
+                        "enable": false,
+                    },
+                },
+            },
+        },
     },
     "languages": {
         "TOML": {
             "formatter": { "language_server": { "name": "tombi" } },
-            "show_edit_predictions": false
-        }
-    }
+            "show_edit_predictions": false,
+        },
+    },
 }

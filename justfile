@@ -15,7 +15,7 @@ check *args:
     cargo clippy --locked {{ args }}
 
 fmt:
-    just fmt-rust-derives
+    just fmt-derives
     cargo +nightly fmt
 
 fmt-derives:
