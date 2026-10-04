@@ -27,5 +27,5 @@ update:
     cargo update
     cargo deny check
 
-build-windows-path-shim:
+build-windows_path_shim:
     cargo +nightly build --manifest-path crates/windows_path_shim/Cargo.toml --release

@@ -64,14 +64,10 @@ fn main() {
             ..Default::default()
         };
 
-        cx.spawn(async move |cx| {
-            #[allow(clippy::expect_used)]
-            cx.open_window(window_options, |window, cx| {
-                let view = cx.new(|cx| app::App::new(window, cx));
-                cx.new(|cx| gpui_kit::component::Root::new(view, window, cx))
-            })
-            .expect("Failed to open window");
-        })
-        .detach();
+        if let Err(err) = gpui_kit::open_window(window_options, cx, |window, cx| {
+            cx.new(|cx| app::App::new(window, cx))
+        }) {
+            tracing::error!("Failed to open window: {err}");
+        }
     });
 }
