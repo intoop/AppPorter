@@ -19,6 +19,9 @@ pub enum Error {
     UnsupportedIconFormat,
     GetKnownFolderPathFailed,
     InvalidExeSubsystem,
+    PorterNotFound,
+    ConfigHandlerUnavailable,
+    ConfigCancelled,
 }
 
 impl_error_code!(Error);

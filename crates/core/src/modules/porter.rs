@@ -4,7 +4,7 @@ pub(crate) mod utils {
 }
 
 use crate::{input::Input, instance::SimpleInstance, prelude::*};
-use std::{fmt::Debug, sync::LazyLock};
+use std::sync::LazyLock;
 
 const REGISTRY: &[(&str, &dyn Porter)] = &[(
     include_str!("porter/portable_app.json"),
@@ -40,15 +40,23 @@ pub fn get_matching_porters(input: &Input) -> Vec<Manifest> {
         .collect()
 }
 
+pub fn declare(identifier: &str, input_value: Input, instance_id: &Uuid) -> Result<SimpleInstance> {
+    ALL.iter()
+        .find(|(manifest, _)| manifest.identifier == identifier)
+        .ok_or(Error::PorterNotFound)?
+        .1
+        .declare(input_value, instance_id)
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Manifest {
-    pub(crate) identifier: String,
-    pub(crate) name: String,
+    pub identifier: String,
+    pub name: String,
     #[serde(default)]
-    pub(crate) icon: Option<String>,
+    pub icon: Option<String>,
     pub(crate) version: String,
     pub(crate) author: String,
-    pub(crate) description: String,
+    pub description: String,
     pub(crate) matches: String,
 }
 

@@ -6,29 +6,55 @@ use crate::{
     resource::windows::fs::{RelPath, ResPath},
 };
 pub use appporter_macros::config;
-use std::sync::mpsc;
+use std::sync::{RwLock, mpsc};
+
+static HANDLER: RwLock<Option<Box<dyn Fn(ConfigRequest) + Send + Sync>>> = RwLock::new(None);
+
+pub fn set_handler(handler: impl Fn(ConfigRequest) + Send + Sync + 'static) {
+    if let Ok(mut current) = HANDLER.write() {
+        *current = Some(Box::new(handler));
+    }
+}
 
 pub(crate) fn request(config: Config) -> Result<Vec<ConfigValue>> {
-    todo!()
+    let (response, receiver) = mpsc::channel();
+
+    if let Some(handler) = HANDLER
+        .read()
+        .code(Error::ConfigHandlerUnavailable)?
+        .as_ref()
+    {
+        handler(ConfigRequest {
+            payload: ConfigPayload {
+                id: Uuid::new_v4(),
+                config,
+            },
+            response,
+        });
+    } else {
+        return Error::ConfigHandlerUnavailable.log();
+    }
+
+    Ok(receiver.recv().code(Error::ConfigCancelled)?.config_values)
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct Config(pub(crate) Vec<Section>);
+pub struct Config(pub Vec<Section>);
 
 #[derive(Debug, Clone)]
-pub(crate) struct Section {
-    pub(crate) id: Option<String>,
-    pub(crate) fields: Vec<Field>,
+pub struct Section {
+    pub id: Option<String>,
+    pub fields: Vec<Field>,
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct Field {
-    pub(crate) id: String,
-    pub(crate) r#type: FieldType,
+pub struct Field {
+    pub id: String,
+    pub r#type: FieldType,
 }
 
 #[derive(Debug, Clone)]
-pub(crate) enum FieldType {
+pub enum FieldType {
     String {
         default: Option<String>,
     },
@@ -63,7 +89,7 @@ pub(crate) enum FieldType {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub(crate) enum SelectType {
+pub enum SelectType {
     Single,
     Multiple,
 }
@@ -83,18 +109,18 @@ pub enum ConfigValue {
 
 #[derive(Debug)]
 pub struct ConfigRequest {
-    pub(crate) payload: ConfigPayload,
-    pub(crate) response: mpsc::Sender<ConfigValuePayload>,
+    pub payload: ConfigPayload,
+    pub response: mpsc::Sender<ConfigValuePayload>,
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct ConfigPayload {
-    pub(crate) id: Uuid,
-    pub(crate) config: Config,
+pub struct ConfigPayload {
+    pub id: Uuid,
+    pub config: Config,
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct ConfigValuePayload {
-    pub(crate) id: Uuid,
-    pub(crate) config_values: Vec<ConfigValue>,
+pub struct ConfigValuePayload {
+    pub id: Uuid,
+    pub config_values: Vec<ConfigValue>,
 }

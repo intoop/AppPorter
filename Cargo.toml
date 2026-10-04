@@ -116,6 +116,7 @@
         multiple_crate_versions = "allow"
         struct_excessive_bools = "allow"
         too_many_lines = "allow"
+        type_complexity = "allow"
         wildcard_imports = "allow"
 
     [workspace.lints.rust]

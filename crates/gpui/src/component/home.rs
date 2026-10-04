@@ -53,9 +53,10 @@ impl Render for Home {
                         let value = this.input.read(cx).value().clone();
                         cx.background_spawn(async move {
                             if let Some(input) = get_input_value(&value) {
-                                let porters = get_matching_porters(&input);
-
-                                if porters.is_empty() || porters.len() > 1 {}
+                                match get_matching_porters(&input).as_slice() {
+                                    [manifest] => todo!(),
+                                    _ => todo!(),
+                                }
                             }
                         })
                         .detach();
