@@ -20,6 +20,7 @@ impl Kind for Zip {
                 let path = RelPath::new(
                     entry
                         .name()
+                        .code(Error::Unknown)?
                         .split('/')
                         .filter(|segment| !segment.is_empty())
                         .map(str::to_owned)
