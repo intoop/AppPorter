@@ -24,7 +24,7 @@
         chrono = "0.4"
         flate2 = "1"
         fs_extra = "1"
-        gpui-kit = "0.8"
+        gpui-kit = "0.9"
         hex = "0.4"
         infer = "0.22"
         known-folders = "1"
