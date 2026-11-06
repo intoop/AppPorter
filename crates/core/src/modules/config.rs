@@ -1,6 +1,7 @@
 pub mod icon;
 
 use crate::{
+    config::icon::Icon,
     instance::ExecutableType,
     prelude::*,
     resource::windows::fs::{RelPath, ResPath},
@@ -55,13 +56,13 @@ pub struct Field {
 
 #[derive(Debug, Clone)]
 pub enum FieldType {
-    String {
+    Text {
         default: Option<String>,
     },
     Number {
         default: Option<i32>,
     },
-    Bool {
+    Boolean {
         default: Option<bool>,
     },
     Select {
@@ -71,10 +72,11 @@ pub enum FieldType {
         default: Option<String>,
     },
     Icon {
-        default: Option<String>,
+        default: Option<Icon>,
     },
-    ChildPath {
+    Entry {
         extensions: Vec<String>,
+        entries: Vec<RelPath>,
         default: Option<RelPath>,
     },
     ExecutableType {
@@ -96,12 +98,12 @@ pub enum SelectType {
 
 #[derive(Debug, Clone)]
 pub enum ConfigValue {
-    String(String),
+    Text(String),
     Number(i32),
-    Bool(bool),
+    Boolean(bool),
     Select(Vec<String>),
-    Icon(String),
-    ChildPath(RelPath),
+    Icon(Icon),
+    Entry(RelPath),
     ExecutableType(ExecutableType),
     Scope(Scope),
     Path(ResPath),

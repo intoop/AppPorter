@@ -1,5 +1,9 @@
-use crate::{instance::ExecutableType, prelude::*, resource::windows::fs::RelPath};
-use base64::{Engine as _, engine::general_purpose::STANDARD};
+use crate::{
+    config::icon::{Icon, IconFormat},
+    instance::ExecutableType,
+    prelude::*,
+    resource::windows::fs::RelPath,
+};
 use pelite::{
     PeFile, Wrap,
     image::{
@@ -14,7 +18,7 @@ pub(crate) struct Details {
     pub name: String,
     pub version: String,
     pub publisher: String,
-    pub icon: String,
+    pub icon: Icon,
     pub executable_type: ExecutableType,
 }
 
@@ -96,10 +100,10 @@ pub(crate) fn get_details(mut source: impl std::io::Read, path: &RelPath) -> Res
         .and_then(|(_, group)| {
             let mut buffer = Vec::new();
             group.write(&mut buffer).ok()?;
-            Some(format!(
-                "data:image/x-icon;base64,{}",
-                STANDARD.encode(&buffer)
-            ))
+            Some(Icon {
+                format: IconFormat::Ico,
+                bytes: buffer,
+            })
         })
         .code(Error::IconExtractionFailed)?;
 

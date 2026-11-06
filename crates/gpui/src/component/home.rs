@@ -1,6 +1,17 @@
 use crate::prelude::*;
-use appporter_core::{input::get_input_value, porter::get_matching_porters};
-use gpui_kit::component::{button::*, input::*};
+use appporter_core::{
+    input::{Input as PorterInput, get_input_value},
+    porter::get_matching_porters,
+};
+use gpui_kit::{
+    EventEmitter,
+    component::{button::*, input::*},
+};
+
+pub(crate) struct Continue {
+    pub(crate) identifier: String,
+    pub(crate) input: PorterInput,
+}
 
 pub(crate) struct Home {
     input: Entity<InputState>,
@@ -13,6 +24,8 @@ impl Home {
         }
     }
 }
+
+impl EventEmitter<Continue> for Home {}
 
 impl Render for Home {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -50,16 +63,16 @@ impl Render for Home {
                     .label("Continue")
                     .icon(IconName::CircleArrowRight)
                     .on_click(cx.listener(|this, _, _, cx| {
-                        let value = this.input.read(cx).value().clone();
-                        cx.background_spawn(async move {
-                            if let Some(input) = get_input_value(&value) {
-                                match get_matching_porters(&input).as_slice() {
-                                    [manifest] => todo!(),
-                                    _ => todo!(),
-                                }
+                        let value = this.input.read(cx).value();
+                        if let Some(input) = get_input_value(&value) {
+                            match get_matching_porters(&input).as_slice() {
+                                [manifest] => cx.emit(Continue {
+                                    identifier: manifest.identifier.clone(),
+                                    input,
+                                }),
+                                _ => todo!(),
                             }
-                        })
-                        .detach();
+                        }
                     })),
             )
     }

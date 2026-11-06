@@ -1,5 +1,5 @@
 use crate::{
-    config::config,
+    config::{config, icon::Icon},
     input::Input,
     instance::{EntryPoint, EntryPointTarget, ExecutableType, SimpleInstance},
     porter::{Porter, utils::exe},
@@ -102,8 +102,14 @@ impl Porter for PortableApp {
             .max_by_key(|&(rank, matched, depth, size, _)| (rank, matched, depth, size))
             .map(|(.., path)| path.clone());
 
+        let files = entries
+            .iter()
+            .filter(|entry| matches!(entry.kind, dir::EntryKind::File))
+            .map(|entry| entry.path.clone())
+            .collect::<Vec<_>>();
+
         config! {
-            exe_path: ChildPath { extensions: ["exe", "ps1", "bat", "cmd"] } = detected,
+            exe_path: Entry { extensions: ["exe", "ps1", "bat", "cmd"], entries: files } = detected,
         };
 
         let exe_details =
@@ -116,7 +122,7 @@ impl Porter for PortableApp {
                     .unwrap_or_default(),
                 version: String::new(),
                 publisher: String::new(),
-                icon: String::new(),
+                icon: Icon::default(),
                 executable_type: ExecutableType::Gui,
             });
         let install_path = install_path.join(&fs::RelPath::new([&exe_details.name])?);
@@ -129,18 +135,18 @@ impl Porter for PortableApp {
 
         config! {
             "details" {
-                name: String = exe_details.name,
-                version: String = exe_details.version,
-                author: String = exe_details.publisher,
+                name: Text = exe_details.name,
+                version: Text = exe_details.version,
+                author: Text = exe_details.publisher,
                 executable_type: ExecutableType = exe_details.executable_type,
             },
             "config" {
                 scope: Scope = scope,
                 install_path: Path = install_path,
-                desktop_shortcut: Bool = desktop_shortcut,
-                start_menu_shortcut: Bool = start_menu_shortcut,
-                arp_registry: Bool = registry_key,
-                path_entries: Bool = path_entries
+                desktop_shortcut: Boolean = desktop_shortcut,
+                start_menu_shortcut: Boolean = start_menu_shortcut,
+                arp_registry: Boolean = registry_key,
+                path_entries: Boolean = path_entries
             },
         };
 

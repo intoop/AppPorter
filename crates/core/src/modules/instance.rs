@@ -1,4 +1,4 @@
-use crate::{prelude::*, resource::Resource};
+use crate::{config::icon::Icon, prelude::*, resource::Resource};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Instance {
@@ -9,7 +9,7 @@ pub struct Instance {
     pub(crate) last_checked_at: String,
 
     pub(crate) name: String,
-    pub(crate) icon: Option<String>,
+    pub(crate) icon: Option<Icon>,
     pub(crate) author: Option<String>,
     pub(crate) version: Option<String>,
 
@@ -81,7 +81,7 @@ pub enum ExecutableType {
 pub struct SimpleInstance {
     pub(crate) id: Uuid,
     pub(crate) name: String,
-    pub(crate) icon: Option<String>,
+    pub(crate) icon: Option<Icon>,
     pub(crate) author: Option<String>,
     pub(crate) version: Option<String>,
 

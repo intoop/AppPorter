@@ -39,6 +39,7 @@ struct Field {
 struct Argument {
     name: Ident,
     values: Option<Vec<Expr>>,
+    value: Option<Expr>,
 }
 
 impl Parse for Page {
@@ -120,16 +121,18 @@ impl Parse for Argument {
     fn parse(input: ParseStream) -> Result<Self> {
         let name = input.parse()?;
 
-        let values = if input.peek(Token![:]) {
+        if input.peek(Token![:]) {
             input.parse::<Token![:]>()?;
-            let content;
-            bracketed!(content in input);
-            Some(
-                Punctuated::<Expr, Token![,]>::parse_terminated(&content)?
-                    .into_iter()
-                    .collect(),
-            )
-        } else if input.peek(Bracket) {
+            if !input.peek(Bracket) {
+                return Ok(Self {
+                    name,
+                    values: None,
+                    value: Some(input.parse()?),
+                });
+            }
+        }
+
+        let values = if input.peek(Bracket) {
             let content;
             bracketed!(content in input);
             Some(
@@ -141,7 +144,11 @@ impl Parse for Argument {
             None
         };
 
-        Ok(Self { name, values })
+        Ok(Self {
+            name,
+            values,
+            value: None,
+        })
     }
 }
 
@@ -214,14 +221,22 @@ impl Field {
         );
 
         let field_type = match kind.to_string().as_str() {
-            "String" | "Number" | "Bool" | "Icon" | "ExecutableType" | "Scope" | "Path" => {
+            "Text" | "Number" | "Boolean" | "Icon" | "ExecutableType" | "Scope" | "Path" => {
                 self.reject_arguments()?;
                 quote!(::appporter_core::config::FieldType::#kind { default: #default })
             }
-            "ChildPath" => {
+            "Entry" => {
                 let extensions = self.list("extensions");
-                quote!(::appporter_core::config::FieldType::ChildPath {
+                let entries = self
+                    .argument("entries")
+                    .and_then(|argument| argument.value.as_ref())
+                    .map_or_else(
+                        || quote!(::std::vec::Vec::new()),
+                        |value| quote!(::core::convert::Into::into(#value)),
+                    );
+                quote!(::appporter_core::config::FieldType::Entry {
                     extensions: #extensions,
+                    entries: #entries,
                     default: #default,
                 })
             }
@@ -262,7 +277,7 @@ impl Field {
 
     fn flag(&self, name: &str) -> bool {
         self.argument(name)
-            .is_some_and(|argument| argument.values.is_none())
+            .is_some_and(|argument| argument.values.is_none() && argument.value.is_none())
     }
 
     fn reject_arguments(&self) -> Result<()> {

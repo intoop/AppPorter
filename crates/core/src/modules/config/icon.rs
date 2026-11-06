@@ -1,9 +1,24 @@
 use crate::prelude::*;
-use base64::{Engine as _, engine::general_purpose::STANDARD};
 use pelite::{FileMap, PeFile};
+use serde_with::{base64::Base64, serde_as};
+
+#[serde_as]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Icon {
+    pub format: IconFormat,
+    #[serde_as(as = "Base64")]
+    pub bytes: Vec<u8>,
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+pub enum IconFormat {
+    #[default]
+    Ico,
+    Png,
+}
 
 #[tracing::instrument]
-pub fn from_path(path: &str) -> Result<String> {
+pub fn from_path(path: &str) -> Result<Icon> {
     let path = Path::new(&path);
 
     if !path.exists() {
@@ -21,7 +36,7 @@ pub fn from_path(path: &str) -> Result<String> {
             let map = FileMap::open(path)?;
             let pe = PeFile::from_bytes(&map)?;
 
-            let raw_icon = pe
+            let bytes = pe
                 .resources()
                 .ok()
                 .and_then(|resources| resources.icons().flatten().next())
@@ -32,25 +47,19 @@ pub fn from_path(path: &str) -> Result<String> {
                 })
                 .code(Error::IconExtractionFailed)?;
 
-            Ok(format!(
-                "data:image/x-icon;base64,{}",
-                STANDARD.encode(&raw_icon)
-            ))
+            Ok(Icon {
+                format: IconFormat::Ico,
+                bytes,
+            })
         }
-        "ico" => {
-            let icon_data = std::fs::read(path)?;
-            Ok(format!(
-                "data:image/x-icon;base64,{}",
-                STANDARD.encode(&icon_data)
-            ))
-        }
-        "png" => {
-            let icon_data = std::fs::read(path)?;
-            Ok(format!(
-                "data:image/png;base64,{}",
-                STANDARD.encode(&icon_data)
-            ))
-        }
+        "ico" => Ok(Icon {
+            format: IconFormat::Ico,
+            bytes: std::fs::read(path)?,
+        }),
+        "png" => Ok(Icon {
+            format: IconFormat::Png,
+            bytes: std::fs::read(path)?,
+        }),
         _ => Error::UnsupportedIconFormat.log(),
     }
 }
