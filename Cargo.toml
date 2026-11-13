@@ -125,7 +125,6 @@
         missing_debug_implementations = "warn"
         trivial_numeric_casts = "warn"
         unreachable_pub = "warn"
-        unused_crate_dependencies = "warn"
         unused_qualifications = "warn"
 
 [profile.release]
