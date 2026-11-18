@@ -20,7 +20,7 @@
 
         async-channel = "2.5"
         bzip2 = "0.6"
-        cel = "0.15"
+        cel = "0.16"
         chrono = "0.4"
         flate2 = "1"
         fs_extra = "1"
