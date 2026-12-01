@@ -117,7 +117,7 @@ dependencies = [
  "known-folders",
  "lnks",
  "lz4_flex",
- "lzma-rust2 0.19.0",
+ "lzma-rust2 0.26.0",
  "md-5",
  "pelite",
  "reqwest",
@@ -2630,6 +2630,12 @@ name = "lzma-rust2"
 version = "0.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5c1bf3331fb5cf60f2ef15b63361f6cc39492a5d94c096053c395515e17d147f"
+
+[[package]]
+name = "lzma-rust2"
+version = "0.26.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4c7861572250348d13073a9035c6a83f3e583ec9a76a65ce92f338fe1107d8f5"
 dependencies = [
  "sha2 0.11.0",
 ]
