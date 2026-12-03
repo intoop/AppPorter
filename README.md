@@ -6,8 +6,6 @@
 [![License](https://img.shields.io/github/license/intoop/AppPorter)](/LICENSE)
 
 ![Repo Size](https://img.shields.io/github/repo-size/intoop/AppPorter)
-[![Github Release](https://img.shields.io/github/v/release/intoop/AppPorter?filter=*)](https://github.com/intoop/AppPorter/releases)
-![GitHub Downloads](https://img.shields.io/github/downloads/intoop/AppPorter/total)
 
 </div>
 
