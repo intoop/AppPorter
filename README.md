@@ -1,11 +1,9 @@
 <div align="center">
-<img src="tauri/static/appporter.svg" width="128" height="128" alt="AppPorter">
+<img src="assets/appporter.svg" width="128" height="128" alt="AppPorter">
 <h1>AppPorter</h1>
-<p>Simplify the installation and management of portable software</p>
+<p>Manage software declaratively on Windows</p>
 
 [![License](https://img.shields.io/github/license/intoop/AppPorter)](/LICENSE)
-![Rust](https://img.shields.io/badge/Rust-D5A789)
-![Svelte](https://img.shields.io/badge/Svelte-EB5027)
 
 ![Repo Size](https://img.shields.io/github/repo-size/intoop/AppPorter)
 [![Github Release](https://img.shields.io/github/v/release/intoop/AppPorter?filter=*)](https://github.com/intoop/AppPorter/releases)
@@ -13,40 +11,24 @@
 
 </div>
 
+> [!IMPORTANT]
+> Pre-alpha. Use at your own risk.
+
 ## Overview
 
-![Screenshot 1](/public/Screenshot1.png)
-![Screenshot 2](/public/Screenshot2.png)
+AppPorter is a plugin-based tool that declaratively manages software that traditional package managers can't handle well.
 
-AppPorter is a desktop application designed to simplify the installation and management of portable software (ZIP-packaged applications).
+The project is written in Rust. The app is built with GPUI.
 
-With its browser extension ([AppPorter Ext](https://github.com/intoop/AppPorter-Ext)) integration, users can install apps directly from their web browser and subscribe to the links of them for later use.
-
-The app is built with Tauri, Rust, Svelte, and shadcn-svelte.
+- `Source` plugins handle downloading and updating.
+- `Porter` plugins manage the system by returning `Vec<Resource>`.
+- AppPorter can detect the current state of each `Resource` and change it to the desired state.
+- Users can clearly see the list of resources.
+- Every operation is atomic and can recover after a power loss.
 
 ## Roadmap
 
-### v1.0 Features
-
-- [x] Installation
-- [x] Settings
-- [x] AppPorter-Ext
-- [x] Library
-- [x] Uninstallation
-- [x] Add to PATH
-- [x] Install Tools
-- [x] Custom app icon
-- [x] Repair
-- [x] Reinstall
-- [x] Modify
-- [ ] Update
-- [ ] Github Releases Integration
-
-### Post v1.0 Features
-
-- [ ] Other Website Integration
-- [ ] Extensions
-- [ ] _And More..._
+Version 1.0 will only ship with one built-in Porter `Portable App`. It will move to a WASM-based plugin system once there are enough plugin examples.
 
 ## Download
 
@@ -55,5 +37,3 @@ The app is built with Tauri, Rust, Svelte, and shadcn-svelte.
 ## License
 
 AppPorter is licensed under the [Mozilla Public License 2.0 (MPL-2.0)](https://www.mozilla.org/en-US/MPL/2.0/).
-
-Additionally, this project uses parts of the 7-Zip program which is licensed under the GNU LGPL license. The source code for 7-Zip can be found at [www.7-zip.org](https://www.7-zip.org).
