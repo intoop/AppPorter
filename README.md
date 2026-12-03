@@ -5,8 +5,6 @@
 
 [![License](https://img.shields.io/github/license/intoop/AppPorter)](/LICENSE)
 
-![Repo Size](https://img.shields.io/github/repo-size/intoop/AppPorter)
-
 </div>
 
 > [!IMPORTANT]
